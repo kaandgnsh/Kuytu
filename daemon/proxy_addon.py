@@ -106,50 +106,60 @@ CREATE TABLE IF NOT EXISTS flows (
     host TEXT NOT NULL,
     port INTEGER,
     path TEXT,
-    req_headers TEXT NOT NU    conn.executescript(SCHEMA_SQL)T 0,
-            status_code INTEGER,
-            reason TEXT,
-            resp_headers TEXT,
-            resp_body_b64 TEXT,
-            resp_body_len INTEGER DEFAULT 0,
-            content_type TEXT,
-            duration_ms REAL,
-            tls_json TEXT,
-            in_scope INTEGER DEFAULT 1,
-            blocked INTEGER DEFAULT 0,
-            block_reason TEXT,
-            context TEXT DEFAULT 'pentest'
-        );
-        CREATE INDEX IF NOT EXISTS idx_flows_ts ON flows(ts DESC);
-        CREATE INDEX IF NOT EXISTS idx_flows_host ON flows(host);
+    req_headers TEXT NOT NULL,
+    req_body_b64 TEXT,
+    req_body_len INTEGER DEFAULT 0,
+    status_code INTEGER,
+    reason TEXT,
+    resp_headers TEXT,
+    resp_body_b64 TEXT,
+    resp_body_len INTEGER DEFAULT 0,
+    content_type TEXT,
+    duration_ms REAL,
+    tls_json TEXT,
+    in_scope INTEGER DEFAULT 1,
+    blocked INTEGER DEFAULT 0,
+    block_reason TEXT,
+    context TEXT DEFAULT 'pentest'
+);
+CREATE INDEX IF NOT EXISTS idx_flows_ts ON flows(ts DESC);
+CREATE INDEX IF NOT EXISTS idx_flows_host ON flows(host);
 
-        CREATE TABLE IF NOT EXISTS findings (
-            id TEXT PRIMARY KEY,
-            ts REAL NOT NULL,
-            flow_id TEXT,
-            host TEXT NOT NULL,
-            url TEXT NOT NULL,
-            rule_id TEXT NOT NULL,
-            severity TEXT NOT NULL,
-            title TEXT NOT NULL,
-            detail TEXT,
-            status TEXT DEFAULT 'new',
-            source TEXT DEFAULT 'passive',
-            fingerprint TEXT UNIQUE
-        );
-        CREATE INDEX IF NOT EXISTS idx_findings_host ON findings(host);
+CREATE TABLE IF NOT EXISTS findings (
+    id TEXT PRIMARY KEY,
+    ts REAL NOT NULL,
+    flow_id TEXT,
+    host TEXT NOT NULL,
+    url TEXT NOT NULL,
+    rule_id TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    title TEXT NOT NULL,
+    detail TEXT,
+    status TEXT DEFAULT 'new',
+    source TEXT DEFAULT 'passive',
+    fingerprint TEXT UNIQUE
+);
+CREATE INDEX IF NOT EXISTS idx_findings_host ON findings(host);
 
-        CREATE TABLE IF NOT EXISTS cert_baselines (
-            host TEXT PRIMARY KEY,
-            issuer TEXT NOT NULL,
-            fingerprint_sha256 TEXT NOT NULL,
-            first_seen REAL NOT NULL,
-            last_seen REAL NOT NULL
-        );
-        """
-    )
+CREATE TABLE IF NOT EXISTS cert_baselines (
+    host TEXT PRIMARY KEY,
+    issuer TEXT NOT NULL,
+    fingerprint_sha256 TEXT NOT NULL,
+    first_seen REAL NOT NULL,
+    last_seen REAL NOT NULL
+);
+"""
+
+
+def init_db(db_path: Path) -> sqlite3.Connection:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path), timeout=10.0)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.executescript(SCHEMA_SQL)
     conn.commit()
     return conn
+
 
 
 def shannon_entropy(text: str) -> float:
