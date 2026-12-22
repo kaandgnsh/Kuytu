@@ -1,1 +1,271 @@
-'use strict';document.addEventListener('DOMContentLoaded',async()=>{try{const r=await browser.runtime.sendMessage({type:'kuytu_get_state'});const s=r.state||{},x=r.stats||{};document.getElementById('mode').textContent='Etkin mod: '+({normal:'Normal',strict:'Katı',pentest:'Pentest'}[s.mode]||'Bilinmiyor');document.getElementById('requests').textContent=x.totalRequests||0;document.getElementById('blocked').textContent=x.blockedRequests||0;}catch(e){document.getElementById('mode').textContent='Durum alınamadı: '+(e.message||e);}document.getElementById('options').onclick=()=>browser.runtime.openOptionsPage();});
+'use strict';
+
+const TEXT = {
+  tr: {
+    subtitle:'Yerel trafik ve güvenlik çalışma alanı',connecting:'Bağlanıyor…',connected:'Daemon bağlı',offline:'Daemon bağlantısı yok',
+    traffic:'Trafik',findings:'Bulgular',refresh:'Yenile',requests:'İstek',blocked:'Engel',
+    trafficTitle:'Yakalanan HTTP trafiği',trafficHint:'Yalnızca Kuytu yakalama proxy’sinden geçen istekler listelenir.',
+    exportHar:'HAR indir',exportWarc:'WARC indir',loading:'Yükleniyor…',loadMore:'Daha fazla yükle',
+    requestHeaders:'İstek başlıkları',responseHeaders:'Yanıt başlıkları',requestBody:'İstek gövdesi',responseBody:'Yanıt gövdesi',
+    redactionNote:'Detaylar hassas başlıklar ve bilinen token biçimleri maskelenerek istenir.',
+    findingsTitle:'Pasif güvenlik bulguları',findingsHint:'Bulgular, yakalama proxy’sinin gözlemlediği yanıtlardan üretilir; manuel doğrulama gerekir.',
+    close:'Kapat',footer:'Yerel çalışma alanı • Veriler bu cihazda tutulur',
+    emptyTraffic:'Henüz yakalanmış trafik yok.',emptyFindings:'Henüz pasif bulgu yok.',
+    loadError:'Veriler yüklenemedi: {error}',exportReady:'HAR dosyası indirme listesine eklendi.',
+    warcReady:'WARC dosyası indirme listesine eklendi.',warcTooLarge:'WARC çıktısı {size} bayt ve panel yanıt sınırını aşıyor. Daha dar bir host filtresiyle dışa aktar.',
+    exportError:'Dışa aktarma başarısız: {error}',detailError:'İstek ayrıntısı alınamadı: {error}',
+    noBody:'Gövde yok veya metin olarak gösterilemiyor.',noHeaders:'Başlık yok.',
+    markConfirmed:'Doğrulandı',markFalsePositive:'Yanlış pozitif',markFixed:'Giderildi',
+    statusSaved:'Bulgu durumu güncellendi.',flowMeta:'{method} • HTTP {status} • {duration} ms • {time}',
+    proxyRunning:'Proxy çalışıyor • {port}',proxyStopped:'Proxy durduruldu',flowCount:'{count} kayıt gösteriliyor',
+    severityHigh:'Yüksek',severityMedium:'Orta',severityLow:'Düşük',severityInfo:'Bilgi'
+  },
+  en: {
+    subtitle:'Local traffic and security workspace',connecting:'Connecting…',connected:'Daemon connected',offline:'Daemon unavailable',
+    traffic:'Traffic',findings:'Findings',refresh:'Refresh',requests:'Requests',blocked:'Blocked',
+    trafficTitle:'Captured HTTP traffic',trafficHint:'Only requests passing through the Kuytu capture proxy are listed.',
+    exportHar:'Download HAR',exportWarc:'Download WARC',loading:'Loading…',loadMore:'Load more',
+    requestHeaders:'Request headers',responseHeaders:'Response headers',requestBody:'Request body',responseBody:'Response body',
+    redactionNote:'Details are requested with sensitive headers and known token formats redacted.',
+    findingsTitle:'Passive security findings',findingsHint:'Findings are generated from responses observed by the capture proxy and require manual verification.',
+    close:'Close',footer:'Local workspace • Data stays on this device',
+    emptyTraffic:'No traffic captured yet.',emptyFindings:'No passive findings yet.',
+    loadError:'Could not load data: {error}',exportReady:'HAR file was added to downloads.',
+    warcReady:'WARC file was added to downloads.',warcTooLarge:'WARC output is {size} bytes and exceeds the panel response limit. Export with a narrower host filter.',
+    exportError:'Export failed: {error}',detailError:'Could not load request details: {error}',
+    noBody:'No body or not displayable as text.',noHeaders:'No headers.',
+    markConfirmed:'Confirmed',markFalsePositive:'False positive',markFixed:'Fixed',
+    statusSaved:'Finding status updated.',flowMeta:'{method} • HTTP {status} • {duration} ms • {time}',
+    proxyRunning:'Proxy running • {port}',proxyStopped:'Proxy stopped',flowCount:'Showing {count} records',
+    severityHigh:'High',severityMedium:'Medium',severityLow:'Low',severityInfo:'Info'
+  }
+};
+
+const $ = (id) => document.getElementById(id);
+let language = 'tr';
+let offset = 0;
+const pageSize = 50;
+let totalFlows = 0;
+let lastState = {};
+
+function t(key, values = {}) {
+  return (TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+}
+function showMessage(message, error = false) {
+  $('message').textContent = message || '';
+  $('message').classList.toggle('error', error);
+}
+function localise() {
+  document.documentElement.lang = language;
+  document.querySelectorAll('[data-i18n]').forEach((node) => {
+    node.textContent = t(node.dataset.i18n);
+  });
+  $('lang').textContent = language === 'tr' ? 'EN' : 'TR';
+}
+async function send(message) {
+  return browser.runtime.sendMessage(message);
+}
+async function daemon(cmd, params = {}) {
+  const response = await send({ type: 'kuytu_daemon_call', cmd, params });
+  if (!response || response.ok !== true) {
+    throw new Error(response && response.error ? response.error : 'Native daemon request failed');
+  }
+  return response.data || {};
+}
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = String(text);
+  return node;
+}
+function headersText(headers) {
+  if (!Array.isArray(headers) || headers.length === 0) return t('noHeaders');
+  return headers.map((pair) => Array.isArray(pair) ? pair[0] + ': ' + pair[1] : '').filter(Boolean).join('\n');
+}
+function displayTime(timestamp) {
+  const value = Number(timestamp);
+  return Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleString() : '—';
+}
+function setPane(name) {
+  const traffic = name === 'traffic';
+  $('traffic-pane').hidden = !traffic;
+  $('findings-pane').hidden = traffic;
+  $('tab-traffic').classList.toggle('active', traffic);
+  $('tab-findings').classList.toggle('active', !traffic);
+}
+async function refreshStatus() {
+  const response = await send({ type: 'kuytu_get_state' });
+  lastState = response.state || {};
+  const stats = response.stats || {};
+  $('total').textContent = String(stats.totalRequests || 0);
+  $('blocked').textContent = String(stats.blockedRequests || 0);
+  try {
+    const proxy = await daemon('proxy_status');
+    $('daemon-state').textContent = proxy.running
+      ? t('proxyRunning', { port: proxy.port || 18080 })
+      : t('connected');
+  } catch (_error) {
+    $('daemon-state').textContent = t('offline');
+  }
+}
+function renderFlowRow(flow) {
+  const button = make('button', 'entry flow-entry');
+  button.type = 'button';
+  const title = make('span', 'entry-title', (flow.method || 'HTTP') + '  ' + (flow.host || '—') + (flow.path || '/'));
+  const status = Number(flow.status_code || 0);
+  const meta = make('span', 'entry-meta', [
+    status ? String(status) : '—',
+    flow.duration_ms == null ? '' : String(flow.duration_ms) + ' ms',
+    displayTime(flow.ts_start)
+  ].filter(Boolean).join(' · '));
+  button.append(title, meta);
+  button.addEventListener('click', () => openFlow(flow.id));
+  return button;
+}
+async function loadTraffic(reset = false) {
+  if (reset) {
+    offset = 0;
+    totalFlows = 0;
+    $('flows').replaceChildren(make('p', 'empty', t('loading')));
+  }
+  try {
+    const result = await daemon('capture_list', { limit: pageSize, offset });
+    const rows = Array.isArray(result.flows) ? result.flows : [];
+    if (reset) $('flows').replaceChildren();
+    rows.forEach((flow) => $('flows').appendChild(renderFlowRow(flow)));
+    offset += rows.length;
+    totalFlows = Number(result.total || 0);
+    if (reset && rows.length === 0) $('flows').appendChild(make('p', 'empty', t('emptyTraffic')));
+    $('load-more').hidden = offset >= totalFlows || rows.length < pageSize;
+    $('finding-total').textContent = String($('finding-list').dataset.total || 0);
+  } catch (error) {
+    $('flows').replaceChildren(make('p', 'empty error', t('loadError', { error: error.message || error })));
+    $('load-more').hidden = true;
+  }
+}
+function renderFinding(finding) {
+  const card = make('article', 'entry finding-entry');
+  const heading = make('div', 'finding-heading');
+  const title = make('strong', 'entry-title', finding.title || finding.rule_id || 'Finding');
+  const severity = String(finding.severity || 'info').toLowerCase();
+  const severityLabel = t('severity' + severity.charAt(0).toUpperCase() + severity.slice(1));
+  heading.append(title, make('span', 'severity severity-' + severity, severityLabel));
+  card.appendChild(heading);
+  card.appendChild(make('p', 'finding-meta', (finding.host || '—') + ' · ' + (finding.rule_id || '')));
+  if (finding.detail) card.appendChild(make('p', 'finding-detail', finding.detail));
+  const actions = make('div', 'finding-actions');
+  for (const [status, label] of [
+    ['confirmed', 'markConfirmed'],
+    ['false_positive', 'markFalsePositive'],
+    ['fixed', 'markFixed']
+  ]) {
+    const button = make('button', 'small secondary', t(label));
+    button.type = 'button';
+    button.addEventListener('click', () => updateFinding(finding.id, status));
+    actions.appendChild(button);
+  }
+  card.appendChild(actions);
+  return card;
+}
+async function loadFindings() {
+  try {
+    const result = await daemon('findings_list', { limit: 200 });
+    const rows = Array.isArray(result.findings) ? result.findings : [];
+    $('finding-total').textContent = String(result.total || rows.length);
+    $('finding-list').dataset.total = String(result.total || rows.length);
+    $('finding-list').replaceChildren();
+    if (rows.length === 0) $('finding-list').appendChild(make('p', 'empty', t('emptyFindings')));
+    rows.forEach((row) => $('finding-list').appendChild(renderFinding(row)));
+  } catch (error) {
+    $('finding-list').replaceChildren(make('p', 'empty error', t('loadError', { error: error.message || error })));
+  }
+}
+async function openFlow(flowId) {
+  try {
+    const flow = await daemon('capture_get', { flow_id: String(flowId), redact: true });
+    $('flow-title').textContent = (flow.method || 'HTTP') + ' ' + (flow.url || '');
+    $('flow-meta').textContent = t('flowMeta', {
+      method: flow.method || '—',
+      status: flow.status_code || '—',
+      duration: flow.duration_ms ?? '—',
+      time: displayTime(flow.ts)
+    });
+    $('request-headers').textContent = headersText(flow.request_headers);
+    $('response-headers').textContent = headersText(flow.response_headers);
+    $('request-body').textContent = flow.request_body_text || t('noBody');
+    $('response-body').textContent = flow.response_body_text || t('noBody');
+    $('flow-detail').hidden = false;
+    $('flow-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (error) {
+    showMessage(t('detailError', { error: error.message || error }), true);
+  }
+}
+async function updateFinding(id, status) {
+  try {
+    await daemon('findings_update', { finding_id: String(id), status });
+    showMessage(t('statusSaved'));
+    await loadFindings();
+  } catch (error) {
+    showMessage(t('loadError', { error: error.message || error }), true);
+  }
+}
+async function downloadText(filename, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  try {
+    await browser.downloads.download({ url, filename, saveAs: true });
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+}
+async function exportHar() {
+  try {
+    const result = await daemon('export_har', { redact: true, limit: 500 });
+    await downloadText(
+      'kuytu-capture.har',
+      JSON.stringify(result.har, null, 2),
+      'application/json'
+    );
+    showMessage(t('exportReady'));
+  } catch (error) {
+    showMessage(t('exportError', { error: error.message || error }), true);
+  }
+}
+async function exportWarc() {
+  try {
+    const result = await daemon('export_warc', { redact: true, limit: 200 });
+    if (result.truncated) {
+      showMessage(t('warcTooLarge', { size: result.bytes }), true);
+      return;
+    }
+    await downloadText('kuytu-capture.warc', result.warc || '', 'application/warc');
+    showMessage(t('warcReady'));
+  } catch (error) {
+    showMessage(t('exportError', { error: error.message || error }), true);
+  }
+}
+async function refreshAll() {
+  showMessage('');
+  await refreshStatus();
+  await Promise.all([loadTraffic(true), loadFindings()]);
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const stored = await browser.storage.local.get('kuytu_ui_lang').catch(() => ({}));
+  language = stored.kuytu_ui_lang === 'en' ? 'en' : 'tr';
+  localise();
+  $('lang').addEventListener('click', async () => {
+    language = language === 'tr' ? 'en' : 'tr';
+    localise();
+    await browser.storage.local.set({ kuytu_ui_lang: language });
+    await refreshAll();
+  });
+  $('tab-traffic').addEventListener('click', () => setPane('traffic'));
+  $('tab-findings').addEventListener('click', () => setPane('findings'));
+  $('refresh').addEventListener('click', refreshAll);
+  $('load-more').addEventListener('click', () => loadTraffic(false));
+  $('close-detail').addEventListener('click', () => { $('flow-detail').hidden = true; });
+  $('export-har').addEventListener('click', exportHar);
+  $('export-warc').addEventListener('click', exportWarc);
+  await refreshAll();
+});

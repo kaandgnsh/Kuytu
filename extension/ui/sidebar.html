@@ -1,2 +1,81 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kuytu Panel</title><link rel="stylesheet" href="styles.css"><script defer src="sidebar.js"></script></head>
-<body><header><div><b class="brand">Kuytu</b><small>Privacy workspace</small></div></header><main><section class="card"><h2>Oturum durumu</h2><p id="mode" class="status">Yükleniyor…</p><div class="stats"><span><b id="requests">0</b><small>İstek</small></span><span><b id="blocked">0</b><small>Engel</small></span></div><button id="options" class="primary">Ayarları aç</button></section></main></body></html>
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kuytu • Güvenlik paneli</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="sidebar.js"></script>
+</head>
+<body class="workspace">
+  <header class="topbar">
+    <div>
+      <div class="brand">Kuytu</div>
+      <small data-i18n="subtitle">Yerel trafik ve güvenlik çalışma alanı</small>
+    </div>
+    <div class="header-actions">
+      <span id="daemon-state" class="connection" role="status" data-i18n="connecting">Bağlanıyor…</span>
+      <button id="lang" class="small" type="button" aria-label="Dil değiştir">EN</button>
+    </div>
+  </header>
+
+  <nav class="toolbar" aria-label="Panel araçları">
+    <button id="tab-traffic" class="nav-button active" type="button" data-i18n="traffic">Trafik</button>
+    <button id="tab-findings" class="nav-button" type="button" data-i18n="findings">Bulgular</button>
+    <button id="refresh" class="icon-button" type="button" data-i18n="refresh">Yenile</button>
+  </nav>
+
+  <section class="stats">
+    <div><strong id="total">0</strong><small data-i18n="requests">İstek</small></div>
+    <div><strong id="blocked">0</strong><small data-i18n="blocked">Engel</small></div>
+    <div><strong id="finding-total">0</strong><small data-i18n="findings">Bulgu</small></div>
+  </section>
+
+  <main>
+    <section id="traffic-pane">
+      <div class="section-head">
+        <div>
+          <h1 data-i18n="trafficTitle">Yakalanan HTTP trafiği</h1>
+          <p data-i18n="trafficHint">Yalnızca Kuytu yakalama proxy’sinden geçen istekler listelenir.</p>
+        </div>
+        <div class="export-actions">
+          <button id="export-har" class="secondary" type="button" data-i18n="exportHar">HAR indir</button>
+          <button id="export-warc" class="secondary" type="button" data-i18n="exportWarc">WARC indir</button>
+        </div>
+      </div>
+      <div id="flows" class="entry-list" aria-live="polite">
+        <p class="empty" data-i18n="loading">Yükleniyor…</p>
+      </div>
+      <button id="load-more" class="secondary full" type="button" data-i18n="loadMore" hidden>Daha fazla yükle</button>
+
+      <section id="flow-detail" class="panel detail" hidden>
+        <div class="detail-heading">
+          <div><h2 id="flow-title">HTTP isteği</h2><p id="flow-meta" class="muted"></p></div>
+          <button id="close-detail" class="small" type="button" data-i18n="close">Kapat</button>
+        </div>
+        <div class="detail-grid">
+          <div><h3 data-i18n="requestHeaders">İstek başlıkları</h3><pre id="request-headers"></pre></div>
+          <div><h3 data-i18n="responseHeaders">Yanıt başlıkları</h3><pre id="response-headers"></pre></div>
+          <div><h3 data-i18n="requestBody">İstek gövdesi</h3><pre id="request-body"></pre></div>
+          <div><h3 data-i18n="responseBody">Yanıt gövdesi</h3><pre id="response-body"></pre></div>
+        </div>
+        <p class="privacy-note" data-i18n="redactionNote">Detaylar hassas başlıklar ve bilinen token biçimleri maskelenerek istenir.</p>
+      </section>
+    </section>
+
+    <section id="findings-pane" hidden>
+      <div class="section-head">
+        <div>
+          <h1 data-i18n="findingsTitle">Pasif güvenlik bulguları</h1>
+          <p data-i18n="findingsHint">Bulgular, yakalama proxy’sinin gözlemlediği yanıtlardan üretilir; manuel doğrulama gerekir.</p>
+        </div>
+      </div>
+      <div id="finding-list" class="entry-list" aria-live="polite">
+        <p class="empty" data-i18n="loading">Yükleniyor…</p>
+      </div>
+    </section>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+  </main>
+  <footer data-i18n="footer">Yerel çalışma alanı • Veriler bu cihazda tutulur</footer>
+</body>
+</html>
