@@ -21,6 +21,7 @@ import math
 import os
 import re
 import sqlite3
+import sys
 import time
 import urllib.parse
 import uuid
@@ -29,6 +30,12 @@ from pathlib import Path
 from typing import Any
 
 from mitmproxy import http
+
+# mitmdump loads addon scripts by file path; make sibling modules importable
+# regardless of the process working directory.
+_ADDON_DIR = str(Path(__file__).resolve().parent)
+if _ADDON_DIR not in sys.path:
+    sys.path.insert(0, _ADDON_DIR)
 
 from scope import host_in_scope, normalize_proxy_state
 
