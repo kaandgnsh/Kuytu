@@ -281,18 +281,28 @@ def export_flows_har(db_path: Path, redact: bool = True, limit: int = 500, host_
         rec = dict(zip(cols, row))
         req_headers = json.loads(rec["req_headers"] or "[]")
         resp_headers = json.loads(rec["resp_headers"] or "[]")
-        req_raw = base64.b64decode(rec["req_body_b64"]) if rec["req_body_b64"] else b""
-        resp_raw = base64.b64decode(rec["resp_body_b64"]) if rec["resp_body_b64"] else b""
-        req_text = req_raw.decode("utf-8", errors="replace")
-        resp_text = resp_raw.decode("utf-8", errors="replace")
+        req_raw = base64.b64decode(rec["req_body_b64"], validate=True) if rec["req_body_b64"] else b""
+        resp_raw = base64.b64decode(rec["resp_body_b64"], validate=True) if rec["resp_body_b64"] else b""
+        req_mime = get_header(req_headers, "content-type") or "application/octet-stream"
+        resp_mime = rec["content_type"] or get_header(resp_headers, "content-type") or "application/octet-stream"
+        req_textual = is_textual_content_type(req_mime)
+        resp_textual = is_textual_content_type(resp_mime)
+        req_text = req_raw.decode("utf-8", errors="replace") if req_textual else base64.b64encode(req_raw).decode("ascii")
+        resp_text = resp_raw.decode("utf-8", errors="replace") if resp_textual else base64.b64encode(resp_raw).decode("ascii")
         url = rec["url"]
 
         if redact:
             req_headers = redact_headers(req_headers)
             resp_headers = redact_headers(resp_headers)
-            req_text = redact_text(req_text)
-            resp_text = redact_text(resp_text)
+            if req_textual:
+                req_text = redact_text(req_text)
+            if resp_textual:
+                resp_text = redact_text(resp_text)
             url = redact_text(url)
+        req_length = len(req_text.encode("utf-8")) if req_textual else len(req_raw)
+        resp_length = len(resp_text.encode("utf-8")) if resp_textual else len(resp_raw)
+        req_headers = update_content_length(req_headers, req_length)
+        resp_headers = update_content_length(resp_headers, resp_length)
 
         entries.append(
             {
@@ -307,7 +317,7 @@ def export_flows_har(db_path: Path, redact: bool = True, limit: int = 500, host_
                     "cookies": [],
                     "headersSize": -1,
                     "bodySize": rec["req_body_len"] or 0,
-                    "postData": {"mimeType": "application/octet-stream", "text": req_text} if req_text else None,
+                    "postData": ({"mimeType": req_mime, "text": req_text, **({"encoding": "base64"} if not req_textual else {})} if req_raw else None),
                 },
                 "response": {
                     "status": rec["status_code"] or 0,
@@ -317,8 +327,9 @@ def export_flows_har(db_path: Path, redact: bool = True, limit: int = 500, host_
                     "cookies": [],
                     "content": {
                         "size": rec["resp_body_len"] or 0,
-                        "mimeType": rec["content_type"] or "application/octet-stream",
+                        "mimeType": resp_mime,
                         "text": resp_text,
+                        **({"encoding": "base64"} if not resp_textual else {}),
                     },
                     "redirectURL": "",
                     "headersSize": -1,
