@@ -96,25 +96,17 @@ REQUIRED_SEC_HEADERS = [
 ]
 
 
-def init_db(db_path: Path) -> sqlite3.Connection:
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path), timeout=10.0)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=NORMAL")
-    conn.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS flows (
-            id TEXT PRIMARY KEY,
-            ts REAL NOT NULL,
-            method TEXT NOT NULL,
-            url TEXT NOT NULL,
-            scheme TEXT,
-            host TEXT NOT NULL,
-            port INTEGER,
-            path TEXT,
-            req_headers TEXT NOT NULL,
-            req_body_b64 TEXT,
-            req_body_len INTEGER DEFAULT 0,
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS flows (
+    id TEXT PRIMARY KEY,
+    ts REAL NOT NULL,
+    method TEXT NOT NULL,
+    url TEXT NOT NULL,
+    scheme TEXT,
+    host TEXT NOT NULL,
+    port INTEGER,
+    path TEXT,
+    req_headers TEXT NOT NU    conn.executescript(SCHEMA_SQL)T 0,
             status_code INTEGER,
             reason TEXT,
             resp_headers TEXT,
@@ -307,10 +299,22 @@ def export_flows_har(db_path: Path, redact: bool = True, limit: int = 500, host_
     }
 
 
-def export_flows_warc(db_path: Path, out_path: Path, redact: bool = True, limit: int = 500) -> int:
+def export_flows_warc(
+    db_path: Path,
+    out_path: Path,
+    redact: bool = True,
+    limit: int = 500,
+    host_filter: str | None = None,
+) -> int:
     conn = init_db(db_path)
     try:
-        rows = conn.execute("SELECT * FROM flows ORDER BY ts ASC LIMIT ?", (limit,)).fetchall()
+        if host_filter:
+            rows = conn.execute(
+                "SELECT * FROM flows WHERE host = ? OR host LIKE ? ORDER BY ts ASC LIMIT ?",
+                (host_filter, f"%.{host_filter}", limit),
+            ).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM flows ORDER BY ts ASC LIMIT ?", (limit,)).fetchall()
         cols = [d[0] for d in conn.execute("SELECT * FROM flows LIMIT 0").description]
     finally:
         conn.close()
@@ -636,4 +640,4 @@ class KuytuProxyAddon:
                 self._add_finding(flow_id, host, url, "X11-JS-ENDPOINTS", "info", "API endpoints found in JavaScript", ", ".join(eps))
 
 
-addons = [KuytuProxyAddon()]
+addons = [KuytuProxyAddon()] if http is not None else []

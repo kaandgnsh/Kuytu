@@ -30,6 +30,7 @@ import socket
 import sqlite3
 import struct
 import subprocess
+import tempfile
 import sys
 import time
 import urllib.parse
@@ -111,95 +112,6 @@ def tcp_probe(host: str, port: int, timeout: float = 0.4) -> bool:
         return False
 
 
-def export_flows_warc(
-    db_path: str,
-    redact: bool = True,
-    limit: int = 200,
-    host_filter: str | None = None,
-) -> str:
-    """Export captured flows from SQLite into WARC/1.1 text (X19, Z7)."""
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    try:
-        if host_filter:
-            rows = conn.execute(
-                "SELECT * FROM flows WHERE host = ? OR host LIKE ? ORDER BY id DESC LIMIT ?",
-                (host_filter, f"%.{host_filter}", limit),
-            ).fetchall()
-        else:
-            rows = conn.execute(
-                "SELECT * FROM flows ORDER BY id DESC LIMIT ?",
-                (limit,),
-            ).fetchall()
-    finally:
-        conn.close()
-
-    parts: list[str] = []
-    now_iso = utc_now_iso()
-    info_body = (
-        f"software: Kuytu/{DAEMON_VERSION}\r\n"
-        f"format: WARC File Format 1.1\r\n"
-        f"redacted: {str(bool(redact)).lower()}\r\n"
-    ).encode("utf-8")
-    info_rec = (
-        "WARC/1.1\r\n"
-        "WARC-Type: warcinfo\r\n"
-        f"WARC-Date: {now_iso}\r\n"
-        f"WARC-Record-ID: <urn:uuid:{uuid.uuid4()}>\r\n"
-        "Content-Type: application/warc-fields\r\n"
-        f"Content-Length: {len(info_body)}\r\n\r\n"
-    ).encode("utf-8") + info_body + b"\r\n\r\n"
-    parts.append(info_rec.decode("utf-8", errors="replace"))
-
-    for row in reversed(rows):
-        req_headers = json.loads(row["request_headers_json"] or "[]")
-        resp_headers = json.loads(row["response_headers_json"] or "[]")
-        req_body = row["request_body"] or b""
-        resp_body = row["response_body"] or b""
-        if redact:
-            req_headers = proxy_addon.redact_headers(req_headers)
-            resp_headers = proxy_addon.redact_headers(resp_headers)
-            req_body = proxy_addon.redact_text(req_body.decode("utf-8", errors="replace")).encode("utf-8")
-            if "text" in (row["content_type"] or "") or "json" in (row["content_type"] or "") or "javascript" in (row["content_type"] or ""):
-                resp_body = proxy_addon.redact_text(resp_body.decode("utf-8", errors="replace")).encode("utf-8")
-
-        ts_iso = datetime.datetime.fromtimestamp(row["ts_start"], tz=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        req_id = f"<urn:uuid:{uuid.uuid4()}>"
-        resp_id = f"<urn:uuid:{uuid.uuid4()}>"
-
-        req_lines = [f"{row['method']} {row['path']} {row['http_version'] or 'HTTP/1.1'}"]
-        req_lines.extend(f"{k}: {v}" for k, v in req_headers)
-        req_http = ("\r\n".join(req_lines) + "\r\n\r\n").encode("utf-8") + req_body
-        req_warc = (
-            "WARC/1.1\r\n"
-            "WARC-Type: request\r\n"
-            f"WARC-Target-URI: {row['url']}\r\n"
-            f"WARC-Date: {ts_iso}\r\n"
-            f"WARC-Record-ID: {req_id}\r\n"
-            "Content-Type: application/http;msgtype=request\r\n"
-            f"Content-Length: {len(req_http)}\r\n\r\n"
-        ).encode("utf-8") + req_http + b"\r\n\r\n"
-        parts.append(req_warc.decode("utf-8", errors="replace"))
-
-        status = row["status_code"] or 0
-        resp_lines = [f"{row['http_version'] or 'HTTP/1.1'} {status}"]
-        resp_lines.extend(f"{k}: {v}" for k, v in resp_headers)
-        resp_http = ("\r\n".join(resp_lines) + "\r\n\r\n").encode("utf-8") + resp_body
-        resp_warc = (
-            "WARC/1.1\r\n"
-            "WARC-Type: response\r\n"
-            f"WARC-Target-URI: {row['url']}\r\n"
-            f"WARC-Date: {ts_iso}\r\n"
-            f"WARC-Record-ID: {resp_id}\r\n"
-            f"WARC-Concurrent-To: {req_id}\r\n"
-            "Content-Type: application/http;msgtype=response\r\n"
-            f"Content-Length: {len(resp_http)}\r\n\r\n"
-        ).encode("utf-8") + resp_http + b"\r\n\r\n"
-        parts.append(resp_warc.decode("utf-8", errors="replace"))
-
-    return "".join(parts)
-
-
 class KuytuDaemon:
     """Stateful controller for Kuytu's privileged local operations."""
 
@@ -222,14 +134,10 @@ class KuytuDaemon:
         atexit.register(self.shutdown)
 
     def _init_db(self) -> None:
-        conn = sqlite3.connect(str(self.capture_db))
-        try:
-            conn.execute("PRAGMA journal_mode=WAL;")
-            conn.execute("PRAGMA synchronous=NORMAL;")
-            conn.executescript(proxy_addon.SCHEMA_SQL)
-            conn.commit()
-        finally:
-            conn.close()
+        # The addon owns the canonical schema; initialize it through the same
+        # helper used by mitmdump so daemon and proxy cannot drift apart.
+        conn = proxy_addon.init_db(self.capture_db)
+        conn.close()
 
     def _load_proxy_state(self) -> dict[str, Any]:
         if self.proxy_state_path.exists():
@@ -409,57 +317,72 @@ class KuytuDaemon:
     def list_flows(self, limit: int = 100, host: str | None = None, offset: int = 0) -> dict[str, Any]:
         limit = max(1, min(int(limit), 500))
         offset = max(0, int(offset))
+        columns = (
+            "id, id AS flow_uid, ts AS ts_start, duration_ms, method, scheme, host, port, path, url, "
+            "status_code, content_type, req_body_len AS req_size, resp_body_len AS resp_size, "
+            "tls_json, in_scope, blocked, block_reason, context"
+        )
         conn = sqlite3.connect(str(self.capture_db))
         conn.row_factory = sqlite3.Row
         try:
             if host:
                 rows = conn.execute(
-                    "SELECT id, flow_uid, ts_start, duration_ms, method, scheme, host, port, path, url, "
-                    "status_code, content_type, req_size, resp_size, tls_version, tls_cipher, tls_subject, "
-                    "tls_issuer, tls_not_after, tls_sha256, in_scope, redacted FROM flows "
-                    "WHERE host = ? OR host LIKE ? ORDER BY id DESC LIMIT ? OFFSET ?",
+                    f"SELECT {columns} FROM flows WHERE host = ? OR host LIKE ? ORDER BY ts DESC LIMIT ? OFFSET ?",
                     (host, f"%.{host}", limit, offset),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT id, flow_uid, ts_start, duration_ms, method, scheme, host, port, path, url, "
-                    "status_code, content_type, req_size, resp_size, tls_version, tls_cipher, tls_subject, "
-                    "tls_issuer, tls_not_after, tls_sha256, in_scope, redacted FROM flows "
-                    "ORDER BY id DESC LIMIT ? OFFSET ?",
+                    f"SELECT {columns} FROM flows ORDER BY ts DESC LIMIT ? OFFSET ?",
                     (limit, offset),
                 ).fetchall()
             total = conn.execute("SELECT COUNT(*) FROM flows").fetchone()[0]
         finally:
             conn.close()
-        return {"total": total, "flows": [dict(r) for r in rows]}
+        return {"total": total, "flows": [dict(row) for row in rows]}
 
-    def get_flow(self, flow_id: int, redact: bool = False) -> dict[str, Any]:
+    def get_flow(self, flow_id: str, redact: bool = False) -> dict[str, Any]:
+        flow_key = str(flow_id).strip()
+        if not flow_key:
+            raise ValueError("flow_id is required")
         conn = sqlite3.connect(str(self.capture_db))
         conn.row_factory = sqlite3.Row
         try:
-            row = conn.execute("SELECT * FROM flows WHERE id = ?", (int(flow_id),)).fetchone()
+            row = conn.execute("SELECT * FROM flows WHERE id = ?", (flow_key,)).fetchone()
         finally:
             conn.close()
         if not row:
-            raise KeyError(f"Flow {flow_id} not found")
-        d = dict(row)
-        req_h = json.loads(d.pop("request_headers_json", "[]") or "[]")
-        resp_h = json.loads(d.pop("response_headers_json", "[]") or "[]")
-        req_b = d.pop("request_body", b"") or b""
-        resp_b = d.pop("response_body", b"") or b""
+            raise KeyError(f"Flow {flow_key} not found")
+
+        record = dict(row)
+        req_headers = json.loads(record.pop("req_headers", "[]") or "[]")
+        resp_headers = json.loads(record.pop("resp_headers", "[]") or "[]")
+        req_body_b64 = record.pop("req_body_b64", "") or ""
+        resp_body_b64 = record.pop("resp_body_b64", "") or ""
+        try:
+            req_body = base64.b64decode(req_body_b64, validate=True) if req_body_b64 else b""
+            resp_body = base64.b64decode(resp_body_b64, validate=True) if resp_body_b64 else b""
+        except (ValueError, TypeError) as exc:
+            raise ValueError("Captured body contains invalid base64 data") from exc
+
         if redact:
-            req_h = proxy_addon.redact_headers(req_h)
-            resp_h = proxy_addon.redact_headers(resp_h)
-        d["request_headers"] = req_h
-        d["response_headers"] = resp_h
-        req_text = req_b.decode("utf-8", errors="replace")[:131072]
-        resp_text = resp_b.decode("utf-8", errors="replace")[:262144]
+            req_headers = proxy_addon.redact_headers(req_headers)
+            resp_headers = proxy_addon.redact_headers(resp_headers)
+
+        req_text = req_body.decode("utf-8", errors="replace")[:131072]
+        resp_text = resp_body.decode("utf-8", errors="replace")[:262144]
         if redact:
             req_text = proxy_addon.redact_text(req_text)
             resp_text = proxy_addon.redact_text(resp_text)
-        d["request_body_text"] = req_text
-        d["response_body_text"] = resp_text
-        return d
+
+        record["request_headers"] = req_headers
+        record["response_headers"] = resp_headers
+        record["request_body_text"] = req_text
+        record["response_body_text"] = resp_text
+        try:
+            record["tls_info"] = json.loads(record.get("tls_json") or "{}")
+        except json.JSONDecodeError:
+            record["tls_info"] = {}
+        return record
 
     def list_findings(self, limit: int = 200, host: str | None = None, severity: str | None = None) -> dict[str, Any]:
         limit = max(1, min(int(limit), 500))
@@ -485,17 +408,20 @@ class KuytuDaemon:
             conn.close()
         return {"total": total, "findings": [dict(r) for r in rows]}
 
-    def update_finding_status(self, finding_id: int, status: str) -> dict[str, Any]:
+    def update_finding_status(self, finding_id: str, status: str) -> dict[str, Any]:
+        finding_key = str(finding_id).strip()
+        if not finding_key:
+            raise ValueError("finding_id is required")
         if status not in {"new", "confirmed", "false_positive", "fixed"}:
             raise ValueError("Invalid finding status")
         conn = sqlite3.connect(str(self.capture_db))
         try:
-            cur = conn.execute("UPDATE findings SET status = ? WHERE id = ?", (status, int(finding_id)))
+            cur = conn.execute("UPDATE findings SET status = ? WHERE id = ?", (status, finding_key))
             conn.commit()
             updated = cur.rowcount
         finally:
             conn.close()
-        return {"updated": updated, "id": int(finding_id), "status": status}
+        return {"updated": updated, "id": finding_key, "status": status}
 
     def clear_capture(self) -> dict[str, Any]:
         conn = sqlite3.connect(str(self.capture_db))
@@ -741,7 +667,7 @@ class KuytuDaemon:
                     offset=int(params.get("offset", 0)),
                 )
             elif cmd == "capture_get":
-                data = self.get_flow(int(params["flow_id"]), redact=bool(params.get("redact", False)))
+                data = self.get_flow(str(params["flow_id"]), redact=bool(params.get("redact", False)))
             elif cmd == "capture_clear":
                 data = self.clear_capture()
             elif cmd == "findings_list":
@@ -751,7 +677,7 @@ class KuytuDaemon:
                     severity=params.get("severity"),
                 )
             elif cmd == "findings_update":
-                data = self.update_finding_status(int(params["finding_id"]), str(params["status"]))
+                data = self.update_finding_status(str(params["finding_id"]), str(params["status"]))
             elif cmd == "export_har":
                 har = proxy_addon.export_flows_har(
                     str(self.capture_db),
@@ -768,20 +694,38 @@ class KuytuDaemon:
                 else:
                     data = {"har": har, "entries": len(har["log"]["entries"])}
             elif cmd == "export_warc":
-                warc = export_flows_warc(
-                    str(self.capture_db),
-                    redact=bool(params.get("redact", True)),
-                    limit=int(params.get("limit", 200)),
-                    host_filter=params.get("host"),
-                )
+                redact = bool(params.get("redact", True))
+                limit = max(1, min(int(params.get("limit", 200)), 5000))
+                host_filter = params.get("host")
                 out_path = params.get("out_path")
                 if out_path:
-                    p = pathlib.Path(out_path).expanduser()
-                    p.parent.mkdir(parents=True, exist_ok=True)
-                    p.write_text(warc, encoding="utf-8")
-                    data = {"written": str(p), "bytes": len(warc.encode("utf-8"))}
+                    path = pathlib.Path(out_path).expanduser()
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    entries = proxy_addon.export_flows_warc(
+                        self.capture_db,
+                        path,
+                        redact=redact,
+                        limit=limit,
+                        host_filter=host_filter,
+                    )
+                    data = {"written": str(path), "bytes": path.stat().st_size, "entries": entries}
                 else:
-                    data = {"warc": warc[:512000], "bytes": len(warc.encode("utf-8"))}
+                    with tempfile.TemporaryDirectory(prefix="kuytu-warc-", dir=str(self.state_dir)) as temp_dir:
+                        path = pathlib.Path(temp_dir) / "capture.warc"
+                        entries = proxy_addon.export_flows_warc(
+                            self.capture_db,
+                            path,
+                            redact=redact,
+                            limit=limit,
+                            host_filter=host_filter,
+                        )
+                        raw_warc = path.read_bytes()
+                    data = {
+                        "warc": raw_warc[:512000].decode("utf-8", errors="replace"),
+                        "bytes": len(raw_warc),
+                        "entries": entries,
+                        "truncated": len(raw_warc) > 512000,
+                    }
             elif cmd == "repeater_send":
                 data = self.repeater_send(params)
             elif cmd == "tor_status":

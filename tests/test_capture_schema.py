@@ -1,0 +1,144 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import base64
+import json
+import os
+import pathlib
+import sqlite3
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+DAEMON_DIR = ROOT / "daemon"
+_IMPORT_TEMP = tempfile.TemporaryDirectory(prefix="kuytu-capture-tests-")
+os.environ.setdefault("KUYTU_CAPTURE_DB", str(pathlib.Path(_IMPORT_TEMP.name) / "addon-import.db"))
+os.environ.setdefault("KUYTU_PROXY_STATE", str(pathlib.Path(_IMPORT_TEMP.name) / "proxy-state.json"))
+sys.path.insert(0, str(DAEMON_DIR))
+
+import proxy_addon  # noqa: E402
+import kuytu_daemon  # noqa: E402
+
+
+class CaptureSchemaIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="kuytu-daemon-test-")
+        root = pathlib.Path(self.temp.name)
+        self.daemon = kuytu_daemon.KuytuDaemon(
+            state_dir=root / "state",
+            data_dir=root / "data",
+        )
+        self.flow_id = "flow-uuid-001"
+        self.finding_id = "finding-uuid-001"
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            conn.execute(
+                """
+                INSERT INTO flows (
+                    id, ts, method, url, scheme, host, port, path,
+                    req_headers, req_body_b64, req_body_len,
+                    status_code, reason, resp_headers, resp_body_b64, resp_body_len,
+                    content_type, duration_ms, tls_json, in_scope, blocked, block_reason, context
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self.flow_id, 1700000000.0, "POST", "https://example.com/api",
+                    "https", "example.com", 443, "/api",
+                    json.dumps([["Authorization", "Bearer abcdefghijklmnopqrstuvwxyz"]]),
+                    base64.b64encode(b"request body").decode("ascii"), 12,
+                    200, "OK",
+                    json.dumps([["Content-Type", "text/plain"]]),
+                    base64.b64encode(b"response body").decode("ascii"), 13,
+                    "text/plain", 12.5, json.dumps({"tls": True, "tls_version": "TLSv1.3"}),
+                    1, 0, None, "pentest",
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO findings (id, ts, flow_id, host, url, rule_id, severity, title, detail, status, source, fingerprint)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self.finding_id, 1700000000.0, self.flow_id, "example.com",
+                    "https://example.com/api", "TEST-001", "low", "Test finding",
+                    "safe test detail", "new", "passive", "fingerprint-001",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def tearDown(self):
+        self.daemon.shutdown()
+        self.temp.cleanup()
+
+    def test_daemon_initializes_the_proxy_addon_schema(self):
+        self.assertTrue(proxy_addon.SCHEMA_SQL.strip().startswith("CREATE TABLE"))
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        finally:
+            conn.close()
+        self.assertTrue({"flows", "findings", "cert_baselines"}.issubset(tables))
+
+    def test_capture_list_uses_current_schema_and_stable_string_ids(self):
+        result = self.daemon.list_flows()
+        self.assertEqual(result["total"], 1)
+        flow = result["flows"][0]
+        self.assertEqual(flow["id"], self.flow_id)
+        self.assertEqual(flow["flow_uid"], self.flow_id)
+        self.assertEqual(flow["req_size"], 12)
+        self.assertEqual(flow["resp_size"], 13)
+        self.assertEqual(flow["host"], "example.com")
+
+    def test_capture_get_decodes_bodies_and_redacts_secrets(self):
+        raw = self.daemon.get_flow(self.flow_id)
+        self.assertEqual(raw["request_body_text"], "request body")
+        self.assertEqual(raw["response_body_text"], "response body")
+        self.assertTrue(raw["tls_info"]["tls"])
+
+        redacted = self.daemon.handle({
+            "id": 7,
+            "cmd": "capture_get",
+            "params": {"flow_id": self.flow_id, "redact": True},
+        })
+        self.assertTrue(redacted["ok"])
+        headers = redacted["data"]["request_headers"]
+        self.assertEqual(headers[0][1], "[REDACTED]")
+
+    def test_findings_update_accepts_uuid_text_id(self):
+        result = self.daemon.handle({
+            "id": 8,
+            "cmd": "findings_update",
+            "params": {"finding_id": self.finding_id, "status": "confirmed"},
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["data"]["id"], self.finding_id)
+        self.assertEqual(result["data"]["updated"], 1)
+
+    def test_warc_export_uses_the_same_schema_and_host_filter(self):
+        output = pathlib.Path(self.temp.name) / "exports" / "sample.warc"
+        result = self.daemon.handle({
+            "id": 9,
+            "cmd": "export_warc",
+            "params": {"out_path": str(output), "host": "example.com"},
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["data"]["entries"], 1)
+        content = output.read_text(encoding="utf-8")
+        self.assertIn("WARC/1.1", content)
+        self.assertIn("https://example.com/api", content)
+        self.assertIn("response body", content)
+
+    def test_warc_inline_response_reports_truncation_metadata(self):
+        result = self.daemon.handle({"id": 10, "cmd": "export_warc", "params": {}})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["data"]["entries"], 1)
+        self.assertFalse(result["data"]["truncated"])
+        self.assertIn("WARC/1.1", result["data"]["warc"])
+
+
+if __name__ == "__main__":
+    unittest.main()
