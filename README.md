@@ -1,0 +1,65 @@
+# Kuytu
+
+Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware routing and security-professional workflows. It is not a browser fork; it is designed to run on top of an upstream LibreWolf installation.
+
+**Status:** foundation and capture-pipeline work in progress. The technical specification is broader than the implemented software. Unimplemented features must not be treated as available.
+
+## Implemented foundation
+
+- WebExtension core with Normal, Strict and Pentest routing modes.
+- Per-tab and per-container routing decisions, private-window Tor defaults, .onion routing, Tor kill-switch behavior, and fail-closed handling when cookieStoreId is absent.
+- Local companion daemon using Native Messaging over stdio; it does not expose a network control listener.
+- Optional mitmproxy/mitmdump capture pipeline bound to loopback.
+- Pentest scope guard with allow/deny rules, empty-allowlist fail-closed behavior, IPv4/IPv6 CIDR matching, domain/subdomain matching and IDN normalization.
+- Local popup, sidebar and scope settings UI (Turkish by default, English toggle).
+- HAR/WARC export and redaction primitives in the daemon/proxy code.
+- User-scoped installer and safe uninstall command.
+
+## Requirements
+
+- Linux desktop with LibreWolf 140 or newer (Manifest V2 extension).
+- Python 3.10 or newer.
+- mitmdump from mitmproxy is required only for interception capture. The installer does not install it.
+- NSS certutil is required only to install the interception CA into a dedicated Pentest profile.
+
+The installer does not change system packages, browser signature policy, existing profiles or browser preferences.
+
+## Install
+
+Run from the repository directory:
+
+    ./install.sh --dry-run
+    ./install.sh
+
+The installer copies the daemon into the user data directory, registers the Native Messaging host for LibreWolf and Firefox, and builds the XPI. It never uses sudo.
+
+Load the XPI from about:debugging#/runtime/this-firefox with “Load Temporary Add-on”. This is a development workflow; persistent installation/signing policy is not automated.
+
+Undo the installation:
+
+    ./install.sh --geri
+
+Uninstall removes only Kuytu program files and host registrations that point to the installed Kuytu daemon. It preserves browser profiles and the local state/capture database.
+
+## Development checks
+
+    python scripts/verify-extension.py
+    node --test tests/*.test.js
+    python -m unittest discover -s tests -p 'test_*.py' -v
+    python -m compileall -q daemon scripts tests
+    bash -n install.sh
+
+GitHub Actions runs syntax and regression checks on pushes and pull requests.
+
+## Security boundaries and open verification
+
+- Unit tests cannot prove that LibreWolf supplies cookieStoreId on every request. This requires isolated desktop verification.
+- Unsigned XPI loading, Native Messaging registration, real TLS interception, response-body capture and CA isolation still require verification on a real LibreWolf installation.
+- Tor in a mixed daily-use browser is not an anonymity guarantee. For high-stakes anonymity, use the dedicated Tor Browser.
+- Active scanning must be limited to explicitly authorized targets. Never route active scans through Tor.
+
+See SPEC.md, docs/threat-model.md, docs/m0-automated-checks.md and NEXT_ACTIONS.md.
+
+## License
+
+MPL-2.0. See LICENSE.

@@ -35,16 +35,14 @@ if sys.version_info < (3, 10):
     raise SystemExit("Hata: Python 3.10 veya üzeri gerekli.")
 PY
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
-CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 case "$DATA_HOME" in /*) ;; *) echo "Hata: XDG_DATA_HOME mutlak yol olmalı." >&2; exit 1 ;; esac
-case "$CONFIG_HOME" in /*) ;; *) echo "Hata: XDG_CONFIG_HOME mutlak yol olmalı." >&2; exit 1 ;; esac
 
 INSTALL_ROOT="$DATA_HOME/kuytu"
 DAEMON_DIR="$INSTALL_ROOT/daemon"
 DAEMON_PATH="$DAEMON_DIR/kuytu_daemon.py"
 XPI_PATH="$INSTALL_ROOT/extensions/kuytu@kuytu.local.xpi"
 HOST_FILE="org.kuytu.daemon.json"
-HOST_DIRS=("$CONFIG_HOME/librewolf/native-messaging-hosts" "$HOME/.librewolf/native-messaging-hosts" "$HOME/.mozilla/native-messaging-hosts")
+HOST_DIRS=("$HOME/.librewolf/native-messaging-hosts" "$HOME/.mozilla/native-messaging-hosts")
 
 is_owned_manifest() {
   local manifest="$1"

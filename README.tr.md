@@ -1,0 +1,65 @@
+# Kuytu
+
+Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışları için geliştirilen erken aşama bir LibreWolf/Gecko tarayıcı katmanıdır. Tarayıcı çatallaması değildir; upstream LibreWolf kurulumunun üzerine eklenmek üzere tasarlanmıştır.
+
+**Durum:** temel altyapı ve yakalama hattı geliştiriliyor. Teknik şartname, şu anki yazılımdan çok daha geniştir. Henüz uygulanmamış özellikler mevcutmuş gibi değerlendirilmemelidir.
+
+## Uygulanan temel
+
+- Normal, Katı ve Pentest yönlendirme modlarına sahip WebExtension çekirdeği.
+- Sekme ve konteyner bazlı yönlendirme, gizli pencerelerde varsayılan Tor, .onion yönlendirmesi, Tor kill switch davranışı ve cookieStoreId eksikliğinde fail-closed koruması.
+- Native Messaging üzerinden stdio ile haberleşen yerel yardımcı daemon; ağ üzerinde kontrol portu açmaz.
+- Yalnızca loopback adresine bağlanan isteğe bağlı mitmproxy/mitmdump yakalama hattı.
+- İzin/engelleme listeli Pentest kapsam koruması; boş izin listesinde kapalı kalma, IPv4/IPv6 CIDR, alan adı/alt alan adı ve IDN normalizasyonu.
+- Yerel popup, sidebar ve kapsam ayarları arayüzü (varsayılan Türkçe, İngilizce dil seçeneği).
+- Daemon/proxy kodunda HAR/WARC dışa aktarma ve hassas veri maskeleme altyapısı.
+- Kullanıcı dizinine kurulum ve güvenli kaldırma betiği.
+
+## Gereksinimler
+
+- LibreWolf 140 veya üzeri kurulu Linux masaüstü (uzantı Manifest V2 kullanır).
+- Python 3.10 veya üzeri.
+- Yalnızca trafik yakalama için mitmproxy paketinden mitmdump gerekir. Kurulum betiği bunu otomatik yüklemez.
+- Yalnızca yakalama CA sertifikasını ayrı Pentest profiline eklemek için NSS certutil gerekir.
+
+Kurulum betiği sistem paketlerini, tarayıcı imza politikasını, mevcut profilleri veya tarayıcı tercihlerini değiştirmez.
+
+## Kurulum
+
+Depo dizininde çalıştır:
+
+    ./install.sh --dry-run
+    ./install.sh
+
+Betik daemon dosyalarını kullanıcı veri dizinine kopyalar, LibreWolf ve Firefox için Native Messaging kaydı oluşturur ve XPI paketini üretir. sudo kullanmaz.
+
+XPI dosyasını about:debugging#/runtime/this-firefox sayfasında “Load Temporary Add-on” seçeneğiyle yükle. Bu geliştirme amaçlı geçici yükleme yöntemidir; kalıcı yükleme/imza politikası otomatikleştirilmemiştir.
+
+Kurulumu geri almak için:
+
+    ./install.sh --geri
+
+Kaldırma işlemi yalnızca Kuytu program dosyalarını ve kurulu Kuytu daemon'ına işaret eden host kayıtlarını siler. Tarayıcı profilleri ile yerel durum/yakalama verileri korunur.
+
+## Geliştirme kontrolleri
+
+    python scripts/verify-extension.py
+    node --test tests/*.test.js
+    python -m unittest discover -s tests -p 'test_*.py' -v
+    python -m compileall -q daemon scripts tests
+    bash -n install.sh
+
+GitHub Actions, push ve pull request işlemlerinde sözdizimi ve regresyon kontrollerini çalıştırır.
+
+## Güvenlik sınırları ve açık doğrulamalar
+
+- Birim testleri, LibreWolf'un her istekte cookieStoreId verdiğini kanıtlamaz. Bu, izole bir masaüstünde doğrulanmalıdır.
+- İmzasız XPI yükleme yolu, Native Messaging kaydı, gerçek TLS müdahalesi, yanıt gövdesi yakalama ve CA izolasyonu gerçek LibreWolf kurulumunda doğrulanmayı bekliyor.
+- Günlük kullanım tarayıcısında Tor kullanmak anonimlik garantisi değildir. Yüksek riskli anonimlik için bağımsız Tor Browser kullanılmalıdır.
+- Aktif tarama yalnızca açıkça yetkilendirilmiş hedeflerle sınırlandırılmalı; Tor üzerinden aktif tarama yapılmamalıdır.
+
+Teknik ayrıntılar: SPEC.md, docs/threat-model.md, docs/m0-automated-checks.md ve NEXT_ACTIONS.md.
+
+## Lisans
+
+MPL-2.0. Ayrıntılar için LICENSE dosyasına bak.
