@@ -3,9 +3,11 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """The companion daemon must remain usable when mitmproxy is not installed."""
 
+import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -32,12 +34,17 @@ import proxy_addon
 assert proxy_addon.http is None
 assert isinstance(proxy_addon.SCHEMA_SQL, str)
 '''
-        completed = subprocess.run(
-            [sys.executable, "-c", script, str(DAEMON_DIR)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            env = os.environ.copy()
+            env["KUYTU_CAPTURE_DB"] = str(pathlib.Path(temp_dir) / "capture.db")
+            env["KUYTU_PROXY_STATE"] = str(pathlib.Path(temp_dir) / "proxy_state.json")
+            completed = subprocess.run(
+                [sys.executable, "-c", script, str(DAEMON_DIR)],
+                capture_output=True,
+                text=True,
+                check=False,
+                env=env,
+            )
         self.assertEqual(
             completed.returncode,
             0,
