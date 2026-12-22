@@ -233,6 +233,34 @@ def extract_tls_info(flow: http.HTTPFlow) -> dict[str, Any]:
     return info
 
 
+def is_textual_content_type(content_type: str | None) -> bool:
+    media_type = (content_type or '').split(';', 1)[0].strip().lower()
+    return (media_type.startswith('text/') or media_type in {
+        'application/json', 'application/javascript', 'application/x-javascript',
+        'application/xml', 'application/x-www-form-urlencoded', 'application/graphql',
+        'application/yaml', 'application/x-yaml', 'application/toml',
+        'application/csv', 'image/svg+xml'
+    } or media_type.endswith('+json') or media_type.endswith('+xml'))
+
+def get_header(headers: list[list[str]], name: str) -> str:
+    wanted = name.lower()
+    for key, value in headers:
+        if str(key).lower() == wanted:
+            return str(value)
+    return ''
+
+def update_content_length(headers: list[list[str]], body_length: int) -> list[list[str]]:
+    updated: list[list[str]] = []
+    done = False
+    for key, value in headers:
+        if str(key).lower() == 'content-length':
+            if not done:
+                updated.append([key, str(body_length)])
+                done = True
+        else:
+            updated.append([key, value])
+    return updated
+
 def export_flows_har(db_path: Path, redact: bool = True, limit: int = 500, host_filter: str | None = None) -> dict[str, Any]:
     conn = init_db(db_path)
     try:
