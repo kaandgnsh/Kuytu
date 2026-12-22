@@ -119,7 +119,7 @@ for dir in "${HOST_DIRS[@]}"; do
     echo "Mevcut kayıt otomatik olarak değiştirilmedi." >&2
     exit 1
   fi
-  "$PYTHON" "$ROOT/scripts/render-native-host.py" \
+  "$PYTHON" "$ROOT/scripts/render_native_host.py" \
     --template "$ROOT/daemon/org.kuytu.daemon.json" \
     --daemon "$DAEMON_PATH" \
     --output "$manifest"

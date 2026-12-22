@@ -11,7 +11,7 @@ class NativeHostManifestTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory()
         self.root=pathlib.Path(self.temp.name)
         self.daemon=self.root/"kuytu_daemon.py"
-        self.daemon.write_text("#!/usr/bin/env python3\\n",encoding="utf-8")
+        self.daemon.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
         self.daemon.chmod(0o700)
         self.template=ROOT/"daemon"/"org.kuytu.daemon.json"
     def tearDown(self):
