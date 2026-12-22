@@ -11,7 +11,7 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 - Local companion daemon using Native Messaging over stdio; it does not expose a network control listener.
 - Optional mitmproxy/mitmdump capture pipeline bound to loopback.
 - Pentest scope guard with allow/deny rules, empty-allowlist fail-closed behavior, IPv4/IPv6 CIDR matching, domain/subdomain matching and IDN normalization.
-- Local popup, sidebar and scope settings UI (Turkish by default, English toggle).
+- Local popup, scope settings and a traffic/findings sidebar (Turkish by default, English toggle); the sidebar opens captured requests with redacted details, updates passive-finding status, and downloads HAR plus size-bounded WARC exports.
 - HAR/WARC export and redaction primitives in the daemon/proxy code.
 - User-scoped installer and safe uninstall command.
 
@@ -54,6 +54,7 @@ GitHub Actions runs syntax and regression checks on pushes and pull requests.
 ## Security boundaries and open verification
 
 - Unit tests cannot prove that LibreWolf supplies cookieStoreId on every request. This requires isolated desktop verification.
+- The sidebar export actions use the daemon's bounded Native Messaging responses; very large HAR/WARC exports need narrower capture filters or a future file-handoff path.
 - Unsigned XPI loading, Native Messaging registration, real TLS interception, response-body capture and CA isolation still require verification on a real LibreWolf installation.
 - Tor in a mixed daily-use browser is not an anonymity guarantee. For high-stakes anonymity, use the dedicated Tor Browser.
 - Active scanning must be limited to explicitly authorized targets. Never route active scans through Tor.

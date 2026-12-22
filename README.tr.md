@@ -11,7 +11,7 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 - Native Messaging üzerinden stdio ile haberleşen yerel yardımcı daemon; ağ üzerinde kontrol portu açmaz.
 - Yalnızca loopback adresine bağlanan isteğe bağlı mitmproxy/mitmdump yakalama hattı.
 - İzin/engelleme listeli Pentest kapsam koruması; boş izin listesinde kapalı kalma, IPv4/IPv6 CIDR, alan adı/alt alan adı ve IDN normalizasyonu.
-- Yerel popup, sidebar ve kapsam ayarları arayüzü (varsayılan Türkçe, İngilizce dil seçeneği).
+- Yerel popup, kapsam ayarları ve trafik/bulgu paneli (varsayılan Türkçe, İngilizce dil seçeneği); panel maskelenmiş istek ayrıntılarını açar, pasif bulgu durumlarını günceller ve HAR ile boyut sınırına bağlı WARC çıktısı indirir.
 - Daemon/proxy kodunda HAR/WARC dışa aktarma ve hassas veri maskeleme altyapısı.
 - Kullanıcı dizinine kurulum ve güvenli kaldırma betiği.
 
@@ -54,6 +54,7 @@ GitHub Actions, push ve pull request işlemlerinde sözdizimi ve regresyon kontr
 ## Güvenlik sınırları ve açık doğrulamalar
 
 - Birim testleri, LibreWolf'un her istekte cookieStoreId verdiğini kanıtlamaz. Bu, izole bir masaüstünde doğrulanmalıdır.
+- Yan panel dışa aktarma işlemleri Native Messaging yanıt sınırına tabidir; çok büyük HAR/WARC çıktıları için daha dar yakalama filtresi veya ileride ayrı dosya aktarım hattı gerekir.
 - İmzasız XPI yükleme yolu, Native Messaging kaydı, gerçek TLS müdahalesi, yanıt gövdesi yakalama ve CA izolasyonu gerçek LibreWolf kurulumunda doğrulanmayı bekliyor.
 - Günlük kullanım tarayıcısında Tor kullanmak anonimlik garantisi değildir. Yüksek riskli anonimlik için bağımsız Tor Browser kullanılmalıdır.
 - Aktif tarama yalnızca açıkça yetkilendirilmiş hedeflerle sınırlandırılmalı; Tor üzerinden aktif tarama yapılmamalıdır.
