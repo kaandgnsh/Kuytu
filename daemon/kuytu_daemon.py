@@ -400,7 +400,7 @@ class KuytuDaemon:
         params.append(limit)
         try:
             rows = conn.execute(
-                f"SELECT * FROM findings {where} ORDER BY id DESC LIMIT ?",
+                f"SELECT * FROM findings {where} ORDER BY ts DESC LIMIT ?",
                 params,
             ).fetchall()
             total = conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0]
@@ -680,7 +680,7 @@ class KuytuDaemon:
                 data = self.update_finding_status(str(params["finding_id"]), str(params["status"]))
             elif cmd == "export_har":
                 har = proxy_addon.export_flows_har(
-                    str(self.capture_db),
+                    self.capture_db,
                     redact=bool(params.get("redact", True)),
                     limit=int(params.get("limit", 200)),
                     host_filter=params.get("host"),

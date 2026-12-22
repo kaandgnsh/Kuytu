@@ -118,6 +118,19 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertEqual(result["data"]["id"], self.finding_id)
         self.assertEqual(result["data"]["updated"], 1)
 
+    def test_har_export_uses_path_objects_and_current_schema(self):
+        result = self.daemon.handle({
+            "id": 11,
+            "cmd": "export_har",
+            "params": {"host": "example.com"},
+        })
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["data"]["entries"], 1)
+        entry = result["data"]["har"]["log"]["entries"][0]
+        self.assertEqual(entry["request"]["method"], "POST")
+        self.assertEqual(entry["response"]["status"], 200)
+        self.assertIn("response body", entry["response"]["content"]["text"])
+
     def test_warc_export_uses_the_same_schema_and_host_filter(self):
         output = pathlib.Path(self.temp.name) / "exports" / "sample.warc"
         result = self.daemon.handle({
