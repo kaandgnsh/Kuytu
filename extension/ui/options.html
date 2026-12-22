@@ -1,0 +1,8 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kuytu • Ayarlar</title><link rel="stylesheet" href="styles.css"><script defer src="options.js"></script></head>
+<body class="settings"><header><div><b class="brand">Kuytu</b><small data-i18n="subtitle">Gizlilik ve yönlendirme ayarları</small></div><button id="lang" class="small">EN</button></header>
+<main><section class="card"><h1 data-i18n="title">Pentest kapsam koruması</h1><p data-i18n="desc">Pentest modunda yalnızca izin listesinde bulunan hedeflere istek gönderilir. Engelleme listesi her zaman önceliklidir.</p>
+<label class="switch"><span><b data-i18n="enable">Kapsam denetimini etkinleştir</b><small data-i18n="hint">Liste boşsa hiçbir hedef izinli sayılmaz.</small></span><input id="enabled" type="checkbox"></label>
+<label data-i18n="allow">İzin verilen alan adları / IP aralıkları</label><textarea id="allow" rows="7" spellcheck="false" placeholder="example.com&#10;192.0.2.0/24&#10;2001:db8::/32"></textarea>
+<label data-i18n="deny">Engellenen alan adları / IP aralıkları</label><textarea id="deny" rows="5" spellcheck="false" placeholder="admin.example.com"></textarea>
+<button id="save" class="primary" data-i18n="save">Ayarları kaydet</button><p id="message" class="status" role="status" aria-live="polite"></p></section>
+<section class="card warning"><h2 data-i18n="safety">Yetkilendirme sınırı</h2><p data-i18n="safetyText">Kapsam kaydı teknik bir güvenlik önlemidir; hukuki izin yerine geçmez. Yalnızca sahibi olduğunuz veya açıkça test etme yetkiniz bulunan sistemleri ekleyin.</p></section></main></body></html>

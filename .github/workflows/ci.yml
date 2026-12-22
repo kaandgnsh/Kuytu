@@ -34,6 +34,15 @@ jobs:
       - name: Run routing regression tests
         run: node --test tests/*.test.js
 
+      - name: Verify WebExtension manifest resources
+        run: python scripts/verify-extension.py
+
+      - name: Check popup and settings JavaScript syntax
+        run: |
+          node --check extension/ui/popup.js
+          node --check extension/ui/options.js
+          node --check extension/ui/sidebar.js
+
       - name: Check Python syntax
         run: python -m compileall -q daemon scripts tests
 

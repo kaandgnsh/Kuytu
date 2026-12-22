@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuytu</title><link rel="stylesheet" href="styles.css"><script defer src="popup.js"></script></head>
+<body class="popup"><header><div><b class="brand">Kuytu</b><small data-i18n="subtitle">Gizlilik ve yönlendirme merkezi</small></div><button id="lang" class="small">EN</button></header>
+<main>
+<section class="card"><h2 data-i18n="modeTitle">Çalışma modu</h2><label data-i18n="profile">Profil</label>
+<select id="mode"><option value="normal" data-i18n="normal">Normal</option><option value="strict" data-i18n="strict">Katı</option><option value="pentest" data-i18n="pentest">Pentest</option></select>
+<label class="switch"><span><b data-i18n="tabTor">Bu sekmede Tor kullan</b><small data-i18n="tabTorHelp">Yalnızca etkin sekmeyi etkiler.</small></span><input id="tor" type="checkbox"></label>
+<button id="identity" class="secondary" data-i18n="identity">Yeni kimlik</button></section>
+<section class="card"><h2 data-i18n="proxy">Pentest yakalama proxy’si</h2><p data-i18n="proxyHelp">Yalnızca Pentest modunda ve açıkça başlatıldığında çalışır.</p>
+<div class="actions"><button id="check" class="secondary" data-i18n="check">Denetle</button><button id="start" class="primary" data-i18n="start">Başlat</button><button id="stop" class="secondary" data-i18n="stop">Durdur</button></div>
+<p id="daemon" class="status" role="status" aria-live="polite" data-i18n="unchecked">Henüz denetlenmedi</p></section>
+<section class="card"><h2 data-i18n="activity">Yönlendirme etkinliği</h2><div class="stats"><span><b id="total">0</b><small data-i18n="requests">İstek</small></span><span><b id="torCount">0</b><small>Tor</small></span><span><b id="blocked">0</b><small data-i18n="blocked">Engel</small></span></div></section>
+<p id="notice" role="status" aria-live="polite"></p><button id="settings" class="link" data-i18n="settings">Ayrıntılı ayarlar →</button>
+</main><footer data-i18n="footer">Erken geliştirme sürümü</footer></body></html>
