@@ -177,7 +177,9 @@ browser.tabs.onRemoved.addListener(async (tabId) => {
   }
 });
 
-browser.runtime.onMessage.addListener((msg) => {
+browser.runtime.onMessage.addListener((msg, sender) => {
+  // Only extension-owned pages may change routing state or call the native host.
+  if (!sender || sender.id !== browser.runtime.id) return undefined;
   if (!msg || typeof msg !== 'object') return undefined;
   switch (msg.type) {
     case 'kuytu_get_state':

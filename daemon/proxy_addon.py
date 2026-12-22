@@ -29,7 +29,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from mitmproxy import http
+try:
+    from mitmproxy import http
+except ImportError:  # Non-proxy daemon commands must work without mitmproxy.
+    http = None  # type: ignore[assignment]
 
 # mitmdump loads addon scripts by file path; make sibling modules importable
 # regardless of the process working directory.

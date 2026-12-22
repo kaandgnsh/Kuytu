@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+set -euo pipefail
+umask 077
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+PYTHON="${PYTHON:-python3}"
+MODE="install"
+
+usage() {
+  cat <<'EOF'
+Kuytu kullanıcı kurulumu
+  ./install.sh             Kur
+  ./install.sh --dry-run   Değişiklik yapmadan ön kontrolleri çalıştır
+  ./install.sh --geri      Kurulumu geri al
+  ./install.sh --uninstall Kurulumu geri al
+
+Sistem paketlerine, tarayıcı imza politikasına ve mevcut profillere dokunulmaz.
+EOF
+}
+case "${1:-}" in
+  "") ;;
+  --dry-run) MODE="dry-run" ;;
+  --geri|--uninstall) MODE="uninstall" ;;
+  -h|--help) usage; exit 0 ;;
+  *) usage >&2; exit 2 ;;
+esac
+if [[ $# -gt 1 ]]; then usage >&2; exit 2; fi
+
+command -v "$PYTHON" >/dev/null 2>&1 || { echo "Hata: Python 3 bulunamadı." >&2; exit 1; }
+"$PYTHON" - <<'PY'
+import sys
+if sys.version_info < (3, 10):
+    raise SystemExit("Hata: Python 3.10 veya üzeri gerekli.")
+PY
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+case "$DATA_HOME" in /*) ;; *) echo "Hata: XDG_DATA_HOME mutlak yol olmalı." >&2; exit 1 ;; esac
+case "$CONFIG_HOME" in /*) ;; *) echo "Hata: XDG_CONFIG_HOME mutlak yol olmalı." >&2; exit 1 ;; esac
+
+INSTALL_ROOT="$DATA_HOME/kuytu"
+DAEMON_DIR="$INSTALL_ROOT/daemon"
+DAEMON_PATH="$DAEMON_DIR/kuytu_daemon.py"
+XPI_PATH="$INSTALL_ROOT/extensions/kuytu@kuytu.local.xpi"
+HOST_FILE="org.kuytu.daemon.json"
+HOST_DIRS=("$CONFIG_HOME/librewolf/native-messaging-hosts" "$HOME/.librewolf/native-messaging-hosts" "$HOME/.mozilla/native-messaging-hosts")
+
+is_owned_manifest() {
+  local manifest="$1"
+  [[ -f "$manifest" ]] || return 1
+  "$PYTHON" - "$manifest" "$DAEMON_PATH" <<'PY'
+import json, pathlib, sys
+try:
+    item=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+    expected=str(pathlib.Path(sys.argv[2]).resolve())
+    actual=str(pathlib.Path(item.get("path","")).resolve())
+    raise SystemExit(0 if item.get("name")=="org.kuytu.daemon" and actual==expected else 1)
+except Exception:
+    raise SystemExit(1)
+PY
+}
+
+if [[ "$MODE" == "dry-run" ]]; then
+  "$PYTHON" "$ROOT/scripts/verify-extension.py"
+  "$PYTHON" -m compileall -q "$ROOT/daemon" "$ROOT/scripts" "$ROOT/tests"
+  bash -n "$ROOT/install.sh"
+  echo "Ön kontrol başarılı. Kurulum hedefi: $INSTALL_ROOT"
+  printf 'Native Messaging dizinleri:\n'
+  for dir in "${HOST_DIRS[@]}"; do echo "  - $dir/$HOST_FILE"; done
+  exit 0
+fi
+
+if [[ "$MODE" == "uninstall" ]]; then
+  for dir in "${HOST_DIRS[@]}"; do
+    manifest="$dir/$HOST_FILE"
+    if is_owned_manifest "$manifest"; then
+      rm -f -- "$manifest"
+      rmdir -- "$dir" 2>/dev/null || true
+      echo "Native host kaydı kaldırıldı: $manifest"
+    elif [[ -f "$manifest" ]]; then
+      echo "Atlandı; başka bir daemon yoluna ait: $manifest"
+    fi
+  done
+  rm -rf -- "$DAEMON_DIR" "$XPI_PATH"
+  rmdir -- "$INSTALL_ROOT/extensions" 2>/dev/null || true
+  rmdir -- "$INSTALL_ROOT" 2>/dev/null || true
+  echo "Program dosyaları kaldırıldı. Tarayıcı profilleri ve Kuytu durum/yakalama verileri korundu."
+  exit 0
+fi
+
+"$PYTHON" "$ROOT/scripts/verify-extension.py"
+"$PYTHON" -m compileall -q "$ROOT/daemon" "$ROOT/scripts"
+mkdir -p "$DAEMON_DIR" "$(dirname -- "$XPI_PATH")"
+install -m 0755 "$ROOT/daemon/kuytu_daemon.py" "$DAEMON_PATH"
+install -m 0644 "$ROOT/daemon/proxy_addon.py" "$DAEMON_DIR/proxy_addon.py"
+install -m 0644 "$ROOT/daemon/scope.py" "$DAEMON_DIR/scope.py"
+"$PYTHON" "$ROOT/scripts/build-xpi.py" --out "$XPI_PATH"
+
+for dir in "${HOST_DIRS[@]}"; do
+  manifest="$dir/$HOST_FILE"
+  if [[ -e "$manifest" ]] && ! is_owned_manifest "$manifest"; then
+    echo "Hata: Mevcut Native Messaging kaydı korunuyor: $manifest" >&2
+    echo "Mevcut kayıt otomatik olarak değiştirilmedi." >&2
+    exit 1
+  fi
+  "$PYTHON" "$ROOT/scripts/render-native-host.py" \
+    --template "$ROOT/daemon/org.kuytu.daemon.json" \
+    --daemon "$DAEMON_PATH" \
+    --output "$manifest"
+done
+
+echo
+echo "Kuytu kuruldu: $INSTALL_ROOT"
+echo "XPI paketi: $XPI_PATH"
+echo "LibreWolf'ta about:debugging#/runtime/this-firefox üzerinden Load Temporary Add-on ile XPI dosyasını seç."
+echo "Tarayıcı imza doğrulaması ve profil tercihleri otomatik değiştirilmedi."
+if ! command -v mitmdump >/dev/null 2>&1; then
+  echo "Not: mitmdump bulunamadı; daemon çalışabilir ancak yakalama proxy'si başlatılamaz."
+fi

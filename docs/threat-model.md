@@ -13,7 +13,7 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 
 | Threat | Mitigation |
 |---|---|
-| Malicious website invokes daemon commands | Content scripts cannot call `browser.runtime.connectNative`. Background script validates message origin (`sender.id === browser.runtime.id`) and rejects untrusted frames. |
+| Malicious website invokes daemon commands | Content scripts cannot call `browser.runtime.connectNative`. Background script accepts messages only from the extension runtime ID; web-content senders are rejected before privileged actions. |
 | Another local process connects to the daemon | Native messaging uses private stdio pipes inherited from LibreWolf; no TCP/UDP or Unix control socket is opened by the daemon. |
 | Interception CA compromises daily browsing | The mitmproxy CA certificate is installed **only** into the isolated `pentest` profile's NSS `cert9.db` via `certutil`. Normal and strict profiles never trust it. |
 | Silent Tor bypass when `cookieStoreId` is missing | `routing.js` enforces fail-closed routing: if `cookieStoreId` is missing/unknown on startup, redirect, or subresource, requests route to a blackhole proxy (`127.0.0.1:1`) instead of direct egress. |

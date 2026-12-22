@@ -43,6 +43,9 @@ jobs:
           node --check extension/ui/options.js
           node --check extension/ui/sidebar.js
 
+      - name: Check installer syntax
+        run: bash -n install.sh
+
       - name: Check Python syntax
         run: python -m compileall -q daemon scripts tests
 
