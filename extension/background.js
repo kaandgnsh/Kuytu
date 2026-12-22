@@ -90,6 +90,29 @@ async function saveRoutingState() {
   }
 }
 
+function scopeDaemonParams() {
+  const guard = routingState.scopeGuard || {};
+  const cleanRules = (value) => Array.isArray(value)
+    ? value.filter((rule) => typeof rule === 'string' && rule.trim()).map((rule) => rule.trim())
+    : [];
+  return {
+    scope_enabled: Boolean(guard.enabled),
+    scope_block: guard.blockOutOfScope !== false,
+    scope_allowlist: cleanRules(guard.allowlist),
+    scope_denylist: cleanRules(guard.denylist),
+    passive_enabled: true,
+    capture_enabled: true,
+  };
+}
+
+async function syncScopeToDaemon() {
+  const response = await callDaemon('proxy_state_set', scopeDaemonParams());
+  if (!response || response.ok !== true) {
+    throw new Error(response && response.error ? response.error : 'Could not sync pentest scope to daemon');
+  }
+  return response.data || {};
+}
+
 function ensureNativePort() {
   if (nativePort) return nativePort;
   nativePort = browser.runtime.connectNative(NATIVE_HOST_NAME);
@@ -185,11 +208,17 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case 'kuytu_get_state':
       return Promise.resolve({ state: routingState, stats: runtimeStats });
     case 'kuytu_set_mode': {
-      if (['normal', 'strict', 'pentest'].includes(msg.mode)) {
-        routingState.mode = msg.mode;
-        return saveRoutingState().then(() => ({ ok: true, mode: routingState.mode }));
+      if (!['normal', 'strict', 'pentest'].includes(msg.mode)) {
+        return Promise.resolve({ ok: false, error: 'Invalid mode' });
       }
-      return Promise.resolve({ ok: false, error: 'Invalid mode' });
+      const wasPentest = routingState.mode === 'pentest';
+      routingState.mode = msg.mode;
+      return saveRoutingState().then(async () => {
+        if (wasPentest && msg.mode !== 'pentest' && nativePort) {
+          try { await callDaemon('proxy_stop'); } catch (_e) { /* daemon exits with its native port */ }
+        }
+        return { ok: true, mode: routingState.mode };
+      });
     }
     case 'kuytu_toggle_tab_tor': {
       routingState.tabTorOverrides = routingState.tabTorOverrides || {};
@@ -207,12 +236,35 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     }
     case 'kuytu_set_scope': {
       routingState.scopeGuard = Object.assign({}, routingState.scopeGuard, msg.scopeGuard || {});
-      return saveRoutingState().then(() => ({ ok: true, scopeGuard: routingState.scopeGuard }));
+      return saveRoutingState().then(async () => {
+        // Update a live Pentest proxy immediately. Starting it always syncs too.
+        if (routingState.mode === 'pentest' && nativePort) {
+          try {
+            const status = await callDaemon('proxy_status');
+            if (status && status.ok && status.data && status.data.running) await syncScopeToDaemon();
+          } catch (error) {
+            return { ok: false, saved: true, error: 'Scope saved locally, but the running proxy could not be updated: ' + String(error && error.message ? error.message : error) };
+          }
+        }
+        return { ok: true, scopeGuard: routingState.scopeGuard };
+      });
     }
     case 'kuytu_new_identity':
       return newIdentity(msg.cookieStoreId);
-    case 'kuytu_daemon_call':
+    case 'kuytu_daemon_call': {
+      if (typeof msg.cmd !== 'string' || !msg.cmd.trim()) {
+        return Promise.resolve({ ok: false, error: 'Invalid daemon command' });
+      }
+      if (msg.cmd === 'proxy_start') {
+        if (routingState.mode !== 'pentest') {
+          return Promise.resolve({ ok: false, error: 'Capture proxy can only start in Pentest mode' });
+        }
+        return syncScopeToDaemon()
+          .then(() => callDaemon('proxy_start', msg.params || {}))
+          .catch((error) => ({ ok: false, error: String(error && error.message ? error.message : error) }));
+      }
       return callDaemon(msg.cmd, msg.params || {});
+    }
     default:
       return undefined;
   }

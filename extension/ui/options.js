@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
  catch(e){$('message').textContent=tr('failed',{e:e.message||e});}
  $('save').onclick=async()=>{
   const allow=lines('allow');if($('enabled').checked&&!allow.length){$('message').textContent=tr('empty');$('message').classList.add('error');return;}
-  try{await browser.runtime.sendMessage({type:'kuytu_set_scope',scopeGuard:{enabled:$('enabled').checked,blockOutOfScope:true,allowlist:allow,denylist:lines('deny')}});$('message').textContent=tr('saved');$('message').classList.remove('error');}
+  try{const result=await browser.runtime.sendMessage({type:'kuytu_set_scope',scopeGuard:{enabled:$('enabled').checked,blockOutOfScope:true,allowlist:allow,denylist:lines('deny')}});if(!result||result.ok!==true)throw new Error(result&&result.error||'Scope update failed');$('message').textContent=tr('saved');$('message').classList.remove('error');}
   catch(e){$('message').textContent=tr('failed',{e:e.message||e});$('message').classList.add('error');}
  };
 });
