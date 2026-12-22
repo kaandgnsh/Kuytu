@@ -1,0 +1,318 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+'use strict';
+
+/**
+ * Kuytu per-request proxy routing engine (fail-closed).
+ *
+ * Pure decision module used by extension/background.js (proxy.onRequest) and
+ * directly testable under Node.js without a browser.
+ */
+
+const FAIL_CLOSED_BLACKHOLE = Object.freeze({
+  type: 'http',
+  host: '127.0.0.1',
+  port: 1,
+  failoverTimeout: 1,
+});
+
+const DEFAULT_DIRECT_PIN_DOMAINS = Object.freeze([
+  'turkiye.gov.tr',
+  'giris.turkiye.gov.tr',
+  'gib.gov.tr',
+  'enabiz.gov.tr',
+  'ziraatbank.com.tr',
+  'garantibbva.com.tr',
+  'isbank.com.tr',
+  'yapikredi.com.tr',
+  'akbank.com',
+  'vakifbank.com.tr',
+  'halkbank.com.tr',
+  'qnbfinansbank.com',
+  'denizbank.com',
+  'enpara.com',
+  'papara.com',
+]);
+
+const PROXY_PRESETS = Object.freeze({
+  kuytu_mitm: { type: 'http', host: '127.0.0.1', port: 18080 },
+  burp: { type: 'http', host: '127.0.0.1', port: 8080 },
+  zap: { type: 'http', host: '127.0.0.1', port: 8081 },
+  caido: { type: 'http', host: '127.0.0.1', port: 8080 },
+  mitmproxy: { type: 'http', host: '127.0.0.1', port: 8080 },
+});
+
+function defaultRoutingState() {
+  return {
+    mode: 'normal', // 'normal' | 'strict' | 'pentest'
+    torHost: '127.0.0.1',
+    torPort: 9050,
+    torAlive: true,
+    torInPrivateDefault: true, // O3
+    privateWindowTorOverrides: {}, // windowId -> boolean
+    tabTorOverrides: {}, // tabId -> boolean
+    containerRoutes: {}, // cookieStoreId -> { kind: 'direct'|'tor'|'proxy', proxy?, isolateNonce? }
+    pentestProxy: { enabled: true, preset: 'kuytu_mitm', type: 'http', host: '127.0.0.1', port: 18080 },
+    scopeGuard: {
+      enabled: false,
+      blockOutOfScope: true,
+      allowlist: [], // domain suffixes, exact hosts, or CIDR/IP strings
+      denylist: [],
+    },
+    directPinDomains: [...DEFAULT_DIRECT_PIN_DOMAINS], // Z2
+    circuitEpoch: {}, // cookieStoreId or private key -> integer for New Identity (T7)
+    disposableContainers: {}, // cookieStoreId -> { tor: boolean, jsOff: boolean, createdAt: number }
+  };
+}
+
+function extractHost(urlString) {
+  try {
+    const u = new URL(urlString);
+    return { protocol: u.protocol, host: u.hostname.toLowerCase(), port: u.port };
+  } catch (_e) {
+    return null;
+  }
+}
+
+function isLoopbackHost(host) {
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost');
+}
+
+function domainMatchesRule(host, rule) {
+  if (!host || !rule) return false;
+  const r = String(rule).trim().toLowerCase();
+  if (!r) return false;
+  if (r.startsWith('*.')) {
+    const suffix = r.slice(2);
+    return host === suffix || host.endsWith('.' + suffix);
+  }
+  return host === r || host.endsWith('.' + r);
+}
+
+function ipToInt(ip) {
+  const parts = ip.split('.');
+  if (parts.length !== 4) return null;
+  let val = 0;
+  for (const p of parts) {
+    if (!/^\d+$/.test(p)) return null;
+    const n = Number(p);
+    if (n < 0 || n > 255) return null;
+    val = (val << 8) | n;
+  }
+  return val >>> 0;
+}
+
+function cidrMatches(host, rule) {
+  if (!rule.includes('/')) return false;
+  const [net, bitsStr] = rule.split('/');
+  const bits = Number(bitsStr);
+  if (!Number.isInteger(bits) || bits < 0 || bits > 32) return false;
+  const hostInt = ipToInt(host);
+  const netInt = ipToInt(net);
+  if (hostInt === null || netInt === null) return null;
+  const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
+  return (hostInt & mask) === (netInt & mask);
+}
+
+function hostMatchesScope(host, scopeGuard) {
+  if (!scopeGuard || !scopeGuard.enabled) return true;
+  const deny = Array.isArray(scopeGuard.denylist) ? scopeGuard.denylist : [];
+  for (const d of deny) {
+    if (cidrMatches(host, d) === true || domainMatchesRule(host, d)) {
+      return false;
+    }
+  }
+  const allow = Array.isArray(scopeGuard.allowlist) ? scopeGuard.allowlist : [];
+  if (allow.length === 0) return false;
+  for (const a of allow) {
+    if (cidrMatches(host, a) === true || domainMatchesRule(host, a)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isDirectPinned(host, state) {
+  const pins = state.directPinDomains || DEFAULT_DIRECT_PIN_DOMAINS;
+  for (const p of pins) {
+    if (domainMatchesRule(host, p)) return true;
+  }
+  return false;
+}
+
+function buildTorProxy(state, isolationKey) {
+  // T5: kill switch — never fall back to direct if Tor is down
+  if (!state.torAlive) {
+    return { proxy: FAIL_CLOSED_BLACKHOLE, reason: 'tor-killswitch-down', blocked: true };
+  }
+  const epoch = (state.circuitEpoch && state.circuitEpoch[isolationKey]) || 0;
+  // T6: Stream isolation via IsolateSOCKSAuth (distinct username/password per context + epoch)
+  return {
+    proxy: {
+      type: 'socks',
+      host: state.torHost || '127.0.0.1',
+      port: state.torPort || 9050,
+      proxyDNS: true,
+      username: `kuytu_${isolationKey}`,
+      password: `ep_${epoch}`,
+    },
+    reason: `tor:${isolationKey}:ep${epoch}`,
+    blocked: false,
+  };
+}
+
+/**
+ * Decide the proxy directive for a Firefox proxy.onRequest details object.
+ *
+ * Returns { proxy: ProxyInfo | { type: 'direct' }, reason: string, blocked: boolean }.
+ */
+function decideRoute(details, state) {
+  const cfg = state || defaultRoutingState();
+  const parsed = extractHost(details && details.url);
+  if (!parsed) {
+    return { proxy: FAIL_CLOSED_BLACKHOLE, reason: 'invalid-url-fail-closed', blocked: true };
+  }
+
+  // Internal browser schemes never use an external proxy.
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:' &&
+      parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') {
+    return { proxy: { type: 'direct' }, reason: 'non-network-scheme', blocked: false };
+  }
+
+  const cookieStoreId = details.cookieStoreId;
+  const isPrivate = Boolean(details.incognito) ||
+    (typeof cookieStoreId === 'string' && cookieStoreId.startsWith('firefox-private'));
+
+  // SPEC §1b critical rule: fail closed whenever cookieStoreId is missing or
+  // malformed on any request while in strict/pentest mode or when Tor routing
+  // is active anywhere. Even in normal mode, missing cookieStoreId fails closed
+  // so startup/subresource/redirect requests can never leak around Tor or proxy.
+  if (typeof cookieStoreId !== 'string' || cookieStoreId.trim() === '') {
+    return {
+      proxy: FAIL_CLOSED_BLACKHOLE,
+      reason: 'missing-cookieStoreId-fail-closed',
+      blocked: true,
+    };
+  }
+
+  // Local loopback management endpoints stay direct unless pentest mode explicitly
+  // intercepts them (pentest mode often tests localhost targets!).
+  if (isLoopbackHost(parsed.host) && cfg.mode !== 'pentest') {
+    return { proxy: { type: 'direct' }, reason: 'loopback-direct', blocked: false };
+  }
+
+  // .onion addresses MUST always route via Tor (T9), never direct.
+  if (parsed.host.endsWith('.onion')) {
+    return buildTorProxy(cfg, cookieStoreId);
+  }
+
+  // Pentest mode routing (X1, X2, X3, Y14).
+  if (cfg.mode === 'pentest') {
+    if (cfg.scopeGuard && cfg.scopeGuard.enabled && !hostMatchesScope(parsed.host, cfg.scopeGuard)) {
+      if (cfg.scopeGuard.blockOutOfScope !== false) {
+        return {
+          proxy: FAIL_CLOSED_BLACKHOLE,
+          reason: 'scope-guard-blocked',
+          blocked: true,
+        };
+      }
+    }
+    // Check per-container upstream override first (Y14).
+    const cRoute = cfg.containerRoutes && cfg.containerRoutes[cookieStoreId];
+    if (cRoute && cRoute.kind === 'proxy' && cRoute.proxy) {
+      return { proxy: cRoute.proxy, reason: 'pentest-container-proxy', blocked: false };
+    }
+    if (cRoute && cRoute.kind === 'tor') {
+      return buildTorProxy(cfg, cookieStoreId);
+    }
+    if (cfg.pentestProxy && cfg.pentestProxy.enabled) {
+      const base = PROXY_PRESETS[cfg.pentestProxy.preset] || {
+        type: cfg.pentestProxy.type || 'http',
+        host: cfg.pentestProxy.host || '127.0.0.1',
+        port: cfg.pentestProxy.port || 18080,
+      };
+      return {
+        proxy: {
+          type: cfg.pentestProxy.type || base.type,
+          host: cfg.pentestProxy.host || base.host,
+          port: cfg.pentestProxy.port || base.port,
+        },
+        reason: `pentest-proxy:${cfg.pentestProxy.preset || 'custom'}`,
+        blocked: false,
+      };
+    }
+    return { proxy: { type: 'direct' }, reason: 'pentest-direct', blocked: false };
+  }
+
+  // Disposable container routing (X4).
+  const disp = cfg.disposableContainers && cfg.disposableContainers[cookieStoreId];
+  if (disp && disp.tor) {
+    return buildTorProxy(cfg, cookieStoreId);
+  }
+
+  // Per-tab override (T1).
+  const tabId = details.tabId;
+  if (typeof tabId === 'number' && tabId >= 0 && cfg.tabTorOverrides &&
+      Object.prototype.hasOwnProperty.call(cfg.tabTorOverrides, tabId)) {
+    if (cfg.tabTorOverrides[tabId]) {
+      return buildTorProxy(cfg, `tab_${tabId}_${cookieStoreId}`);
+    }
+    return { proxy: { type: 'direct' }, reason: 'tab-override-direct', blocked: false };
+  }
+
+  // Z2: Banking and e-Devlet domains pinned to direct non-Tor in normal mode
+  // (unless explicitly inside a Tor-forced private window or container).
+  if (!isPrivate && cfg.mode === 'normal' && isDirectPinned(parsed.host, cfg)) {
+    return { proxy: { type: 'direct' }, reason: 'direct-pin-z2', blocked: false };
+  }
+
+  // Per-container routing policy (C3, T1, Y14).
+  const containerRoute = cfg.containerRoutes && cfg.containerRoutes[cookieStoreId];
+  if (containerRoute) {
+    if (containerRoute.kind === 'tor') {
+      return buildTorProxy(cfg, cookieStoreId);
+    }
+    if (containerRoute.kind === 'proxy' && containerRoute.proxy) {
+      return { proxy: containerRoute.proxy, reason: 'container-custom-proxy', blocked: false };
+    }
+    if (containerRoute.kind === 'direct') {
+      return { proxy: { type: 'direct' }, reason: 'container-direct', blocked: false };
+    }
+  }
+
+  // Private windows default to Tor in both normal and strict modes (O3, T2).
+  if (isPrivate) {
+    const winKey = details.windowId !== undefined ? String(details.windowId) : cookieStoreId;
+    const override = cfg.privateWindowTorOverrides &&
+      Object.prototype.hasOwnProperty.call(cfg.privateWindowTorOverrides, winKey)
+      ? cfg.privateWindowTorOverrides[winKey]
+      : undefined;
+    const useTor = override !== undefined ? Boolean(override) : Boolean(cfg.torInPrivateDefault);
+    if (useTor) {
+      return buildTorProxy(cfg, `priv_${winKey}`);
+    }
+    return { proxy: { type: 'direct' }, reason: 'private-window-tor-off', blocked: false };
+  }
+
+  return { proxy: { type: 'direct' }, reason: 'default-direct', blocked: false };
+}
+
+const KuytuRouting = {
+  FAIL_CLOSED_BLACKHOLE,
+  DEFAULT_DIRECT_PIN_DOMAINS,
+  PROXY_PRESETS,
+  defaultRoutingState,
+  extractHost,
+  hostMatchesScope,
+  isDirectPinned,
+  decideRoute,
+};
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = KuytuRouting;
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis.KuytuRouting = KuytuRouting;
+}

@@ -1,0 +1,24 @@
+# Kuytu Companion Daemon & Interception Proxy Threat Model
+
+This document describes the trust boundaries, attack surface, and mitigations for Kuytu's two privileged local components: `daemon/kuytu_daemon.py` and `daemon/proxy_addon.py` (running inside `mitmdump`).
+
+## 1. Architecture & Trust Boundaries
+
+- **Unprivileged web content** runs inside LibreWolf's Fission-isolated content processes.
+- **Kuytu WebExtension (`kuytu@kuytu.local`)** handles UI, per-request proxy routing (`proxy.onRequest`), DOM inspection, and user-approved actions. It communicates with the companion daemon exclusively over Mozilla Native Messaging (`stdio`, length-prefixed JSON).
+- **Companion daemon (`daemon/kuytu_daemon.py`)** runs as the current desktop user (never root). It exposes **zero network listeners**. Every action is dispatched via an explicit allowlist of commands.
+- **Embedded interception proxy (`mitmdump` + `daemon/proxy_addon.py`)** binds strictly to `127.0.0.1` on an ephemeral or configured local port, and is **started only when the pentest profile/mode is active** (or explicitly enabled by the user).
+
+## 2. Primary Threats & Mitigations
+
+| Threat | Mitigation |
+|---|---|
+| Malicious website invokes daemon commands | Content scripts cannot call `browser.runtime.connectNative`. Background script validates message origin (`sender.id === browser.runtime.id`) and rejects untrusted frames. |
+| Another local process connects to the daemon | Native messaging uses private stdio pipes inherited from LibreWolf; no TCP/UDP or Unix control socket is opened by the daemon. |
+| Interception CA compromises daily browsing | The mitmproxy CA certificate is installed **only** into the isolated `pentest` profile's NSS `cert9.db` via `certutil`. Normal and strict profiles never trust it. |
+| Silent Tor bypass when `cookieStoreId` is missing | `routing.js` enforces fail-closed routing: if `cookieStoreId` is missing/unknown on startup, redirect, or subresource, requests route to a blackhole proxy (`127.0.0.1:1`) instead of direct egress. |
+| Accidental out-of-scope or Tor active scanning | `scanner.py` requires (1) pentest profile, (2) a non-empty scope allowlist, and (3) a signed-off engagement record before executing any active Docker scanner. Active scans explicitly prohibit Tor routing. |
+| Command injection in Tool Bridge (`TB6`–`TB9`) | Tool bridge builds commands as argument arrays and displays the exact editable command for user review (`TB8`); nothing runs without explicit confirmation, and Docker runs with `--rm --network=bridge` without host mounts unless explicitly selected. |
+| Sensitive data leaked in exported evidence | HAR/WARC/screenshot exports automatically redact `Cookie`, `Set-Cookie`, `Authorization`, `Proxy-Authorization`, bearer tokens, API keys, and email addresses unless the user explicitly opts to retain them (`Z7`). |
+| Secrets exposed on disk | Captured credentials, notes, API keys, and full-text search indexes are stored encrypted with Argon2id + AES-256-GCM (`vault.py`). Brave import decrypts in memory or `/dev/shm` tmpfs only (`I2`) and requires a Primary Password (`I1`). |
+| Stale/rogue daemon left running | The daemon exits automatically on stdin EOF when LibreWolf closes, and terminates any child `mitmdump` process it spawned. |

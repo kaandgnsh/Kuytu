@@ -1,0 +1,237 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+'use strict';
+
+const NATIVE_HOST_NAME = 'org.kuytu.daemon';
+const STORAGE_KEY = 'kuytu_routing_state_v1';
+
+let routingState = KuytuRouting.defaultRoutingState();
+let nativePort = null;
+let nextReqId = 1;
+const pendingNative = new Map();
+
+const runtimeStats = {
+  startedAt: Date.now(),
+  totalRequests: 0,
+  directRequests: 0,
+  torRequests: 0,
+  proxyRequests: 0,
+  blockedRequests: 0,
+  missingCookieStoreCount: 0,
+  nonNetworkRequests: 0,
+  lastDecisions: [],
+  nativePingOk: null,
+  nativeError: null,
+};
+
+function recordDecision(details, decision) {
+  runtimeStats.totalRequests += 1;
+  if (decision.reason === 'non-network-scheme') {
+    runtimeStats.nonNetworkRequests += 1;
+  } else if (decision.blocked) {
+    runtimeStats.blockedRequests += 1;
+    if (decision.reason === 'missing-cookieStoreId-fail-closed') {
+      runtimeStats.missingCookieStoreCount += 1;
+    }
+  } else if (decision.proxy && decision.proxy.type === 'socks') {
+    runtimeStats.torRequests += 1;
+  } else if (decision.proxy && decision.proxy.type === 'http') {
+    runtimeStats.proxyRequests += 1;
+  } else {
+    runtimeStats.directRequests += 1;
+  }
+  runtimeStats.lastDecisions.push({
+    ts: Date.now(),
+    url: details && details.url ? String(details.url).slice(0, 160) : '',
+    type: details ? details.type : '',
+    cookieStoreId: details ? details.cookieStoreId : undefined,
+    incognito: Boolean(details && details.incognito),
+    reason: decision.reason,
+    blocked: decision.blocked,
+    proxyType: decision.proxy ? decision.proxy.type : 'none',
+  });
+  if (runtimeStats.lastDecisions.length > 50) {
+    runtimeStats.lastDecisions.shift();
+  }
+}
+
+function handleProxyRequest(details) {
+  const decision = KuytuRouting.decideRoute(details, routingState);
+  recordDecision(details, decision);
+  return decision.proxy;
+}
+
+// Register synchronously before any async storage load so early startup
+// requests are always mediated fail-closed.
+browser.proxy.onRequest.addListener(handleProxyRequest, { urls: ['<all_urls>'] });
+
+browser.proxy.onError.addListener((err) => {
+  runtimeStats.lastProxyError = String(err && err.message ? err.message : err);
+});
+
+async function loadRoutingState() {
+  try {
+    const stored = await browser.storage.local.get(STORAGE_KEY);
+    if (stored && stored[STORAGE_KEY]) {
+      routingState = Object.assign(KuytuRouting.defaultRoutingState(), stored[STORAGE_KEY]);
+    }
+  } catch (_e) {
+    // Keep fail-closed defaults
+  }
+}
+
+async function saveRoutingState() {
+  try {
+    await browser.storage.local.set({ [STORAGE_KEY]: routingState });
+  } catch (_e) {
+    // Ignore storage error
+  }
+}
+
+function ensureNativePort() {
+  if (nativePort) return nativePort;
+  nativePort = browser.runtime.connectNative(NATIVE_HOST_NAME);
+  nativePort.onMessage.addListener((msg) => {
+    const id = msg && msg.id;
+    if (id !== undefined && pendingNative.has(id)) {
+      const { resolve } = pendingNative.get(id);
+      pendingNative.delete(id);
+      resolve(msg);
+    }
+  });
+  nativePort.onDisconnect.addListener(() => {
+    const err = browser.runtime.lastError
+      ? browser.runtime.lastError.message
+      : 'Native host disconnected';
+    runtimeStats.nativeError = err;
+    for (const [, { reject }] of pendingNative.entries()) {
+      reject(new Error(err));
+    }
+    pendingNative.clear();
+    nativePort = null;
+  });
+  return nativePort;
+}
+
+function callDaemon(cmd, params = {}, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    let port;
+    try {
+      port = ensureNativePort();
+    } catch (e) {
+      reject(e);
+      return;
+    }
+    const id = nextReqId++;
+    const timer = setTimeout(() => {
+      if (pendingNative.has(id)) {
+        pendingNative.delete(id);
+        reject(new Error(`Daemon timeout on ${cmd}`));
+      }
+    }, timeoutMs);
+    pendingNative.set(id, {
+      resolve: (msg) => {
+        clearTimeout(timer);
+        resolve(msg);
+      },
+      reject: (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    });
+    port.postMessage({ id, cmd, params });
+  });
+}
+
+async function newIdentity(cookieStoreId) {
+  const key = cookieStoreId || 'firefox-default';
+  routingState.circuitEpoch = routingState.circuitEpoch || {};
+  routingState.circuitEpoch[key] = (routingState.circuitEpoch[key] || 0) + 1;
+  await saveRoutingState();
+  try {
+    const cookies = await browser.cookies.getAll({ storeId: key });
+    await Promise.all(
+      cookies.map((c) => {
+        const proto = c.secure ? 'https://' : 'http://';
+        const dom = c.domain.startsWith('.') ? c.domain.slice(1) : c.domain;
+        return browser.cookies.remove({
+          url: `${proto}${dom}${c.path}`,
+          name: c.name,
+          storeId: key,
+        });
+      })
+    );
+  } catch (_e) {
+    // Best-effort cookie wipe
+  }
+  return { cookieStoreId: key, epoch: routingState.circuitEpoch[key] };
+}
+
+// Clean up ephemeral/disposable container data on tab close (X4, Y7).
+browser.tabs.onRemoved.addListener(async (tabId) => {
+  if (routingState.tabTorOverrides && Object.prototype.hasOwnProperty.call(routingState.tabTorOverrides, tabId)) {
+    delete routingState.tabTorOverrides[tabId];
+    await saveRoutingState();
+  }
+});
+
+browser.runtime.onMessage.addListener((msg) => {
+  if (!msg || typeof msg !== 'object') return undefined;
+  switch (msg.type) {
+    case 'kuytu_get_state':
+      return Promise.resolve({ state: routingState, stats: runtimeStats });
+    case 'kuytu_set_mode': {
+      if (['normal', 'strict', 'pentest'].includes(msg.mode)) {
+        routingState.mode = msg.mode;
+        return saveRoutingState().then(() => ({ ok: true, mode: routingState.mode }));
+      }
+      return Promise.resolve({ ok: false, error: 'Invalid mode' });
+    }
+    case 'kuytu_toggle_tab_tor': {
+      routingState.tabTorOverrides = routingState.tabTorOverrides || {};
+      if (msg.enabled === null || msg.enabled === undefined) {
+        delete routingState.tabTorOverrides[msg.tabId];
+      } else {
+        routingState.tabTorOverrides[msg.tabId] = Boolean(msg.enabled);
+      }
+      return saveRoutingState().then(() => ({ ok: true, tabTorOverrides: routingState.tabTorOverrides }));
+    }
+    case 'kuytu_set_container_route': {
+      routingState.containerRoutes = routingState.containerRoutes || {};
+      routingState.containerRoutes[msg.cookieStoreId] = msg.route;
+      return saveRoutingState().then(() => ({ ok: true }));
+    }
+    case 'kuytu_set_scope': {
+      routingState.scopeGuard = Object.assign({}, routingState.scopeGuard, msg.scopeGuard || {});
+      return saveRoutingState().then(() => ({ ok: true, scopeGuard: routingState.scopeGuard }));
+    }
+    case 'kuytu_new_identity':
+      return newIdentity(msg.cookieStoreId);
+    case 'kuytu_daemon_call':
+      return callDaemon(msg.cmd, msg.params || {});
+    default:
+      return undefined;
+  }
+});
+
+// Load persisted state immediately on startup.
+loadRoutingState().then(async () => {
+  // Optional M0 probe: only connects to native daemon automatically if
+  // storage/managed policy explicitly sets autoProbe or mode === 'pentest'
+  // (keeps daemon off in daily normal/strict mode per SPEC §4.6).
+  try {
+    const managed = await browser.storage.managed.get(['kuytuMode', 'm0Probe']).catch(() => ({}));
+    if (managed && ['normal', 'strict', 'pentest'].includes(managed.kuytuMode)) {
+      routingState.mode = managed.kuytuMode;
+    }
+    if ((managed && managed.m0Probe) || routingState.mode === 'pentest') {
+      const res = await callDaemon('ping', {});
+      runtimeStats.nativePingOk = Boolean(res && res.ok);
+    }
+  } catch (e) {
+    runtimeStats.nativePingOk = false;
+    runtimeStats.nativeError = String(e && e.message ? e.message : e);
+  }
+});

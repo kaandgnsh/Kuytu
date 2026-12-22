@@ -1,0 +1,12 @@
+# Kuytu — Active Build Progress
+
+- [ ] M0: Capture pipeline (companion daemon + mitmdump addon + fail-closed cookieStoreId routing + unsigned XPI + SysConfD/Prism verification) -> `docs/m0-verify.md`
+- [ ] M1: Profiles (normal, strict, pentest), base prefs (`librewolf.overrides.cfg`, per-profile `user.js`), `/etc` policies + pacman update-survival hook, CLI launcher (`kuytu`)
+- [ ] M2: Look & desktop integration (`userChrome.css`, translucent tab strip with adjustable slider, `vurgu-senkron` accent integration, KDE Plasma integration, XDG portal dialogs, VA-API iGPU config, Akhal-Teke SVG/PNG icons, custom New Tab page)
+- [ ] M3: Tor subsystem (per-tab/container/private-window routing, fail-closed kill switch, stream isolation, New Identity, automatic + manual bridges, `.onion` & Onion-Location, WebRTC/DNS/IPv6 leak protection + leak self-test)
+- [ ] M4: Automatic dark mode engine (OKLCH accent-derived palette, prefers-color-scheme respect, per-site toggle)
+- [ ] M5: Prism Download Manager handover + fallback + small/blob exceptions
+- [ ] M6: Web archive features (dead-page Wayback prompt, save-to-archive, local single-file HTML snapshot, calendar viewer, Tor-aware lookup, WARC/HAR export with auto-redaction)
+- [ ] M7: Containers, workspaces, split view, tree tabs, mouse gestures, command palette, productivity/reading/media/accessibility/privacy features (N1-N17, Y1-Y17, Z1-Z10, W1-W49, excluding AI-deferred D8), Brave Origin secure importer (I1-I5), SearXNG Docker module (SX1-SX5)
+- [ ] M7b/M7c/M7d: Security-professional toolkit (X1-X24), Scan centre (SC1-SC22 with engagement record, passive scanner, Docker OSS runners, SARIF/MD/HTML/JSON reports), Tool bridge (TB1-TB13 form inspector, dual-submit diff, CSRF detector, hydra/ffuf/sqlmap/curl builder, CyberChef offline panel)
+- [ ] M8: Full test suite, measurements (RAM/startup/leak/compatibility), isolated visual verification screenshots, `README.md` + `README.tr.md`, `install.sh` (`--geri`), KaOS module + Araç Kutusu + `~/komutlarim.md` integration

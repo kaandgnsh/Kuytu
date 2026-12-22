@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Packaging & build outputs
+dist/
+build/
+*.xpi
+
+# Runtime state, test profiles, captures & secrets
+.tmp/
+*.log
+*.jsonl
+*.har
+*.warc
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.key
+*.p12
+
+# Local user overrides
+*.local
+PARK-CLAUDE-OKUMAYACAK.md
