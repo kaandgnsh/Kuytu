@@ -62,7 +62,15 @@ PY
 if [[ "$MODE" == "dry-run" ]]; then
   "$PYTHON" "$ROOT/scripts/verify-extension.py"
   "$PYTHON" -m compileall -q "$ROOT/daemon" "$ROOT/scripts" "$ROOT/tests"
+  "$PYTHON" -m unittest discover -s "$ROOT/tests" -p 'test_*.py' -v
   bash -n "$ROOT/install.sh"
+  for dir in "${HOST_DIRS[@]}"; do
+    manifest="$dir/$HOST_FILE"
+    if [[ -e "$manifest" ]] && ! is_owned_manifest "$manifest"; then
+      echo "Hata: Mevcut Native Messaging kaydı korunacak: $manifest" >&2
+      exit 1
+    fi
+  done
   echo "Ön kontrol başarılı. Kurulum hedefi: $INSTALL_ROOT"
   printf 'Native Messaging dizinleri:\n'
   for dir in "${HOST_DIRS[@]}"; do echo "  - $dir/$HOST_FILE"; done
@@ -88,7 +96,16 @@ if [[ "$MODE" == "uninstall" ]]; then
 fi
 
 "$PYTHON" "$ROOT/scripts/verify-extension.py"
-"$PYTHON" -m compileall -q "$ROOT/daemon" "$ROOT/scripts"
+"$PYTHON" -m compileall -q "$ROOT/daemon" "$ROOT/scripts" "$ROOT/tests"
+"$PYTHON" -m unittest discover -s "$ROOT/tests" -p 'test_*.py' -v
+for dir in "${HOST_DIRS[@]}"; do
+  manifest="$dir/$HOST_FILE"
+  if [[ -e "$manifest" ]] && ! is_owned_manifest "$manifest"; then
+    echo "Hata: Mevcut Native Messaging kaydı korunacak: $manifest" >&2
+    echo "Kurulum, mevcut kayda dokunmadan durduruldu." >&2
+    exit 1
+  fi
+done
 mkdir -p "$DAEMON_DIR" "$(dirname -- "$XPI_PATH")"
 install -m 0755 "$ROOT/daemon/kuytu_daemon.py" "$DAEMON_PATH"
 install -m 0644 "$ROOT/daemon/proxy_addon.py" "$DAEMON_DIR/proxy_addon.py"

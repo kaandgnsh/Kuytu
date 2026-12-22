@@ -49,5 +49,5 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q daemon scripts tests
 
-      - name: Run scope regression tests
+      - name: Run Python regression tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
