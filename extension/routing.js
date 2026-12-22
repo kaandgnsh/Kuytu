@@ -262,12 +262,6 @@ function decideRoute(details, state) {
     return { proxy: { type: 'direct' }, reason: 'tab-override-direct', blocked: false };
   }
 
-  // Z2: Banking and e-Devlet domains pinned to direct non-Tor in normal mode
-  // (unless explicitly inside a Tor-forced private window or container).
-  if (!isPrivate && cfg.mode === 'normal' && isDirectPinned(parsed.host, cfg)) {
-    return { proxy: { type: 'direct' }, reason: 'direct-pin-z2', blocked: false };
-  }
-
   // Per-container routing policy (C3, T1, Y14).
   const containerRoute = cfg.containerRoutes && cfg.containerRoutes[cookieStoreId];
   if (containerRoute) {
@@ -280,6 +274,15 @@ function decideRoute(details, state) {
     if (containerRoute.kind === 'direct') {
       return { proxy: { type: 'direct' }, reason: 'container-direct', blocked: false };
     }
+  }
+
+  // Z2 defaults are applied only after an explicit container choice. This lets
+  // an expert deliberately route a pinned banking/e-Devlet host through Tor
+  // or a custom proxy in a dedicated container.
+  // Z2: Banking and e-Devlet domains pinned to direct non-Tor in normal mode
+  // (unless explicitly inside a Tor-forced private window or container).
+  if (!isPrivate && cfg.mode === 'normal' && isDirectPinned(parsed.host, cfg)) {
+    return { proxy: { type: 'direct' }, reason: 'direct-pin-z2', blocked: false };
   }
 
   // Private windows default to Tor in both normal and strict modes (O3, T2).

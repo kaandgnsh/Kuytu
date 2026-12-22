@@ -30,6 +30,8 @@ from typing import Any
 
 from mitmproxy import http
 
+from scope import host_in_scope, normalize_proxy_state
+
 
 MAX_BODY_BYTES = int(os.environ.get("KUYTU_MAX_BODY_BYTES", str(2 * 1024 * 1024)))
 DB_PATH = Path(os.environ.get("KUYTU_CAPTURE_DB", str(Path.home() / ".local/state/kuytu/capture.db")))
@@ -146,35 +148,6 @@ def init_db(db_path: Path) -> sqlite3.Connection:
     )
     conn.commit()
     return conn
-
-
-def host_in_scope(host: str, rules: list[str]) -> bool:
-    if not rules:
-        return True
-    clean_host = host.split(":")[0].strip().lower()
-    ip_obj = None
-    try:
-        ip_obj = ipaddress.ip_address(clean_host)
-    except ValueError:
-        pass
-
-    for raw in rules:
-        rule = raw.strip().lower()
-        if not rule:
-            continue
-        if "/" in rule and ip_obj is not None:
-            try:
-                if ip_obj in ipaddress.ip_network(rule, strict=False):
-                    return True
-            except ValueError:
-                continue
-        if rule.startswith("*."):
-            base = rule[2:]
-            if clean_host == base or clean_host.endswith("." + base):
-                return True
-        if fnmatch.fnmatch(clean_host, rule):
-            return True
-    return False
 
 
 def shannon_entropy(text: str) -> float:
@@ -400,6 +373,7 @@ class KuytuProxyAddon:
         self.conn = init_db(DB_PATH)
         self._state: dict[str, Any] = {
             "scope": [],
+            "scope_denylist": [],
             "scope_enforce": False,
             "host_overrides": {},
             "passive_scan": True,
@@ -415,7 +389,7 @@ class KuytuProxyAddon:
             if st.st_mtime != self._state_mtime:
                 data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
                 if isinstance(data, dict):
-                    self._state.update(data)
+                    self._state = normalize_proxy_state(data, self._state)
                 self._state_mtime = st.st_mtime
         except FileNotFoundError:
             pass
@@ -454,8 +428,12 @@ class KuytuProxyAddon:
             flow.request.headers["Host"] = orig_host
 
         # X3: Scope guard
-        scope_rules = self._state.get("scope") or []
-        in_scope = host_in_scope(host, scope_rules)
+        if self._state.get("scope_enforce", False):
+            scope_rules = self._state.get("scope") or []
+            deny_rules = self._state.get("scope_denylist") or []
+            in_scope = host_in_scope(host, scope_rules, deny_rules)
+        else:
+            in_scope = True
         flow.metadata["kuytu_in_scope"] = in_scope
         if not in_scope and self._state.get("scope_enforce", False):
             flow.metadata["kuytu_blocked"] = True

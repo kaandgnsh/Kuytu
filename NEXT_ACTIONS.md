@@ -1,5 +1,6 @@
 # Kuytu — Active Build Progress
 
+- [x] M0-A: Automated scope/routing regression tests + CI; fail-closed empty scope, daemon/proxy state mapping, IPv4/IPv6 scope matching, and explicit container routing precedence.
 - [ ] M0: Capture pipeline (companion daemon + mitmdump addon + fail-closed cookieStoreId routing + unsigned XPI + SysConfD/Prism verification) -> `docs/m0-verify.md`
 - [ ] M1: Profiles (normal, strict, pentest), base prefs (`librewolf.overrides.cfg`, per-profile `user.js`), `/etc` policies + pacman update-survival hook, CLI launcher (`kuytu`)
 - [ ] M2: Look & desktop integration (`userChrome.css`, translucent tab strip with adjustable slider, `vurgu-senkron` accent integration, KDE Plasma integration, XDG portal dialogs, VA-API iGPU config, Akhal-Teke SVG/PNG icons, custom New Tab page)

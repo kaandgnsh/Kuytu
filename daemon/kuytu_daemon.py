@@ -619,14 +619,17 @@ class KuytuDaemon:
         date_from = str(params.get("date_from", "")).strip()
         date_to = str(params.get("date_to", "")).strip()
         name = str(params.get("name", "Untitled Engagement")).strip()
-        if not isinstance(scope, list) or not scope:
-            raise ValueError("Engagement scope list is required")
+        if not isinstance(scope, list):
+            raise ValueError("Engagement scope must be a list of hostnames or IP ranges")
+        clean_scope = [item.strip() for item in scope if isinstance(item, str) and item.strip()]
+        if not clean_scope:
+            raise ValueError("Engagement scope must contain at least one non-empty rule")
         if not authoriser:
             raise ValueError("Authoriser is required before active scanning")
         rec = {
             "id": str(uuid.uuid4()),
             "name": name,
-            "scope": [str(s).strip() for s in scope if str(s).strip()],
+            "scope": clean_scope,
             "authoriser": authoriser,
             "date_from": date_from or utc_now_iso()[:10],
             "date_to": date_to,
@@ -709,6 +712,24 @@ class KuytuDaemon:
                 for k, v in params.items():
                     if k in allowed_keys:
                         cur[k] = v
+                if cur.get("scope_enabled"):
+                    allowlist = cur.get("scope_allowlist")
+                    if not isinstance(allowlist, list) or not any(
+                        isinstance(rule, str) and rule.strip() for rule in allowlist
+                    ):
+                        raise ValueError("Enabled scope guard requires a non-empty allowlist")
+                if not isinstance(cur.get("scope_allowlist", []), list):
+                    raise ValueError("scope_allowlist must be a list")
+                if not isinstance(cur.get("scope_denylist", []), list):
+                    raise ValueError("scope_denylist must be a list")
+                cur["scope_allowlist"] = [
+                    rule.strip() for rule in cur.get("scope_allowlist", [])
+                    if isinstance(rule, str) and rule.strip()
+                ]
+                cur["scope_denylist"] = [
+                    rule.strip() for rule in cur.get("scope_denylist", [])
+                    if isinstance(rule, str) and rule.strip()
+                ]
                 self._save_proxy_state(cur)
                 data = cur
             elif cmd == "install_pentest_ca":

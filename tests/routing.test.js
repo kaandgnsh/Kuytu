@@ -1,0 +1,134 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  defaultRoutingState,
+  decideRoute,
+  FAIL_CLOSED_BLACKHOLE,
+} = require('../extension/routing.js');
+
+function decide(url, overrides = {}, details = {}) {
+  const state = Object.assign(defaultRoutingState(), overrides);
+  return decideRoute(
+    { url, cookieStoreId: 'firefox-default', tabId: 1, windowId: 1, ...details },
+    state
+  );
+}
+
+test('invalid network URL fails closed', () => {
+  const result = decide('not a URL');
+  assert.equal(result.blocked, true);
+  assert.equal(result.reason, 'invalid-url-fail-closed');
+  assert.deepEqual(result.proxy, FAIL_CLOSED_BLACKHOLE);
+});
+
+test('non-network browser schemes do not use an external proxy', () => {
+  const result = decide('about:config', {}, { cookieStoreId: undefined });
+  assert.equal(result.proxy.type, 'direct');
+  assert.equal(result.reason, 'non-network-scheme');
+});
+
+test('missing cookieStoreId fails closed in every mode', () => {
+  for (const mode of ['normal', 'strict', 'pentest']) {
+    const result = decide('https://example.com', { mode }, { cookieStoreId: undefined });
+    assert.equal(result.blocked, true, mode);
+    assert.equal(result.reason, 'missing-cookieStoreId-fail-closed', mode);
+  }
+});
+
+test('Tor kill switch never falls back to direct', () => {
+  const result = decide(
+    'https://example.com',
+    { torAlive: false, containerRoutes: { 'firefox-default': { kind: 'tor' } } }
+  );
+  assert.equal(result.blocked, true);
+  assert.equal(result.reason, 'tor-killswitch-down');
+  assert.deepEqual(result.proxy, FAIL_CLOSED_BLACKHOLE);
+});
+
+test('private windows use Tor by default and isolate by window', () => {
+  const result = decide('https://example.com', {}, { incognito: true, windowId: 42 });
+  assert.equal(result.proxy.type, 'socks');
+  assert.equal(result.proxy.proxyDNS, true);
+  assert.match(result.proxy.username, /priv_42/);
+});
+
+test('an explicit private-window override can disable Tor', () => {
+  const result = decide(
+    'https://example.com',
+    { privateWindowTorOverrides: { '42': false } },
+    { incognito: true, windowId: 42 }
+  );
+  assert.equal(result.proxy.type, 'direct');
+  assert.equal(result.reason, 'private-window-tor-off');
+});
+
+test('normal-mode banking pin remains direct without an explicit container route', () => {
+  const result = decide('https://gib.gov.tr/');
+  assert.equal(result.proxy.type, 'direct');
+  assert.equal(result.reason, 'direct-pin-z2');
+});
+
+test('explicit container Tor route overrides the normal-mode direct pin', () => {
+  const result = decide(
+    'https://gib.gov.tr/',
+    { containerRoutes: { 'firefox-default': { kind: 'tor' } } }
+  );
+  assert.equal(result.proxy.type, 'socks');
+  assert.equal(result.reason.startsWith('tor:'), true);
+});
+
+test('explicit container proxy route overrides the normal-mode direct pin', () => {
+  const proxy = { type: 'http', host: '127.0.0.1', port: 8080 };
+  const result = decide(
+    'https://gib.gov.tr/',
+    { containerRoutes: { 'firefox-default': { kind: 'proxy', proxy } } }
+  );
+  assert.deepEqual(result.proxy, proxy);
+  assert.equal(result.reason, 'container-custom-proxy');
+});
+
+test('pentest scope guard blocks an empty allowlist', () => {
+  const result = decide(
+    'https://example.com',
+    { mode: 'pentest', scopeGuard: { enabled: true, blockOutOfScope: true, allowlist: [], denylist: [] } }
+  );
+  assert.equal(result.blocked, true);
+  assert.equal(result.reason, 'scope-guard-blocked');
+});
+
+test('pentest scope guard permits allowlisted hosts and subdomains', () => {
+  const result = decide(
+    'https://api.example.com',
+    { mode: 'pentest', scopeGuard: { enabled: true, blockOutOfScope: true, allowlist: ['example.com'], denylist: [] } }
+  );
+  assert.equal(result.blocked, false);
+  assert.equal(result.proxy.type, 'http');
+  assert.equal(result.reason, 'pentest-proxy:kuytu_mitm');
+});
+
+test('pentest denylist takes precedence over allowlist', () => {
+  const result = decide(
+    'https://admin.example.com',
+    { mode: 'pentest', scopeGuard: { enabled: true, blockOutOfScope: true, allowlist: ['example.com'], denylist: ['admin.example.com'] } }
+  );
+  assert.equal(result.blocked, true);
+  assert.equal(result.reason, 'scope-guard-blocked');
+});
+
+test('loopback stays direct outside pentest mode', () => {
+  const result = decide('http://127.0.0.1:3000/');
+  assert.equal(result.proxy.type, 'direct');
+  assert.equal(result.reason, 'loopback-direct');
+});
+
+test('pentest mode sends loopback through the configured interception proxy', () => {
+  const result = decide('http://127.0.0.1:3000/', { mode: 'pentest' });
+  assert.equal(result.proxy.type, 'http');
+  assert.equal(result.reason, 'pentest-proxy:kuytu_mitm');
+});
