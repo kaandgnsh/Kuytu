@@ -397,14 +397,20 @@ def export_flows_warc(
             rec = dict(zip(cols, row))
             req_headers = json.loads(rec["req_headers"] or "[]")
             resp_headers = json.loads(rec["resp_headers"] or "[]")
-            req_raw = base64.b64decode(rec["req_body_b64"]) if rec["req_body_b64"] else b""
-            resp_raw = base64.b64decode(rec["resp_body_b64"]) if rec["resp_body_b64"] else b""
+            req_raw = base64.b64decode(rec["req_body_b64"], validate=True) if rec["req_body_b64"] else b""
+            resp_raw = base64.b64decode(rec["resp_body_b64"], validate=True) if rec["resp_body_b64"] else b""
+            req_textual = is_textual_content_type(get_header(req_headers, "content-type"))
+            resp_mime = rec["content_type"] or get_header(resp_headers, "content-type")
+            resp_textual = is_textual_content_type(resp_mime)
             if redact:
                 req_headers = redact_headers(req_headers)
                 resp_headers = redact_headers(resp_headers)
-                req_raw = redact_text(req_raw.decode("utf-8", errors="replace")).encode("utf-8")
-                if (rec["content_type"] or "").startswith(("text/", "application/json", "application/javascript")):
+                if req_textual:
+                    req_raw = redact_text(req_raw.decode("utf-8", errors="replace")).encode("utf-8")
+                if resp_textual:
                     resp_raw = redact_text(resp_raw.decode("utf-8", errors="replace")).encode("utf-8")
+            req_headers = update_content_length(req_headers, len(req_raw))
+            resp_headers = update_content_length(resp_headers, len(resp_raw))
             req_head = f"{rec['method']} {rec['path'] or '/'} HTTP/1.1\r\n" + "\r\n".join(
                 f"{k}: {v}" for k, v in req_headers
             )
