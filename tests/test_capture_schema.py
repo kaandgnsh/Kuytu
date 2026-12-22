@@ -145,6 +145,53 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertIn("https://example.com/api", content)
         self.assertIn("response body", content)
 
+    def test_binary_bodies_remain_byte_exact_in_har_and_warc(self):
+        binary_request = bytes([0, 255, 128, 114, 101, 113, 1])
+        binary_response = bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 254])
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            conn.execute(
+                """
+                INSERT INTO flows (
+                    id, ts, method, url, scheme, host, port, path,
+                    req_headers, req_body_b64, req_body_len,
+                    status_code, reason, resp_headers, resp_body_b64, resp_body_len,
+                    content_type, duration_ms, tls_json, in_scope, blocked, block_reason, context
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "flow-binary-001", 1700000001.0, "POST", "https://binary.example.net/upload",
+                    "https", "binary.example.net", 443, "/upload",
+                    json.dumps([["Content-Type", "application/octet-stream"], ["Content-Length", str(len(binary_request))]]),
+                    base64.b64encode(binary_request).decode("ascii"), len(binary_request),
+                    200, "OK",
+                    json.dumps([["Content-Type", "application/octet-stream"], ["Content-Length", str(len(binary_response))]]),
+                    base64.b64encode(binary_response).decode("ascii"), len(binary_response),
+                    "application/octet-stream", 8.0, json.dumps({"tls": True}),
+                    1, 0, None, "pentest",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        har = proxy_addon.export_flows_har(
+            self.daemon.capture_db, redact=True, host_filter="binary.example.net"
+        )
+        entry = har["log"]["entries"][0]
+        self.assertEqual(base64.b64decode(entry["request"]["postData"]["text"]), binary_request)
+        self.assertEqual(entry["request"]["postData"]["encoding"], "base64")
+        self.assertEqual(base64.b64decode(entry["response"]["content"]["text"]), binary_response)
+        self.assertEqual(entry["response"]["content"]["encoding"], "base64")
+
+        warc_path = pathlib.Path(self.temp.name) / "binary.warc"
+        proxy_addon.export_flows_warc(
+            self.daemon.capture_db, warc_path, redact=True, host_filter="binary.example.net"
+        )
+        warc_bytes = warc_path.read_bytes()
+        self.assertIn(binary_request, warc_bytes)
+        self.assertIn(binary_response, warc_bytes)
+
     def test_warc_inline_response_reports_truncation_metadata(self):
         result = self.daemon.handle({"id": 10, "cmd": "export_warc", "params": {}})
         self.assertTrue(result["ok"])
