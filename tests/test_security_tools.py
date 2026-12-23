@@ -19,6 +19,19 @@ class SecurityToolsTests(unittest.TestCase):
     def setUp(self):
         self.daemon = KuytuDaemon.__new__(KuytuDaemon)
 
+    def test_tools_panel_wires_ssh_guides_and_copy_controls(self):
+        sidebar_html = (ROOT / "extension" / "ui" / "sidebar.html").read_text(encoding="utf-8")
+        sidebar_js = (ROOT / "extension" / "ui" / "sidebar.js").read_text(encoding="utf-8")
+        manifest = (ROOT / "extension" / "manifest.json").read_text(encoding="utf-8")
+        for element_id in ("security-ssh-alias", "security-ssh-probe",
+                           "tool-assist-select", "tool-assist-preview",
+                           "tool-assist-copy", "hydra-copy", "tools-install-copy"):
+            self.assertIn('id="' + element_id + '"', sidebar_html)
+        self.assertIn("ssh_environment_probe", sidebar_js)
+        self.assertIn("previewToolAssist", sidebar_js)
+        self.assertIn("copyHydraCommand", sidebar_js)
+        self.assertIn('"message_guard.js"', manifest)
+
     def test_inventory_has_expected_tool_families(self):
         result = self.daemon.tools_inventory()
         ids = {item["id"] for item in result["tools"]}
