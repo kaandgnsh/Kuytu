@@ -339,5 +339,24 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("data:", manifest["content_security_policy"])
 
 
+    def test_newtab_custom_search_engine_validation_and_management(self):
+        root = ROOT / "gecko" / "newtab"
+        html = (root / "newtab.html").read_text(encoding="utf-8")
+        script = (root / "newtab.js").read_text(encoding="utf-8")
+        self.assertIn('id="custom-engine-form"', html)
+        self.assertIn('id="custom-engine-name"', html)
+        self.assertIn('id="custom-engine-template"', html)
+        self.assertIn('id="custom-engine-list"', html)
+        self.assertIn('id="custom-engine-status"', html)
+        self.assertIn("function validateCustomSearchEngine(name, template)", script)
+        self.assertIn('parsed.protocol !== "https:"', script)
+        self.assertIn("matches.length !== 1", script)
+        self.assertIn("customSearchEngines", script)
+        self.assertIn('selected.startsWith("custom:")', script)
+        self.assertIn('encodeURIComponent(query)', script)
+        self.assertIn("En fazla 12 özel arama motoru", script)
+        self.assertIn("while (select.options.length > 1) select.remove(1)", script)
+
+
 if __name__ == "__main__":
     unittest.main()
