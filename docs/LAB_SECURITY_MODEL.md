@@ -35,6 +35,9 @@ A local image that is not in the reviewed catalogue may be shown as untrusted in
 
 ## 3. Network boundaries
 
+**Docker context selection:** before any lab network inspection, creation, removal or host preflight, Kuytu must inspect the selected Docker context endpoint. Only a local `unix://` endpoint is accepted, and each operation must pass the verified context explicitly with `--context`. Remote TCP/SSH endpoints are refused. This avoids silently applying local-lab actions to a remote Docker host; it does not replace host firewall isolation.
+
+
 The existing `kuytu-lab` network uses Docker's `--internal` option and a Kuytu ownership label. This is a useful baseline, not a complete host-isolation guarantee.
 
 - Before every create/start operation, inspect the network and verify its exact name, ownership label, `Internal=true`, and expected driver.
@@ -102,6 +105,7 @@ Container isolation is not authorization to test a target.
 ## 8. Implementation gates
 
 - [x] Empty internal-only Docker network foundation exists.
+- [x] Local Docker context is mandatory: Kuytu verifies the selected context endpoint is a Unix socket and pins lab commands to that named context; TCP/SSH/other remote endpoints are refused.
 - [x] Read-only Docker host preflight reports daemon, kernel, storage, cgroup and reported security options; it does not change configuration or certify isolation.
 - [ ] Reviewed image catalogue with immutable digests and provenance records.
 - [ ] Explicit image pull UX; no implicit downloads.
