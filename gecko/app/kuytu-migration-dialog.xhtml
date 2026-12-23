@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<dialog id="kuytu-migration-dialog"
+        xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+        title="Tarayıcı verisi aktarımı"
+        buttons="accept,cancel"
+        width="560"
+        onload="KuytuMigrationDialog.init();"
+        ondialogaccept="return KuytuMigrationDialog.accept();">
+  <script src="chrome://browser/content/kuytu-migration-dialog.js"/>
+  <vbox flex="1" style="padding: 14px; min-width: 520px;">
+    <description id="kuytu-migration-heading" style="font-weight: bold;"/>
+    <description id="kuytu-migration-profile" style="color: GrayText;"/>
+    <separator class="thin"/>
+    <description value="Aktarılacak veri türlerini seç. Çerezler ve parolalar güvenlik nedeniyle varsayılan olarak kapalıdır."/>
+    <vbox id="kuytu-migration-options" flex="1"/>
+    <separator class="thin"/>
+    <description id="kuytu-migration-warning" style="white-space: pre-wrap;"/>
+  </vbox>
+</dialog>
