@@ -126,7 +126,7 @@ Kuytu geliştirme ortamı için:
 
 ## 7. İlk uygulama adımı
 
-İlk gerçek kod işi, upstream ESR source branch'ini ve commit'i doğrulamak; ardından ayrı bir gecko/ çalışma ağacında bootstrap/build smoke testini gerçekleştirmektir. Bu işlem mevcut browser/ prototipini silmez veya değiştirmez. Gecko build başarıyla doğrulanana kadar eski prototip açıkça tarihsel/legacy olarak etiketlenir.
+İlk gerçek kod işi için güvenli checkout yardımcısı eklendi: bash scripts/gecko-checkout.sh [hedef-dizin]. Betik, kaynak kodunu Kuytu deposunun dışına klonlar, 45 GiB boş alan kontrolü yapar, hedef klasörün üzerine yazmaz ve aday commit SHA'sını doğrular. Bootstrap/build çalıştırmaz. Ardından ayrı çalışma ağacında Mozilla'nın resmi bootstrap/build smoke testini gerçekleştirmek gerekir. Bu işlem mevcut browser/ prototipini silmez veya değiştirmez. Gecko build başarıyla doğrulanana kadar eski prototip açıkça tarihsel/legacy olarak etiketlenir.
 
 ## 8. Tamamlanma ölçütü
 
