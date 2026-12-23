@@ -34,7 +34,18 @@ class StandaloneBrowserContractTests(unittest.TestCase):
     def test_has_dedicated_persistent_profile(self):
         self.assertIn("setPersistentStoragePath", self.source)
         self.assertIn("setPersistentCookiesPolicy", self.source)
-        self.assertIn('root / "profile"', self.source)
+        self.assertIn('self.mode_root / "profile"', self.source)
+
+    def test_separate_normal_strict_and_pentest_profile_modes_exist(self):
+        self.assertIn('MODE_LABELS = {"normal": "Normal", "strict": "Sıkı", "pentest": "Pentest"}', self.source)
+        self.assertIn("self.ephemeral = private or mode == \"strict\"", self.source)
+        self.assertIn('self.settings.setValue("mode/last", mode)', self.source)
+
+    def test_background_tab_lifecycle_respects_engine_recommendation(self):
+        self.assertIn("page.recommendedState()", self.source)
+        self.assertIn("page.setLifecycleState(lifecycle.Frozen)", self.source)
+        self.assertIn("self.auto_discard_enabled = self.settings.value(\"tabs/auto_discard\", False", self.source)
+        self.assertIn("self.lifecycle_timer.start()", self.source)
 
     def test_address_bar_does_not_allow_executable_schemes(self):
         self.assertIn('parsed.scheme in {"http", "https"}', self.source)
