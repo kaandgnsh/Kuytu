@@ -57,6 +57,79 @@ DEFAULT_DATA_DIR = pathlib.Path(
 ) / "kuytu"
 
 
+def read_linux_power_status(
+    power_supply_dir: pathlib.Path = pathlib.Path("/sys/class/power_supply"),
+) -> dict[str, Any]:
+    """Read Linux battery/AC state from sysfs without invoking shell commands."""
+    if not power_supply_dir.is_dir():
+        return {
+            "available": False,
+            "on_battery": False,
+            "battery_percent": None,
+            "charging": False,
+            "source": "sysfs-unavailable",
+        }
+
+    batteries: list[dict[str, Any]] = []
+    external_online: list[bool] = []
+    try:
+        supplies = list(power_supply_dir.iterdir())
+    except OSError:
+        supplies = []
+
+    for supply in supplies:
+        try:
+            supply_type = (supply / "type").read_text(encoding="ascii").strip().lower()
+        except OSError:
+            continue
+
+        if supply_type == "battery":
+            try:
+                status = (supply / "status").read_text(encoding="ascii").strip().lower()
+            except OSError:
+                status = "unknown"
+            try:
+                capacity = max(0, min(100, int((supply / "capacity").read_text(encoding="ascii").strip())))
+            except (OSError, ValueError):
+                capacity = None
+            batteries.append({"status": status, "capacity": capacity})
+        elif supply_type in {"mains", "ac", "usb", "usb_c", "wireless"}:
+            try:
+                external_online.append(
+                    (supply / "online").read_text(encoding="ascii").strip() == "1"
+                )
+            except OSError:
+                continue
+
+    if not batteries:
+        return {
+            "available": False,
+            "on_battery": False,
+            "battery_percent": None,
+            "charging": False,
+            "source": "no-battery",
+        }
+
+    statuses = {item["status"] for item in batteries}
+    levels = [item["capacity"] for item in batteries if item["capacity"] is not None]
+    percent = min(levels) if levels else None
+    charging = "charging" in statuses
+    external_power_connected = any(external_online)
+    on_battery = "discharging" in statuses or (
+        bool(external_online) and not external_power_connected
+    )
+
+    return {
+        "available": True,
+        "on_battery": on_battery,
+        "battery_percent": percent,
+        "charging": charging,
+        "external_power": external_power_connected,
+        "statuses": sorted(statuses),
+        "source": "linux-sysfs",
+    }
+
+
 def utc_now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -1449,6 +1522,8 @@ class KuytuDaemon:
         try:
             if cmd == "ping":
                 data = {"pong": True, "version": DAEMON_VERSION, "pid": os.getpid(), "time_utc": utc_now_iso()}
+            elif cmd == "power_status":
+                data = read_linux_power_status()
             elif cmd == "status":
                 data = self.system_status()
             elif cmd == "proxy_start":
