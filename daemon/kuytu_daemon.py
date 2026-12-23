@@ -1846,6 +1846,8 @@ class KuytuDaemon:
         command = ["hydra", "-I", "-t", "2", "-W", "3", "-f",
                    "-l", "LAB_USERNAME", "-P", "/path/to/lab-wordlist.txt",
                    "-s", str(port), host, service]
+        if service == "http-post-form":
+            command.append("/login:username=^USER^&password=^PASS^:F=Invalid credentials")
         return {"preview_only": True, "host": host, "service": service,
                 "port": port, "command": command,
                 "warning": "Loopback-only command preview for an isolated lab; Kuytu never executes Hydra."}
