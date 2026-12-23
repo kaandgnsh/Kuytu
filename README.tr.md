@@ -30,7 +30,7 @@ Kurulum betiği sistem paketlerini, tarayıcı imza politikasını, mevcut profi
 Arch/CachyOS için gerekli geliştirme ve yakalama araçları:
 
     sudo pacman -S --needed nodejs npm mitmproxy nss
-    npm install --global web-ext@10
+    npm install --global web-ext@10@10
 
 `nodejs`/`npm` geliştirme oturumu ve testler, `mitmproxy` HTTP yakalama, `nss` ise `certutil` ile yalnızca Pentest profiline CA yüklemek içindir. Kuytu kurucusu bu sistem paketlerini kendisi yüklemez.
 Kuytu şu an yerel Linux LibreWolf paketiyle çalışmayı hedefler. Flatpak LibreWolf sandbox'ında Native Messaging daemon köprüsü henüz desteklenmediğinden Flatpak sürümünde çalıştırma desteklenmez.
@@ -54,7 +54,7 @@ Kurulumdan sonra, depo kök dizininde:
     npm install --global web-ext
     ./kuytu run
 
-`./kuytu run`, uzantıyı LibreWolf'un geçici geliştirme profiline yükleyip tarayıcıyı başlatır. `web-ext` kurmak istemiyorsan `./kuytu run --npx` komutu npm üzerinden aracı indirerek çalıştırır. `--browser /mutlak/yol/librewolf` ile tarayıcı yolunu açıkça belirtebilirsin.
+`./kuytu run`, uzantıyı LibreWolf'un geçici geliştirme profiline yükleyip tarayıcıyı başlatır. `web-ext` kurmak istemiyorsan `./kuytu run --npx` komutu npm üzerinden `web-ext@10` indirerek çalıştırır. `--browser /mutlak/yol/librewolf` ile tarayıcı yolunu açıkça belirtebilirsin.
 
 Pentest testi için ayrı profili oluşturup bir kez başlatarak `prefs.js` dosyasını üret:
 
@@ -65,7 +65,7 @@ LibreWolf'u kapattıktan sonra profili geliştirme oturumuna kopyalayarak aç:
 
     ./kuytu run --firefox-profile "$HOME/.librewolf/Kuytu Profiles/Kuytu Pentest"
 
-`web-ext`, kaynak profili geçici bir profile kopyalar; geliştirme oturumu kaynak profile değişiklik yazmaz. TLS CA kurulumunu Kuytu ayarlarında kaynak `Kuytu Pentest` profil yoluna yap; CA oluşturulduktan sonra tarayıcıyı kapatıp aynı komutla yeniden aç. Böylece yeni geçici profil CA'yı kaynak profilden devralır.
+`web-ext`, kaynak profili geçici bir profile kopyalar; geliştirme oturumu kaynak profile değişiklik yazmaz. `web-ext`, verilen profilin çerezlerini ve site verilerini geçici profile kopyalayabilir. Günlük kullandığın profili kesinlikle verme; yalnızca Kuytu'nun oluşturduğu ayrı Normal/Strict/Pentest profillerini kullan. TLS CA kurulumunu Kuytu ayarlarında kaynak `Kuytu Pentest` profil yoluna yap; CA oluşturulduktan sonra tarayıcıyı kapatıp aynı komutla yeniden aç. Böylece yeni geçici profil CA'yı kaynak profilden devralır.
 
 Bu geliştirme oturumudur: tarayıcı kapanınca geçici uzantı kurulumu da biter. Kalıcı günlük kullanım için Mozilla tarafından imzalanmış XPI gerekir; imza, AMO hesabı ve API kimlik bilgileri gerektirir. İmza doğrulamasını kapatan veya tarayıcı güvenlik politikasını değiştiren bir kestirme kullanılmaz.
 
