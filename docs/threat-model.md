@@ -24,6 +24,10 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 | Secrets exposed on disk | Captured credentials, notes, API keys, and full-text search indexes are stored encrypted with Argon2id + AES-256-GCM (`vault.py`). Brave import decrypts in memory or `/dev/shm` tmpfs only (`I2`) and requires a Primary Password (`I1`). |
 | Stale/rogue daemon left running | The daemon exits automatically on stdin EOF when LibreWolf closes, and terminates any child `mitmdump` process it spawned. |
 
+## Scan evidence storage
+
+Each active scan receives a unique directory under the daemon's private state directory. The directory is explicitly mode 0700; target lists are mode 0600. Nuclei JSONL results and Docker logs remain inside that private directory so raw engagement evidence is not exposed through world-readable directory permissions. The browser exports only the redacted findings view unless the operator explicitly chooses another export path.
+
 ## Active request authorisation
 
 The Repeater is an active HTTP client, not a passive capture viewer. It must not open a connection unless all of the following are true: the extension is in Pentest mode, the daemon scope guard is enabled with a non-empty allowlist, a local engagement record names an authoriser, contains an explicit operator attestation, and has valid start/end dates covering the current host date, and the target matches both the daemon allowlist and the engagement scope. The daemon enforces these checks independently of the UI before constructing the HTTP connection. Repeater requests use TLS verification by default, reject URL userinfo and hop-by-hop/Host/Content-Length overrides, cap request/response sizes, and redact sensitive response values by default.
