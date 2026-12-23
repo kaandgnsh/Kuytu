@@ -42,7 +42,11 @@ for command_name in git df awk; do
 done
 
 parent="$(dirname "$source_dir")"
-mkdir -p "$parent"
+while [[ ! -d "$parent" ]]; do
+  next_parent="$(dirname "$parent")"
+  [[ "$next_parent" != "$parent" ]] || fail "Cannot find an existing parent directory for source checkout."
+  parent="$next_parent"
+done
 available_kib="$(df -Pk "$parent" | awk 'NR==2 {print $4}')"
 required_kib=$((45 * 1024 * 1024))
 [[ -n "$available_kib" && "$available_kib" -ge "$required_kib" ]] || fail "Need at least 45 GiB free for source checkout at $parent."
