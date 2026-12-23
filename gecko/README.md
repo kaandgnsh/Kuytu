@@ -34,6 +34,10 @@ cd ~/src/kuytu-firefox-esr153
 
 Etkileşimli seçimde Firefox for Desktop seç. Mozilla'nın lisanslarını ve paket yöneticisi işlemlerini okuyup onaylamadan devam etme. Bootstrap başarısız olursa tam hata çıktısını sakla; dağıtım paketlerini rastgele kurma.
 
+## Arama motorları
+
+`gecko/distribution/policies.json` Firefox'un yerel arama motoru altyapısına Google'ı varsayılan olarak tanımlar; DuckDuckGo'nun AI'sız HTML aramasını, Brave Search ve Startpage'i ekler. Arama önerileri kapalıdır. Kullanıcı adres çubuğundaki yerleşik arama motoru seçiminden tek arama için farklı motor kullanabilir; arama motoru kurma engellenmez.
+
 ## Kuytu markalama ve profil
 
 Derleme betiği, sabitlenmiş upstream commit'i doğruladıktan sonra Firefox'un `unofficial` marka klasörünü `browser/branding/kuytu` konumuna kopyalar. Orijinal upstream klasörü değiştirilmez. Kuytu adı, özel SVG logo/wordmark ve PNG uygulama ikonları ayrı overlay dosyalarından uygulanır.
