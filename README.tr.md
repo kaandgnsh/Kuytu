@@ -49,6 +49,17 @@ Kurulumdan sonra, depo kök dizininde:
 
 `./kuytu run`, uzantıyı LibreWolf'un geçici geliştirme profiline yükleyip tarayıcıyı başlatır. `web-ext` kurmak istemiyorsan `./kuytu run --npx` komutu npm üzerinden aracı indirerek çalıştırır. `--browser /mutlak/yol/librewolf` ile tarayıcı yolunu açıkça belirtebilirsin.
 
+Pentest testi için ayrı profili oluşturup bir kez başlatarak `prefs.js` dosyasını üret:
+
+    ./kuytu profile create pentest
+    ./kuytu profile launch pentest
+
+LibreWolf'u kapattıktan sonra profili geliştirme oturumuna kopyalayarak aç:
+
+    ./kuytu run --firefox-profile "$HOME/.librewolf/Kuytu Profiles/Kuytu Pentest"
+
+`web-ext`, kaynak profili geçici bir profile kopyalar; geliştirme oturumu kaynak profile değişiklik yazmaz. TLS CA kurulumunu Kuytu ayarlarında kaynak `Kuytu Pentest` profil yoluna yap; CA oluşturulduktan sonra tarayıcıyı kapatıp aynı komutla yeniden aç. Böylece yeni geçici profil CA'yı kaynak profilden devralır.
+
 Bu geliştirme oturumudur: tarayıcı kapanınca geçici uzantı kurulumu da biter. Kalıcı günlük kullanım için Mozilla tarafından imzalanmış XPI gerekir; imza, AMO hesabı ve API kimlik bilgileri gerektirir. İmza doğrulamasını kapatan veya tarayıcı güvenlik politikasını değiştiren bir kestirme kullanılmaz.
 
 Kalıcı, kendi dağıtımın için Mozilla imzası isteyebilirsin. AMO geliştirici hesabından aldığın API bilgilerini yalnızca oturum ortam değişkeni olarak tanımla; repoya veya dosyaya yazma:
