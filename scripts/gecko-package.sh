@@ -34,7 +34,8 @@ bundle="Kuytu-Linux-x86_64-Firefox-ESR-$version"
 mkdir -p "$stage/$bundle"
 cp -a "$app" "$stage/$bundle/app"
 cp -a "$runtime" "$stage/$bundle/runtime"
-cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"\ncp "$repo_root/icon/kuytu.svg" "$stage/$bundle/kuytu.svg"
+cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"
+cp "$repo_root/icon/kuytu.svg" "$stage/$bundle/kuytu.svg"
 cat > "$stage/$bundle/INSTALL.md" <<'EOF'
 # Kuytu Linux user install bundle
 
@@ -81,19 +82,29 @@ icons="$data_home/icons/hicolor/scalable/apps"
 mkdir -p "$data_home/kuytu" "$bin_dir" "$applications" "$icons" "$config_home/kuytu/profiles"
 cp -a "$root/app" "$data_home/kuytu/"
 cp -a "$root/runtime" "$data_home/kuytu/"
-install -m 644 "$root/runtime/gecko/profile/user.js" "$config_home/kuytu/profiles/default/user.js"
-install -m 644 "$root/runtime/gecko/profile/strict.js" "$config_home/kuytu/profiles/strict.js"
-install -m 644 "$root/runtime/gecko/profile/chrome/userChrome.css" "$config_home/kuytu/profiles/default/chrome-userChrome.css"
-install -m 644 "$root/runtime/gecko/profile/chrome/userContent.css" "$config_home/kuytu/profiles/default/chrome-userContent.css"
+for profile in default strict pentest; do
+  target="$config_home/kuytu/profiles/$profile"
+  mkdir -p "$target/chrome"
+  if [[ ! -e "$target/user.js" ]]; then
+    install -m 644 "$root/runtime/gecko/profile/user.js" "$target/user.js"
+    if [[ "$profile" == strict ]]; then
+      cat "$root/runtime/gecko/profile/strict.js" >> "$target/user.js"
+    fi
+  fi
+  if [[ ! -e "$target/chrome/userChrome.css" ]]; then
+    install -m 644 "$root/runtime/gecko/profile/chrome/userChrome.css" "$target/chrome/userChrome.css"
+  fi
+  if [[ ! -e "$target/chrome/userContent.css" ]]; then
+    install -m 644 "$root/runtime/gecko/profile/chrome/userContent.css" "$target/chrome/userContent.css"
+  fi
+done
+install -m 644 "$root/kuytu.svg" "$icons/kuytu.svg"
 cat > "$bin_dir/kuytu" <<EOF
 #!/usr/bin/env bash
 export KUYTU_FIREFOX_BIN="$data_home/kuytu/app/firefox"
 exec /bin/bash "$data_home/kuytu/runtime/scripts/gecko-run.sh" "\$@"
 EOF
 chmod 755 "$bin_dir/kuytu"
-if [[ -f "$root/runtime/gecko/profile/chrome/userChrome.css" ]]; then
-  install -m 644 "$root/runtime/gecko/profile/chrome/userChrome.css" "$icons/kuytu.svg" 2>/dev/null || true
-fi
 write_desktop() {
   local file="$1" name="$2" args="$3" comment="$4"
   cat > "$applications/$file" <<EOF
@@ -125,6 +136,8 @@ tar -C "$stage" -czf "$output_dir/$bundle.tar.gz" "$bundle"
   cd "$output_dir"
   sha256sum "$bundle.tar.gz" > "$bundle.tar.gz.sha256"
 )
-printf 'Release archive: %s/%s.tar.gz\n' "$output_dir" "$bundle"
-printf 'SHA256: %s/%s.tar.gz.sha256\n' "$output_dir" "$bundle"
+printf 'Release archive: %s/%s.tar.gz
+' "$output_dir" "$bundle"
+printf 'SHA256: %s/%s.tar.gz.sha256
+' "$output_dir" "$bundle"
 echo 'Archive created from the installed binary. This is packaging, not a runtime/security certification.'
