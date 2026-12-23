@@ -36,6 +36,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn('privacy.userContext.ui.enabled", true', prefs)
         self.assertIn("--profile", launcher)
         self.assertIn("kuytu-private.", launcher)
+        self.assertIn("--private-window", launcher)
         self.assertIn("strict", launcher)
         self.assertIn("pentest", launcher)
         self.assertIn("profiles/default", launcher)
