@@ -21,6 +21,12 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn('browser/content/kuytu-migration.js', prepare)
         self.assertIn("release_commit:", (ROOT / "gecko" / "UPSTREAM.lock").read_text(encoding="utf-8"))
 
+    def test_pinned_migrator_verifier_checks_brave_and_documents_session_limit(self):
+        verifier = (ROOT / "scripts" / "gecko-verify-migrators.py").read_text(encoding="utf-8")
+        self.assertIn("BraveProfileMigrator", verifier)
+        self.assertIn('return "brave"', verifier)
+        self.assertIn("does not imply open-tab or tab-group import support", verifier)
+
     def test_migration_overlay_refuses_unexpected_source_or_existing_file(self):
         prepare = (ROOT / "scripts" / "gecko-prepare-migration.py").read_text(encoding="utf-8")
         self.assertIn("Gecko source SHA mismatch", prepare)
