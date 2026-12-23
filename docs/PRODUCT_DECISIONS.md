@@ -292,7 +292,7 @@ Her aşama test, güvenlik incelemesi ve kullanıcı onayıyla tamamlanmalıdır
 - `docs/standalone-browser-architecture.md` de QtWebEngine/Chromium mimarisini tarif ediyor.
 - Bu mevcut uygulama, bu belgede onaylanan **Firefox ESR + Gecko kaynak kodu fork'u** kararıyla çelişiyor.
 - Bu gereksinim belgesinin eklenmesi mevcut kodu Gecko'ya dönüştürmez.
-- İlk envanter ve geçiş planı [GECKO_MIGRATION_PLAN.md](GECKO_MIGRATION_PLAN.md) içinde oluşturuldu. Sonraki mühendislik adımı Mozilla ESR upstream branch/commit'ini doğrulayıp ayrı bir çalışma ağacında bootstrap ve temiz build smoke testidir.
+- İlk envanter ve geçiş planı [docs/GECKO_MIGRATION_PLAN.md](GECKO_MIGRATION_PLAN.md) içinde oluşturuldu. Mozilla'nın `esr153` dalı ve aday commit'i `gecko/UPSTREAM.candidate` dosyasında kaydedildi; bu henüz kalıcı sürüm kilidi değildir. Sonraki mühendislik adımı 153.9.0 release tag'iyle karşılaştırma, ayrı çalışma ağacında bootstrap ve temiz build smoke testidir.
 - Bu geçiş kararı uygulanıp test edilene kadar mevcut QtWebEngine uygulaması hedef mimariye uygun veya tamamlanmış Kuytu sürümü olarak tanıtılmamalıdır.
 
 ## 19. Açık kalan sorular
