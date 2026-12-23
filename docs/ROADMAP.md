@@ -56,9 +56,9 @@
 
 ### 3. Sekmeler, arayüz ve çalışma alanları
 
-- [x] Çalışma alanı kalıcı veri şeması v1 ve örnek kayıt eklendi; Gecko runtime entegrasyonu henüz yok.
+- [x] Çalışma alanı kalıcı veri şeması v1, örnek kayıt ve saf JS durum çekirdeği eklendi; CRUD/sıralama/sekme kaydı, URL sır filtreleme ve gelecek şemayı ezmeme davranışları için Node testleri CI'a bağlandı. Gecko runtime entegrasyonu henüz yok.
 - [x] Çalışma alanı verisinin oturum/çerez depolamasından ayrılması ve kurtarma davranışı belgelendi.
-- [x] Çalışma alanı veri sözleşmesi için temel Python regresyon testleri eklendi; CI çalıştırması bekliyor.
+- [x] Çalışma alanı veri sözleşmesi için Python ve JavaScript regresyon testleri eklendi; GitHub Actions çalıştırması bekliyor.
 - [x] Firefox yerel sekme grupları etkinleştirildi.
 - [x] Firefox yerel konteyner sekmeleri etkinleştirildi.
 - [ ] Klasik yatay sekme düzeni için Kuytu tasarımı.
