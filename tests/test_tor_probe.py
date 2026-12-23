@@ -15,8 +15,8 @@ from kuytu_daemon import socks5_probe  # noqa: E402
 class Socks5ProbeTests(unittest.TestCase):
     def make_socket(self, replies):
         fake = MagicMock()
-        fake.__enter__ = Mock(return_value=fake)
-        fake.__exit__ = Mock(return_value=False)
+        fake.__enter__.return_value = fake
+        fake.__exit__.return_value = False
         fake.recv.side_effect = replies
         return fake
 
