@@ -27,6 +27,8 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 
 Kurulum betiği sistem paketlerini, tarayıcı imza politikasını, mevcut profilleri veya tarayıcı tercihlerini değiştirmez.
 
+Yakalama proxy’si başlatılırken Firefox isteğe bağlı `websiteActivity` ve `websiteContent` izinleri ister. İzin verilmezse proxy başlamaz; izin sonradan kaldırılırsa proxy durdurulur. İstek ve yanıt verileri bu cihazdaki Kuytu daemon’una aktarılır ve yerel olarak saklanır.
+
 ## Kurulum
 
 Depo dizininde çalıştır:
