@@ -2,7 +2,7 @@
 
 Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışları için geliştirilen erken aşama bir LibreWolf/Gecko tarayıcı katmanıdır. Tarayıcı çatallaması değildir; upstream LibreWolf kurulumunun üzerine eklenmek üzere tasarlanmıştır.
 
-**Durum:** temel altyapı ve yakalama hattı geliştiriliyor. Teknik şartname, şu anki yazılımdan çok daha geniştir. Henüz uygulanmamış özellikler mevcutmuş gibi değerlendirilmemelidir.
+**Sürüm:** 0.2.0 yayın adayı (imzasız, kararlı sürüm değil). Gerçek LibreWolf entegrasyonu, Mozilla imzası ve Linux masaüstü doğrulaması bitmeden kararlı sürüm olarak kullanılmamalıdır. Değişiklikler: [CHANGELOG.md](CHANGELOG.md).
 
 ## Uygulanan temel
 
