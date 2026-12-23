@@ -13,11 +13,11 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCK = ROOT / "gecko" / "UPSTREAM.lock"
 SOURCE_MODULES = {
-    pathlib.Path("browser/content/kuytu-migration.js"): ROOT / "gecko" / "app" / "KuytuMigration.sys.mjs",
-    pathlib.Path("browser/content/kuytu-chromium-sessions.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumSessions.sys.mjs",
-    pathlib.Path("browser/content/kuytu-chromium-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs",
-    pathlib.Path("browser/content/kuytu-firefox-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxCookies.sys.mjs",
-    pathlib.Path("browser/content/kuytu-firefox-places.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxPlaces.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-migration.js"): ROOT / "gecko" / "app" / "KuytuMigration.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-chromium-sessions.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumSessions.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-chromium-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-firefox-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxCookies.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-firefox-places.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxPlaces.sys.mjs",
 }
 MARKER = "kuytu-migration-entrypoint"
 
@@ -44,12 +44,15 @@ def main() -> int:
         raise RuntimeError(f"Gecko source SHA mismatch: expected {expected}, got {actual}")
 
     browser_xhtml = source / "browser" / "base" / "content" / "browser.xhtml"
+    jar_manifest = source / "browser" / "base" / "jar.mn"
     target_modules = {source / relative: payload for relative, payload in SOURCE_MODULES.items()}
     if not browser_xhtml.is_file():
         raise RuntimeError(f"Expected browser chrome document is missing: {browser_xhtml}")
+    if not jar_manifest.is_file():
+        raise RuntimeError(f"Expected browser jar manifest is missing: {jar_manifest}")
 
     original = browser_xhtml.read_text(encoding="utf-8")
-    script_tag = '<script type="module" src="chrome://browser/content/kuytu-migration.js"></script>'
+    script_tag = '<script type="module" src="chrome://browser/base/content/kuytu-migration.js"></script>'
     if MARKER in original:
         if script_tag not in original:
             raise RuntimeError("A migration marker exists but the module script is missing; refusing to guess.")
@@ -65,6 +68,38 @@ def main() -> int:
         )
         updated = original[:closing.start()] + insertion + original[closing.start():]
         browser_xhtml.write_text(updated, encoding="utf-8")
+
+    jar_original = jar_manifest.read_text(encoding="utf-8")
+    jar_entries = [
+        "        content/browser/kuytu-migration.js (content/kuytu-migration.js)",
+        "        content/browser/kuytu-chromium-sessions.sys.mjs (content/kuytu-chromium-sessions.sys.mjs)",
+        "        content/browser/kuytu-chromium-cookies.sys.mjs (content/kuytu-chromium-cookies.sys.mjs)",
+        "        content/browser/kuytu-firefox-cookies.sys.mjs (content/kuytu-firefox-cookies.sys.mjs)",
+        "        content/browser/kuytu-firefox-places.sys.mjs (content/kuytu-firefox-places.sys.mjs)",
+    ]
+    if MARKER in jar_original:
+        if not all(entry in jar_original for entry in jar_entries):
+            raise RuntimeError("Kuytu jar manifest marker exists but one or more module entries are missing.")
+    else:
+        browser_entry = re.search(
+            r"^\\*?\\s*content/browser/browser\\.xhtml\\s+\\(content/browser/browser\\.xhtml\\)\\s*$",
+            jar_original,
+            re.M,
+        )
+        if not browser_entry:
+            raise RuntimeError("Could not locate browser.xhtml in browser/base/jar.mn")
+        jar_insertion = (
+            f"# {MARKER}: local Kuytu migration modules\\n"
+            + "\\n".join(jar_entries)
+            + "\\n"
+        )
+        jar_updated = (
+            jar_original[:browser_entry.end()]
+            + "\\n"
+            + jar_insertion
+            + jar_original[browser_entry.end():]
+        )
+        jar_manifest.write_text(jar_updated, encoding="utf-8")
 
     manifest_path = source / ".kuytu-migration-managed-files.json"
     if manifest_path.exists():
