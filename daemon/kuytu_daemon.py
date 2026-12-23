@@ -1695,7 +1695,7 @@ class KuytuDaemon:
     def ssh_environment_probe(self, params: dict[str, Any]) -> dict[str, Any]:
         """Inspect a user-configured Kali/BlackArch SSH alias without running tools."""
         alias = params.get("alias", "")
-        if not isinstance(alias, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", alias):
+        if not isinstance(alias, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", alias):
             raise ValueError("SSH alias must be a simple host alias from your SSH config.")
         ssh = shutil.which("ssh")
         if not ssh:
@@ -1707,7 +1707,7 @@ class KuytuDaemon:
             "for name in nmap masscan wireshark tcpdump burpsuite zaproxy ffuf gobuster "
             "sqlmap hydra john hashcat msfconsole nuclei nikto whatweb sslscan "
             "testssl.sh whois dig amass subfinder gvm-cli clamscan docker; do "
-            "command -v \"$name\" 2>/dev/null | sed \"s|^|$name=|\"; "
+            "found=$(command -v \"$name\" 2>/dev/null) && printf '%s=%s\\n' \"$name\" \"$found\"; "
             "done"
         )
         remote_command = "sh -c " + "'" + remote_script.replace("'", "'\\''") + "'"
@@ -1715,7 +1715,9 @@ class KuytuDaemon:
             result = subprocess.run(
                 [ssh, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
                  "-o", "ConnectTimeout=5", "-o", "ClearAllForwardings=yes",
-                 alias, remote_command],
+                 "-o", "ForwardAgent=no", "-o", "PermitLocalCommand=no",
+                 "-o", "ProxyCommand=none", "-o", "ProxyJump=none",
+                 "-o", "RequestTTY=no", "--", alias, remote_command],
                 capture_output=True, text=True, timeout=10, check=False,
             )
         except subprocess.TimeoutExpired as exc:
