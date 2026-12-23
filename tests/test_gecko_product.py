@@ -65,6 +65,16 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("kuytu-pentest.desktop", desktop)
         self.assertIn("kuytu-private.desktop", desktop)
 
+        self.assertIn("runtime/scripts/gecko-run.sh", desktop)
+        self.assertIn("runtime/gecko/profile", desktop)
+        self.assertIn("$bin_dir/kuytu", desktop)
+
+    def test_uninstaller_preserves_user_profiles(self):
+        uninstall = self.read("scripts/gecko-uninstall.sh")
+        self.assertIn("kuytu/runtime", uninstall)
+        self.assertNotIn("profiles", uninstall)
+        self.assertIn("Kullanıcı profilleri", uninstall)
+
     def test_one_command_setup_runs_checkout_bootstrap_and_build(self):
         setup = self.read("scripts/gecko-setup.sh")
         self.assertIn("gecko-checkout.sh", setup)
