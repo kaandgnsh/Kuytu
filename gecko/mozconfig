@@ -1,0 +1,6 @@
+# Kuytu initial Gecko smoke-build configuration.
+# This intentionally builds the unmodified upstream browser first.
+# Kuytu branding, updater, telemetry policy and product patches are later stages.
+ac_add_options --enable-application=browser
+ac_add_options --enable-release
+ac_add_options --enable-optimize
