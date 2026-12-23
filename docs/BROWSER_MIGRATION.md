@@ -78,3 +78,10 @@ ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` �
 5. Kaynak pencereleri koruyarak sekmeleri ayrı Kuytu pencerelerine aktarma ve aktarım önizleme/rapor ekranını tamamlamak.
 
 Tamamlandı sayılması için her kaynak tarayıcıda yer imleri, geçmiş, parolalar, çerezler, açık sekmeler ve Brave grup içeriği ayrı ayrı doğrulanmalı; eksik/şifreli/uyumsuz kayıtlar raporlanmalı. Yalnızca UI veya profil algılama eklemek aktarım özelliğinin tamamlandığı anlamına gelmez.
+
+
+## Automatic Firefox profile discovery
+
+On Linux, Kuytu can discover Firefox profiles from the standard Mozilla and Flatpak profile roots and offer a profile selector. The automatic importer reads the selected profile's Places and cookie databases read-only, then imports the most recent available session backup (recovery, recovery backup, sessionstore, or previous session). Firefox must be fully closed before importing. Repeating a Places import can create duplicate bookmarks/history entries.
+
+Firefox passwords are deliberately not decrypted from a copied `logins.json`/ `key4.db` pair: the NSS Secret Decoder Ring must be initialized against the source profile's key database. The current-profile SDR service cannot safely decrypt a different profile's ciphertext. Use Firefox's password CSV export and Kuytu's CSV importer until a dedicated source-profile NSS context is implemented.
