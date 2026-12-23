@@ -1,41 +1,52 @@
-# Kuytu — Bağımsız Tarayıcı Geliştirme Durumu
+# Kuytu — Bağımsız Tarayıcı Yol Haritası
 
-## Mimari geçiş
+## Tarayıcı çekirdeği
 
-- [x] Önceki WebExtension prototipinin bağımsız tarayıcı olmadığı açıkça belgelendi.
-- [x] QtWebEngine tabanlı bağımsız masaüstü tarayıcı kabuğu eklendi.
-- [x] Kuytu'ya özel kalıcı profil ve cache yolu tanımlandı.
-- [x] Türkçe ana README, İngilizce README ve mimari geçiş belgesi güncellendi.
-- [x] CI'ya yeni tarayıcı kodu için Python derleme ve launcher sözdizimi kontrolleri eklendi.
-- [x] Bağımsız tarayıcı kabuğu için statik sözleşme testleri eklendi.
-- [x] Eski uzantı kurulum betikleri yanlışlıkla tarayıcı kurmasın diye güvenli uyarıyla durduruldu.
-- [x] Ana CI akışından Mozilla web-ext lint ve XPI yayın artefaktı kaldırıldı; CI artık bağımsız tarayıcı paketini ve Python kabuğunu doğruluyor.
-- [ ] PySide6/QtWebEngine bağımlılıklarını temiz ortamda kurup uygulamayı gerçekten açma.
-- [ ] Gerçek sayfa yükleme, sekme, geri/ileri, kalıcı çerez ve yeniden başlatma testleri.
-- [ ] Güvenli indirme onayı ve dosya adı/path traversal koruması.
-- [ ] İzin yöneticisi, gizli pencere ve ayrı geçici profil.
-- [ ] Yer imleri, geçmiş ve arama motoru seçimi.
-- [ ] WebEngine sürüm sabitleme, güvenlik güncelleme ve sandbox doğrulaması.
-- [ ] CachyOS/Arch paketleme, desktop entry, ikon, kurulum ve kaldırma.
+- [x] Uzantı yerine bağımsız QtWebEngine masaüstü uygulaması oluşturuldu.
+- [x] Sekme yönetimi, geri/ileri/yenile/durdur ve adres/arama çubuğu.
+- [x] Yeni pencere bağlantılarını sekmeye açma ve kapatılan sekmeyi geri alma.
+- [x] DuckDuckGo / Brave Search / Google arama motoru seçimi.
+- [x] Kuytu'ya özel kalıcı profil, çerez deposu ve HTTP önbelleği.
+- [x] Oturum sekmelerini kapatıp açınca geri yükleme.
+- [x] SQLite geçmiş ve yer imleri.
+- [x] İndirme onayı, dosya adı temizleme, çakışan dosya adlarına güvenli yeni ad ve indirme listesi.
+- [x] Gizli pencere için ayrı geçici WebEngine profili; pencere kapanınca profilin yok edilmesi.
+- [x] HTTPS/localhost site izin istemleri; diğer origin'lerde izin reddi.
+- [x] DNT/GPC sinyalleri, mixed content engeli, WebRTC public-interface kısıtı, DNS prefetch kapalı.
+- [x] Dahili PDF görüntüleme ve PDF yazdırma.
+- [x] Sayfada bulma, zoom, temel klavye kısayolları ve URL ile uygulama açma.
+- [x] CachyOS/Arch kullanıcı kurulumu, masaüstü girdisi, ikon ve kaldırma betiği.
+- [x] Profil verisi ve kaldırma dizinleri eşleştirildi.
 
-## Eski prototipten taşınacaklar
+## Doğrulama
 
-- [ ] extension/ içindeki WebExtension kodunu legacy/extension-prototype/ olarak ayır.
-- [ ] Firefox'a özel XPI, web-ext, Native Messaging ve install-release akışını legacy olarak izole et.
-- [ ] daemon/scope.py kapsam doğrulamasını tarayıcıdan bağımsız modül ve testlere ayır.
-- [ ] mitmproxy daemon entegrasyonunu yeni tarayıcıya yerel IPC üzerinden bağla; izin ve tehdit modelini yeniden denetle.
-- [ ] Fare hareketleri, SponsorBlock, enerji tasarrufu, web arşivleri ve split view özelliklerini native browser modülleri olarak yeniden yaz.
+- [x] SQLite geçmiş/yer imi/izin/indirme veri katmanı için testler eklendi.
+- [x] Gerçek QtWebEngine penceresi, normal profil ve gizli profil için runtime testleri eklendi.
+- [x] CI, PySide6/QtWebEngine kurup Xvfb altında test ve paket build çalıştıracak şekilde değiştirildi.
+- [ ] CI çalışmasının yeşil olduğu doğrulansın; job logları erişilebilir değilse hatayı başka yoldan yeniden üret.
+- [ ] CachyOS üzerinde gerçek açılış, sekme, oturum, PDF, indirme ve gizli pencere uçtan uca testleri.
+- [ ] GPU/VA-API, DRM/Widevine, codec, WebRTC/DNS/IPv6 ve sandbox doğrulaması.
 
-## Eski CI durumu
+## Henüz geliştirilmesi gereken tarayıcı özellikleri
 
-- [ ] Son bilinen GitHub Actions çalışmaları başarısız. GitHub job özetinde step/log verisi dönmediği için başarısızlığın kök nedeni henüz belirlenemedi; yeniden üretip logları incele.
-- [ ] Legacy WebExtension testlerini ayrı workflow/manuel bakım grubuna ayır; kalan JS/Python testlerinin bağımsız tarayıcı yayın kapısına etkisini netleştir.
+- [ ] Yer imleri çubuğu, düzenleme/silme arayüzü ve içe/dışa aktarma.
+- [ ] Gelişmiş geçmiş filtreleri ve tarih bazlı gezinme.
+- [ ] İndirme listesinde duraklat/devam/iptal ve tamamlanan dosyayı açma.
+- [ ] Site izinleri yönetim ekranı ve izinleri sıfırlama.
+- [ ] Güvenli parola saklama / parola yöneticisi (sistem anahtarlığı entegrasyonu).
+- [ ] Sekme grupları ve yerel split view.
+- [ ] İçerik/izleyici engelleme listeleri ve kullanıcı filtreleri.
+- [ ] SponsorBlock ve YouTube öneri engelleme.
+- [ ] Fare hareketleri ve otomatik enerji tasarrufu.
+- [ ] Web arşivi.
+- [ ] Tor entegrasyonu, ağ yönlendirme UI ve doğrulanmış kill-switch.
+- [ ] Güncelleme mekanizması ve sürüm dağıtımı.
 
-## Yayın engelleri
+## Güvenlik / ürün sınırları
 
-- [ ] Web uyumluluğu, GPU/VA-API, DRM/Widevine ve codec testi.
-- [ ] Tor, DNS/WebRTC/IPv6 sızıntı ve kill-switch testleri.
-- [ ] Güvenlik incelemesi, bellek/başlangıç ölçümü ve çökme testleri.
-- [ ] Gerçek CachyOS masaüstü üzerinde uçtan uca doğrulama.
+- [x] Firefox WebExtensions uyumluluğu vaat edilmiyor; eski extension/ prototipinden özellikler yerel olarak taşınacak.
+- [ ] Bağımsız güvenlik denetimi ve tehdit modelinin QtWebEngine sürümüne göre güncellenmesi.
+- [ ] Otomatik güncelleme/QtWebEngine güvenlik yamaları için sürüm politikası.
+- [ ] Gerçek kullanıcı profili üzerinde veri kurtarma, bozuk DB ve beklenmedik kapanma testleri.
 
-**Durum:** Bağımsız tarayıcı kabuğu başlangıcı repoya eklendi; çalışır masaüstü doğrulaması henüz yapılmadı. Günlük kullanım veya yayın sürümü değildir.
+**Durum:** Temel tarayıcı işlevleri kodlandı ve runtime testleri CI'a eklendi. CI ve gerçek CachyOS masaüstü doğrulaması yeşil olmadan "tam çalışan / günlük kullanım için hazır" denmeyecek.
