@@ -7,7 +7,7 @@
 - `gecko/app/KuytuMigration.sys.mjs` Kuytu'nun ayrıcalıklı browser-chrome giriş modülüdür. Araçlar menüsüne “Başka tarayıcıdan veri aktar…” öğesi ekler ve Firefox'un `MigrationUtils.showMigrationWizard` akışını açar.
 - `scripts/gecko-prepare-migration.py`, yalnızca `gecko/UPSTREAM.lock` içindeki commit ile eşleşen kaynak ağacına modülü kopyalar ve `browser.xhtml` dosyasına tekil modül yükleme satırı ekler. Beklenmeyen kaynak SHA'sında, belirsiz XHTML yapısında veya farklı bir yerel dosya mevcutsa işlemi durdurur.
 - `scripts/gecko-build.sh` derlemeden önce bu hazırlığı otomatik uygular.
-- Firefox'un güncel migration belgelerinde Chrome varyantları ve BraveProfileMigrator tanımlıdır. Kuytu yerleşik migrator kataloğunu kullanır; ancak sabitlenen ESR 153.9.0 kaynağında Brave anahtarının gerçekten kayıtlı olup olmadığı derlemede kontrol edilmelidir. Brave'in sekme grupları ve grup-sekme eşlemesi için henüz ek okuyucu/aktarım katmanı yoktur. Kaynakların ve veri türlerinin gerçek ESR 153.9.0 derlemesinde görünmesi runtime testiyle doğrulanmalıdır.
+- Sabitlenen Firefox ESR 153.9.0 commit'inde `MigrationUtils.sys.mjs` Linux için `BraveProfileMigrator` kaydını içeriyor; `ChromeProfileMigrator.sys.mjs` içinde Brave profil yolu ve Brave anahtarlık adları tanımlı. `scripts/gecko-verify-migrators.py` artık her Gecko derlemesinden önce bu gerçek kaynak kodunu kontrol ediyor. Bu doğrulama Brave profil migrator'ının varlığını kanıtlar; bütün veri türlerinin aktarıldığını kanıtlamaz.
 
 Kuytu, ilk kurulumda veya Ayarlar > İçe/Dışa Aktar bölümünden başka tarayıcılardaki verileri kullanıcı onayıyla içe aktarabilmelidir. Kaynak tarayıcılar en azından Brave, Firefox ve Chromium tabanlı tarayıcılar olmalıdır. Kaynak tarayıcı algılama yalnızca öneri üretir; aktarım başlamadan önce kullanıcı kaynak profili ve veri türlerini kendisi seçer.
 
@@ -39,23 +39,23 @@ Her veri türü ayrı bir onay kutusu olmalı. Önizleme; kaynak tarayıcı/prof
 
 Bu özellik sıradan WebExtension API'leriyle gerçekleştirilemez: uzantı başka tarayıcıların profil dizinlerini, OS anahtarlığını veya Gecko'nun geçmiş/çerez/parola veritabanlarını doğrudan yönetemez. Aktarımın ana yürütücüsü Gecko'nun ayrıcalıklı browser-chrome migration katmanı olmalıdır. Firefox'un yerleşik migrator altyapısı desteklenen kaynaklarda yeniden kullanılmalı; Kuytu'nun UI katmanı yalnızca kaynak/profil seçimi, veri türleri, onay ve sonuç raporlamasını sağlamalı.
 
-Brave için Chromium tabanlı ortak aktarım desteği kullanılabilir; ancak Brave sekme grupları standart Chromium yer imi/çerez aktarımının parçası değildir. Grup meta verisi ve grup-sekme ilişkisi ayrı bir Brave oturum okuyucusuyla alınmalı ve Gecko'nun yerel tab group API'sine aktarılmalıdır. Oturum dosyası biçimi sürüme bağlı olduğundan okuyucu sürüm kontrollü, salt okunur ve bozuk/kısmi oturumlarda güvenli biçimde başarısız olmalıdır. Grup kimliği eşleştirilemezse sekmeler kaybolmamalı; grup dışı sekmeler olarak açılıp raporlanmalıdır.
+ESR 153.9.0 kaynağı üzerinde yapılan incelemede Chromium/Brave `ChromeProfileMigrator.getResources()` yer imleri, geçmiş, form otomatik doldurma, desteklenen platformlarda parolalar ve ödeme yöntemleri gibi kaynakları hazırlıyor; bu fonksiyonda `COOKIES` veya `SESSION` kaynağı yok. Dolayısıyla yerleşik Brave migrator'ı tek başına çerezleri veya açık sekmeleri aktarmıyor. Çerez aktarımı ayrı, OS anahtarlığına bağlı güvenli bir Chromium cookie okuyucusu gerektirir. Açık sekmeler ve Brave sekme grupları için `Sessions` SNSS kayıtları ve tab-group metadata'sı ayrı bir sürüm kontrollü okuyucuyla çözülmeli; doğrulanmamış/bozuk oturum verisinde sekme kaybı olmamalı.
 
 ### Kaynak tarayıcı matrisi
 
 | Kaynak | Standart profil verisi | Açık sekmeler | Sekme grupları |
 |---|---|---|---|
 | Firefox | Gecko Firefox migrator üzerinden; gerçek ESR sürümünde doğrulanmalı | Yerel migrator kabiliyetine göre doğrulanmalı | Kaynak Firefox sürümünün grup metadata desteği doğrulanmalı |
-| Brave | Chromium tabanlı migrator + Brave profil keşfi; çerez/parola çözme OS anahtarlığına bağlı | Yerel migrator veya Brave oturum okuyucusu | Özel Brave oturum metadata okuyucusu gerekli |
+| Brave | Yerleşik migrator: yer imleri/geçmiş/form verisi/parola (OS anahtarlığına bağlı) | Henüz ek okuyucu gerekli | Henüz ek SNSS + grup metadata okuyucusu gerekli |
 | Chromium / Chrome | Chromium migrator + profil keşfi; çerez/parola çözme OS anahtarlığına bağlı | Yerel migrator kabiliyetine göre doğrulanmalı | Chromium sürümüne göre destek araştırılmalı |
 | Diğer Chromium tabanlılar | Tanınan profil ve migrator desteği varsa; aksi halde desteklenmiyor olarak göster | Aynı | Grup metadata biçimi doğrulanmadan vaat edilmez |
 
 ## Uygulama sırası ve kabul kriterleri
 
 1. Ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil keşfi, veri türü seçimi, onay ve sonuç özeti.
-2. Firefox ve Chromium/Brave standart veri migrator'larını bağlama; kaynak profil salt okunur.
-3. Brave oturum dosyalarından grup ve sekme ilişkisini sürüm kontrollü çözümleme; grup adı/renk/sıra ve sekmeleri koruma.
-4. Çerez ve parola çözümlemesini OS anahtarlığına bağlı, yerel ve hata durumunda fail-closed uygulama.
+2. Yerleşik Firefox/Brave migrator'larını bağlama; sabitlenen ESR'de Brave kayıt doğrulaması derleme öncesi otomatik.
+3. Chromium/Brave çerezlerini OS anahtarlığına bağlı, salt-okunur ve fail-closed aktarma.
+4. Brave SNSS oturum dosyalarından açık sekmeleri ve grup adı/renk/sıra/sekme eşleşmesini sürüm kontrollü çözümleme.
 5. Test profilleriyle her veri türünü doğrulama; gerçek kullanıcı profilinde test yerine kopya profiller kullanma.
 
 Tamamlandı sayılması için her kaynak tarayıcıda yer imleri, geçmiş, parolalar, çerezler, açık sekmeler ve Brave grup içeriği ayrı ayrı doğrulanmalı; eksik/şifreli/uyumsuz kayıtlar raporlanmalı. Yalnızca UI veya profil algılama eklemek aktarım özelliğinin tamamlandığı anlamına gelmez.
