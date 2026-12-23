@@ -39,7 +39,9 @@ QtWebEngine/PySide6 bağımlılıkları ilk kurulumda indirilir. Uygulama verile
 - [ ] Tor entegrasyonu ve doğrulanmış kill-switch / sızıntı testleri.
 - [ ] Yerel split view, çalışma alanları ve fare hareketleri.
 - [ ] SponsorBlock ve YouTube öneri engelleme entegrasyonu.
-- [ ] Web arşivleri, otomatik güç tasarrufu ve Pentest araçları.
+- [ ] Otomatik sekme dondurma: arka plan sekmelerini gecikmeyle Frozen durumuna alma; isteğe bağlı ve ayrı gecikmeli Discarded/bellek boşaltma; ses, medya ve görüşme etkinliklerini koruma.
+- [ ] Otomatik güç tasarrufu ve pil durumuna göre sekme yönetimi.
+- [ ] Web arşivleri ve Pentest araçları.
 - [ ] CachyOS/Arch paketleme, masaüstü girdisi, ikon ve güvenli kaldırma.
 - [ ] GPU/VA-API, DRM/Widevine, codec ve web uyumluluk testleri.
 - [ ] Güvenlik denetimi, otomatik testler ve gerçek masaüstü doğrulaması.
