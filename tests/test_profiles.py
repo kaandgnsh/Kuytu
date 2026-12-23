@@ -24,6 +24,7 @@ from kuytu_profiles import (
     list_profiles,
     remove_desktop_launchers,
     render_user_js,
+    resolve_browser_executable,
     validate_profile,
 )
 
@@ -67,6 +68,24 @@ class KuytuProfileTests(unittest.TestCase):
         (path / "user.js").write_text("user_pref('custom', true);\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "changed after generation"):
             validate_profile(path)
+
+    def test_browser_resolver_finds_native_package_outside_path(self):
+        candidate = self.root / "usr/lib/librewolf/librewolf"
+        candidate.parent.mkdir(parents=True)
+        candidate.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        candidate.chmod(0o755)
+        resolved = resolve_browser_executable(
+            "librewolf",
+            which=lambda _name: None,
+            candidate_paths=(candidate,),
+        )
+        self.assertEqual(resolved, str(candidate.resolve()))
+
+    def test_browser_resolver_accepts_explicit_executable_path(self):
+        candidate = self.root / "librewolf"
+        candidate.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        candidate.chmod(0o755)
+        self.assertEqual(resolve_browser_executable(str(candidate)), str(candidate.resolve()))
 
     def test_launch_uses_argument_list_and_separate_process(self):
         create_profile(self.root, "pentest")
