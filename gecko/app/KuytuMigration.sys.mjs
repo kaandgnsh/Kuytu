@@ -163,6 +163,7 @@ async function openImportedTabs(parsed, sourceLabel) {
     }
     firstWindow = false;
     const targetBrowser = targetWindow.gBrowser;
+    const initialTab = targetWindow === window ? null : targetBrowser.selectedTab;
     const openedEntries = [];
     for (const entry of entries) {
       try {
@@ -207,6 +208,12 @@ async function openImportedTabs(parsed, sourceLabel) {
         ungroupedFallback += members.length;
         console.error("Kuytu: a tab group could not be recreated.", error);
       }
+    }
+
+    // OpenBrowserWindow creates a starter tab; remove it after imported tabs
+    // have been created so the restored window contains only source tabs.
+    if (initialTab && openedEntries.length && targetBrowser.tabs.includes(initialTab)) {
+      targetBrowser.removeTab(initialTab);
     }
   }
 
