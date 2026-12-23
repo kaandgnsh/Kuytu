@@ -54,6 +54,7 @@ jobs:
           bash -n scripts/gecko-install.sh
           bash -n scripts/gecko-uninstall.sh
           bash -n scripts/gecko-setup.sh
+          bash -n scripts/gecko-verify-install.sh
           bash -n install.sh
           bash -n install-release.sh
           bash -n uninstall.sh
@@ -107,7 +108,7 @@ jobs:
           bash -n scripts/gecko-install.sh
           bash -n scripts/gecko-uninstall.sh
           bash -n scripts/gecko-setup.sh
-          shellcheck scripts/gecko-checkout.sh scripts/gecko-preflight.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh
+          shellcheck scripts/gecko-checkout.sh scripts/gecko-preflight.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh scripts/gecko-verify-install.sh
           bash scripts/gecko-checkout.sh --help
           bash scripts/gecko-preflight.sh --help
           bash scripts/gecko-build.sh --help
