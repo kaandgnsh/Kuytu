@@ -169,6 +169,29 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("^[LRUD]{1,4}$", settings)
         self.assertIn("kuytu_gesture_map: result", settings)
 
+    def test_gesture_activator_and_wheel_settings_are_user_selectable(self):
+        content = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
+        settings = (EXT / "ui" / "options.js").read_text(encoding="utf-8")
+        markup = (EXT / "ui" / "options.html").read_text(encoding="utf-8")
+        self.assertIn("BUTTON_CODES = Object.freeze({ left: 0, middle: 1, right: 2 })", content)
+        self.assertIn("document.addEventListener('wheel'", content)
+        self.assertIn("kuytu_gesture_button", content)
+        self.assertIn("kuytu_gesture_wheel_enabled", content)
+        self.assertIn('id="gesture-button"', markup)
+        self.assertIn('id="gesture-wheel"', markup)
+        self.assertIn("kuytu_gesture_button: $('gesture-button').value", settings)
+        self.assertIn("kuytu_gesture_wheel_enabled: $('gesture-wheel').checked", settings)
+
+    def test_gesture_commands_are_backed_by_browser_actions(self):
+        content = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
+        background = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
+        self.assertIn("'zoom-in'", content)
+        self.assertIn("'close-other-tabs'", content)
+        self.assertIn("browser.tabs.setZoom", background)
+        self.assertIn("browser.tabs.update(tab.id, { pinned: !tab.pinned })", background)
+        self.assertIn("await openSplitWorkspace(tab)", background)
+        self.assertIn("await openArchivePage('versions', tab.url, tab)", background)
+
 
 
 if __name__ == "__main__":
