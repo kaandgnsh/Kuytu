@@ -12,6 +12,8 @@
   const MAX_DIRECTIONS = 4;
   const WHEEL_THRESHOLD = 45;
   const BUTTON_CODES = Object.freeze({ left: 0, middle: 1, right: 2 });
+  // MouseEvent.buttons bit for each MouseEvent.button value; the order differs.
+  const BUTTON_MASKS = Object.freeze([1, 4, 2]);
   const DEFAULT_COMMANDS = Object.freeze({
     L: 'back',
     R: 'forward',
@@ -40,7 +42,7 @@
   ]);
 
   let commandMap = Object.assign({}, DEFAULT_COMMANDS);
-  let enabled = true;
+  let enabled = false;
   let language = 'tr';
   const ACTION_LABELS = {
     tr: {
@@ -236,7 +238,7 @@
   }, true);
 
   document.addEventListener('mousemove', (event) => {
-    if (!enabled || !gesture || !(event.buttons & (1 << gesture.button))) return;
+    if (!enabled || !gesture || !(event.buttons & BUTTON_MASKS[gesture.button])) return;
     if (Math.max(Math.abs(event.clientX - gesture.lastX), Math.abs(event.clientY - gesture.lastY)) < MIN_DISTANCE) return;
     gesture.moved = true;
     addDirection(event);
@@ -244,7 +246,7 @@
 
   document.addEventListener('wheel', (event) => {
     if (!enabled || !wheelGesturesEnabled || !gesture
-      || !(event.buttons & (1 << gesture.button))) return;
+      || !(event.buttons & BUTTON_MASKS[gesture.button])) return;
     const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
     wheelAccumulator += delta;
     if (Math.abs(wheelAccumulator) < WHEEL_THRESHOLD) return;
@@ -293,13 +295,14 @@
   }
 
   browser.storage.local.get({
-    kuytu_gesture_enabled: true,
+    // Off by default: the bundled Gesturefy add-on would act on the same gesture.
+    kuytu_gesture_enabled: false,
     kuytu_gesture_map: DEFAULT_COMMANDS,
     kuytu_ui_lang: 'tr',
     kuytu_gesture_button: 'right',
     kuytu_gesture_wheel_enabled: true
   }).then((stored) => {
-    enabled = stored.kuytu_gesture_enabled !== false;
+    enabled = stored.kuytu_gesture_enabled === true;
     commandMap = cleanCommandMap(stored.kuytu_gesture_map);
     language = stored.kuytu_ui_lang === 'en' ? 'en' : 'tr';
     activationButton = Object.prototype.hasOwnProperty.call(BUTTON_CODES, stored.kuytu_gesture_button)
@@ -310,7 +313,7 @@
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (changes.kuytu_gesture_enabled) {
-      enabled = changes.kuytu_gesture_enabled.newValue !== false;
+      enabled = changes.kuytu_gesture_enabled.newValue === true;
       if (!enabled) {
         gesture = null;
         hideIndicator();

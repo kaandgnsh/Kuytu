@@ -16,7 +16,7 @@ class ReleaseVersionTests(unittest.TestCase):
         daemon = (ROOT / "daemon" / "kuytu_daemon.py").read_text(encoding="utf-8")
         proxy = (ROOT / "daemon" / "proxy_addon.py").read_text(encoding="utf-8")
         version = manifest["version"]
-        self.assertEqual(version, "0.2.0")
+        self.assertEqual(version, (ROOT / "gecko" / "VERSION").read_text(encoding="utf-8").strip())
         self.assertIn(f'DAEMON_VERSION = "{version}"', daemon)
         self.assertIn(f'"creator": {{"name": "Kuytu", "version": "{version}"}}', proxy)
         self.assertIn(f"software: Kuytu {version}", proxy)

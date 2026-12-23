@@ -1,37 +1,6 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kuytu • Ayarlar</title><link rel="stylesheet" href="styles.css"><script defer src="options.js"></script></head>
-<body class="settings"><header><div><b class="brand">Kuytu</b><small data-i18n="subtitle">Gizlilik ve yönlendirme ayarları</small></div><button id="lang" class="small">EN</button></header>
-<main><section class="card"><h1 data-i18n="title">Pentest kapsam koruması</h1><p data-i18n="desc">Pentest modunda yalnızca izin listesinde bulunan hedeflere istek gönderilir. Engelleme listesi her zaman önceliklidir.</p>
-<label class="switch"><span><b data-i18n="enable">Kapsam denetimini etkinleştir</b><small data-i18n="hint">Liste boşsa hiçbir hedef izinli sayılmaz.</small></span><input id="enabled" type="checkbox"></label>
-<label data-i18n="allow">İzin verilen alan adları / IP aralıkları</label><textarea id="allow" rows="7" spellcheck="false" placeholder="example.com&#10;192.0.2.0/24&#10;2001:db8::/32"></textarea>
-<label data-i18n="deny">Engellenen alan adları / IP aralıkları</label><textarea id="deny" rows="5" spellcheck="false" placeholder="admin.example.com"></textarea>
-<button id="save" class="primary" data-i18n="save">Ayarları kaydet</button><p id="message" class="status" role="status" aria-live="polite"></p></section>
-<section class="card">
-<h2 data-i18n="engagementTitle">Yetkilendirme kaydı</h2>
-<p data-i18n="engagementHelp">Repeater gibi aktif istekler için yetkilendiren kişi/kurum ve geçerli tarih aralığı kaydedilir. Hedefler, yukarıdaki izin listesiyle sınırlıdır.</p>
-<label data-i18n="engagementNameLabel">Çalışma / müşteri adı</label>
-<input id="engagement-name" type="text" maxlength="120" placeholder="Örn. İç ağ güvenlik testi">
-<label data-i18n="authoriserLabel">Yetkilendiren kişi / kurum</label>
-<input id="engagement-authoriser" type="text" maxlength="200" placeholder="Örn. Sistem sahibi / bilgi güvenliği yöneticisi">
-<label class="switch authorization-confirm">
-  <span><b data-i18n="authorityConfirm">Bu sistemleri test etme yetkim olduğunu onaylıyorum</b><small data-i18n="authorityConfirmHint">Bu, yerel bir beyan kaydıdır; dijital imza veya bağımsız hukuki doğrulama değildir.</small></span>
-  <input id="confirm-authority" type="checkbox">
-</label>
-<div class="date-grid">
-  <div><label data-i18n="dateFromLabel">Başlangıç tarihi</label><input id="engagement-from" type="date" required></div>
-  <div><label data-i18n="dateToLabel">Bitiş tarihi</label><input id="engagement-to" type="date" required></div>
-</div>
-<button id="save-engagement" class="primary" type="button" data-i18n="saveEngagement">Yetkilendirmeyi kaydet</button>
-<p id="engagement-message" class="status" role="status" aria-live="polite"></p>
-</section>
-<section class="card">
-<h2 data-i18n="caTitle">Pentest TLS sertifikası</h2>
-<p data-i18n="caHelp">Önce yakalama proxy’sini başlat. Ardından yalnızca ayrı “Kuytu Pentest” LibreWolf profilinin klasör yolunu gir. Normal veya Strict profillere CA yüklenmez.</p>
-<label data-i18n="profilePath">LibreWolf Pentest profil klasörü (mutlak yol)</label>
-<input id="profile-dir" type="text" spellcheck="false" placeholder="/home/user/.librewolf/xxxxxxxx.Kuytu Pentest">
-<button id="install-ca" class="secondary" type="button" data-i18n="installCa">CA’yı bu profile yükle</button>
-<p id="ca-message" class="status" role="status" aria-live="polite"></p>
-</section>
-<section class="card">
+<body class="settings"><header><div><h1 class="brand" data-i18n="pageTitle">Kuytu ayarları</h1><small data-i18n="subtitle">Güç, hareketler, video ve pentest</small></div><button id="lang" class="small">EN</button></header>
+<main><section class="card">
 <h2 data-i18n="energyTitle">Otomatik güç tasarrufu</h2>
 <p data-i18n="energyHelp">Kuytu Linux pil/AC durumunu yerel olarak okur. Pildeyken hareket/animasyon yükünü azaltır ve uzun süredir kullanılmayan, sabitlenmemiş ve ses çalmayan sekmeleri uyutur.</p>
 <label class="field-label" for="energy-mode" data-i18n="energyMode">Güç modu</label>
@@ -110,4 +79,37 @@ LR duplicate-tab</textarea>
 <p id="sponsor-settings-status" class="status" role="status" aria-live="polite"></p>
 <button id="save-media-settings" class="primary" type="button" data-i18n="saveMedia">Medya ayarlarını kaydet</button>
 </section>
-<section class="card warning"><h2 data-i18n="safety">Yetkilendirme sınırı</h2><p data-i18n="safetyText">Kapsam kaydı teknik bir güvenlik önlemidir; hukuki izin yerine geçmez. Yalnızca sahibi olduğunuz veya açıkça test etme yetkiniz bulunan sistemleri ekleyin.</p></section></main></body></html>
+<details id="pentest-settings" class="pentest-settings"><summary data-i18n="pentestGroup">Pentest ayarları</summary>
+<section class="card warning"><h2 data-i18n="safety">Yetkilendirme sınırı</h2><p data-i18n="safetyText">Kapsam kaydı teknik bir güvenlik önlemidir; hukuki izin yerine geçmez. Yalnızca sahibi olduğunuz veya açıkça test etme yetkiniz bulunan sistemleri ekleyin.</p></section>
+<section class="card"><h2 data-i18n="title">Pentest kapsam koruması</h2><p data-i18n="desc">Pentest modunda yalnızca izin listesinde bulunan hedeflere istek gönderilir. Engelleme listesi her zaman önceliklidir.</p>
+<label class="switch"><span><b data-i18n="enable">Kapsam denetimini etkinleştir</b><small data-i18n="hint">Liste boşsa hiçbir hedef izinli sayılmaz.</small></span><input id="enabled" type="checkbox"></label>
+<label data-i18n="allow">İzin verilen alan adları / IP aralıkları</label><textarea id="allow" rows="7" spellcheck="false" placeholder="example.com&#10;192.0.2.0/24&#10;2001:db8::/32"></textarea>
+<label data-i18n="deny">Engellenen alan adları / IP aralıkları</label><textarea id="deny" rows="5" spellcheck="false" placeholder="admin.example.com"></textarea>
+<button id="save" class="primary" data-i18n="save">Ayarları kaydet</button><p id="message" class="status" role="status" aria-live="polite"></p></section>
+<section class="card">
+<h2 data-i18n="engagementTitle">Yetkilendirme kaydı</h2>
+<p data-i18n="engagementHelp">Repeater gibi aktif istekler için yetkilendiren kişi/kurum ve geçerli tarih aralığı kaydedilir. Hedefler, yukarıdaki izin listesiyle sınırlıdır.</p>
+<label data-i18n="engagementNameLabel">Çalışma / müşteri adı</label>
+<input id="engagement-name" type="text" maxlength="120" placeholder="Örn. İç ağ güvenlik testi">
+<label data-i18n="authoriserLabel">Yetkilendiren kişi / kurum</label>
+<input id="engagement-authoriser" type="text" maxlength="200" placeholder="Örn. Sistem sahibi / bilgi güvenliği yöneticisi">
+<label class="switch authorization-confirm">
+  <span><b data-i18n="authorityConfirm">Bu sistemleri test etme yetkim olduğunu onaylıyorum</b><small data-i18n="authorityConfirmHint">Bu, yerel bir beyan kaydıdır; dijital imza veya bağımsız hukuki doğrulama değildir.</small></span>
+  <input id="confirm-authority" type="checkbox">
+</label>
+<div class="date-grid">
+  <div><label data-i18n="dateFromLabel">Başlangıç tarihi</label><input id="engagement-from" type="date" required></div>
+  <div><label data-i18n="dateToLabel">Bitiş tarihi</label><input id="engagement-to" type="date" required></div>
+</div>
+<button id="save-engagement" class="primary" type="button" data-i18n="saveEngagement">Yetkilendirmeyi kaydet</button>
+<p id="engagement-message" class="status" role="status" aria-live="polite"></p>
+</section>
+<section class="card">
+<h2 data-i18n="caTitle">Pentest TLS sertifikası</h2>
+<p data-i18n="caHelp">Önce yakalama proxy’sini başlat. Pentest profilini kullanıyorsan klasör yolu hazır gelir. Yüklemeden sonra Kuytu Pentest’i yeniden başlat. Normal veya Sıkı profillere CA yüklenmez.</p>
+<label data-i18n="profilePath">Pentest profil klasörü (mutlak yol)</label>
+<input id="profile-dir" type="text" spellcheck="false" placeholder="~/.config/kuytu/profiles/pentest">
+<button id="install-ca" class="secondary" type="button" data-i18n="installCa">CA’yı bu profile yükle</button>
+<p id="ca-message" class="status" role="status" aria-live="polite"></p>
+</section>
+</details></main></body></html>

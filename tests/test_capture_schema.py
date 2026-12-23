@@ -647,6 +647,17 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertFalse(any(command[i:i + 2] == ["--network", "host"] for i in range(len(command) - 1)))
         self.assertTrue(any(command[i:i + 2] == ["--add-host", "example.com:93.184.216.34"] for i in range(len(command) - 1)))
 
+    def test_scan_of_this_computer_uses_the_host_network(self):
+        with patch("kuytu_daemon.shutil.which", return_value="/usr/bin/docker"), patch(
+            "kuytu_daemon.subprocess.run", return_value=SimpleNamespace(returncode=0, stdout="27.5", stderr="")
+        ), patch("kuytu_daemon.subprocess.Popen", return_value=Mock()) as popen:
+            self._prepare_pentest_scan(["127.0.0.1"])
+            self.daemon.start_scan({"targets": ["http://127.0.0.1:8080/"]})
+        command = popen.call_args.args[0]
+        self.assertEqual(command[command.index("--network") + 1], "host")
+        # The image has no templates; this flag would also stop Nuclei from fetching them.
+        self.assertNotIn("-disable-update-check", command)
+
     def test_scan_start_rejects_private_dns_answers_without_ip_authorization(self):
         self._prepare_pentest_scan()
         records = [

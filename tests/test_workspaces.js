@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createStore, normalizeState, safePersistedUrl, STORAGE_KEY } = require('../gecko/app/workspaces.js');
+const { createStore, normalizeState, safePersistedUrl, STORAGE_KEY } = require('../extension/workspaces.js');
 
 (async () => {
   assert.equal(safePersistedUrl('javascript:alert(1)'), null);

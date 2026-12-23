@@ -19,7 +19,7 @@ const TXT = {
     energyExternal:'Harici güç: {percent}',
     energyUnknown:'Pil durumu alınamadı',
     gesturesTitle:'Fare hareketleri',
-    gesturesHelp:'Seçtiğin fare tuşunu basılı tutup yön çiz. Sağ tuşla rocker, basılı tuşla tekerlek hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarında devre dışıdır.',
+    gesturesHelp:'Seçtiğin fare tuşunu basılı tutup yön çiz. Sağ tuşla rocker, basılı tuşla tekerlek hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarında devre dışıdır. Gesturefy eklentisi açıksa bunu kapalı tut; yoksa aynı hareket iki kez çalışır.',
     gestureButton:'Hareket tuşu',
     gestureRight:'Sağ tuş',
     gestureMiddle:'Orta tuş',
@@ -51,7 +51,9 @@ const TXT = {
     mediaSaved:'Medya ayarları kaydedildi.',
     mediaPermission:'SponsorBlock için isteğe bağlı site etkinliği izni verilmedi; özellik kapalı kaldı.',
     mediaCategories:'En az bir SponsorBlock kategorisi seç.',
-    subtitle:'Gizlilik ve yönlendirme ayarları',
+    pageTitle:'Kuytu ayarları',
+    subtitle:'Güç, hareketler, video ve pentest',
+    pentestGroup:'Pentest ayarları',
     title:'Pentest kapsam koruması',
     desc:'Pentest modunda yalnızca izin listesinde bulunan hedeflere istek gönderilir. Engelleme listesi her zaman önceliklidir.',
     enable:'Kapsam denetimini etkinleştir',
@@ -68,8 +70,8 @@ const TXT = {
     confirmAuthorityRequired:'Bu sistemleri test etme yetkini açıkça onaylamalısın.', engagementFieldsRequired:'Çalışma adı, yetkilendiren kişi/kurum ve iki tarih de zorunludur.',
     invalidDateRange:'Bitiş tarihi başlangıç tarihinden önce olamaz.', engagementRecordMissing:'Daemon yetkilendirme kaydı döndürmedi.', energySettingsFailed:'Güç ayarları kaydedilemedi.', profileRequired:'Profil klasörünün yolunu gir.',
     caTitle:'Pentest TLS sertifikası',
-    caHelp:'Önce yakalama proxy’sini başlat. Ardından yalnızca ayrı “Kuytu Pentest” LibreWolf profilinin klasör yolunu gir. Normal veya Strict profillere CA yüklenmez.',
-    profilePath:'LibreWolf Pentest profil klasörü (mutlak yol)',
+    caHelp:'Önce yakalama proxy’sini başlat. Pentest profilini kullanıyorsan klasör yolu hazır gelir. Yüklemeden sonra Kuytu Pentest’i yeniden başlat. Normal veya Sıkı profillere CA yüklenmez.',
+    profilePath:'Pentest profil klasörü (mutlak yol)',
     installCa:'CA’yı bu profile yükle',
     caDone:'CA yüklendi • SHA-256: {fingerprint}',
     caFailed:'CA yüklenemedi: {error}',
@@ -106,7 +108,7 @@ const TXT = {
     energyExternal:'External power: {percent}',
     energyUnknown:'Battery status unavailable',
     gesturesTitle:'Mouse gestures',
-    gesturesHelp:'Hold your selected mouse button and draw a direction. Right-button rocker and wheel gestures while holding the activation button are also supported. Gestures are disabled in text fields and media players.',
+    gesturesHelp:'Hold your selected mouse button and draw a direction. Right-button rocker and wheel gestures while holding the activation button are also supported. Gestures are disabled in text fields and media players. Keep this off while the Gesturefy add-on is on, or one gesture acts twice.',
     gestureButton:'Activation button',
     gestureRight:'Right button',
     gestureMiddle:'Middle button',
@@ -138,7 +140,9 @@ const TXT = {
     mediaSaved:'Media settings saved.',
     mediaPermission:'Optional website-activity permission was not granted; SponsorBlock remains disabled.',
     mediaCategories:'Select at least one SponsorBlock category.',
-    subtitle:'Privacy and routing settings',
+    pageTitle:'Kuytu settings',
+    subtitle:'Power, gestures, video and pentest',
+    pentestGroup:'Pentest settings',
     title:'Pentest scope guard',
     desc:'In Pentest mode, requests are allowed only to allowlisted targets. Deny rules always take precedence.',
     enable:'Enable scope enforcement',
@@ -152,11 +156,11 @@ const TXT = {
     safetyText:'A scope record is a technical safeguard, not legal permission. Add only systems you own or are explicitly authorized to test.',
     failed:'Operation failed: {e}',
     daemonFailed:'The local daemon request failed.', scopeUpdateFailed:'Could not update scope settings.',
-    confirmAuthorityRequired:t('confirmAuthorityRequired'), engagementFieldsRequired:'Engagement name, authoriser and both dates are required.',
-    invalidDateRange:t('invalidDateRange'), engagementRecordMissing:'The daemon did not return an engagement record.', energySettingsFailed:'Could not save power settings.', profileRequired:'Enter the profile directory path.',
+    confirmAuthorityRequired:'Confirm explicitly that you are authorised to test these systems.', engagementFieldsRequired:'Engagement name, authoriser and both dates are required.',
+    invalidDateRange:'The end date cannot be before the start date.', engagementRecordMissing:'The daemon did not return an engagement record.', energySettingsFailed:'Could not save power settings.', profileRequired:'Enter the profile directory path.',
     caTitle:'Pentest TLS certificate',
-    caHelp:'Start the capture proxy first. Then enter the directory of a separate “Kuytu Pentest” LibreWolf profile. The CA is never installed into Normal or Strict profiles.',
-    profilePath:'LibreWolf Pentest profile directory (absolute path)',
+    caHelp:'Start the capture proxy first. In the Pentest profile the directory is filled in for you. Restart Kuytu Pentest after installing. The CA is never installed into Normal or Strict profiles.',
+    profilePath:'Pentest profile directory (absolute path)',
     installCa:'Install CA into this profile',
     caDone:'CA installed • SHA-256: {fingerprint}',
     caFailed:'Could not install CA: {error}',
@@ -234,14 +238,14 @@ async function loadPowerAndMediaSettings() {
   renderEnergyStatus(energy.active, energy.lastStatus);
 
   const local = await browser.storage.local.get({
-    kuytu_gesture_enabled: true,
+    kuytu_gesture_enabled: false,
     kuytu_gesture_button: 'right',
     kuytu_gesture_wheel_enabled: true,
     kuytu_gesture_map: { L:'back', R:'forward', U:'scroll-top', D:'scroll-bottom', UD:'reload', DU:'restore-tab', DR:'close-tab', UR:'new-tab', UL:'previous-tab', DL:'next-tab', LR:'duplicate-tab', RU:'zoom-in', RD:'zoom-out', RL:'toggle-pin', LD:'mute-tab', LU:'close-other-tabs', LUR:'split-workspace', RDL:'open-archive' },
     kuytu_sponsorblock_enabled: false,
     kuytu_sponsorblock_categories: ['sponsor', 'selfpromo', 'interaction']
   });
-  $('gestures-enabled').checked = local.kuytu_gesture_enabled !== false;
+  $('gestures-enabled').checked = local.kuytu_gesture_enabled === true;
   $('gesture-button').value = ['left', 'middle', 'right'].includes(local.kuytu_gesture_button) ? local.kuytu_gesture_button : 'right';
   $('gesture-wheel').checked = local.kuytu_gesture_wheel_enabled !== false;
   const gestureMap = local.kuytu_gesture_map && typeof local.kuytu_gesture_map === 'object'
@@ -270,8 +274,11 @@ async function loadScopeAndEngagement() {
   $('engagement-from').value = localDateISO(today);
   $('engagement-to').value = localDateISO(nextWeek);
 
+  $('pentest-settings').open = currentMode === 'pentest';
   if (currentMode === 'pentest') {
     try {
+      const { mode, profile_dir: profileDir } = await daemon('ping');
+      if (mode === 'pentest' && profileDir) $('profile-dir').value = profileDir;
       const stored = await daemon('engagement_get');
       const engagement = stored.engagement;
       if (engagement) {

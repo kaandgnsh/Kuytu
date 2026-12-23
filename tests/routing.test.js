@@ -43,7 +43,7 @@ test('missing cookieStoreId fails closed in every mode', () => {
 });
 
 test('Tor starts fail-closed before a health probe succeeds', () => {
-  const state = defaultRoutingState();
+  const state = { ...defaultRoutingState(), torInPrivateDefault: true };
   assert.equal(state.torAlive, false);
   const result = decideRoute(
     { url: 'https://example.com', cookieStoreId: 'firefox-default', incognito: true, windowId: 5 },
@@ -64,8 +64,8 @@ test('Tor kill switch never falls back to direct', () => {
   assert.deepEqual(result.proxy, FAIL_CLOSED_BLACKHOLE);
 });
 
-test('private windows use Tor by default and isolate by window', () => {
-  const result = decide('https://example.com', {}, { incognito: true, windowId: 42 });
+test('private windows can use Tor and isolate by window', () => {
+  const result = decide('https://example.com', { torInPrivateDefault: true }, { incognito: true, windowId: 42 });
   assert.equal(result.proxy.type, 'socks');
   assert.equal(result.proxy.proxyDNS, true);
   assert.match(result.proxy.username, /priv_42/);
@@ -74,7 +74,7 @@ test('private windows use Tor by default and isolate by window', () => {
 test('an explicit private-window override can disable Tor', () => {
   const result = decide(
     'https://example.com',
-    { privateWindowTorOverrides: { '42': false } },
+    { torInPrivateDefault: true, privateWindowTorOverrides: { '42': false } },
     { incognito: true, windowId: 42 }
   );
   assert.equal(result.proxy.type, 'direct');

@@ -3,7 +3,7 @@
 const TEXT = {
   tr: {
     subtitle:'Yerel trafik ve güvenlik çalışma alanı',connecting:'Bağlanıyor…',connected:'Daemon bağlı',offline:'Daemon bağlantısı yok',
-    traffic:'Trafik',findings:'Bulgular',refresh:'Yenile',requests:'İstek',blocked:'Engel',
+    traffic:'Trafik',toolsTab:'Araçlar',findings:'Bulgular',refresh:'Yenile',requests:'İstek',blocked:'Engel',
     trafficTitle:'Yakalanan HTTP trafiği',trafficHint:'Yalnızca Kuytu yakalama proxy’sinden geçen istekler listelenir.',
     exportHar:'HAR indir',exportWarc:'WARC indir',loading:'Yükleniyor…',loadMore:'Daha fazla yükle',
     requestHeaders:'İstek başlıkları',responseHeaders:'Yanıt başlıkları',requestBody:'İstek gövdesi',responseBody:'Yanıt gövdesi',
@@ -37,7 +37,7 @@ const TEXT = {
   },
   en: {
     subtitle:'Local traffic and security workspace',connecting:'Connecting…',connected:'Daemon connected',offline:'Daemon unavailable',
-    traffic:'Traffic',findings:'Findings',refresh:'Refresh',requests:'Requests',blocked:'Blocked',
+    traffic:'Traffic',toolsTab:'Tools',findings:'Findings',refresh:'Refresh',requests:'Requests',blocked:'Blocked',
     trafficTitle:'Captured HTTP traffic',trafficHint:'Only requests passing through the Kuytu capture proxy are listed.',
     exportHar:'Download HAR',exportWarc:'Download WARC',loading:'Loading…',loadMore:'Load more',
     requestHeaders:'Request headers',responseHeaders:'Response headers',requestBody:'Request body',responseBody:'Response body',
@@ -86,11 +86,33 @@ function showMessage(message, error = false) {
   $('message').textContent = message || '';
   $('message').classList.toggle('error', error);
 }
+// Security Tools texts are keyed by their Turkish form; unknown text stays as it is.
+function tr(text) {
+  return language === 'en' && Object.hasOwn(TOOLS_EN, text) ? TOOLS_EN[text] : text ?? '';
+}
+const toolsText = new Map();
+function localiseTools() {
+  if (!toolsText.size) {
+    const walker = document.createTreeWalker($('tools-pane'), NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) toolsText.set(walker.currentNode, walker.currentNode.data);
+  }
+  for (const [node, original] of toolsText) {
+    const text = original.trim();
+    if (text) node.data = original.replace(text, () => tr(text));
+  }
+}
+function refreshToolsPane() {
+  void refreshTools();
+  void refreshLabNetwork();
+  void refreshLabEnvironment();
+  void refreshLabImageCatalog();
+}
 function localise() {
   document.documentElement.lang = language;
   document.querySelectorAll('[data-i18n]').forEach((node) => {
     node.textContent = t(node.dataset.i18n);
   });
+  localiseTools();
   $('lang').textContent = language === 'tr' ? 'EN' : 'TR';
 }
 async function send(message) {
@@ -230,7 +252,10 @@ function renderFinding(finding) {
   ]) {
     const button = make('button', 'small secondary', t(label));
     button.type = 'button';
-    button.addEventListener('click', () => updateFinding(finding.id, status));
+    const current = finding.status === status;
+    button.setAttribute('aria-pressed', String(current));
+    // Pressing the current status again clears it.
+    button.addEventListener('click', () => updateFinding(finding.id, current ? 'new' : status));
     actions.appendChild(button);
   }
   card.appendChild(actions);
@@ -463,24 +488,24 @@ async function refreshLabNetwork() {
   try {
     const result = await daemon('lab_network_status');
     if (!result.available) {
-      statusNode.textContent = result.reason || 'Docker kullanılamıyor.';
+      statusNode.textContent = tr(result.reason) || tr('Docker kullanılamıyor.');
       removeButton.disabled = true;
       return;
     }
     if (!result.exists) {
-      statusNode.textContent = 'Ağ henüz oluşturulmadı: kuytu-lab';
+      statusNode.textContent = tr('Ağ henüz oluşturulmadı: kuytu-lab');
       removeButton.disabled = true;
       return;
     }
     statusNode.textContent = [
       result.name,
-      result.internal ? 'İnternet erişimi kapalı' : 'UYARI: internal değil',
-      result.managed ? 'Kuytu tarafından yönetiliyor' : 'Kuytu ağı olarak doğrulanmadı',
-      'Bağlı konteyner: ' + result.container_count
+      result.internal ? tr('İnternet erişimi kapalı') : tr('UYARI: internal değil'),
+      result.managed ? tr('Kuytu tarafından yönetiliyor') : tr('Kuytu ağı olarak doğrulanmadı'),
+      tr('Bağlı konteyner: ') + result.container_count
     ].join(' · ');
     removeButton.disabled = !(result.internal && result.managed && result.container_count === 0);
   } catch (error) {
-    statusNode.textContent = 'Ağ durumu alınamadı: ' + (error.message || String(error));
+    statusNode.textContent = tr('Ağ durumu alınamadı: ') + (error.message || String(error));
     removeButton.disabled = true;
   }
 }
@@ -492,32 +517,32 @@ async function refreshLabEnvironment() {
   button.disabled = true;
   warningsNode.replaceChildren();
   warningsNode.hidden = true;
-  statusNode.textContent = 'Docker güvenlik bilgileri okunuyor…';
+  statusNode.textContent = tr('Docker güvenlik bilgileri okunuyor…');
   try {
     const result = await daemon('lab_environment_status');
     if (!result.available) {
-      statusNode.textContent = result.reason || 'Docker ortamı kullanılamıyor.';
+      statusNode.textContent = tr(result.reason) || tr('Docker ortamı kullanılamıyor.');
       return;
     }
     const facts = [
-      'Docker ' + (result.server_version || 'sürüm bilinmiyor'),
-      result.operating_system || 'İşletim sistemi bilinmiyor',
-      'Kernel ' + (result.kernel_version || 'bilinmiyor'),
-      'Storage: ' + (result.storage_driver || 'bilinmiyor'),
-      'Cgroup ' + result.cgroup_version + ' / ' + (result.cgroup_driver || 'sürücü bilinmiyor'),
-      result.rootless ? 'Rootless: evet' : 'Rootless: doğrulanmadı',
-      result.seccomp_reported ? 'Seccomp: bildirildi' : 'Seccomp: doğrulanmadı',
-      result.apparmor_reported ? 'AppArmor: bildirildi' : 'AppArmor: doğrulanmadı'
+      'Docker ' + (result.server_version || tr('sürüm bilinmiyor')),
+      result.operating_system || tr('İşletim sistemi bilinmiyor'),
+      'Kernel ' + (result.kernel_version || tr('bilinmiyor')),
+      'Storage: ' + (result.storage_driver || tr('bilinmiyor')),
+      'Cgroup ' + result.cgroup_version + ' / ' + (result.cgroup_driver || tr('sürücü bilinmiyor')),
+      result.rootless ? tr('Rootless: evet') : tr('Rootless: doğrulanmadı'),
+      result.seccomp_reported ? tr('Seccomp: bildirildi') : tr('Seccomp: doğrulanmadı'),
+      result.apparmor_reported ? tr('AppArmor: bildirildi') : tr('AppArmor: doğrulanmadı')
     ];
     statusNode.textContent = facts.join(' · ');
     for (const warning of (Array.isArray(result.warnings) ? result.warnings : [])) {
       const item = document.createElement('li');
-      item.textContent = warning;
+      item.textContent = tr(warning);
       warningsNode.appendChild(item);
     }
     warningsNode.hidden = warningsNode.childElementCount === 0;
   } catch (error) {
-    statusNode.textContent = 'Docker ön kontrolü başarısız: ' + (error.message || String(error));
+    statusNode.textContent = tr('Docker ön kontrolü başarısız: ') + (error.message || String(error));
   } finally {
     button.disabled = false;
   }
@@ -527,18 +552,18 @@ async function refreshLabImageCatalog() {
   const statusNode = $('lab-image-catalog-status');
   const button = $('lab-image-catalog-refresh');
   button.disabled = true;
-  statusNode.textContent = 'İmaj kataloğu yerel dosyadan okunuyor…';
+  statusNode.textContent = tr('İmaj kataloğu yerel dosyadan okunuyor…');
   try {
     const result = await daemon('lab_image_catalog_status');
     if (!result.available) {
-      statusNode.textContent = result.message || 'İmaj kataloğu kullanılamıyor.';
+      statusNode.textContent = tr(result.message) || tr('İmaj kataloğu kullanılamıyor.');
       return;
     }
-    statusNode.textContent = result.approved_count + ' doğrulanmış imaj. ' +
-      (result.message || '') +
-      ' Pull: kapalı · Run: kapalı · Salt okunur.';
+    statusNode.textContent = result.approved_count + tr(' doğrulanmış imaj. ') +
+      tr(result.message) +
+      tr(' Pull: kapalı · Run: kapalı · Salt okunur.');
   } catch (error) {
-    statusNode.textContent = 'İmaj kataloğu denetimi başarısız: ' + (error.message || String(error));
+    statusNode.textContent = tr('İmaj kataloğu denetimi başarısız: ') + (error.message || String(error));
   } finally {
     button.disabled = false;
   }
@@ -548,7 +573,7 @@ async function createLabNetwork() {
   $('lab-network-create').disabled = true;
   try {
     const result = await daemon('lab_network_create');
-    showMessage(result.created ? 'İnternete kapalı izole laboratuvar ağı oluşturuldu.' : 'İzole laboratuvar ağı zaten mevcut.');
+    showMessage(result.created ? tr('İnternete kapalı izole laboratuvar ağı oluşturuldu.') : tr('İzole laboratuvar ağı zaten mevcut.'));
     await refreshLabNetwork();
   } catch (error) {
     showMessage(error.message || String(error), true);
@@ -558,11 +583,11 @@ async function createLabNetwork() {
 }
 
 async function removeLabNetwork() {
-  if (!window.confirm('Yalnızca Kuytu tarafından oluşturulmuş, boş ve internal laboratuvar ağı kaldırılacak. Devam edilsin mi?')) return;
+  if (!window.confirm(tr('Yalnızca Kuytu tarafından oluşturulmuş, boş ve internal laboratuvar ağı kaldırılacak. Devam edilsin mi?'))) return;
   $('lab-network-remove').disabled = true;
   try {
     await daemon('lab_network_remove');
-    showMessage('İzole laboratuvar ağı kaldırıldı.');
+    showMessage(tr('İzole laboratuvar ağı kaldırıldı.'));
     await refreshLabNetwork();
   } catch (error) {
     showMessage(error.message || String(error), true);
@@ -573,7 +598,7 @@ async function removeLabNetwork() {
 async function refreshTools() {
   try {
     const result = await daemon('tools_inventory');
-    $('tools-platform').textContent = result.distro + ' · ' + (result.package_manager || 'desteklenmeyen paket yöneticisi') + ' · ' + (result.supported ? 'destekleniyor' : 'sınırlı algılama');
+    $('tools-platform').textContent = result.distro + ' · ' + (result.package_manager || tr('desteklenmeyen paket yöneticisi')) + ' · ' + (result.supported ? tr('destekleniyor') : tr('sınırlı algılama'));
     const list = $('tools-list');
     list.replaceChildren();
     if (result.repository_warning) {
@@ -590,8 +615,8 @@ async function refreshTools() {
       checkbox.className = 'tool-select';
       row.append(checkbox, make('strong', 'entry-title', tool.id),
         make('span', 'entry-meta', tool.category),
-        make('span', 'entry-meta', tool.version ? ('Paket ' + tool.version) : (tool.installed ? 'Paket sürümü yok' : '')),
-        make('span', 'severity', tool.installed ? 'Kurulu' : 'Eksik'));
+        make('span', 'entry-meta', tool.version ? (tr('Paket ') + tool.version) : (tool.installed ? tr('Paket sürümü yok') : '')),
+        make('span', 'severity', tool.installed ? tr('Kurulu') : tr('Eksik')));
       list.appendChild(row);
     });
   } catch (error) {
@@ -601,40 +626,40 @@ async function refreshTools() {
 
 async function makeToolsInstallPlan() {
   const selected = Array.from(document.querySelectorAll('.tool-select:checked')).map(node => node.value);
-  if (!selected.length) { showMessage('Önce kurulacak araçları seç.', true); return; }
+  if (!selected.length) { showMessage(tr('Önce kurulacak araçları seç.'), true); return; }
   try {
     const result = await daemon('tools_install_plan', { tools: selected });
     $('tools-install-command').hidden = false;
     $('tools-install-command').textContent = [
-      result.command ? result.command.join(' ') : (result.note || 'Seçilen araçlar zaten kurulu.'),
+      result.command ? result.command.join(' ') : (result.note || tr('Seçilen araçlar zaten kurulu.')),
       ...(result.warnings || [])
     ].join('\n\n');
     $('tools-install-copy').hidden = !result.command;
-    showMessage('Kurulum komutu önizlendi; otomatik çalıştırılmadı.');
+    showMessage(tr('Kurulum komutu önizlendi; otomatik çalıştırılmadı.'));
   } catch (error) { showMessage(error.message || String(error), true); }
 }
 
 async function probeSecuritySsh() {
   const alias = $('security-ssh-alias').value.trim();
-  if (!alias) { showMessage('Önce SSH host takma adını gir.', true); return; }
+  if (!alias) { showMessage(tr('Önce SSH host takma adını gir.'), true); return; }
   $('security-ssh-result').hidden = false;
-  $('security-ssh-result').textContent = 'SSH bağlantısı denetleniyor…';
+  $('security-ssh-result').textContent = tr('SSH bağlantısı denetleniyor…');
   $('security-ssh-tools').hidden = true;
   try {
     const result = await daemon('ssh_environment_probe', { alias });
     $('security-ssh-result').textContent =
       result.alias + ' · ' + result.distro + ' · ' +
-      (result.package_manager || 'desteklenmeyen paket yöneticisi') +
+      (result.package_manager || tr('desteklenmeyen paket yöneticisi')) +
       ' · Host key: strict';
     const entries = Object.entries(result.tools || {});
     $('security-ssh-tools').textContent = entries.length
       ? entries.map(([name, path]) => name + ': ' + path).join('\n')
-      : 'Araç bulunamadı veya PATH üzerinde değil.';
+      : tr('Araç bulunamadı veya PATH üzerinde değil.');
     $('security-ssh-tools').hidden = false;
-    showMessage('Uzak ortam envanteri alındı; hiçbir güvenlik aracı çalıştırılmadı.');
+    showMessage(tr('Uzak ortam envanteri alındı; hiçbir güvenlik aracı çalıştırılmadı.'));
   } catch (error) {
-    $('security-ssh-result').textContent = 'Bağlantı başarısız: ' + (error.message || String(error));
-    showMessage('SSH bağlantısı kurulamadı.', true);
+    $('security-ssh-result').textContent = tr('Bağlantı başarısız: ') + (error.message || String(error));
+    showMessage(tr('SSH bağlantısı kurulamadı.'), true);
   }
 }
 
@@ -643,9 +668,9 @@ async function copyToolsInstallCommand() {
   if (!command) return;
   try {
     await navigator.clipboard.writeText(command);
-    showMessage('Kurulum komutu panoya kopyalandı; otomatik çalıştırılmadı.');
+    showMessage(tr('Kurulum komutu panoya kopyalandı; otomatik çalıştırılmadı.'));
   } catch (error) {
-    showMessage('Panoya kopyalanamadı: ' + (error.message || String(error)), true);
+    showMessage(tr('Panoya kopyalanamadı: ') + (error.message || String(error)), true);
   }
 }
 
@@ -657,25 +682,25 @@ async function previewToolAssist() {
       daemon('tools_inventory')
     ]);
     const installedTool = (inventory.tools || []).find((item) => item.id === selectedTool);
-    $('tool-assist-title').textContent = result.title + (installedTool && installedTool.installed ? ' · Kurulu' : ' · Kurulu değil');
+    $('tool-assist-title').textContent = tr(result.title) + (installedTool && installedTool.installed ? tr(' · Kurulu') : tr(' · Kurulu değil'));
     $('tool-assist-title').hidden = false;
     const modeLabels = {
-      'active-loopback': 'Yerel laboratuvar hedefi',
-      'local-capture': 'Yerel trafik yakalama',
-      'offline-file': 'Çevrimdışı dosya denetimi',
-      'passive-query': 'Pasif sorgu',
-      'local-file': 'Yerel dosya işlemi',
-      'gui-preview': 'GUI başlatma önizlemesi',
-      'console-preview': 'Konsol önizlemesi',
-      'documentation-only': 'Yalnızca yardım',
-      'read-only-status': 'Salt okunur durum kontrolü'
+      'active-loopback': tr('Yerel laboratuvar hedefi'),
+      'local-capture': tr('Yerel trafik yakalama'),
+      'offline-file': tr('Çevrimdışı dosya denetimi'),
+      'passive-query': tr('Pasif sorgu'),
+      'local-file': tr('Yerel dosya işlemi'),
+      'gui-preview': tr('GUI başlatma önizlemesi'),
+      'console-preview': tr('Konsol önizlemesi'),
+      'documentation-only': tr('Yalnızca yardım'),
+      'read-only-status': tr('Salt okunur durum kontrolü')
     };
-    $('tool-assist-description').textContent = result.description + ' · ' + (modeLabels[result.mode] || result.mode);
+    $('tool-assist-description').textContent = tr(result.description) + ' · ' + (modeLabels[result.mode] || result.mode);
     $('tool-assist-description').hidden = false;
     $('tool-assist-command').textContent = result.command.join(' ');
     $('tool-assist-command').hidden = false;
     $('tool-assist-copy').hidden = false;
-    $('tool-assist-warning').textContent = result.warning;
+    $('tool-assist-warning').textContent = tr(result.warning);
     $('tool-assist-warning').hidden = false;
   } catch (error) { showMessage(error.message || String(error), true); }
 }
@@ -685,9 +710,9 @@ async function copyToolAssistCommand() {
   if (!command) return;
   try {
     await navigator.clipboard.writeText(command);
-    showMessage('Komut panoya kopyalandı; otomatik çalıştırılmadı.');
+    showMessage(tr('Komut panoya kopyalandı; otomatik çalıştırılmadı.'));
   } catch (error) {
-    showMessage('Panoya kopyalanamadı: ' + (error.message || String(error)), true);
+    showMessage(tr('Panoya kopyalanamadı: ') + (error.message || String(error)), true);
   }
 }
 
@@ -709,9 +734,9 @@ async function copyHydraCommand() {
   if (!command) return;
   try {
     await navigator.clipboard.writeText(command);
-    showMessage('Hydra laboratuvar komutu panoya kopyalandı; otomatik çalıştırılmadı.');
+    showMessage(tr('Hydra laboratuvar komutu panoya kopyalandı; otomatik çalıştırılmadı.'));
   } catch (error) {
-    showMessage('Panoya kopyalanamadı: ' + (error.message || String(error)), true);
+    showMessage(tr('Panoya kopyalanamadı: ') + (error.message || String(error)), true);
   }
 }
 
@@ -729,16 +754,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     language = language === 'tr' ? 'en' : 'tr';
     localise();
     await browser.storage.local.set({ kuytu_ui_lang: language });
+    if (!$('tools-pane').hidden) refreshToolsPane();
     await refreshAll();
   });
   $('tab-traffic').addEventListener('click', () => setPane('traffic'));
   $('tab-findings').addEventListener('click', () => setPane('findings'));
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
   $('tab-scanner').addEventListener('click', () => setPane('scanner'));
-  $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); void refreshLabNetwork(); void refreshLabEnvironment(); void refreshLabImageCatalog(); });
+  $('tab-tools').addEventListener('click', () => { setPane('tools'); refreshToolsPane(); });
   $('refresh-tools').addEventListener('click', refreshTools);
   $('lab-network-refresh').addEventListener('click', refreshLabNetwork);
   $('lab-environment-refresh').addEventListener('click', refreshLabEnvironment);
+  $('lab-image-catalog-refresh').addEventListener('click', refreshLabImageCatalog);
   $('lab-network-create').addEventListener('click', createLabNetwork);
   $('lab-network-remove').addEventListener('click', removeLabNetwork);
 

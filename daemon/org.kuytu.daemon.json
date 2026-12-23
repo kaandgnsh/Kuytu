@@ -1,6 +1,6 @@
 {
   "name": "org.kuytu.daemon",
-  "description": "Kuytu companion daemon (proxy, Tor, scans, vault, desktop integrations)",
+  "description": "Kuytu companion daemon (proxy, Tor, scans, desktop integration)",
   "path": "@KUYTU_DAEMON_PATH@",
   "type": "stdio",
   "allowed_extensions": [

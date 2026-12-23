@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Kuytu • Güvenlik paneli</title>
   <link rel="stylesheet" href="styles.css">
+  <script defer src="tools_en.js"></script>
   <script defer src="sidebar.js"></script>
 </head>
 <body class="workspace">
@@ -24,7 +25,7 @@
     <button id="tab-findings" class="nav-button" type="button" data-i18n="findings">Bulgular</button>
     <button id="tab-repeater" class="nav-button" type="button" data-i18n="repeater">Repeater</button>
     <button id="tab-scanner" class="nav-button" type="button" data-i18n="scanCenter">Scan Center</button>
-    <button id="tab-tools" class="nav-button" type="button">Tools</button>
+    <button id="tab-tools" class="nav-button" type="button" data-i18n="toolsTab">Araçlar</button>
     <button id="refresh" class="icon-button" type="button" data-i18n="refresh">Yenile</button>
   </nav>
 
@@ -183,7 +184,7 @@
         <h2>Kali / BlackArch SSH Bağlantısı</h2>
         <p class="privacy-note">Yerel ~/.ssh/config içindeki host takma adını kullanır. Host anahtarı doğrulaması zorunludur; parola veya özel anahtar Kuytu'ya kaydedilmez. Bu işlem yalnızca dağıtım ve kurulu araç envanterini okur, araç çalıştırmaz.</p>
         <label class="field-label" for="security-ssh-alias">SSH host takma adı</label>
-        <input id="security-ssh-alias" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="kali-lab veya blackarch-lab">
+        <input id="security-ssh-alias" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="kali-lab">
         <button id="security-ssh-probe" class="secondary full" type="button">SSH ortamını denetle</button>
         <p id="security-ssh-result" class="privacy-note" role="status" aria-live="polite" hidden></p>
         <pre id="security-ssh-tools" hidden></pre>

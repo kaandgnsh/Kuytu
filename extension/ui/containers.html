@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuytu • Konteynerler ve gizlilik</title><link rel="stylesheet" href="styles.css"><script defer src="containers.js"></script></head>
+<body class="settings"><main>
+<section class="card"><h1 data-tr="Konteynerler" data-en="Containers"></h1>
+<p data-tr="Her konteynerin çerezleri, önbelleği ve site verileri ayrıdır. Proxy seçilen konteynerde adresleri de proxy çözer; proxy çalışmıyorsa sayfa açılmaz, doğrudan bağlantıya geçilmez." data-en="Each container has its own cookies, cache and site data. With a proxy, names are resolved by the proxy too. If the proxy is down the page does not open; it never falls back to a direct connection."></p>
+<ul id="containers" class="containers"></ul>
+<form id="add" class="workspace-form"><input id="name" type="text" maxlength="48" required aria-labelledby="add-button"><button id="add-button" class="primary" type="submit" data-tr="Konteyner ekle" data-en="Add container"></button></form>
+<button id="disposable" class="full" type="button" data-tr="Tek kullanımlık konteyner aç" data-en="Open a disposable container"></button>
+<p data-tr="Son sekmesi kapanınca konteyner bütün verileriyle silinir." data-en="It is deleted with all its data when its last tab closes."></p>
+<p id="status" class="status" role="status" aria-live="polite"></p></section>
+<section class="card"><h2 data-tr="Gizlilik, bellek ve indirme" data-en="Privacy, memory and downloads"></h2>
+<label class="switch"><span><b data-tr="Gizli pencerelerde Tor kullan" data-en="Use Tor in private windows"></b><small data-tr="Tor kapalıysa Kuytu onu başlatır; başlatamazsa gizli pencerelerde sayfalar açılmaz." data-en="Kuytu starts Tor when it is not running; if that fails, pages do not open in private windows."></small></span><input id="private-tor" type="checkbox"></label>
+<label class="switch"><span><b data-tr="Kullanılmayan sekmeleri uyut" data-en="Put unused tabs to sleep"></b><small data-tr="Bir saat bakılmayan sekmenin belleği boşaltılır; sekme yerinde kalır, tıklayınca yeniden yüklenir. Ses çalan ve sabit sekmeler uyumaz." data-en="A tab not viewed for an hour is unloaded from memory. It stays in place and reloads when clicked. Tabs that play sound and pinned tabs stay awake."></small></span><input id="sleep-tabs" type="checkbox"></label>
+<label class="switch"><span><b data-tr="Videoların üstünde indirme düğmesi" data-en="Download button on videos"></b><small data-tr="Yalnızca indirilebilir tek dosya olan videolarda çıkar; korumalı ve parçalı yayınlarda çıkmaz. Prism kendi düğmesini gösterir; Prism kullanmıyorsan aç." data-en="Appears only on videos that are one downloadable file, not on protected or segmented streams. Prism shows its own button; turn this on if you do not use Prism."></small></span><input id="video-button" type="checkbox"></label></section>
+</main></body></html>

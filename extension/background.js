@@ -7,7 +7,11 @@
 const NATIVE_HOST_NAME = 'org.kuytu.daemon';
 const STORAGE_KEY = 'kuytu_routing_state_v1';
 
+const workspaceTabs = KuytuWorkspaceTabs.create(browser, KuytuWorkspaces.createStore(browser.storage.local));
+workspaceTabs.listen();
+
 let routingState = KuytuRouting.defaultRoutingState();
+const containers = KuytuContainers.create(browser, () => routingState, () => saveRoutingState());
 let nativePort = null;
 let nextReqId = 1;
 const pendingNative = new Map();
@@ -65,9 +69,13 @@ function handleProxyRequest(details) {
   recordDecision(details, decision);
   // Contact the native daemon only when this request actually needs Tor.
   // When Tor is not confirmed healthy, the current request stays fail-closed.
-  if ((decision.proxy && decision.proxy.type === 'socks') || decision.reason === 'tor-killswitch-down') {
-    void refreshTorHealth();
+  if (decision.reason === 'tor-killswitch-down') {
+    // Tor may only need to be started, so the request waits for one check.
+    return refreshTorHealth().then((healthy) => (
+      healthy ? KuytuRouting.decideRoute(details, routingState).proxy : decision.proxy
+    ));
   }
+  if (decision.proxy && decision.proxy.type === 'socks') void refreshTorHealth();
   return decision.proxy;
 }
 
@@ -192,6 +200,7 @@ async function persistDirtyTabs() {
 let powerRefreshPromise = null;
 const ENERGY_DISCARD_IDLE_MS = 30 * 60 * 1000;
 const ENERGY_ALARM = 'kuytu-energy-power-check';
+const SLEEP_ALARM = 'kuytu-sleep-idle-tabs';
 
 function energySettings() {
   return Object.assign({
@@ -301,11 +310,11 @@ function isHttpUrl(value) {
   }
 }
 
-async function createRoutedTab(sourceTab, url) {
+async function createRoutedTab(sourceTab, url, active = true) {
   if (String(url) !== 'about:blank' && !isHttpUrl(url) && !String(url).startsWith(browser.runtime.getURL(''))) {
     throw new Error('Only HTTP(S) pages and Kuytu workspace pages can be opened this way');
   }
-  const options = { url, active: true };
+  const options = { url, active };
   if (sourceTab && Number.isInteger(sourceTab.windowId)) options.windowId = sourceTab.windowId;
   if (sourceTab && sourceTab.cookieStoreId) options.cookieStoreId = sourceTab.cookieStoreId;
 
@@ -421,7 +430,9 @@ async function offerArchivedCopy(details, reason) {
     return;
   }
   if (!details || details.type !== 'main_frame' || !Number.isInteger(details.tabId)
-    || !isHttpUrl(details.url) || requestHost === 'web.archive.org' || requestHost.endsWith('.web.archive.org')) {
+    || !isHttpUrl(details.url) || requestHost === 'web.archive.org' || requestHost.endsWith('.web.archive.org')
+    // The archive never holds local names or bare IP addresses.
+    || !requestHost.includes('.') || requestHost.endsWith('.local') || /^[\d.]+$/.test(requestHost)) {
     return;
   }
   const key = details.tabId + ':' + details.url;
@@ -500,7 +511,106 @@ browser.notifications.onClosed.addListener((notificationId) => {
   archivePromptTargets.delete(notificationId);
 });
 
-async function installArchiveContextMenus() {
+const GROUP_MENU_PREFIX = 'kuytu-tab-group-';
+
+async function createTabGroupMenus(english) {
+  const parentId = 'kuytu-tab-group';
+  browser.contextMenus.create({
+    id: parentId,
+    title: english ? 'Open link in tab group' : 'Sekme grubunda aç',
+    contexts: ['link'],
+    targetUrlPatterns: ['http://*/*', 'https://*/*']
+  });
+  const groups = await browser.tabGroups.query({});
+  for (const group of groups) {
+    browser.contextMenus.create({
+      id: GROUP_MENU_PREFIX + group.id,
+      parentId,
+      // "&" marks an access key in menu titles.
+      title: (group.title || (english ? 'Unnamed group' : 'Adsız grup')).replace(/&/g, '&&')
+    });
+  }
+  if (groups.length) browser.contextMenus.create({ parentId, type: 'separator' });
+  browser.contextMenus.create({
+    id: GROUP_MENU_PREFIX + 'new',
+    parentId,
+    title: english ? 'New group' : 'Yeni grup'
+  });
+}
+
+async function openLinkInTabGroup(target, url, sourceTab) {
+  if (target !== 'new') {
+    const group = await browser.tabGroups.get(Number(target));
+    const tab = await createRoutedTab(sourceTab, url, false);
+    if (tab.windowId !== group.windowId) await browser.tabs.move(tab.id, { windowId: group.windowId, index: -1 });
+    await browser.tabs.group({ groupId: group.id, tabIds: tab.id });
+    return;
+  }
+  const tab = await createRoutedTab(sourceTab, url, false);
+  // The source page joins the new group unless it is pinned or already in one.
+  const joins = !sourceTab.pinned && sourceTab.groupId === browser.tabGroups.TAB_GROUP_ID_NONE;
+  await browser.tabs.group({
+    tabIds: joins ? [sourceTab.id, tab.id] : [tab.id],
+    createProperties: { windowId: tab.windowId }
+  });
+}
+
+const CAPTURE_MENU_PREFIX = 'kuytu-capture-';
+const TRANSLATE_MENU_PREFIX = 'kuytu-translate-';
+
+async function savePage(tab, format) {
+  if (!tab || !isHttpUrl(tab.url)) throw new Error('Only HTTP(S) pages can be saved');
+  await browser.tabs.executeScript(tab.id, { file: '/content/capture.js' });
+  const [page] = await browser.tabs.executeScript(tab.id, {
+    // Fetching from the page keeps its own cookies and container.
+    code: `KuytuCapture.capture(document, ${JSON.stringify(format)}, async (url) => {
+      const response = await fetch(url, { credentials: 'include' });
+      if (!response.ok) throw new Error(String(response.status));
+      return { type: response.headers.get('content-type') || '', bytes: new Uint8Array(await response.arrayBuffer()) };
+    })`
+  });
+  const type = format === 'html' ? 'text/html' : 'multipart/related';
+  const url = URL.createObjectURL(new Blob([page.text], { type }));
+  const name = page.title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().replace(/^\.+/, '').slice(0, 120) || 'sayfa';
+  const id = await browser.downloads.download({ url, filename: `${name}.${format}`, saveAs: true, incognito: tab.incognito });
+  browser.downloads.onChanged.addListener(function done(delta) {
+    if (delta.id !== id || !delta.state || delta.state.current === 'in_progress') return;
+    browser.downloads.onChanged.removeListener(done);
+    URL.revokeObjectURL(url);
+  });
+  return page.skipped;
+}
+
+// These send the page address or the selected text to the service, so they run
+// only from the menu. Firefox's own translation works on this computer.
+function translationUrl(service, info) {
+  const text = encodeURIComponent((info.selectionText || '').slice(0, 5000));
+  return {
+    'google-page': 'https://translate.google.com/translate?sl=auto&tl=tr&u=' + encodeURIComponent(info.pageUrl || ''),
+    'google-text': 'https://translate.google.com/?sl=auto&tl=tr&op=translate&text=' + text,
+    'deepl-text': 'https://www.deepl.com/translator#auto/tr/' + text,
+  }[service];
+}
+
+async function downloadVideo(tab, url) {
+  if (!tab || !isHttpUrl(url)) return { ok: false };
+  await browser.downloads.download({
+    url,
+    incognito: tab.incognito,
+    ...(tab.incognito ? {} : { cookieStoreId: tab.cookieStoreId }),
+    headers: [{ name: 'Referer', value: tab.url }],
+  });
+  return { ok: true };
+}
+
+let menuInstall = Promise.resolve();
+// Rebuilds run one after another: two at once would create duplicate menu IDs.
+function installArchiveContextMenus() {
+  menuInstall = menuInstall.then(rebuildContextMenus);
+  return menuInstall;
+}
+
+async function rebuildContextMenus() {
   if (!browser.contextMenus) return;
   const stored = await browser.storage.local.get('kuytu_ui_lang').catch(() => ({}));
   const english = stored.kuytu_ui_lang === 'en';
@@ -508,19 +618,46 @@ async function installArchiveContextMenus() {
     await browser.contextMenus.removeAll();
     browser.contextMenus.create({
       id: 'kuytu-archive-versions',
-      title: english ? 'Kuytu: View archived versions' : 'Kuytu: Arşivlenmiş sürümleri gör',
+      title: english ? 'View archived versions' : 'Arşivlenmiş sürümleri gör',
       contexts: ['page', 'link']
     });
     browser.contextMenus.create({
       id: 'kuytu-archive-save',
-      title: english ? 'Kuytu: Save to Wayback Machine' : 'Kuytu: Wayback arşivine kaydet',
+      title: english ? 'Save to Wayback Machine' : 'Wayback arşivine kaydet',
       contexts: ['page', 'link']
     });
     browser.contextMenus.create({
       id: 'kuytu-split-workspace',
-      title: english ? 'Kuytu: Open four-pane workspace' : 'Kuytu: 4 bölmeli çalışma alanını aç',
+      title: english ? 'Open four-pane workspace' : '4 bölmeli çalışma alanını aç',
       contexts: ['page']
     });
+    await createTabGroupMenus(english);
+    browser.contextMenus.create({
+      id: 'kuytu-disposable',
+      title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç',
+      contexts: ['page', 'link'],
+      targetUrlPatterns: ['http://*/*', 'https://*/*']
+    });
+    browser.contextMenus.create({
+      id: 'kuytu-capture',
+      title: english ? 'Save page as' : 'Sayfayı kaydet',
+      contexts: ['page']
+    });
+    for (const [format, tr, en] of [['html', 'Tek dosya HTML', 'Single HTML file'], ['mhtml', 'MHTML arşivi', 'MHTML archive']]) {
+      browser.contextMenus.create({ id: CAPTURE_MENU_PREFIX + format, parentId: 'kuytu-capture', title: english ? en : tr });
+    }
+    browser.contextMenus.create({
+      id: 'kuytu-translate',
+      title: english ? 'Translate with an online service' : 'Çevrimiçi servisle çevir',
+      contexts: ['page', 'selection']
+    });
+    for (const [id, contexts, tr, en] of [
+      ['google-page', ['page'], 'Sayfa: Google Çeviri', 'Page: Google Translate'],
+      ['google-text', ['selection'], 'Seçim: Google Çeviri', 'Selection: Google Translate'],
+      ['deepl-text', ['selection'], 'Seçim: DeepL', 'Selection: DeepL'],
+    ]) {
+      browser.contextMenus.create({ id: TRANSLATE_MENU_PREFIX + id, parentId: 'kuytu-translate', contexts, title: english ? en : tr });
+    }
   } catch (_error) {
     // Menu updates are best-effort; archive commands are also in the popup.
   }
@@ -531,7 +668,35 @@ browser.runtime.onStartup.addListener(installArchiveContextMenus);
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.kuytu_ui_lang) void installArchiveContextMenus();
 });
+for (const event of ['onCreated', 'onUpdated', 'onRemoved']) {
+  browser.tabGroups[event].addListener(() => { void installArchiveContextMenus(); });
+}
 browser.contextMenus.onClicked.addListener((info, tab) => {
+  if (String(info.menuItemId).startsWith(GROUP_MENU_PREFIX)) {
+    void openLinkInTabGroup(String(info.menuItemId).slice(GROUP_MENU_PREFIX.length), info.linkUrl, tab)
+      .catch((error) => console.error('the link could not be opened in a tab group.', error));
+    return;
+  }
+  const report = (error) => {
+    console.error('menu action failed.', error);
+    void browser.notifications.create({
+      type: 'basic', iconUrl: browser.runtime.getURL('ui/kuytu-icon.svg'), title: 'Kuytu',
+      message: String(error && error.message ? error.message : error)
+    });
+  };
+  if (String(info.menuItemId).startsWith(CAPTURE_MENU_PREFIX)) {
+    void savePage(tab, String(info.menuItemId).slice(CAPTURE_MENU_PREFIX.length)).catch(report);
+    return;
+  }
+  if (String(info.menuItemId).startsWith(TRANSLATE_MENU_PREFIX)) {
+    const url = translationUrl(String(info.menuItemId).slice(TRANSLATE_MENU_PREFIX.length), info);
+    void createRoutedTab(tab, url).catch(report);
+    return;
+  }
+  if (info.menuItemId === 'kuytu-disposable') {
+    void containers.openDisposable(info.linkUrl || info.pageUrl).catch(report);
+    return;
+  }
   if (info.menuItemId === 'kuytu-archive-versions') {
     void openArchivePage('versions', info.linkUrl || info.pageUrl, tab).catch(() => {});
   } else if (info.menuItemId === 'kuytu-archive-save') {
@@ -541,8 +706,19 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
+// Pages with unsaved form entries stay awake. Gecko also refuses to unload a page
+// that asks before closing.
+async function sleepIdleTabs() {
+  const { kuytu_sleep_tabs_enabled: enabled } = await browser.storage.local.get({ kuytu_sleep_tabs_enabled: true });
+  if (!enabled) return;
+  await dirtyTabsReady;
+  const ids = KuytuWorkspaceTabs.idleTabs(await browser.tabs.query({}), Date.now()).filter((id) => !dirtyTabs.has(id));
+  if (ids.length) await browser.tabs.discard(ids);
+}
+
 browser.alarms.onAlarm.addListener((alarm) => {
   if (alarm && alarm.name === ENERGY_ALARM) void refreshEnergySaver();
+  if (alarm && alarm.name === SLEEP_ALARM) void sleepIdleTabs().catch((error) => console.error('idle tabs were not unloaded.', error));
 });
 
 browser.permissions.onRemoved.addListener((removed) => {
@@ -576,11 +752,12 @@ async function refreshTorHealth(force = false) {
 
   torHealthCheckPromise = (async () => {
     try {
-      const response = await callDaemon(
-        'tor_status',
-        { host: routingState.torHost || '127.0.0.1', port: routingState.torPort || 9050 },
-        5000
-      );
+      const host = routingState.torHost || '127.0.0.1';
+      const port = routingState.torPort || 9050;
+      let response = await callDaemon('tor_status', { host, port }, 5000);
+      if (response && response.ok && response.data.installed && !response.data.reachable && host === '127.0.0.1') {
+        response = await callDaemon('tor_start', { port }, 15000);
+      }
       const data = response && response.ok && response.data ? response.data : {};
       const healthy = Boolean(response && response.ok && data.installed && data.reachable);
       routingState.torAlive = healthy;
@@ -643,6 +820,7 @@ browser.tabs.onRemoved.addListener(async (tabId) => {
     delete routingState.tabTorOverrides[tabId];
     await saveRoutingState();
   }
+  await containers.cleanDisposable();
 });
 
 browser.runtime.onMessage.addListener((msg, sender) => {
@@ -652,6 +830,14 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     sender, msg, browser.runtime.id, browser.runtime.getURL('')
   )) return undefined;
   switch (msg.type) {
+    case 'kuytu_workspaces_list':
+      return workspaceTabs.list(msg.windowId);
+    case 'kuytu_workspace_switch':
+      return workspaceTabs.switchTo(msg.windowId, msg.id);
+    case 'kuytu_workspace_add':
+      return workspaceTabs.add(msg.windowId, msg.name);
+    case 'kuytu_workspace_remove':
+      return workspaceTabs.remove(msg.id);
     case 'kuytu_get_state':
       return Promise.resolve({ state: routingState, stats: runtimeStats });
     case 'kuytu_set_energy_saver':
@@ -710,13 +896,32 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       } else {
         routingState.tabTorOverrides[msg.tabId] = Boolean(msg.enabled);
       }
-      return saveRoutingState().then(() => ({ ok: true, tabTorOverrides: routingState.tabTorOverrides }));
+      return saveRoutingState().then(async () => {
+        if (msg.enabled) await refreshTorHealth(true);
+        return { ok: true, tabTorOverrides: routingState.tabTorOverrides };
+      });
     }
-    case 'kuytu_set_container_route': {
-      routingState.containerRoutes = routingState.containerRoutes || {};
-      routingState.containerRoutes[msg.cookieStoreId] = msg.route;
-      return saveRoutingState().then(() => ({ ok: true }));
-    }
+    case 'kuytu_containers_list':
+      return containers.list();
+    case 'kuytu_container_add':
+      return containers.add(msg.name);
+    case 'kuytu_container_remove':
+      return containers.remove(msg.cookieStoreId);
+    case 'kuytu_container_disposable':
+      return containers.openDisposable();
+    case 'kuytu_set_container_route':
+      return containers.setRoute(msg.cookieStoreId, msg.route).then(async (result) => {
+        if (result.ok && msg.route.kind === 'tor') await refreshTorHealth(true);
+        return result;
+      });
+    case 'kuytu_set_private_tor':
+      routingState.torInPrivateDefault = msg.enabled === true;
+      return saveRoutingState().then(async () => {
+        if (routingState.torInPrivateDefault) await refreshTorHealth(true);
+        return { ok: true };
+      });
+    case 'kuytu_download_video':
+      return downloadVideo(sender.tab, msg.url);
     case 'kuytu_set_scope': {
       routingState.scopeGuard = Object.assign({}, routingState.scopeGuard, msg.scopeGuard || {});
       return saveRoutingState().then(async () => {
@@ -782,6 +987,7 @@ loadRoutingState().then(async () => {
   routingState.torAlive = false;
   runtimeStats.torReachable = null;
   runtimeStats.torHealthError = null;
+  void containers.cleanDisposable().catch((error) => console.error('disposable containers were not cleaned.', error));
 
   routingState.energySaver = Object.assign({
     mode: 'auto',
@@ -795,7 +1001,7 @@ loadRoutingState().then(async () => {
 
   let managed = {};
   try {
-    managed = await browser.storage.managed.get(['kuytuMode', 'm0Probe']);
+    managed = await browser.storage.managed.get(['kuytuMode']);
   } catch (_error) {
     managed = {};
   }
@@ -804,21 +1010,22 @@ loadRoutingState().then(async () => {
     await saveRoutingState();
   }
 
-  // Pentest/managed health checks may share the same native port used by
-  // Energy Saver. In normal auto mode the daemon is contacted only for the
-  // local sysfs power-status query; it still exposes no network listener.
-  if ((managed && managed.m0Probe) || routingState.mode === 'pentest') {
-    try {
-      const res = await callDaemon('ping', {});
-      runtimeStats.nativePingOk = Boolean(res && res.ok);
-    } catch (error) {
-      runtimeStats.nativePingOk = false;
-      runtimeStats.nativeError = String(error && error.message ? error.message : error);
+  // The daemon knows which profile the launcher opened; it exposes no network listener.
+  try {
+    const res = await callDaemon('ping', {});
+    runtimeStats.nativePingOk = Boolean(res && res.ok);
+    if (res && res.ok && ['strict', 'pentest'].includes(res.data.mode)) {
+      routingState.mode = res.data.mode;
+      await saveRoutingState();
     }
+  } catch (error) {
+    runtimeStats.nativePingOk = false;
+    runtimeStats.nativeError = String(error && error.message ? error.message : error);
   }
 
   try {
     await browser.alarms.create(ENERGY_ALARM, { periodInMinutes: 1 });
+    await browser.alarms.create(SLEEP_ALARM, { periodInMinutes: 5 });
     void refreshEnergySaver().catch((error) => {
       runtimeStats.nativeError = String(error && error.message ? error.message : error);
     });

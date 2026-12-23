@@ -47,7 +47,7 @@ import proxy_addon  # noqa: E402
 import lab_images  # noqa: E402
 from scope import host_in_scope  # noqa: E402
 
-DAEMON_VERSION = "0.2.0"
+DAEMON_VERSION = "0.3.0"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
 SAFE_REPLY_BYTES = 920 * 1024
 
@@ -413,6 +413,7 @@ class KuytuDaemon:
         self.quarantine_dir = ensure_private_dir(self.state_dir / "quarantine")
         self.proxy_proc: subprocess.Popen[bytes] | None = None
         self.proxy_port: int = 18080
+        self.tor_proc: subprocess.Popen[bytes] | None = None
         self.scan_procs: dict[str, dict[str, Any]] = {}
         self.scan_jobs_dir = ensure_private_dir(self.state_dir / "scans")
         self._init_db()
@@ -450,6 +451,8 @@ class KuytuDaemon:
 
     def shutdown(self) -> None:
         self.stop_proxy()
+        if self.tor_proc is not None and self.tor_proc.poll() is None:
+            self.tor_proc.terminate()
         for job_id in list(self.scan_procs.keys()):
             self._terminate_scan(job_id)
 
@@ -484,12 +487,13 @@ class KuytuDaemon:
 
     def _prepare_scan_targets(self, raw_targets: Any, allowlist: list[str],
                               denylist: list[str], engagement_scope: list[str]
-                              ) -> tuple[list[str], list[tuple[str, str]], list[str]]:
+                              ) -> tuple[list[str], list[tuple[str, str]], list[str], bool]:
         if not isinstance(raw_targets, list) or not 1 <= len(raw_targets) <= 100:
             raise ValueError("Provide between 1 and 100 explicit HTTP(S) targets")
         targets: list[str] = []
         mappings: set[tuple[str, str]] = set()
         hosts: set[str] = set()
+        loopback = False
         for raw in raw_targets:
             if not isinstance(raw, str) or not raw.strip() or len(raw) > 8192:
                 raise ValueError("Every scan target must be a non-empty URL string")
@@ -514,6 +518,7 @@ class KuytuDaemon:
             if not host_in_scope(hostname, engagement_scope):
                 raise PermissionError(f"Target {hostname} is outside the active engagement authorization")
             resolved = resolve_repeater_addresses(hostname, port, allowlist, denylist, engagement_scope)
+            loopback = loopback or any(ipaddress.ip_address(entry[4]).is_loopback for entry in resolved)
             try:
                 ipaddress.ip_address(hostname)
                 literal_ip = True
@@ -527,7 +532,7 @@ class KuytuDaemon:
             if target not in targets:
                 targets.append(target)
                 hosts.add(hostname)
-        return targets, sorted(mappings), sorted(hosts)
+        return targets, sorted(mappings), sorted(hosts), loopback
 
     def start_scan(self, params: dict[str, Any]) -> dict[str, Any]:
         state = self._load_proxy_state()
@@ -547,9 +552,11 @@ class KuytuDaemon:
             raise PermissionError("The active engagement has no authorized targets")
 
         profiles = {
-            "quick": ("critical,high", 2, 2),
-            "standard": ("critical,high,medium", 5, 5),
-            "deep": ("critical,high,medium,low", 10, 10),
+            # Thousands of templates run: far below Nuclei's default of 150 requests
+            # a second, yet a quick scan still ends within minutes.
+            "quick": ("critical,high", 20, 10),
+            "standard": ("critical,high,medium", 20, 10),
+            "deep": ("critical,high,medium,low", 20, 10),
         }
         profile = str(params.get("profile", "quick")).lower()
         if profile not in profiles:
@@ -559,7 +566,7 @@ class KuytuDaemon:
                if item.get("status") == "running" and item.get("proc") and item["proc"].poll() is None) >= 2:
             raise RuntimeError("At most two Scan Center jobs may run at once")
 
-        targets, mappings, hosts = self._prepare_scan_targets(
+        targets, mappings, hosts, loopback = self._prepare_scan_targets(
             params.get("targets"), allowlist, denylist, engagement_scope
         )
         docker = shutil.which("docker")
@@ -581,13 +588,17 @@ class KuytuDaemon:
         log_file = job_dir / "docker.log"
         targets_file.write_text("\n".join(targets) + "\n", encoding="utf-8")
         os.chmod(targets_file, 0o600)
+        # Nuclei keeps its templates here and updates them itself; the image has none.
+        nuclei_home = ensure_private_dir(self.data_dir / "nuclei")
         command = [
             docker, "run", "--rm", "--pull=missing",
-            "--name", container, "--network", "bridge",
+            # Inside a bridged container 127.0.0.1 is the container, not this computer.
+            "--name", container, "--network", "host" if loopback else "bridge",
+            "--user", f"{os.getuid()}:{os.getgid()}", "--env", "HOME=/nuclei",
             "--memory", "1g", "--cpus", "1.5", "--pids-limit", "96",
             "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-            "--tmpfs", "/tmp:rw,noexec,nosuid,size=128m",
-            "--tmpfs", "/root:rw,noexec,nosuid,size=256m",
+            "--tmpfs", "/tmp:rw,noexec,nosuid,size=512m",
+            "--volume", f"{nuclei_home}:/nuclei:rw",
             "--volume", f"{targets_file}:/data/targets.txt:ro",
             "--volume", f"{job_dir}:/reports:rw", "--workdir", "/tmp",
         ]
@@ -599,7 +610,7 @@ class KuytuDaemon:
             "-severity", severity, "-rate-limit", str(rate),
             "-concurrency", str(concurrency), "-timeout", "5", "-retries", "0",
             "-exclude-tags", "dos,fuzz,intrusive",
-            "-no-interactsh", "-disable-update-check", "-disable-redirects",
+            "-no-interactsh", "-disable-redirects",
             "-jsonl", "-omit-raw", "-no-color", "-output", "/reports/results.jsonl",
         ])
         clean_env = {k: v for k, v in os.environ.items()
@@ -835,7 +846,7 @@ class KuytuDaemon:
         if not any(marker in profile_name for marker in ("pentest", "kuytu-m0-test", "kuytu-test")):
             raise PermissionError("Profile directory name must explicitly identify a pentest or isolated test profile")
         if not p.is_dir() or not (p / "prefs.js").is_file():
-            raise FileNotFoundError("Choose an existing LibreWolf profile directory containing prefs.js")
+            raise FileNotFoundError("Choose an existing Kuytu profile directory containing prefs.js")
         ca_pem = self.mitm_confdir / "mitmproxy-ca-cert.pem"
         if not ca_pem.exists():
             raise FileNotFoundError(f"CA certificate not generated yet: {ca_pem}")
@@ -1432,6 +1443,41 @@ class KuytuDaemon:
             "protocol": "SOCKS5" if socks5_ready else None,
             "service": svc_state,
         }
+
+    def tor_start(self, port: int = 9050) -> dict[str, Any]:
+        """Run Tor for this browser session when no Tor service listens yet."""
+        port = int(port)
+        if not 1024 <= port <= 65535:
+            raise ValueError("Tor port must be between 1024 and 65535")
+        status = self.tor_status(port=port)
+        if status["tcp_reachable"] or not status["installed"]:
+            return status
+        if self.tor_proc is None or self.tor_proc.poll() is not None:
+            data_dir = ensure_private_dir(self.state_dir / "tor")
+            # The system torrc may name another user or folder; Tor also rejects /dev/null.
+            torrc = data_dir / "torrc"
+            torrc.write_text("", encoding="utf-8")
+            self.tor_proc = subprocess.Popen(
+                [
+                    shutil.which("tor") or "/usr/sbin/tor",
+                    "-f", str(torrc), "--defaults-torrc", str(torrc),
+                    "--SocksPort", f"127.0.0.1:{port}",
+                    "--DataDirectory", str(data_dir),
+                    "--ClientOnly", "1",
+                    # Tor exits by itself if this process is killed.
+                    "--__OwningControllerProcess", str(os.getpid()),
+                    "--Log", f"notice file {data_dir / 'tor.log'}",
+                ],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        # The port opens at once; pages wait in Tor until its first circuit is ready.
+        deadline = time.monotonic() + 6
+        while time.monotonic() < deadline and self.tor_proc.poll() is None:
+            if socks5_probe("127.0.0.1", port, timeout=0.6):
+                break
+            time.sleep(0.2)
+        return self.tor_status(port=port)
 
     def system_status(self) -> dict[str, Any]:
         docker_bin = shutil.which("docker")
@@ -2062,7 +2108,8 @@ class KuytuDaemon:
             return {"ok": False, "id": req_id, "error": "params must be an object"}
         try:
             if cmd == "ping":
-                data = {"pong": True, "version": DAEMON_VERSION, "pid": os.getpid(), "time_utc": utc_now_iso()}
+                data = {"pong": True, "version": DAEMON_VERSION, "pid": os.getpid(), "time_utc": utc_now_iso(),
+                        "mode": os.environ.get("KUYTU_MODE"), "profile_dir": os.environ.get("KUYTU_PROFILE")}
             elif cmd == "power_status":
                 data = read_linux_power_status()
             elif cmd == "status":
@@ -2196,6 +2243,8 @@ class KuytuDaemon:
                     host=str(params.get("host", "127.0.0.1")),
                     port=int(params.get("port", 9050)),
                 )
+            elif cmd == "tor_start":
+                data = self.tor_start(port=int(params.get("port", 9050)))
             elif cmd == "engagement_set":
                 data = self.set_engagement(params)
             elif cmd == "engagement_get":

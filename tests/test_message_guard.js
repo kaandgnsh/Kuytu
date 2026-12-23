@@ -26,7 +26,7 @@ assert.equal(
   'web content must not invoke privileged daemon commands',
 );
 
-for (const type of ['kuytu_energy_dirty', 'kuytu_gesture_action']) {
+for (const type of ['kuytu_energy_dirty', 'kuytu_gesture_action', 'kuytu_download_video']) {
   assert.equal(
     isTrustedMessageSender(
       { id: extensionId, url: 'https://site.example/', tab: { id: 7 } },

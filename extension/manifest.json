@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Kuytu",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Gizlilik odaklı yönlendirme, fare hareketleri, web arşivleri, SponsorBlock ve otomatik güç tasarrufu.",
   "author": "kaandgnsh",
   "browser_specific_settings": {
@@ -36,6 +36,8 @@
     "proxy",
     "sessions",
     "storage",
+    "tabGroups",
+    "tabHide",
     "tabs",
     "webNavigation",
     "webRequest",
@@ -45,17 +47,23 @@
     "scripts": [
       "routing.js",
       "message_guard.js",
+      "workspaces.js",
+      "workspace_tabs.js",
+      "containers.js",
       "background.js"
     ],
     "persistent": true
   },
   "browser_action": {
     "default_title": "Kuytu Denetimleri",
-    "default_popup": "ui/popup.html"
+    "default_popup": "ui/popup.html",
+    "default_icon": "ui/kuytu-icon.svg",
+    "default_area": "navbar"
   },
   "sidebar_action": {
     "default_title": "Kuytu Paneli",
-    "default_panel": "ui/sidebar.html"
+    "default_panel": "ui/sidebar.html",
+    "open_at_install": false
   },
   "options_ui": {
     "page": "ui/options.html",
@@ -77,6 +85,16 @@
     },
     {
       "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/video-button.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": [
         "*://youtube.com/*",
         "*://*.youtube.com/*",
         "*://youtube-nocookie.com/*"
@@ -87,5 +105,19 @@
       "run_at": "document_idle"
     }
   ],
-  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; frame-src 'self' http: https:"
+  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; frame-src 'self' http: https:",
+  "commands": {
+    "workspace-next": {
+      "suggested_key": {
+        "default": "Alt+Shift+PageDown"
+      },
+      "description": "Sonraki çalışma alanı"
+    },
+    "workspace-previous": {
+      "suggested_key": {
+        "default": "Alt+Shift+PageUp"
+      },
+      "description": "Önceki çalışma alanı"
+    }
+  }
 }

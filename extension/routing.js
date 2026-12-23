@@ -50,7 +50,7 @@ function defaultRoutingState() {
     torHost: '127.0.0.1',
     torPort: 9050,
     torAlive: false, // Fail closed until an on-demand health check confirms Tor is reachable.
-    torInPrivateDefault: true, // O3
+    torInPrivateDefault: false, // Opt-in: without a running Tor service every private page would be blocked.
     privateWindowTorOverrides: {}, // windowId -> boolean
     tabTorOverrides: {}, // tabId -> boolean
     containerRoutes: {}, // cookieStoreId -> { kind: 'direct'|'tor'|'proxy', proxy?, isolateNonce? }
