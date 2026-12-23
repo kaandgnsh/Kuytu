@@ -65,17 +65,17 @@
 ## Aşama 2B — Tarayıcı verisi içe aktarma
 
 - [x] Gecko araçlar menüsüne “Başka tarayıcıdan veri aktar…” girişi eklendi; native MigrationUtils sihirbazını açar. Derleme hazırlığı kilitli ESR commit'ini doğrular ve modülü browser chrome'a bağlar; gerçek ESR build/runtime testi bekliyor.
-- [ ] `docs/BROWSER_MIGRATION.md` şartnamesine göre ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil algılama, veri türü bazında seçim, açık onay ve aktarım raporu.
+- [ ] `docs/BROWSER_MIGRATION.md` şartnamesine göre ayrıcalıklı Gecko migration UI'si: veri türü bazında seçim, açık onay ve aktarım raporu; Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Edge standart profil keşfi eklendi.
 - [x] Firefox `cookies.sqlite` salt-okunur çerez aktarımı; private browsing ve farklı konteyner çerezleri atlanır.
 - [x] Firefox yer imleri/klasörleri ve geçmişini `places.sqlite` salt-okunur kaynağından içe aktar; içe alınan yer imleri ayrı klasörde gruplanır.
 - [x] Firefox ve diğer tarayıcıların resmi parola CSV dışa aktarımlarını `LoginCSVImport` ile içe aktar; düz metin CSV uyarısı ve sonuç raporu göster.
 - [ ] Firefox `logins.json` + `key4.db` dosyalarını doğrudan NSS ile çözerek CSV gerektirmeden içe aktar.
 - [x] Kilitli ESR 153.9.0 kaynağında Linux BraveProfileMigrator kaydı, Brave profil yolu ve anahtarlık tanımları doğrulandı; her derleme öncesi gecko-verify-migrators.py ile yeniden kontrol edilir. Bu migrator çerez/açık sekme aktarımı sağlamaz.
-- [x] Linux Brave/Chrome/Chromium çerez aktarımı: read-only SQLite + Secret Service/KWallet Safe Storage + v10 çözme; bilinmeyen sürümler ve partitioned çerezler güvenli biçimde atlanır.
-- [x] Firefox JSONLZ4/JSON oturum dosyalarından açık sekmeleri ve grup ad/renk/daraltılmış durumunu aktar; desteklenmeyen URL'leri atla.
-- [x] Chromium/Brave SNSS v1/v3 oturum dosyalarından sekmeleri ve grup metadata'sını aktar; grup oluşturulamazsa sekmeleri açık bırak ve raporla.
-- [ ] Chromium/Brave SNSS v5 OS-şifreli oturum dosyaları için güvenli OS anahtarlığı entegrasyonu.
-- [x] Linux Brave/Chrome/Chromium v10 parola aktarımı: OS anahtarlığı, read-only Login Data SQLite, yerel Firefox Login Manager; çerez/parola eylemleri ayrı onaylı ve değerler loglanmıyor.
+- [x] Linux Chromium ailesi çerez aktarımı: read-only SQLite + Secret Service/KWallet Safe Storage + yalnızca v11 çözme; v10 sabit anahtarı, bilinmeyen sürümler ve partitioned çerezler güvenli biçimde reddedilir.
+- [x] Firefox JSONLZ4/JSON oturum dosyalarından açık sekmeleri ve grup ad/renk/daraltılmış durumunu aktar; kaynak pencereleri ayrı Kuytu pencereleri olarak yeniden oluştur; desteklenmeyen URL'leri atla.
+- [x] Chromium ailesi SNSS v1/v3 ve Linux v5/v11 oturum dosyalarından sekmeleri/grup metadata'sını aktar; grup oluşturulamazsa sekmeleri açık bırak ve raporla.
+- [x] Chromium ailesi SNSS v5/v11 OS-şifreli oturum dosyaları için güvenli Linux OS anahtarlığı entegrasyonu.
+- [x] Linux Chromium ailesi v11 parola aktarımı: OS anahtarlığı, read-only Login Data SQLite, yerel Firefox Login Manager; çerez/parola eylemleri ayrı onaylı ve değerler loglanmıyor.
 - [ ] Firefox, Brave ve Chromium'un kopya profilleriyle runtime aktarım/çoklu pencere/bozuk oturum/şifreli SNSS testleri.
 - [ ] Aktarım tamamlanma raporu ve yinelenen kayıt davranışı.
 
