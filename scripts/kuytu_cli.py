@@ -24,9 +24,52 @@ NATIVE_HOST = "org.kuytu.daemon"
 EXTENSION_ID = "kuytu@kuytu.local"
 
 
+def node_major_version() -> int | None:
+    executable = shutil.which("node")
+    if not executable:
+        return None
+    try:
+        result = subprocess.run(
+            [executable, "-p", "Number(process.versions.node.split('.')[0])"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        if result.returncode != 0:
+            return None
+        return int(result.stdout.strip())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def require_web_ext_node() -> bool:
+    major = node_major_version()
+    if major is None:
+        print("Node.js 22 or newer is required by the current web-ext release.", file=sys.stderr)
+        return False
+    if major < 22:
+        print(f"Node.js 22 or newer is required by the current web-ext release; found Node.js {major}.", file=sys.stderr)
+        return False
+    return True
+
+
 def resolve_browser(explicit: str | None = None, which=shutil.which) -> str | None:
     """Resolve a native LibreWolf binary or a supported Flatpak target."""
     if explicit:
+        if explicit.startswith("flatpak:"):
+            flatpak = which("flatpak")
+            app_id = explicit.split(":", 1)[1]
+            if not flatpak or not app_id:
+                return None
+            result = subprocess.run(
+                [flatpak, "info", app_id],
+                capture_output=True,
+                text=True,
+                timeout=8,
+                check=False,
+            )
+            return explicit if result.returncode == 0 else None
         if "/" in explicit or explicit.startswith("."):
             path = Path(explicit).expanduser()
             return str(path.resolve()) if path.is_file() and os.access(path, os.X_OK) else None
@@ -138,8 +181,13 @@ def _print_doctor(browser: str | None, web_ext: str | None) -> int:
     checks: list[tuple[str, str, str]] = []
     checks.append(("Operating system", "PASS" if sys.platform.startswith("linux") else "FAIL", sys.platform))
     checks.append(("Python", "PASS" if sys.version_info >= (3, 10) else "FAIL", sys.version.split()[0]))
+    node_major = node_major_version()
+    checks.append(("Node.js", "PASS" if node_major is not None and node_major >= 22 else "FAIL",
+                   f"{node_major or 'not found'} (22+ required for current web-ext)"))
     checks.append(("LibreWolf", "PASS" if browser else "FAIL", browser or "Not found"))
-    checks.append(("web-ext", "PASS" if web_ext else "FAIL", web_ext or "Install with: npm install --global web-ext"))
+    web_ext_status = "PASS" if web_ext else "WARN"
+    web_ext_detail = web_ext or ("Use ./kuytu run --npx or install with npm" if shutil.which("npx") else "Install with: npm install --global web-ext")
+    checks.append(("web-ext", web_ext_status, web_ext_detail))
     checks.append(("Extension sources", "PASS" if (EXTENSION_DIR / "manifest.json").is_file() else "FAIL", str(EXTENSION_DIR)))
     daemon_ok = DAEMON_PATH.is_file() and os.access(DAEMON_PATH, os.X_OK)
     checks.append(("Companion daemon", "PASS" if daemon_ok else "FAIL", str(DAEMON_PATH)))
@@ -157,6 +205,8 @@ def _print_doctor(browser: str | None, web_ext: str | None) -> int:
 
 
 def run_dev(args: argparse.Namespace) -> int:
+    if not require_web_ext_node():
+        return 1
     if not sys.platform.startswith("linux"):
         print("Kuytu's current launcher supports Linux only.", file=sys.stderr)
         return 2
@@ -208,6 +258,8 @@ def run_dev(args: argparse.Namespace) -> int:
 
 
 def run_sign(args: argparse.Namespace) -> int:
+    if not require_web_ext_node():
+        return 1
     if not os.environ.get("WEB_EXT_API_KEY") or not os.environ.get("WEB_EXT_API_SECRET"):
         print(
             "Mozilla signing credentials are missing. Set WEB_EXT_API_KEY and WEB_EXT_API_SECRET "
