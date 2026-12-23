@@ -36,6 +36,12 @@ async function main() {
     await decryptLinuxChromiumValue(new Uint8Array([0x76, 0x32, 0x30, 1]), rawKey),
     null
   );
+  const v11 = new Uint8Array(v10);
+  v11.set([0x76, 0x31, 0x31], 0);
+  assert.equal(
+    await decryptLinuxChromiumValue(v11, rawKey),
+    "session=fixture-cookie"
+  );
   assert.equal(
     await decryptLinuxChromiumValue(new Uint8Array(), rawKey),
     null
