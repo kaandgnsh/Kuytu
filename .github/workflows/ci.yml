@@ -44,6 +44,8 @@ jobs:
       - name: Check shell script syntax
         run: |
           bash -n kuytu-browser
+          bash -n kuytu
+          bash -n scripts/kuytu-profile
           bash -n install.sh
           bash -n install-release.sh
           bash -n uninstall.sh
