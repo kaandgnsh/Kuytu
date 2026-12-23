@@ -37,9 +37,12 @@ if [[ -e "$brand_dir" && ! -f "$marker" ]]; then
   exit 1
 fi
 if [[ ! -d "$brand_dir" ]]; then
-  mkdir -p "$brand_dir"
-  cp -a "$upstream_brand/." "$brand_dir/"
-  printf "Kuytu overlay initialized from Firefox %s\n" "$expected" > "$marker"
+  tmp_brand_dir="$(mktemp -d "$(dirname "$brand_dir")/.kuytu-branding.XXXXXX")"
+  trap 'rm -rf -- "$tmp_brand_dir"' EXIT
+  cp -a "$upstream_brand/." "$tmp_brand_dir/"
+  printf "Kuytu overlay initialized from Firefox %s\\n" "$expected" > "$tmp_brand_dir/.kuytu-branding-overlay"
+  mv "$tmp_brand_dir" "$brand_dir"
+  trap - EXIT
 fi
 
 install -m 644 "$repo_root/gecko/branding/configure.sh" "$brand_dir/configure.sh"
