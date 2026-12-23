@@ -449,6 +449,7 @@ async function discoverFirefoxProfiles() {
   const roots = [
     PathUtils.join(home, ".mozilla", "firefox"),
     PathUtils.join(home, ".var", "app", "org.mozilla.firefox", ".mozilla", "firefox"),
+    PathUtils.join(home, "snap", "firefox", "common", ".mozilla", "firefox"),
   ];
   const found = [];
   const seen = new Set();
@@ -591,34 +592,38 @@ const CHROMIUM_AUTO_PROFILE_MENU_IDS = {
 
 function chromiumProfileRoots(browserKey) {
   const home = homeDirectoryPath();
+  const configuredXDG = Services.env.get("XDG_CONFIG_HOME");
+  const configHome = configuredXDG && configuredXDG.startsWith("/")
+    ? configuredXDG
+    : PathUtils.join(home, ".config");
   const roots = {
     brave: [
-      PathUtils.join(home, ".config", "BraveSoftware", "Brave-Browser"),
+      PathUtils.join(configHome, "BraveSoftware", "Brave-Browser"),
       PathUtils.join(home, ".var", "app", "com.brave.Browser", "config", "BraveSoftware", "Brave-Browser"),
     ],
     chrome: [
-      PathUtils.join(home, ".config", "google-chrome"),
+      PathUtils.join(configHome, "google-chrome"),
       PathUtils.join(home, ".var", "app", "com.google.Chrome", "config", "google-chrome"),
     ],
     chromium: [
-      PathUtils.join(home, ".config", "chromium"),
+      PathUtils.join(configHome, "chromium"),
       PathUtils.join(home, ".var", "app", "org.chromium.Chromium", "config", "chromium"),
     ],
     vivaldi: [
-      PathUtils.join(home, ".config", "vivaldi"),
-      PathUtils.join(home, ".config", "vivaldi-snapshot"),
+      PathUtils.join(configHome, "vivaldi"),
+      PathUtils.join(configHome, "vivaldi-snapshot"),
       PathUtils.join(home, ".var", "app", "com.vivaldi.Vivaldi", "config", "vivaldi"),
     ],
     opera: [
-      PathUtils.join(home, ".config", "opera"),
-      PathUtils.join(home, ".config", "opera-beta"),
-      PathUtils.join(home, ".config", "opera-developer"),
+      PathUtils.join(configHome, "opera"),
+      PathUtils.join(configHome, "opera-beta"),
+      PathUtils.join(configHome, "opera-developer"),
       PathUtils.join(home, ".var", "app", "com.opera.Opera", "config", "opera"),
     ],
     edge: [
-      PathUtils.join(home, ".config", "microsoft-edge"),
-      PathUtils.join(home, ".config", "microsoft-edge-beta"),
-      PathUtils.join(home, ".config", "microsoft-edge-dev"),
+      PathUtils.join(configHome, "microsoft-edge"),
+      PathUtils.join(configHome, "microsoft-edge-beta"),
+      PathUtils.join(configHome, "microsoft-edge-dev"),
       PathUtils.join(home, ".var", "app", "com.microsoft.Edge", "config", "microsoft-edge"),
     ],
   };
