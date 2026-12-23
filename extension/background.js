@@ -298,15 +298,23 @@ async function createRoutedTab(sourceTab, url) {
   if (sourceTab && Number.isInteger(sourceTab.windowId)) options.windowId = sourceTab.windowId;
   if (sourceTab && sourceTab.cookieStoreId) options.cookieStoreId = sourceTab.cookieStoreId;
 
+  const overrides = routingState.tabTorOverrides || {};
+  const hasExplicitTabRoute = Boolean(
+    sourceTab && Object.prototype.hasOwnProperty.call(overrides, sourceTab.id)
+  );
+  // If a source tab has a tab-specific Tor/direct override, do not let the
+  // destination's first navigation race ahead of the inherited route.
+  if (hasExplicitTabRoute) options.url = 'about:blank';
+
   // Never silently fall back to another cookie store: that could change the
   // source tab's container or privacy routing context.
   const created = await browser.tabs.create(options);
 
-  const overrides = routingState.tabTorOverrides || {};
-  if (sourceTab && Object.prototype.hasOwnProperty.call(overrides, sourceTab.id)) {
+  if (hasExplicitTabRoute) {
     routingState.tabTorOverrides = routingState.tabTorOverrides || {};
     routingState.tabTorOverrides[created.id] = Boolean(overrides[sourceTab.id]);
     await saveRoutingState();
+    await browser.tabs.update(created.id, { url });
   }
   return created;
 }
