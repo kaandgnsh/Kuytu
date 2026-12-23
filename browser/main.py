@@ -54,7 +54,9 @@ def resolve_input(value: str, search_template: str = DEFAULT_SEARCH) -> QUrl:
     if parsed.scheme == "about" and value.lower() == "about:blank":
         return QUrl("about:blank")
     host_port = re.fullmatch(
-        r"(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?(?:/[^\s]*)?",
+        r"(?:localhost|(?:[A-Za-z0-9-]+\\.)+[A-Za-z0-9-]+|"
+        r"(?:[0-9]{1,3}\\.){3}[0-9]{1,3}|\\[[0-9A-Fa-f:]+\\])"
+        r"(?::[0-9]{1,5})?(?:/[^\\s]*)?",
         value,
     )
     if " " not in value and host_port:
@@ -463,8 +465,6 @@ class KuytuWindow(QMainWindow):
                 self.setWindowTitle(f"{title or 'Yeni sekme'} — Kuytu" + (" (Gizli)" if self.private else ""))
 
     def on_load_finished(self, ok: bool, view: BrowserView):
-        if view is not self.tabs.currentWidget():
-            pass
         self.update_navigation(view)
         if ok and not self.private and self.store:
             url = view.url().toString()
