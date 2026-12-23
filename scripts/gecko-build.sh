@@ -32,6 +32,7 @@ lock_file="$repo_root/gecko/UPSTREAM.lock"
 expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$lock_file")"
 [[ "$expected" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid release lock: $lock_file" >&2; exit 1; }
 [[ -x "$source_dir/mach" ]] || { echo "Firefox source checkout not found: $source_dir" >&2; exit 1; }
+source_dir="$(cd "$source_dir" && pwd -P)"
 command -v git >/dev/null 2>&1 || { echo 'git is required.' >&2; exit 1; }
 command -v df >/dev/null 2>&1 || { echo 'df is required.' >&2; exit 1; }
 
