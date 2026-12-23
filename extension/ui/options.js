@@ -3,7 +3,7 @@
 const TXT = {
   tr: {
     energyTitle:'Otomatik güç tasarrufu',
-    energyHelp:'Linux pil/AC durumunu yerel olarak algılar. Pilde veya eşik altında pilde değilken etkinleşir.',
+    energyHelp:'Linux pil/AC durumunu yerel olarak algılar. Pildeyken veya eşik altındaki pil seviyesi algılandığında etkinleşir.',
     energyMode:'Güç modu',
     energyAutoMode:'Otomatik • pildeyken aç',
     energyAlwaysOn:'Her zaman açık',
