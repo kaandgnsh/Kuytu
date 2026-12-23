@@ -41,6 +41,9 @@
 
 - [ ] Özgün Kuytu arayüzü; dikey sekme düzeni opsiyonel.
 - [x] Firefox'un yerel sekme grupları etkinleştirildi; özel Kuytu grup iş akışı ve çalışma alanları henüz uygulanmadı.
+- [x] Arka plan sekmesi, Ctrl+Tab son kullanılan sırası, sekme kapatma uyarıları ve adres çubuğu URL sadeleştirme varsayılanları eklendi.
+- [x] userChrome araç çubuğu/sekme durumları, erişilebilir klavye odağı ve reduced-motion kuralı iyileştirildi.
+- [x] `scripts/verify-gecko-profile.py` statik profil/tema/politika doğrulayıcısı eklendi; çalıştırma ve gerçek Gecko doğrulaması bekliyor.
 - [x] Google varsayılanı, AI'sız DuckDuckGo, Brave Search ve Startpage Firefox'un yerel arama altyapısına eklendi; öneriler kapalı, adres çubuğundaki yerel motor seçimi kullanılabiliyor.
 - [ ] Kuytu'ya özgü arama öncesi motor seçici (adres çubuğunun altında) ve özel motor ekleme/yönetim ekranı.
 - [ ] Özelleştirilebilir yeni sekme; arama + hızlı erişim varsayılanı.
@@ -80,4 +83,4 @@
 4. Prism entegrasyonu, konteyner başına proxy/DNS izolasyonu ve imzalı güncelleme zinciri için teknik kanıt henüz yok.
 5. Kuytu marka overlay'i ve ayrı profil/launcher kodlandı; ancak ESR derlemesi yerel ortamda yapılmadığı için ürünün çalıştığı henüz doğrulanmadı.
 
-**Sıradaki mühendislik adımı:** Önce `bash scripts/gecko-doctor.sh` ile yerel ortam eksiklerini gör; ardından CachyOS üzerinde depo kökünden `bash scripts/gecko-setup.sh` çalıştır. Bu, kilitli kaynağı indirir, Mozilla bootstrap'i başlatır, Kuytu'yu derler, geçici profille açılış testi yapar ve bağımsız uygulama kopyasını kurar. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
+**Sıradaki mühendislik adımı:** `python3 scripts/verify-gecko-profile.py` ile profil yapılandırmasını denetle; ardından `bash scripts/gecko-doctor.sh` ile yerel ortam eksiklerini gör; ardından CachyOS üzerinde depo kökünden `bash scripts/gecko-setup.sh` çalıştır. Bu, kilitli kaynağı indirir, Mozilla bootstrap'i başlatır, Kuytu'yu derler, geçici profille açılış testi yapar ve bağımsız uygulama kopyasını kurar. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
