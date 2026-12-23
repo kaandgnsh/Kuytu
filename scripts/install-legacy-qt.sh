@@ -34,11 +34,6 @@ cat > "$BIN_DIR/kuytu-browser" <<EOF
 exec "$VENV/bin/kuytu-browser" "\$@"
 EOF
 chmod 755 "$BIN_DIR/kuytu-browser"
-cat > "$BIN_DIR/kuytu" <<EOF
-#!/usr/bin/env bash
-exec "$BIN_DIR/kuytu-browser" "\$@"
-EOF
-chmod 755 "$BIN_DIR/kuytu"
 install -m 644 "$ROOT/icon/kuytu.svg" "$ICON_DIR/kuytu.svg"
 
 write_desktop() {
@@ -58,10 +53,10 @@ StartupNotify=true
 StartupWMClass=Kuytu
 EOF
 }
-write_desktop "kuytu.desktop" "Kuytu" "" "Son kullanılan Kuytu modunda aç"
-write_desktop "kuytu-normal.desktop" "Kuytu — Normal" "--mode normal" "Günlük gezinme profili"
-write_desktop "kuytu-strict.desktop" "Kuytu — Sıkı" "--mode strict" "Geçici ve sıkı gizlilik profili"
-write_desktop "kuytu-pentest.desktop" "Kuytu — Pentest" "--mode pentest" "Yetkili güvenlik testleri profili"
+write_desktop "kuytu-qt.desktop" "Kuytu (Qt prototipi)" "" "Eski Qt prototipi — Gecko tarayıcısı değildir"
+write_desktop "kuytu-qt-normal.desktop" "Kuytu Qt — Normal" "--mode normal" "Günlük gezinme profili"
+write_desktop "kuytu-qt-strict.desktop" "Kuytu Qt — Sıkı" "--mode strict" "Geçici ve sıkı gizlilik profili"
+write_desktop "kuytu-qt-pentest.desktop" "Kuytu Qt — Pentest" "--mode pentest" "Yetkili güvenlik testleri profili"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$DESKTOP_DIR" || true
@@ -71,7 +66,7 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
 fi
 
 echo "Kuytu kuruldu."
-echo "Başlat: $BIN_DIR/kuytu-browser"
+echo "Legacy prototipi başlat: $BIN_DIR/kuytu-browser"
 echo "Uygulama menüsünde Kuytu, Kuytu — Normal, Kuytu — Sıkı ve Kuytu — Pentest."
 if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
   echo "Not: ~/.local/bin PATH içinde değil. Oturumu yenile veya PATH'e ekle."
