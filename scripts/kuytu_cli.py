@@ -211,6 +211,13 @@ def run_dev(args: argparse.Namespace) -> int:
             if not profile_path.is_dir():
                 print(f"LibreWolf profile directory does not exist: {profile_path}", file=sys.stderr)
                 return 1
+            if not (profile_path / "prefs.js").is_file():
+                print(
+                    f"LibreWolf profile has no prefs.js yet: {profile_path}. "
+                    "Create it once with './kuytu profile launch pentest', then close LibreWolf.",
+                    file=sys.stderr,
+                )
+                return 1
             profile_arg = str(profile_path.resolve())
         args.firefox_profile = profile_arg
 
