@@ -44,6 +44,12 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("importFirefoxCookies", module)
         self.assertIn("importFirefoxBookmarks", module)
         self.assertIn("importFirefoxHistory", module)
+        self.assertIn("importChromiumBookmarks", module)
+        self.assertIn("importChromiumHistory", module)
+        chromium_places = (ROOT / "gecko" / "app" / "KuytuChromiumPlaces.sys.mjs").read_text(encoding="utf-8")
+        self.assertIn("readOnly: true", chromium_places)
+        self.assertIn("buildChromiumBookmarkTree", chromium_places)
+        self.assertIn("buildChromiumHistoryPageInfos", chromium_places)
         self.assertIn("LoginCSVImport.importFromCSV(file.path)", module)
         self.assertIn("CSV dosyasını silmeyi unutma", module)
         places_module = (ROOT / "gecko" / "app" / "KuytuFirefoxPlaces.sys.mjs").read_text(encoding="utf-8")
@@ -68,6 +74,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn('browser/base/content/kuytu-chromium-cookies.sys.mjs', prepare)
         self.assertIn('browser/base/content/kuytu-firefox-cookies.sys.mjs', prepare)
         self.assertIn('browser/base/content/kuytu-firefox-places.sys.mjs', prepare)
+        self.assertIn('browser/base/content/kuytu-chromium-places.sys.mjs', prepare)
         self.assertIn("release_commit:", (ROOT / "gecko" / "UPSTREAM.lock").read_text(encoding="utf-8"))
 
     def test_pinned_migrator_verifier_checks_brave_and_documents_session_limit(self):
