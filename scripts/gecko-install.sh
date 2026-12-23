@@ -6,7 +6,7 @@ data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
 bin_dir="$HOME/.local/bin"
 runtime="$data_home/kuytu/runtime"
 app_dir="$data_home/kuytu/app"
-source_dir="${KUYTU_FIREFOX_SOURCE:-${HOME}/src/kuytu-firefox-esr153}"
+source_dir="${1:-${KUYTU_FIREFOX_SOURCE:-${HOME}/src/kuytu-firefox-esr153}}"
 expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$repo_root/gecko/UPSTREAM.lock")"
 actual="$(git -C "$source_dir" rev-parse HEAD 2>/dev/null || true)"
 [[ "$actual" == "$expected" ]] || {
