@@ -16,6 +16,12 @@ The panel discovers installed binaries for network discovery (Nmap, Masscan), pa
 
 Availability is based on executable discovery in PATH. A missing binary does not imply the package is available in the configured repositories. GUI launch, service lifecycle and per-tool version compatibility remain future work.
 
+## Tool Assistant
+
+The Tools panel includes a curated helper for Nmap, Masscan, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, SSLScan, testssl.sh, John the Ripper, Hashcat, dig, WHOIS, ClamAV, tcpdump and Hydra. It returns short usage notes and a copyable argument-array preview; it never invokes a shell or launches a tool. Network-active examples are pinned to loopback lab services. Offline hash examples use explicit local file placeholders and warn that only owned or explicitly authorised hashes may be audited. Local file and packet-capture examples are also previews only.
+
+The helper is deliberately a curated starting point, not a complete man-page replacement. It does not yet validate installed versions, dynamically inspect each tool's capabilities, execute jobs, or supervise cancellation and output.
+
 ## Hydra Lab Helper
 
 The current helper is deliberately a **command preview only**. It accepts loopback addresses only (`127.0.0.1`, `::1`, `localhost`), a bounded service allowlist and a valid port. It inserts placeholders for the lab username and wordlist, and never executes Hydra. It is intended for an isolated local training target, not real accounts or external hosts.
@@ -31,6 +37,7 @@ The helper is not a credential testing engine. For approved engagement work, use
 - [ ] Add safe GUI launch adapters and lifecycle supervision for supported tools.
 - [ ] Add VM/container lab profiles with explicit network isolation.
 - [ ] Add structured job output, cancellation and audit logs.
+- [x] Add curated tool-specific usage guidance and loopback-only network command previews.
 - [ ] Add tool-specific authorization policies before any active tool can run.
 - [ ] Runtime-test Native Messaging on CachyOS, Kali and BlackArch.
 
