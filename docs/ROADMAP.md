@@ -74,6 +74,7 @@
 - [ ] İzole VM/container laboratuvar profilleri, güvenli imaj kataloğu ve konteyner yaşam döngüsü; mevcut özellik yalnızca ağ temelidir.
 - [ ] Her aktif aracın ayrı yetki/kapsam politikası, iş kuyruğu, durdurma ve denetim günlüğü.
 - [ ] Native Messaging üzerinden gerçek çalışma zamanı kabul testleri.
+- [x] Gelecekteki container laboratuvarı için imaj güveni, ağ sınırları, kaynak kotaları, yaşam döngüsü, denetim kayıtları ve Scope entegrasyonunu tanımlayan güvenlik sözleşmesi (`docs/LAB_SECURITY_MODEL.md`). Bu bir tasarım sözleşmesidir; container çalıştırma özelliğinin tamamlandığı anlamına gelmez.
 
 ### 3. Sekmeler, arayüz ve çalışma alanları
 
