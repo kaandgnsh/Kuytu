@@ -60,11 +60,11 @@ def main() -> int:
         if script_tag not in original:
             raise RuntimeError("A migration marker exists but the module script is missing; refusing to guess.")
     else:
-        # Insert before the closing browser window element; do not rewrite any
+        # Insert at the end of the browser window body; do not rewrite any
         # upstream menu structure or replace existing Mozilla scripts.
-        closing = re.search(r"</window>\s*$", original)
+        closing = re.search(r"</html:body>\s*</html>\s*$", original)
         if not closing:
-            raise RuntimeError("Could not locate the final </window> in browser.xhtml")
+            raise RuntimeError("Could not locate the final </html:body> in browser.xhtml")
         insertion = (
             f'  <!-- {MARKER}: local Kuytu overlay; upstream files remain otherwise intact -->\n'
             f'  {script_tag}\n'
@@ -104,7 +104,7 @@ def main() -> int:
             jar_original = jar_updated
     else:
         browser_entry = re.search(
-            r"^\*?\s*content/browser/browser\.xhtml\s+\(content/browser/browser\.xhtml\)\s*$",
+            r"^\*?[ \t]*content/browser/browser\.xhtml[ \t]+\(content/browser\.xhtml\)[ \t]*$",
             jar_original,
             re.M,
         )
