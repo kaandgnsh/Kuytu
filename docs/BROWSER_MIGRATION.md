@@ -42,10 +42,11 @@ Bu özellik sıradan WebExtension API'leriyle gerçekleştirilemez: uzantı baş
 
 ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` çerez veya oturum kaynağı sağlamıyor; Linux'ta yerleşik migrator parola aktarımını da etkinleştirmiyor. Kuytu bu nedenle Linux'ta ayrı `Cookies` ve `Login Data` SQLite okuyucuları ekliyor. Bunlar yalnızca ilgili tarayıcının Secret Service/KWallet `Safe Storage` girdisini kullanır, `v10` AES-CBC kayıtlarını çözer ve kaynak veritabanını salt okunur açar. Varsayılan parola, şifreleme atlatma veya keyring dışı anahtar arama yoktur. `v11`/`v20` ve tanınmayan biçimler atlanır; partitioned çerezler yanlışlıkla birinci taraf çerezi yapılmaması için atlanır. Kuytu'nun Chromium oturum okuyucusu SNSS v1/v3 dosyalarını işler; SNSS v5 şifreli dosyaları çözmez ve açıkça reddeder. Firefox oturum okuyucusu `.jsonlz4` ve düz JSON/JS dosyalarını işler; yalnızca sekme URL'leri/grup metadata'sı kullanılır. Firefox JSON dosyası belleğe alınırken diğer alanlar kullanılmaz, dışarı yazılmaz veya loglanmaz.
 
-### Çerez ve parola aktarımı (Linux)
+### Çerez ve parola aktarımı
 
-- Araçlar > Brave/Chrome/Chromium çerezlerini aktar veya ilgili parola aktarımını seç. İlgili profildeki `Network/Cookies` ya da `Cookies` veritabanı; parolalar için `Login Data` veritabanı seçilir.
-- Brave/Chrome/Chromium tamamen kapalı olmalı. Veritabanı salt okunur açılır; Kuytu yalnızca ilgili tarayıcının OS anahtarlığı girdisini (`Brave Safe Storage`, `Chrome Safe Storage`, `Chromium Safe Storage`) Secret Service veya KWallet üzerinden ister.
+- **Firefox çerezleri:** Araçlar > Firefox çerezlerini aktar; kaynak profildeki `cookies.sqlite` dosyasını seç. Private browsing ve userContext/container çerezleri atlanır.
+- **Brave/Chrome/Chromium çerez ve parolaları (Linux):** İlgili menü eylemini seç. Çerez için `Network/Cookies` ya da `Cookies`; parola için `Login Data` veritabanı seçilir.
+- Firefox ve Chromium kaynak tarayıcıları kapalı olmalı. Tüm kaynak veritabanları salt okunur açılır. Chromium verileri için Kuytu yalnızca ilgili tarayıcının OS anahtarlığı girdisini (`Brave Safe Storage`, `Chrome Safe Storage`, `Chromium Safe Storage`) Secret Service veya KWallet üzerinden ister.
 - Yalnızca Linux Chromium `v10` AES-CBC kayıtları desteklenir. `v11`/`v20`, tanınmayan şifreleme biçimleri ve partitioned çerezler atlanır; parola/çerez değerleri loglanmaz. Anahtarlık erişilemiyorsa güvenli hata verilir.
 - Çerezler ve parolalar ayrı menü eylemleri ve ayrı kullanıcı onayıyla aktarılır. Parolalar Kuytu'nun yerel parola kasasına kaydedilir.
 
@@ -61,15 +62,15 @@ ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` �
 
 | Kaynak | Standart profil verisi | Açık sekmeler | Sekme grupları |
 |---|---|---|---|
-| Firefox | Yerleşik sihirbaz + `.jsonlz4` / JSON oturum dosyası okuyucusu | Destekleniyor; güvenli HTTP/HTTPS URL'leri | Destekleniyor; ad/renk/daraltılmış durumu |
+| Firefox | Oturum dosyası + `cookies.sqlite`; yer imi/geçmiş/parola aktarımı henüz tamamlanmadı | Destekleniyor; güvenli HTTP/HTTPS URL'leri | Destekleniyor; ad/renk/daraltılmış durumu |
 | Brave | Yerleşik migrator: yer imleri/geçmiş/form verisi; Linux'ta parola/çerez için özel `v10` OS-keyring okuyucusu | SNSS v1/v3; v5 şifreli sürüm desteklenmiyor | SNSS v1/v3 metadata'sı; v5 şifreli sürüm desteklenmiyor |
 | Chromium / Chrome | Yerleşik migrator + Linux `v10` OS-keyring çerez/parola okuyucusu | SNSS v1/v3 okuyucu | SNSS v1/v3 metadata'sı |
 | Diğer Chromium tabanlılar | Tanınan profil ve migrator desteği varsa; aksi halde desteklenmiyor olarak göster | Aynı | Grup metadata biçimi doğrulanmadan vaat edilmez |
 
 ## Uygulama sırası ve kabul kriterleri
 
-1. Ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil keşfi, veri türü seçimi, onay ve sonuç özeti.
-2. Yerleşik Firefox/Brave migrator'larını bağlama; sabitlenen ESR'de Brave kayıt doğrulaması derleme öncesi otomatik.
+1. Firefox profilinden yer imleri/klasörleri ve geçmişi aktarma; logins.json/key4.db için NSS tabanlı parola aktarımı.
+2. Ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil keşfi, veri türü seçimi, onay ve sonuç özeti.
 3. Chromium/Brave v5 şifreli SNSS oturumları ve v11/v20 cookie/login kayıtları için resmi OS anahtarlığı API desteği ekleme; başarısızsa güvenli ret.
 4. Firefox/Brave/Chromium kopya profilleriyle çerez/parola/oturum runtime doğrulaması; partitioned cookie ve yinelenen parola davranışını doğrulama.
 5. Kaynak pencereleri koruyarak sekmeleri ayrı Kuytu pencerelerine aktarma ve aktarım önizleme/rapor ekranını tamamlamak.
