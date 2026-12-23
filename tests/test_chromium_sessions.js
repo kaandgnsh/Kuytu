@@ -85,6 +85,7 @@ assert.deepEqual(parsed.tabs.map(tab => tab.url), [
 assert.equal(parsed.tabs[0].groupId, null);
 assert.ok(parsed.tabs[1].groupId);
 assert.equal(parsed.tabs[0].pinned, true);
+assert.equal(parsed.tabs[0].sourceWindowId, 1);
 assert.equal(parsed.groups.length, 1);
 assert.equal(parsed.groups[0].label, "Research");
 assert.equal(parsed.groups[0].color, "blue");
@@ -160,6 +161,7 @@ const firefox = parseFirefoxSessionState({
 });
 assert.equal(firefox.tabs.length, 2);
 assert.equal(firefox.tabs[0].groupId, "firefox-0-g1");
+assert.equal(firefox.tabs[0].sourceWindowId, 0);
 assert.equal(firefox.groups[0].label, "Work");
 assert.equal(firefox.groups[0].color, "purple");
 assert.equal(firefox.groups[0].collapsed, true);
