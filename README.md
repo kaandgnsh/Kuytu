@@ -109,3 +109,7 @@ After installation, the profile and preflight tools are also available under `$X
     ~/.local/share/kuytu/bin/kuytu-profile create normal
     ~/.local/share/kuytu/bin/kuytu-profile desktop install
     ~/.local/share/kuytu/bin/m0-selfcheck.py
+
+### Scoped HTTP Repeater
+
+The sidebar includes a Repeater for manually crafted HTTP requests. It is available only in Pentest mode with a non-empty enabled allowlist; the daemon independently enforces the same scope before opening a connection. Request headers are validated, hop-by-hop/Host/Content-Length overrides are rejected, request bodies are limited to 256 KiB, and TLS verification stays enabled in the UI. Responses are redacted by default; binary response bodies are omitted from the redacted view.

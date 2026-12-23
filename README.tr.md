@@ -109,3 +109,7 @@ Kurulumdan sonra profil ve ön kontrol araçları `$XDG_DATA_HOME/kuytu/bin` alt
     ~/.local/share/kuytu/bin/kuytu-profile create normal
     ~/.local/share/kuytu/bin/kuytu-profile desktop install
     ~/.local/share/kuytu/bin/m0-selfcheck.py
+
+### Kapsam korumalı HTTP Repeater
+
+Yan panelde manuel HTTP isteği oluşturabileceğin bir Repeater bulunur. Yalnızca Pentest modunda, kapsam denetimi açık ve izin listesi doluyken etkinleşir; daemon bağlantı kurmadan önce aynı kapsamı bağımsız olarak doğrular. Başlıklar doğrulanır; Host/Content-Length ve hop-by-hop başlıklarına izin verilmez. İstek gövdesi 256 KiB ile sınırlıdır, arayüz TLS doğrulamasını açık tutar. Yanıt varsayılan olarak redakte edilir; binary yanıt gövdeleri redakte görünümde gösterilmez.

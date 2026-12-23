@@ -18,7 +18,14 @@ const TEXT = {
     markConfirmed:'Doğrulandı',markFalsePositive:'Yanlış pozitif',markFixed:'Giderildi',
     statusSaved:'Bulgu durumu güncellendi.',flowMeta:'{method} • HTTP {status} • {duration} ms • {time}',
     proxyRunning:'Proxy çalışıyor • {port}',proxyStopped:'Proxy durduruldu',flowCount:'{count} kayıt gösteriliyor',
-    severityHigh:'Yüksek',severityMedium:'Orta',severityLow:'Düşük',severityInfo:'Bilgi'
+    severityHigh:'Yüksek',severityMedium:'Orta',severityLow:'Düşük',severityInfo:'Bilgi',
+    repeater:'Repeater',repeaterTitle:'HTTP Repeater',repeaterHint:'İstek yalnızca Pentest kapsam listendeki hedeflere gönderilir. Yanıt varsayılan olarak redakte edilir.',
+    method:'Yöntem',targetUrl:'Hedef URL',requestHeadersJson:'İstek başlıkları (JSON)',requestBodyLabel:'İstek gövdesi',sendRequest:'İsteği gönder',
+    scopeRequired:'Pentest modunu aç, kapsam denetimini etkinleştir ve en az bir izinli hedef ekle.',scopeReady:'Kapsam etkin. İstek yalnızca izin listesine ve engelleme kurallarına göre gönderilir.',
+    invalidHeaders:'İstek başlıkları geçerli bir JSON nesnesi olmalı.',sending:'İstek gönderiliyor…',repeaterResponse:'Yanıt',
+    repeaterMeta:'HTTP {status} • {duration} ms • {size} bayt',repeaterError:'Repeater isteği başarısız: {error}',
+    repeaterRedacted:'Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. Kapsam denetimi olmadan istek gönderilemez.',
+    noRepeaterBody:'Yanıt gövdesi yok veya redaksiyon nedeniyle gösterilmiyor.'
   },
   en: {
     subtitle:'Local traffic and security workspace',connecting:'Connecting…',connected:'Daemon connected',offline:'Daemon unavailable',
@@ -37,7 +44,14 @@ const TEXT = {
     markConfirmed:'Confirmed',markFalsePositive:'False positive',markFixed:'Fixed',
     statusSaved:'Finding status updated.',flowMeta:'{method} • HTTP {status} • {duration} ms • {time}',
     proxyRunning:'Proxy running • {port}',proxyStopped:'Proxy stopped',flowCount:'Showing {count} records',
-    severityHigh:'High',severityMedium:'Medium',severityLow:'Low',severityInfo:'Info'
+    severityHigh:'High',severityMedium:'Medium',severityLow:'Low',severityInfo:'Info',
+    repeater:'Repeater',repeaterTitle:'HTTP Repeater',repeaterHint:'Requests can only target hosts in the active Pentest scope. Responses are redacted by default.',
+    method:'Method',targetUrl:'Target URL',requestHeadersJson:'Request headers (JSON)',requestBodyLabel:'Request body',sendRequest:'Send request',
+    scopeRequired:'Switch to Pentest, enable scope enforcement and add at least one allowed target.',scopeReady:'Scope is active. Requests are checked against allow and deny rules.',
+    invalidHeaders:'Request headers must be a valid JSON object.',sending:'Sending request…',repeaterResponse:'Response',
+    repeaterMeta:'HTTP {status} • {duration} ms • {size} bytes',repeaterError:'Repeater request failed: {error}',
+    repeaterRedacted:'Response headers and known secrets are redacted. Requests cannot be sent without scope enforcement.',
+    noRepeaterBody:'No response body or it is hidden by redaction.'
   }
 };
 
@@ -88,15 +102,28 @@ function displayTime(timestamp) {
 }
 function setPane(name) {
   const traffic = name === 'traffic';
+  const findings = name === 'findings';
   $('traffic-pane').hidden = !traffic;
-  $('findings-pane').hidden = traffic;
+  $('findings-pane').hidden = !findings;
+  $('repeater-pane').hidden = name !== 'repeater';
   $('tab-traffic').classList.toggle('active', traffic);
-  $('tab-findings').classList.toggle('active', !traffic);
+  $('tab-findings').classList.toggle('active', findings);
+  $('tab-repeater').classList.toggle('active', name === 'repeater');
+}
+function updateRepeaterAvailability() {
+  const guard = lastState.scopeGuard || {};
+  const allowlist = Array.isArray(guard.allowlist)
+    ? guard.allowlist.filter((rule) => typeof rule === 'string' && rule.trim())
+    : [];
+  const ready = lastState.mode === 'pentest' && Boolean(guard.enabled) && allowlist.length > 0;
+  $('send-repeater').disabled = !ready;
+  $('repeater-scope').textContent = ready ? t('scopeReady') : t('scopeRequired');
 }
 async function refreshStatus() {
   const response = await send({ type: 'kuytu_get_state' });
   lastState = response.state || {};
   const stats = response.stats || {};
+  updateRepeaterAvailability();
   $('total').textContent = String(stats.totalRequests || 0);
   $('blocked').textContent = String(stats.blockedRequests || 0);
   try {
@@ -244,6 +271,53 @@ async function exportWarc() {
     showMessage(t('exportError', { error: error.message || error }), true);
   }
 }
+async function sendRepeater() {
+  const url = $('repeater-url').value.trim();
+  let headers;
+  try {
+    headers = JSON.parse($('repeater-headers').value || '{}');
+  } catch (_error) {
+    showMessage(t('invalidHeaders'), true);
+    return;
+  }
+  if (!headers || typeof headers !== 'object' || Array.isArray(headers)) {
+    showMessage(t('invalidHeaders'), true);
+    return;
+  }
+
+  $('send-repeater').disabled = true;
+  $('repeater-result').hidden = false;
+  $('repeater-meta').textContent = t('sending');
+  $('repeater-response-headers').textContent = '';
+  $('repeater-response-body').textContent = '';
+  showMessage('');
+
+  try {
+    const result = await daemon('repeater_send', {
+      url,
+      method: $('repeater-method').value,
+      headers,
+      body: $('repeater-request-body').value,
+      timeout: 10,
+      verify_tls: true,
+      redact: true
+    });
+    $('repeater-meta').textContent = t('repeaterMeta', {
+      status: result.status ?? '—',
+      duration: result.duration_ms ?? '—',
+      size: result.body_size ?? 0
+    });
+    $('repeater-response-headers').textContent = headersText(result.headers);
+    $('repeater-response-body').textContent = result.body || t('noRepeaterBody');
+    $('repeater-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (error) {
+    $('repeater-meta').textContent = '';
+    showMessage(t('repeaterError', { error: error.message || error }), true);
+  } finally {
+    updateRepeaterAvailability();
+  }
+}
+
 async function refreshAll() {
   showMessage('');
   await refreshStatus();
@@ -262,7 +336,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   $('tab-traffic').addEventListener('click', () => setPane('traffic'));
   $('tab-findings').addEventListener('click', () => setPane('findings'));
+  $('tab-repeater').addEventListener('click', () => setPane('repeater'));
   $('refresh').addEventListener('click', refreshAll);
+  $('send-repeater').addEventListener('click', sendRepeater);
   $('load-more').addEventListener('click', () => loadTraffic(false));
   $('close-detail').addEventListener('click', () => { $('flow-detail').hidden = true; });
   $('export-har').addEventListener('click', exportHar);

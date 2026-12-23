@@ -81,3 +81,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .link:hover{background:transparent;text-decoration:underline}
 .warning{border-color:#67502f}
 .warning p{color:#c5b99f}
+
+.repeater-panel{margin-top:10px}
+.repeater-form{display:flex;flex-direction:column;gap:6px}
+.field-label{display:block;margin:7px 0 0;color:#c7ced8;font-size:11px;font-weight:650}
+.repeater-form input[type="text"]{width:100%;padding:10px;color:#f4f6f8;background:#0d1117;border:1px solid #343c48;border-radius:8px;font:inherit}
+.repeater-form select{margin:0}
+.repeater-form textarea{min-height:72px}
+.scope-hint{padding:8px;border-radius:7px;background:#111820;color:#a9cbb5;font-size:10px}
+.repeater-result{margin-top:12px}
+.repeater-result pre{max-height:280px}

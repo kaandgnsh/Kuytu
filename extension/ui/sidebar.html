@@ -22,6 +22,7 @@
   <nav class="toolbar" aria-label="Panel araçları">
     <button id="tab-traffic" class="nav-button active" type="button" data-i18n="traffic">Trafik</button>
     <button id="tab-findings" class="nav-button" type="button" data-i18n="findings">Bulgular</button>
+    <button id="tab-repeater" class="nav-button" type="button" data-i18n="repeater">Repeater</button>
     <button id="refresh" class="icon-button" type="button" data-i18n="refresh">Yenile</button>
   </nav>
 
@@ -73,6 +74,40 @@
       <div id="finding-list" class="entry-list" aria-live="polite">
         <p class="empty" data-i18n="loading">Yükleniyor…</p>
       </div>
+    </section>
+    <section id="repeater-pane" hidden>
+      <div class="section-head">
+        <div>
+          <h1 data-i18n="repeaterTitle">HTTP Repeater</h1>
+          <p data-i18n="repeaterHint">İstek yalnızca Pentest kapsam listendeki hedeflere gönderilir. Yanıt varsayılan olarak redakte edilir.</p>
+        </div>
+      </div>
+      <div class="panel repeater-panel">
+        <p id="repeater-scope" class="scope-hint" role="status" aria-live="polite" data-i18n="scopeRequired">Pentest modunu aç, kapsam denetimini etkinleştir ve izinli hedef ekle.</p>
+        <div class="repeater-form">
+          <label class="field-label" for="repeater-method" data-i18n="method">Yöntem</label>
+          <select id="repeater-method">
+            <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
+          </select>
+          <label class="field-label" for="repeater-url" data-i18n="targetUrl">Hedef URL</label>
+          <input id="repeater-url" type="text" maxlength="8192" spellcheck="false" placeholder="https://authorized.example/api/health">
+          <label class="field-label" for="repeater-headers" data-i18n="requestHeadersJson">İstek başlıkları (JSON)</label>
+          <textarea id="repeater-headers" rows="4" spellcheck="false">{}</textarea>
+          <label class="field-label" for="repeater-request-body" data-i18n="requestBodyLabel">İstek gövdesi</label>
+          <textarea id="repeater-request-body" rows="5" maxlength="262144" spellcheck="false" placeholder="JSON, form veya metin gövdesi"></textarea>
+          <button id="send-repeater" class="primary full" type="button" data-i18n="sendRequest" disabled>İsteği gönder</button>
+        </div>
+      </div>
+      <section id="repeater-result" class="panel repeater-result" hidden>
+        <div class="detail-heading">
+          <div><h2 data-i18n="repeaterResponse">Yanıt</h2><p id="repeater-meta" class="muted"></p></div>
+        </div>
+        <h3 data-i18n="responseHeaders">Yanıt başlıkları</h3>
+        <pre id="repeater-response-headers"></pre>
+        <h3 data-i18n="responseBody">Yanıt gövdesi</h3>
+        <pre id="repeater-response-body"></pre>
+        <p class="privacy-note" data-i18n="repeaterRedacted">Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. İstek kapsam denetimi olmadan gönderilemez.</p>
+      </section>
     </section>
     <p id="message" class="message" role="status" aria-live="polite"></p>
   </main>
