@@ -15,6 +15,7 @@ let suggestionTimer = null;
 let suggestionController = null;
 let suggestionItems = [];
 let suggestionActiveIndex = -1;
+let editingCustomEngineId = null;
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const DEFAULT_ARTWORK_ENABLED = true;
 const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -246,6 +247,11 @@ async function renderCustomSearchEngines() {
     let validated;
     try { validated = validateCustomSearchEngine(engine.name, engine.template); } catch { return; }
     label.textContent = validated.name + " · " + new URL(validated.template.replace("{searchTerms}", "x")).hostname;
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Düzenle";
+    edit.setAttribute("aria-label", engine.name + " arama motorunu düzenle");
+    edit.addEventListener("click", () => beginEditCustomSearchEngine(engine));
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "Kaldır";
@@ -259,11 +265,46 @@ async function renderCustomSearchEngines() {
       await populateSearchEngines();
       await renderCustomSearchEngines();
     });
-    item.append(label, remove);
+    item.append(label, edit, remove);
     root.append(item);
   });
 }
 
+function beginEditCustomSearchEngine(engine) {
+  if (!engine || typeof engine.id !== "string") return;
+  editingCustomEngineId = engine.id;
+  $("custom-engine-name").value = engine.name;
+  $("custom-engine-template").value = engine.template;
+  $("custom-engine-form").querySelector("button[type=submit]").textContent = "Değişiklikleri kaydet";
+  $("custom-engine-cancel").hidden = false;
+  $("custom-engine-status").textContent = "Arama motoru düzenleniyor.";
+  $("custom-engine-name").focus();
+}
+
+function cancelEditCustomSearchEngine() {
+  editingCustomEngineId = null;
+  $("custom-engine-form").reset();
+  $("custom-engine-form").querySelector("button[type=submit]").textContent = "Motor ekle";
+  $("custom-engine-cancel").hidden = true;
+  $("custom-engine-status").textContent = "Düzenleme iptal edildi.";
+}
+
+async function updateCustomSearchEngine(id, name, template) {
+  const validated = validateCustomSearchEngine(name, template);
+  const stored = await browser.storage.local.get({ customSearchEngines: [] });
+  const engines = Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : [];
+  if (!engines.some(item => item && item.id === id)) throw new Error("Düzenlenecek arama motoru artık mevcut değil.");
+  if (engines.some(item => item && item.id !== id && typeof item.name === "string" && item.name.toLocaleLowerCase("tr-TR") === validated.name.toLocaleLowerCase("tr-TR"))) throw new Error("Bu isimde başka bir arama motoru zaten var.");
+  const updated = engines.map(item => item && item.id === id ? { id, ...validated } : item);
+  await browser.storage.local.set({ customSearchEngines: updated });
+  await populateSearchEngines();
+  await renderCustomSearchEngines();
+  $("search-engine").value = "custom:" + id;
+  editingCustomEngineId = null;
+  $("custom-engine-form").reset();
+  $("custom-engine-form").querySelector("button[type=submit]").textContent = "Motor ekle";
+  $("custom-engine-cancel").hidden = true;
+}
 async function addCustomSearchEngine(name, template) {
   const validated = validateCustomSearchEngine(name, template);
   const stored = await browser.storage.local.get({ customSearchEngines: [] });
@@ -472,12 +513,18 @@ async function init() {
   void loadArtworkSettings();
   await populateSearchEngines();
   await renderCustomSearchEngines();
+  $("custom-engine-cancel").addEventListener("click", cancelEditCustomSearchEngine);
   $("custom-engine-form").addEventListener("submit", async event => {
     event.preventDefault();
     try {
-      await addCustomSearchEngine($("custom-engine-name").value, $("custom-engine-template").value.trim());
-      $("custom-engine-form").reset();
-      $("custom-engine-status").textContent = "Özel arama motoru eklendi.";
+      if (editingCustomEngineId) {
+        await updateCustomSearchEngine(editingCustomEngineId, $("custom-engine-name").value, $("custom-engine-template").value.trim());
+        $("custom-engine-status").textContent = "Özel arama motoru güncellendi.";
+      } else {
+        await addCustomSearchEngine($("custom-engine-name").value, $("custom-engine-template").value.trim());
+        $("custom-engine-form").reset();
+        $("custom-engine-status").textContent = "Özel arama motoru eklendi.";
+      }
     } catch (error) {
       $("custom-engine-status").textContent = error.message || String(error);
     }
