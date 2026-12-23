@@ -52,35 +52,41 @@ async function runCommand(commandName, args) {
 
 export async function getLinuxChromiumSafeStorageSecret(browserKey) {
   const identities = {
-    brave: { application: "brave", folder: "Brave Keys", entry: "Brave Safe Storage" },
-    chrome: { application: "chrome", folder: "Chrome Keys", entry: "Chrome Safe Storage" },
-    chromium: { application: "chromium", folder: "Chromium Keys", entry: "Chromium Safe Storage" },
+    brave: {
+      applications: ["brave", "chromium"],
+      wallets: [
+        ["Brave Keys", "Brave Safe Storage"],
+        ["Chromium Keys", "Chromium Safe Storage"],
+      ],
+    },
+    chrome: {
+      applications: ["chrome"],
+      wallets: [["Chrome Keys", "Chrome Safe Storage"]],
+    },
+    chromium: {
+      applications: ["chromium"],
+      wallets: [["Chromium Keys", "Chromium Safe Storage"]],
+    },
   };
   const identity = identities[browserKey];
-  if (!identity) {
-    throw new Error("Unsupported Chromium keyring identity.");
+  if (!identity) throw new Error("Unsupported Chromium keyring identity.");
+
+  for (const application of identity.applications) {
+    try {
+      const secret = await runCommand("secret-tool", [
+        "lookup",
+        "application",
+        application,
+        "xdg:schema",
+        "chrome_libsecret_os_crypt_password_v2",
+      ]);
+      if (secret) return secret;
+    } catch {
+      // Continue with the next app identity or wallet backend.
+    }
   }
 
-  try {
-    const secret = await runCommand("secret-tool", [
-      "lookup",
-      "application",
-      identity.application,
-      "xdg:schema",
-      "chrome_libsecret_os_crypt_password_v2",
-    ]);
-    if (secret) return secret;
-  } catch {
-    // The Secret Service backend may not be installed or may not own the key.
-  }
-
-  const walletEntries = browserKey === "brave"
-    ? [
-        [identity.folder, identity.entry],
-        ["Chromium Keys", "Chromium Safe Storage"],
-      ]
-    : [[identity.folder, identity.entry]];
-  for (const [folder, entry] of walletEntries) {
+  for (const [folder, entry] of identity.wallets) {
     try {
       const secret = await runCommand("kwallet-query", [
         "-f", folder, "-r", entry, "kdewallet",
