@@ -9,13 +9,13 @@ Kuytu is a Linux desktop browser with its own Chromium-based QtWebEngine views, 
 - [x] Tabs, tab reordering, back/forward/reload/stop.
 - [x] Address and search bar; DuckDuckGo, Brave Search and Google choices.
 - [x] Dedicated persistent profile, cookies, cache and session tab restore.
-- [x] SQLite browsing history and bookmarks.
-- [x] Download confirmation, filename sanitization, collision protection and downloads list.
+- [x] SQLite browsing history, bookmarks menu and bookmarks toolbar.
+- [x] Download confirmation, filename sanitization, symlink/collision protection, progress list, pause/resume/cancel and open-file actions.
 - [x] Private windows backed by a temporary/off-the-record WebEngine profile.
 - [x] Site permission prompts; deny permissions on non-HTTPS origins except localhost development.
 - [x] DNT/GPC headers, mixed-content blocking, WebRTC public-interface restriction and disabled DNS prefetch.
 - [x] PDF viewing and print-to-PDF.
-- [x] Keyboard shortcuts, find-in-page, zoom and URL launch support.
+- [x] Keyboard shortcuts, tab context menu, find-in-page, zoom and URL launch support.
 - [x] Local user installation and removal scripts for CachyOS/Arch.
 
 ## Install on CachyOS / Arch
