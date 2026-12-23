@@ -19,7 +19,7 @@ Kuytu, ilk kurulumda veya Ayarlar > İçe/Dışa Aktar bölümünden başka tara
 - Çerezler; mümkün olan kaynaklarda oturum çerezleri, sona erme zamanı, güvenli/HTTP-only/SameSite nitelikleri ve destekleniyorsa partition bilgisi.
 - Açık pencereler ve sekmeler.
 - Firefox oturum dosyalarından açık sekmeler ve yerel sekme grupları: ad, renk, daraltılmış durumu ve sekme eşleşmesi.
-- Brave/Chromium SNSS `Session_*` dosyalarından açık sekmeler ve sekme grupları: grup başlığı, renk, daraltılmış durumu ve sekme eşleşmesi. Kaynak pencereler tek Kuytu penceresinde birleştirilir.
+- Brave/Chromium SNSS `Session_*` dosyalarından açık sekmeler ve sekme grupları: grup başlığı, renk, daraltılmış durumu ve sekme eşleşmesi. Kaynak pencereler ayrı Kuytu pencereleri olarak yeniden oluşturulur.
 - Destekleniyorsa form otomatik doldurma verileri ve arama motorları.
 
 Her veri türü ayrı bir onay kutusu olmalı. Önizleme; kaynak tarayıcı/profil, aktarılacak öğe sayıları ve atlanacak/uyumsuz kayıtları göstermeli. Aynı aktarım tekrar çalıştırılırsa yer imleri ve geçmiş için yinelenen kayıtları azaltmalı; çerez/parola birleştirme davranışı açıkça gösterilmeli.
@@ -49,16 +49,18 @@ ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` �
 - **Firefox çerezleri:** Araçlar > Firefox çerezlerini aktar; kaynak profildeki `cookies.sqlite` dosyasını seç. Private browsing ve userContext/container çerezleri atlanır.
 - **Brave/Chrome/Chromium çerez ve parolaları (Linux):** İlgili menü eylemini seç. Çerez için `Network/Cookies` ya da `Cookies`; parola için `Login Data` veritabanı seçilir.
 - Firefox ve Chromium kaynak tarayıcıları kapalı olmalı. Tüm kaynak veritabanları salt okunur açılır. Chromium verileri için Kuytu yalnızca ilgili tarayıcının OS anahtarlığı girdisini (`Brave Safe Storage`, `Chrome Safe Storage`, `Chromium Safe Storage`) Secret Service veya KWallet üzerinden ister.
-- Yalnızca Linux Chromium `v11` AES-CBC kayıtları desteklenir. `v12`/`v20`, tanınmayan şifreleme biçimleri ve partitioned Chromium çerezleri atlanır; parola/çerez değerleri loglanmaz. Anahtarlık erişilemiyorsa güvenli hata verilir.
+- Yalnızca Linux Chromium ailesinde anahtarlık tabanlı `v11` AES-CBC kayıtları desteklenir. `v12`/`v20`, tanınmayan şifreleme biçimleri ve partitioned Chromium çerezleri atlanır; parola/çerez değerleri loglanmaz. Anahtarlık erişilemiyorsa güvenli hata verilir.
 - Çerezler ve parolalar ayrı menü eylemleri ve ayrı kullanıcı onayıyla aktarılır. Parolalar Kuytu'nun yerel parola kasasına kaydedilir.
 
 ### Açık sekmeleri içe aktarma
+
+Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Microsoft Edge için standart profil konumları otomatik taranır; birden fazla profil varsa seçim listesi gösterilir. Chromium tabanlı profillerde en yeni SNSS oturum dosyası, çerez veritabanı ve parola veritabanı bulunarak ilgili aktarıcıya verilir.
 
 - **Firefox:** Araçlar > Firefox açık sekmelerini ve gruplarını aktar. Kaynak profilin `sessionstore-backups/recovery.jsonlz4` (tarayıcı açıkken) veya `sessionstore.jsonlz4` (tarayıcı kapandıktan sonra) dosyasını seç. Düz `sessionstore.js` / JSON yedekleri de kabul edilir. LZ4 çözme Gecko'nun `IOUtils` mekanizmasıyla yapılır.
 - **Brave / Chromium:** Araçlar > Brave / Chromium açık sekmelerini ve gruplarını aktar. Kaynak profilindeki `Sessions/Session_*` dosyasını seç. Linux'ta Brave profili çoğunlukla `~/.config/BraveSoftware/Brave-Browser/Default/Sessions/` altındadır; farklı profillerde `Default` yerine ilgili profil klasörünü seç.
 - Dosya seçmeden önce kaynak tarayıcıyı tamamen kapatmak tutarlı bir oturum kopyası sağlar. Kuytu dosyayı salt okunur açar, en fazla 64 MiB ve 500 sekme kabul eder. Yalnızca HTTP/HTTPS adresleri açılır.
 - Chromium SNSS v1/v3 desteklenir. SNSS v5 kayıtları, Linux `v11` Safe Storage anahtarı erişilebiliyorsa çözülür; `v12` Secret Portal kayıtları desteklenmediği için güvenli biçimde reddedilir.
-- Firefox kaynak pencereleri tek Kuytu penceresinde birleştirilir. Sekme gruplarının adı, rengi ve daraltılmış durumu korunur; grup yeniden oluşturulamazsa sekmeler açık ve gruplandırılmamış kalır.
+- Firefox kaynak pencereleri ayrı Kuytu pencereleri olarak yeniden oluşturulur. Sekme gruplarının adı, rengi ve daraltılmış durumu korunur; grup yeniden oluşturulamazsa sekmeler açık ve gruplandırılmamış kalır.
 
 ### Kaynak tarayıcı matrisi
 
@@ -67,15 +69,15 @@ ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` �
 | Firefox | `places.sqlite` yer imi/klasör/geçmiş + `cookies.sqlite` + resmi parola CSV içe aktarıcısı; logins.json/key4.db doğrudan çözme yok | Destekleniyor; güvenli HTTP/HTTPS URL'leri | Destekleniyor; ad/renk/daraltılmış durumu |
 | Brave | Yerleşik migrator: yer imleri/geçmiş/form verisi; Linux'ta parola/çerez için özel `v11` OS-keyring okuyucusu | SNSS v1/v3 + v5/v11 OS-keyring | SNSS v1/v3 + v5/v11 metadata |
 | Chromium / Chrome | Yerleşik migrator + Linux `v11` OS-keyring çerez/parola okuyucusu | SNSS v1/v3 + v5/v11 okuyucu | SNSS v1/v3 + v5/v11 metadata |
-| Diğer Chromium tabanlılar | Tanınan profil ve migrator desteği varsa; aksi halde desteklenmiyor olarak göster | Aynı | Grup metadata biçimi doğrulanmadan vaat edilmez |
+| Vivaldi / Opera / Microsoft Edge | Linux otomatik profil keşfi; v11 OS-keyring çerez/parola okuyucusu (Edge için Secret Service) | SNSS v1/v3 + v5/v11 | SNSS grup metadata'sı; doğrulanmış kaynak dosyası bulunduğunda |
 
 ## Uygulama sırası ve kabul kriterleri
 
 1. Firefox `logins.json` + `key4.db` parolalarını NSS ile güvenli biçimde içe aktar.
 2. Ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil keşfi, veri türü seçimi, onay ve sonuç özeti.
-3. Chromium/Brave v12 Secret Portal ve v20 App-Bound cookie/login/SNSS biçimleri için resmi OS anahtarlığı API desteği ekleme; başarısızsa güvenli ret.
+3. Chromium ailesi v12 Secret Portal ve v20 App-Bound cookie/login/SNSS biçimleri için resmi OS anahtarlığı API desteği ekleme; başarısızsa güvenli ret.
 4. Firefox/Brave/Chromium kopya profilleriyle çerez/parola/oturum runtime doğrulaması; partitioned cookie ve yinelenen parola davranışını doğrulama.
-5. Kaynak pencereleri koruyarak sekmeleri ayrı Kuytu pencerelerine aktarma ve aktarım önizleme/rapor ekranını tamamlamak.
+5. Aktarım önizleme/rapor ekranını ve yinelenen kayıt davranışını tamamlamak.
 
 Tamamlandı sayılması için her kaynak tarayıcıda yer imleri, geçmiş, parolalar, çerezler, açık sekmeler ve Brave grup içeriği ayrı ayrı doğrulanmalı; eksik/şifreli/uyumsuz kayıtlar raporlanmalı. Yalnızca UI veya profil algılama eklemek aktarım özelliğinin tamamlandığı anlamına gelmez.
 
