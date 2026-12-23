@@ -271,6 +271,20 @@ def run_dev(args: argparse.Namespace) -> int:
     return subprocess.run(command, check=False).returncode
 
 
+def resolve_web_ext_command(use_npx: bool = False) -> list[str] | None:
+    web_ext = shutil.which("web-ext")
+    if web_ext:
+        return [web_ext]
+    if use_npx:
+        npx = shutil.which("npx")
+        if npx:
+            return [npx, "--yes", "web-ext@10"]
+        print("--npx was requested, but npm/npx is not installed.", file=sys.stderr)
+        return None
+    print("web-ext is not installed. Run 'npm install --global web-ext@10' or pass --npx.", file=sys.stderr)
+    return None
+
+
 def run_sign(args: argparse.Namespace) -> int:
     if not require_web_ext_node():
         return 1
@@ -282,23 +296,79 @@ def run_sign(args: argparse.Namespace) -> int:
         )
         return 2
 
-    web_ext = shutil.which("web-ext")
-    if web_ext:
-        executable = [web_ext]
-    elif args.npx:
-        npx = shutil.which("npx")
-        if not npx:
-            print("--npx was requested, but npm/npx is not installed.", file=sys.stderr)
-            return 1
-        executable = [npx, "--yes", "web-ext@10"]
-    else:
-        print("web-ext is not installed. Run 'npm install --global web-ext@10' or use './kuytu sign --npx'.", file=sys.stderr)
+    executable = resolve_web_ext_command(args.npx)
+    if not executable:
         return 1
 
     artifacts = REPO_ROOT / "dist"
     command = build_sign_command(executable, EXTENSION_DIR, artifacts)
     print("Submitting an unlisted XPI to Mozilla for signing; credentials are read from environment variables.")
-    return subprocess.run(command, check=False, env=os.environ.copy()).returncode
+    result = subprocess.run(command, check=False, env=os.environ.copy(), cwd=REPO_ROOT)
+    if result.returncode == 0:
+        print(f"Signing command completed. Inspect Mozilla's result and the generated XPI in: {artifacts}")
+    return result.returncode
+
+
+def run_release(args: argparse.Namespace) -> int:
+    if not require_web_ext_node():
+        return 1
+    executable = resolve_web_ext_command(args.npx)
+    if not executable:
+        return 1
+
+    node = shutil.which("node")
+    if not node:
+        print("Node.js is required for release checks.", file=sys.stderr)
+        return 1
+
+    checks = [
+        [sys.executable, str(REPO_ROOT / "scripts" / "verify-extension.py")],
+        [sys.executable, "-m", "compileall", "-q",
+         str(REPO_ROOT / "daemon"), str(REPO_ROOT / "scripts"), str(REPO_ROOT / "tests")],
+        [sys.executable, "-m", "unittest", "discover", "-s", str(REPO_ROOT / "tests"),
+         "-p", "test_*.py", "-v"],
+        [node, "--check", str(EXTENSION_DIR / "routing.js")],
+        [node, "--check", str(EXTENSION_DIR / "background.js")],
+        [node, "--check", str(EXTENSION_DIR / "content" / "gestures.js")],
+        [node, "--check", str(EXTENSION_DIR / "content" / "energy-saver.js")],
+        [node, "--check", str(EXTENSION_DIR / "content" / "sponsorblock.js")],
+        [node, "--check", str(EXTENSION_DIR / "ui" / "popup.js")],
+        [node, "--check", str(EXTENSION_DIR / "ui" / "options.js")],
+        [node, "--check", str(EXTENSION_DIR / "ui" / "sidebar.js")],
+        [node, "--check", str(EXTENSION_DIR / "ui" / "split.js")],
+        [node, "--test", str(REPO_ROOT / "tests" / "routing.test.js")],
+        ["bash", "-n", str(REPO_ROOT / "install.sh")],
+        [*executable, "lint", "--source-dir", str(EXTENSION_DIR)],
+        [sys.executable, str(REPO_ROOT / "scripts" / "build-xpi.py"),
+         "--out", str(REPO_ROOT / "dist" / "kuytu-unsigned.xpi")],
+    ]
+    for command in checks:
+        print("\\n[release check] " + " ".join(command))
+        try:
+            result = subprocess.run(command, check=False, cwd=REPO_ROOT)
+        except OSError as exc:
+            print(f"Could not execute release check: {exc}", file=sys.stderr)
+            return 1
+        if result.returncode != 0:
+            print(f"Release check failed with exit code {result.returncode}. Signing was not attempted.", file=sys.stderr)
+            return result.returncode
+
+    if not os.environ.get("WEB_EXT_API_KEY") or not os.environ.get("WEB_EXT_API_SECRET"):
+        print(
+            "All local release checks passed, but Mozilla signing was not attempted. "
+            "Set WEB_EXT_API_KEY and WEB_EXT_API_SECRET from your AMO account, then run ./kuytu release.",
+            file=sys.stderr,
+        )
+        return 2
+
+    print("\\n[release] All checks passed. Requesting Mozilla unlisted signing.")
+    artifacts = REPO_ROOT / "dist"
+    return subprocess.run(
+        build_sign_command(executable, EXTENSION_DIR, artifacts),
+        check=False,
+        env=os.environ.copy(),
+        cwd=REPO_ROOT,
+    ).returncode
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -312,6 +382,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("build", help="Build the deterministic unsigned XPI package")
     sign = sub.add_parser("sign", help="Request a Mozilla-signed unlisted XPI (requires AMO API credentials)")
     sign.add_argument("--npx", action="store_true", help="Download web-ext via npm/npx if it is not installed")
+    release = sub.add_parser("release", help="Run local release checks, build the XPI and request Mozilla signing")
+    release.add_argument("--npx", action="store_true", help="Download web-ext via npm/npx if it is not installed")
 
     run = sub.add_parser("run", help="Launch LibreWolf with Kuytu temporarily installed for testing")
     run.add_argument("--browser", help="LibreWolf executable name or absolute path")
@@ -335,6 +407,8 @@ def main(argv: list[str] | None = None) -> int:
             return subprocess.run([sys.executable, str(builder)], check=False).returncode
         if args.action == "sign":
             return run_sign(args)
+        if args.action == "release":
+            return run_release(args)
         if args.action == "run":
             return run_dev(args)
         if args.action == "install":
