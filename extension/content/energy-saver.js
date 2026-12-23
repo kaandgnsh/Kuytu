@@ -10,22 +10,7 @@
   let dirty = false;
 
   function setEnabled(enabled) {
-    let style = document.getElementById(STYLE_ID);
-    if (enabled && !style) {
-      style = document.createElement('style');
-      style.id = STYLE_ID;
-      style.textContent = [
-        '*, *::before, *::after {',
-        '  animation-duration: 0.001ms !important;',
-        '  animation-iteration-count: 1 !important;',
-        '  transition-duration: 0.001ms !important;',
-        '  scroll-behavior: auto !important;',
-        '}'
-      ].join('\n');
-      (document.head || document.documentElement).appendChild(style);
-    } else if (!enabled && style) {
-      style.remove();
-    }
+    document.documentElement.classList.toggle('kuytu-energy-saver', Boolean(enabled));
   }
 
   browser.storage.local.get({ kuytu_energy_saver_active: false })
