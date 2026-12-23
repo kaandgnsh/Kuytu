@@ -1,44 +1,39 @@
-# Kuytu — Active Build Progress
+# Kuytu — Bağımsız Tarayıcı Geliştirme Durumu
 
-- [ ] M0-A: CI now queues same-ref validation runs instead of cancelling them, checks all extension JavaScript, runs Python/JavaScript regression suites, builds and verifies the unsigned XPI, and uploads the validated package as an artifact. A green completed run is still required.
-- [x] M0-CLI: Linux launcher added (`./kuytu doctor`, `build`, `run`, `install`, `uninstall`, `profile`); `run` uses Mozilla `web-ext` for a temporary extension-development session.
-- [x] M0-XPI: Add a post-build XPI archive integrity/manifest-content validator and run it from install and release gates.
-- [x] M0-RELEASE-INSTALLER: Add a Node-free signed-XPI installer that validates 0.2.0 identity/version and signature metadata before installing user-scoped Native Messaging support.
-- [x] M0-CONSENT: Optional Firefox `websiteActivity` + `websiteContent` permissions gate capture; revoking either permission stops the local capture proxy.
-- [x] M0-SCOPE: Scan Center `scan_start` now shares the same extension-side Pentest/allowlist guard as proxy and Repeater operations; regression tests added.
-- [x] M0-DEV-PROFILE: `./kuytu run --firefox-profile` launches a disposable copy of an isolated Kuytu profile; source profiles are preserved and the CLI warns against copying everyday browser data.
-- [x] M0-BROWSER-PATH: Profile launch resolves LibreWolf from PATH, common native package paths or an explicit executable; regression tests added.
-- [x] M2-ENERGY-P1: Linux sysfs battery/AC detection, auto/on/off modes, low-motion stylesheet and cautious 30-minute idle-tab discard; unit tests cover power states.
-- [x] M6-P1: Wayback history/save context actions and automatic 404/410/DNS/timeout prompts; archive tabs inherit source container and per-tab Tor override.
-- [x] M7-N1-P1: Two/three/four-pane workspace with sandboxed HTTP(S) iframe panels and open-in-tab fallback for frame-restricted sites.
-- [x] M7-N4-P1: Original Gesturefy-inspired mouse/rocker/wheel engine with selectable left/middle/right activation, editable L/R/U/D command map, input/media exclusions and browser tab commands.
-- [x] M7-MEDIA-P1: Opt-in YouTube SponsorBlock using the four-character SHA-256 prefix API and skip-only segment action; opt-in permission is revoked safely.
-- [ ] M6-P2: Local single-file HTML archive with embedded resources, archive snapshot calendar and archive.today alternative.
-- [ ] M7-N1-P2: Browser-native site tabs in panes or split layout fallback for websites that refuse iframe embedding.
-- [ ] M7-MEDIA-P2: SponsorBlock vote/segment feedback controls and duration/version regression verification against live YouTube pages.
-- [ ] M0-RUN: Execute the launcher on the target Linux desktop and verify Native Messaging, popup, persistent state and browser compatibility.
-- [ ] M0-SIGN: Produce and install a Mozilla-signed persistent XPI; AMO API credentials and a successful signing submission are required.
-- [x] M0-UI: Turkish-first popup, sidebar and pentest scope settings; manifest references verified against the repository tree.
-- [x] M0-setup: User-scoped Native Messaging installer, XPI build, safe --geri uninstall and private host-manifest rendering.
-- [x] M0-panel: Local traffic/findings sidebar, redacted request details, finding-status updates and bounded HAR/WARC downloads.
-- [ ] M0: Capture pipeline (companion daemon + mitmdump addon + fail-closed cookieStoreId routing + unsigned XPI + SysConfD/Prism verification) -> `docs/m0-verify.md`
-- [x] M1-P: Isolated Normal / Strict / Pentest profile templates, no-overwrite creation, profile validation, separate-process launch, managed user desktop entries, intentional `user.js` adoption and user-scoped installation of the CLI.
-- [x] M1-P2: Shared `librewolf.overrides.cfg` base defaults with safe marked-block install/update/remove; per-profile `user.js` keeps mode-specific overrides.
-- [ ] M1: `/etc` policies + pacman update-survival hook and LibreWolf update-survival verification.
-- [ ] M2: Look & desktop integration (`userChrome.css`, translucent tab strip with adjustable slider, `vurgu-senkron` accent integration, KDE Plasma integration, XDG portal dialogs, VA-API iGPU config, Akhal-Teke SVG/PNG icons, custom New Tab page)
-- [x] M3-P1: Tor routes start fail-closed and trigger an on-demand, rate-limited SOCKS5 handshake probe only when a request actually needs Tor; unit tests cover no-auth and username/password negotiation.
-- [ ] M3: Tor subsystem (per-tab/container/private-window routing, verified live kill switch, stream isolation, New Identity, automatic + manual bridges, `.onion` & Onion-Location, WebRTC/DNS/IPv6 leak protection + leak self-test)
-- [ ] M4: Automatic dark mode engine (OKLCH accent-derived palette, prefers-color-scheme respect, per-site toggle)
-- [ ] M5: Prism Download Manager handover + fallback + small/blob exceptions
-- [ ] M6: Web archive features (dead-page Wayback prompt, save-to-archive, local single-file HTML snapshot, calendar viewer, Tor-aware lookup, WARC/HAR export with auto-redaction)
-- [ ] M7: Containers, workspaces, split view, tree tabs, mouse gestures, command palette, productivity/reading/media/accessibility/privacy features (N1-N17, Y1-Y17, Z1-Z10, W1-W49, excluding AI-deferred D8), Brave Origin secure importer (I1-I5), SearXNG Docker module (SX1-SX5)
-- [x] M7b-P1: Scope-enforced HTTP Repeater with validated headers, bounded bodies, TLS verification and redacted responses.
-- [x] M7b-P2: Repeater requires a daemon-verified active engagement record (authoriser + inclusive start/end dates) and target membership in both scope lists.
-- [x] M7b-P3: Engagement creation requires an explicit operator-attestation checkbox; docs clarify it is not a digital signature or independent legal verification.
-- [x] M7b-P4: Repeater pins sockets to checked DNS answers, blocks private/reserved rebinding unless the IP/CIDR is explicitly present in both authorizations, preserves TLS SNI/verification and reports the connected IP.
-- [x] M7b-P5: Passive HTTP analyser checks CSP, HSTS, framing, nosniff, CORS/reflection/Vary, Referrer-Policy and Set-Cookie flags/prefix rules with conservative severities and nonce/hash-aware CSP handling.
-- [x] M7b-P6: Passive finding URLs, titles and evidence details are redacted before SQLite insertion; legacy records are redacted again when listed.
-- [x] M7c-P1: Findings panel exports the newest 200 redacted findings as SARIF 2.1.0, JSON, Markdown or self-contained HTML; severity metadata, fingerprints and HTML escaping are included.
-- [x] M7c-SC1: First authorized Scan Center adapter uses a version-pinned Nuclei image, bounded profiles, Docker bridge isolation, DNS-pinned targets, no Interactsh, no raw request/response output and finding import with redaction.
-- [ ] M7b/M7c/M7d: Security-professional toolkit (X1-X24), Scan centre (SC1-SC22 with engagement record, passive scanner, Docker OSS runners, HTML/JSON reports), Tool bridge (TB1-TB13 form inspector, dual-submit diff, CSRF detector, hydra/ffuf/sqlmap/curl builder, CyberChef offline panel)
-- [ ] M8: Full test suite, measurements (RAM/startup/leak/compatibility), isolated visual verification screenshots, `README.md` + `README.tr.md`, `install.sh` (`--geri`), KaOS module + Araç Kutusu + `~/komutlarim.md` integration
+## Mimari geçiş
+
+- [x] Önceki WebExtension prototipinin bağımsız tarayıcı olmadığı açıkça belgelendi.
+- [x] QtWebEngine tabanlı bağımsız masaüstü tarayıcı kabuğu eklendi.
+- [x] Kuytu'ya özel kalıcı profil ve cache yolu tanımlandı.
+- [x] Türkçe ana README, İngilizce README ve mimari geçiş belgesi güncellendi.
+- [x] CI'ya yeni tarayıcı kodu için Python derleme ve launcher sözdizimi kontrolleri eklendi.
+- [x] Bağımsız tarayıcı kabuğu için statik sözleşme testleri eklendi.
+- [ ] PySide6/QtWebEngine bağımlılıklarını temiz ortamda kurup uygulamayı gerçekten açma.
+- [ ] Gerçek sayfa yükleme, sekme, geri/ileri, kalıcı çerez ve yeniden başlatma testleri.
+- [ ] Güvenli indirme onayı ve dosya adı/path traversal koruması.
+- [ ] İzin yöneticisi, gizli pencere ve ayrı geçici profil.
+- [ ] Yer imleri, geçmiş ve arama motoru seçimi.
+- [ ] WebEngine sürüm sabitleme, güvenlik güncelleme ve sandbox doğrulaması.
+- [ ] CachyOS/Arch paketleme, desktop entry, ikon, kurulum ve kaldırma.
+
+## Eski prototipten taşınacaklar
+
+- [ ] extension/ içindeki WebExtension kodunu legacy/extension-prototype/ olarak ayır.
+- [ ] Firefox'a özel XPI, web-ext, Native Messaging ve install-release akışını legacy olarak izole et.
+- [ ] daemon/scope.py kapsam doğrulamasını tarayıcıdan bağımsız modül ve testlere ayır.
+- [ ] mitmproxy daemon entegrasyonunu yeni tarayıcıya yerel IPC üzerinden bağla; izin ve tehdit modelini yeniden denetle.
+- [ ] Fare hareketleri, SponsorBlock, enerji tasarrufu, web arşivleri ve split view özelliklerini native browser modülleri olarak yeniden yaz.
+
+## Eski CI durumu
+
+- [ ] Son bilinen GitHub Actions çalışmaları başarısız. GitHub job özetinde step/log verisi dönmediği için başarısızlığın kök nedeni henüz belirlenemedi; yeniden üretip logları incele.
+- [ ] Eski uzantı doğrulama adımlarını legacy test grubu olarak ayır; bağımsız tarayıcı testlerini ana yayın kapısı yap.
+
+## Yayın engelleri
+
+- [ ] Web uyumluluğu, GPU/VA-API, DRM/Widevine ve codec testi.
+- [ ] Tor, DNS/WebRTC/IPv6 sızıntı ve kill-switch testleri.
+- [ ] Güvenlik incelemesi, bellek/başlangıç ölçümü ve çökme testleri.
+- [ ] Gerçek CachyOS masaüstü üzerinde uçtan uca doğrulama.
+
+**Durum:** Bağımsız tarayıcı kabuğu başlangıcı repoya eklendi; çalışır masaüstü doğrulaması henüz yapılmadı. Günlük kullanım veya yayın sürümü değildir.
