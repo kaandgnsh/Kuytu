@@ -2,7 +2,7 @@
 
 **Kuytu bağımsız bir masaüstü web tarayıcısıdır. Firefox/LibreWolf uzantısı değildir ve bu programların kurulu olmasını gerektirmez.**
 
-Kuytu, kendi masaüstü arayüzü, sekmeleri, ayarları ve profilleri olan Qt 6 WebEngine tabanlı bir tarayıcıdır. Web motoru Chromium tabanlıdır; Kuytu Chromium kaynak kodunun fork'u değildir.
+Kuytu, Mozilla Firefox kaynak kodunu çatallayarak geliştirilecek, Gecko motorlu bağımsız bir masaüstü tarayıcısıdır. Temel sürüm Firefox ESR olacak; Kuytu kendi markasına, arayüzüne ve sürüm takvimine sahip olacaktır. Onaylanmış ürün kararları ve teknik analiz için [Ürün Kararları](docs/PRODUCT_DECISIONS.md) belgesine bakın.
 
 ## Profiller
 
@@ -73,13 +73,14 @@ python -m pip install -e .
 ./kuytu-browser
 ```
 
-## Motor ve güvenlik sınırları
+## Onaylanmış motor mimarisi ve geçiş durumu
 
-- Masaüstü kabuğu: Python + PySide6 / Qt 6.
-- Web motoru: QtWebEngine (Chromium tabanlı).
-- Normal/Pentest profilleri: ayrı kalıcı depolama yolları.
-- Sıkı/Gizli profiller: off-the-record, geçici depolama.
-- Mimari kararı: [SPEC.md](SPEC.md).
+- Hedef: Mozilla Firefox ESR kaynak kodu fork'u + Gecko.
+- Kuytu bağımsız bir tarayıcıdır; Firefox eklentisi değildir.
+- Mevcut QtWebEngine/Chromium kabuğu geçiş öncesi prototiptir ve hedef mimariyi temsil etmez.
+- Gecko fork, Linux paketleri, güncelleme zinciri ve güvenlik kontrolleri tamamlanmadan ürünün hazır olduğu iddia edilmeyecektir.
+- Onaylanmış ürün mimarisi ve gereksinimleri: [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md).
+- Eski QtWebEngine/Chromium uygulaması hedef mimari değildir; Gecko fork geçişi henüz tamamlanmış değildir.
 
 **Henüz tamamlanmayan kritik işler:** Tor ve fail-closed kill-switch, pentest proxy/daemon entegrasyonu, gerçek scope guard arayüzü, yerleşik reklam/izleyici engelleme, Web arşivleri, SponsorBlock, fare hareketleri, gelişmiş split view, parola yöneticisi, senkronizasyon, otomatik güncelleme ve gerçek CachyOS uçtan uca testleri.
 
