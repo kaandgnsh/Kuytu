@@ -42,8 +42,9 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
   - **Gesturefy** — fare hareketleri.
   - **Web Archives** — arşivlenmiş sayfa kopyalarına erişim.
   - **Rein: Remove YouTube Suggestions** — YouTube öneri arayüzünü özelleştirme.
+  - **Prism Download Manager** — resmi AMO eklentisi imzalı olarak normal kurulumla sunulur; native host ve Kuytu'ya ait Prism uygulama fork'u henüz tamamlanmadı.
 
-Eklentiler Firefox'un resmi Add-ons sitesi üzerinden normal kurulum yöntemiyle yüklenir; kullanıcı bunları kapatabilir veya kaldırabilir. İlk açılışta internet bağlantısı gerekir. Eklentilerin istediği site izinlerini ve gizlilik politikalarını ayrıca incele. Kuytu bu eklentilerin geliştiricisi değildir.
+Eklentiler Firefox'un resmi Add-ons sitesi üzerinden normal kurulum yöntemiyle yüklenir; kullanıcı bunları kapatabilir veya kaldırabilir. Prism eklentisi de aynı şekilde AMO'dan imzalı kurulur; Firefox imza denetimi devre dışı bırakılmaz. İlk açılışta internet bağlantısı gerekir. Eklentilerin istediği site izinlerini ve gizlilik politikalarını ayrıca incele. Kuytu bu eklentilerin geliştiricisi değildir.
 
 ### Yerel Siber Güvenlik Araçları
 
@@ -51,7 +52,7 @@ Security Tools paneli Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wir
 
 ### Henüz tamamlanmamış veya doğrulanmamış olanlar
 
-- Prism Download Manager'ın tarayıcıya yerel entegrasyonu.
+- Prism uygulamasının Kuytu fork'u, native host kurulumu ve gerçek indirme devri. AMO eklentisinin imzalı kurulum politikası eklendi; tek başına çalışan entegrasyon değildir.
 - Konteyner başına proxy/DNS/indirme konumu ve tek kullanımlık konteyner temizliği.
 - Dört bölmeli çalışma alanı.
 - İşletim sistemi güç tasarrufu durumunu algılayıp otomatik enerji tasarrufu açma.
