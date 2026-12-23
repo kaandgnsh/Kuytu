@@ -149,6 +149,8 @@ async function submitSearch(query) {
 
 
 function closeSuggestions() {
+  if (suggestionController) { suggestionController.abort(); suggestionController = null; }
+  clearTimeout(suggestionTimer);
   suggestionItems = [];
   suggestionActiveIndex = -1;
   $("search-suggestions").replaceChildren();
@@ -199,6 +201,8 @@ async function fetchWikipediaSuggestions(query) {
 
 function scheduleSuggestions() {
   clearTimeout(suggestionTimer);
+  if (suggestionController) { suggestionController.abort(); suggestionController = null; }
+  closeSuggestions();
   if ($("search-engine").value !== "wikipedia") { closeSuggestions(); return; }
   const query = $("query").value.trim();
   if (query.length < 2) { closeSuggestions(); return; }
