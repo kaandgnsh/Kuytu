@@ -144,7 +144,7 @@
         if (!segment.videoDuration || segment.videoDuration <= 0) return true;
         const difference = Math.abs(duration - segment.videoDuration);
         const segmentLength = Math.max(segment.end - segment.start, 1);
-        return difference < 5 || (difference / segmentLength) < 0.05;
+        return difference < 1 || (difference < 5 && (difference / segmentLength) < 0.05);
       });
     }
     const now = Number(currentVideo.currentTime);
