@@ -176,35 +176,51 @@ function callDaemon(cmd, params = {}, timeoutMs = 15000) {
   });
 }
 
-let torHealthCheckInFlight = false;
 let torHealthLastAttemptAt = 0;
+let torHealthCheckPromise = null;
 const TOR_HEALTH_MIN_INTERVAL_MS = 10000;
 
 async function refreshTorHealth(force = false) {
+  // Share an in-flight probe so a manual check and a blocked request observe
+  // the same result instead of reporting a stale false value.
+  if (torHealthCheckPromise) return torHealthCheckPromise;
+
   const now = Date.now();
-  if (torHealthCheckInFlight) return runtimeStats.torReachable === true;
-  if (!force && now - torHealthLastAttemptAt < TOR_HEALTH_MIN_INTERVAL_MS) return runtimeStats.torReachable === true;
-  torHealthCheckInFlight = true;
+  if (!force && now - torHealthLastAttemptAt < TOR_HEALTH_MIN_INTERVAL_MS) {
+    return runtimeStats.torReachable === true;
+  }
   torHealthLastAttemptAt = now;
+
+  torHealthCheckPromise = (async () => {
+    try {
+      const response = await callDaemon(
+        'tor_status',
+        { host: routingState.torHost || '127.0.0.1', port: routingState.torPort || 9050 },
+        5000
+      );
+      const data = response && response.ok && response.data ? response.data : {};
+      const healthy = Boolean(response && response.ok && data.installed && data.reachable);
+      routingState.torAlive = healthy;
+      runtimeStats.torReachable = healthy;
+      runtimeStats.torHealthError = healthy
+        ? null
+        : (data.installed === false ? 'Tor executable not found' : 'Tor SOCKS5 endpoint is not reachable');
+      return healthy;
+    } catch (error) {
+      routingState.torAlive = false;
+      runtimeStats.torReachable = false;
+      runtimeStats.torHealthError = String(error && error.message ? error.message : error);
+      return false;
+    } finally {
+      runtimeStats.lastTorHealthCheck = Date.now();
+      await saveRoutingState();
+    }
+  })();
+
   try {
-    const response = await callDaemon('tor_status', { host: routingState.torHost || '127.0.0.1', port: routingState.torPort || 9050 }, 5000);
-    const data = response && response.ok && response.data ? response.data : {};
-    const healthy = Boolean(response && response.ok && data.installed && data.reachable);
-    routingState.torAlive = healthy;
-    runtimeStats.torReachable = healthy;
-    runtimeStats.torHealthError = healthy
-      ? null
-      : (data.installed === false ? 'Tor executable not found' : 'Tor SOCKS5 endpoint is not reachable');
-    return healthy;
-  } catch (error) {
-    routingState.torAlive = false;
-    runtimeStats.torReachable = false;
-    runtimeStats.torHealthError = String(error && error.message ? error.message : error);
-    return false;
+    return await torHealthCheckPromise;
   } finally {
-    runtimeStats.lastTorHealthCheck = Date.now();
-    torHealthCheckInFlight = false;
-    await saveRoutingState();
+    torHealthCheckPromise = null;
   }
 }
 
