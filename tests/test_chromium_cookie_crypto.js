@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { webcrypto } = require("node:crypto");
+const { webcrypto, pbkdf2Sync } = require("node:crypto");
 
 async function main() {
   global.crypto = webcrypto;
@@ -9,6 +9,7 @@ async function main() {
   } = await import("../gecko/app/KuytuChromiumCookies.sys.mjs");
 
   const rawKey = await deriveLinuxCookieKey("fixture-safe-storage-secret");
+  assert.deepEqual(Buffer.from(rawKey), pbkdf2Sync("fixture-safe-storage-secret", "saltysalt", 1, 16, "sha1"));
   const key = await webcrypto.subtle.importKey(
     "raw",
     rawKey,
