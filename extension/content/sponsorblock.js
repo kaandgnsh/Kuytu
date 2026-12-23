@@ -46,12 +46,15 @@
   function videoIdFromLocation() {
     try {
       const url = new URL(location.href);
-      if (url.hostname.endsWith('youtube.com')) {
+      const host = url.hostname.toLowerCase();
+      const isYouTube = host === 'youtube.com' || host.endsWith('.youtube.com');
+      const isPrivacyEmbed = host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com');
+      if (isYouTube) {
         return url.searchParams.get('v')
           || url.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{11})/)?.[1]
           || '';
       }
-      if (url.hostname.endsWith('youtube-nocookie.com')) {
+      if (isPrivacyEmbed) {
         return url.pathname.match(/^\/(?:embed)\/([\w-]{11})/)?.[1] || '';
       }
     } catch (_error) {
