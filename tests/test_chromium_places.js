@@ -6,6 +6,8 @@ async function main() {
     buildChromiumBookmarkTree,
     chromiumTransitionToPlaces,
     buildChromiumHistoryPageInfos,
+    filterNewChromiumBookmarkTree,
+    filterNewChromiumHistoryPageInfos,
   } = await import("../gecko/app/KuytuChromiumPlaces.sys.mjs");
 
   const unixMilliseconds = 1700000000000;
@@ -56,7 +58,25 @@ async function main() {
   assert.equal(pages[0].visits[0].transition, 2);
   assert.equal(pages[0].visits[1].transition, 9);
 
-  console.log("Chromium bookmarks and history parser tests passed.");
+  const filteredTree = filterNewChromiumBookmarkTree(tree, new Set([
+    "https://developer.mozilla.org/",
+  ]));
+  assert.equal(filteredTree.length, 1);
+  assert.equal(filteredTree[0].children[0].children.length, 0);
+  const freshTree = filterNewChromiumBookmarkTree(tree, new Set());
+  assert.equal(freshTree[0].children[0].children[0].children.length, 1);
+
+  const duplicateKey = JSON.stringify(["https://example.com/", unixMilliseconds, 2]);
+  const filteredHistory = filterNewChromiumHistoryPageInfos(pages, new Set([duplicateKey]));
+  assert.equal(filteredHistory.length, 1);
+  assert.equal(filteredHistory[0].visits.length, 1);
+  assert.equal(filteredHistory[0].visits[0].transition, 9);
+  assert.equal(filterNewChromiumHistoryPageInfos(pages, new Set([
+    duplicateKey,
+    JSON.stringify(["https://example.com/", unixMilliseconds, 9]),
+  ])).length, 0);
+
+    console.log("Chromium bookmarks and history parser tests passed.");
 }
 
 main().catch(error => {
