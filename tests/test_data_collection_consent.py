@@ -26,7 +26,7 @@ class DataCollectionConsentTests(unittest.TestCase):
     def test_background_refuses_capture_without_consent(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
         self.assertIn("browser.permissions.contains({ data_collection: ['websiteActivity', 'websiteContent'] })", source)
-        self.assertIn("Optional website-activity consent is required", source)
+        self.assertIn("Optional website activity and content consent is required", source)
 
     def test_revoking_consent_stops_capture_proxy(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
