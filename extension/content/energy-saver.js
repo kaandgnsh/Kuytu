@@ -6,7 +6,6 @@
   'use strict';
   if (window.top !== window || !globalThis.browser || !browser.storage) return;
 
-  const STYLE_ID = 'kuytu-energy-saver-style';
   let dirty = false;
 
   function setEnabled(enabled) {
