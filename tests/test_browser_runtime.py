@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
+from pathlib import Path
 
 os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu")
 os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
@@ -18,11 +19,17 @@ class BrowserRuntimeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
-        os.environ["XDG_DATA_HOME"] = cls.temp.name
+        cls.original_home = os.environ.get("HOME")
+        os.environ["HOME"] = cls.temp.name
+        os.environ["XDG_DATA_HOME"] = str(Path(cls.temp.name) / ".local" / "share")
         cls.app = QApplication.instance() or QApplication(["kuytu-tests"])
 
     @classmethod
     def tearDownClass(cls):
+        if cls.original_home is None:
+            os.environ.pop("HOME", None)
+        else:
+            os.environ["HOME"] = cls.original_home
         cls.temp.cleanup()
 
     def test_address_resolution_rejects_executable_schemes(self):
