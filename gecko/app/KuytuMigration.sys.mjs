@@ -698,7 +698,7 @@ async function importChromiumLogins(browserKey, browserLabel, sourcePath = null)
   const accepted = Services.prompt.confirm(
     window,
     `${browserLabel} parolalarını aktar`,
-    `${browserLabel} kapalı olmalı. Kuytu, seçtiğin Login Data veritabanını salt okunur açacak ve yalnızca bu tarayıcıya ait OS anahtarlığı girdisini kullanarak desteklenen v10 parolalarını çözecek.\n\nParolalar Kuytu'nun yerel parola kasasına kaydedilecek. Anahtar veya parola değerleri loglanmaz. Desteklenmeyen şifreleme biçimleri atlanır.\n\nDevam edilsin mi?`
+    `${browserLabel} kapalı olmalı. Kuytu, seçtiğin Login Data veritabanını salt okunur açacak ve yalnızca bu tarayıcıya ait OS anahtarlığı girdisini kullanarak desteklenen v11 parolalarını çözecek.\n\nParolalar Kuytu'nun yerel parola kasasına kaydedilecek. Anahtar veya parola değerleri loglanmaz. Desteklenmeyen şifreleme biçimleri atlanır.\n\nDevam edilsin mi?`
   );
   if (!accepted) return;
   try {
