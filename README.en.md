@@ -2,7 +2,7 @@
 
 **Kuytu is a standalone desktop browser. It is not a Firefox/LibreWolf extension and does not require either browser to be installed.**
 
-Kuytu is a Qt 6 WebEngine browser with its own desktop UI, tabs, settings and profiles. The rendering engine is Chromium-based; Kuytu is not a Chromium source fork.
+Kuytu is planned as an independent desktop browser forked from Mozilla Firefox source and powered by Gecko. Firefox ESR is the base; Kuytu will have its own branding, UI and release cadence. See [Product Decisions](docs/PRODUCT_DECISIONS.md) and the [Gecko Migration Plan](docs/GECKO_MIGRATION_PLAN.md).
 
 ## Profiles
 
@@ -13,7 +13,9 @@ Kuytu is a Qt 6 WebEngine browser with its own desktop UI, tabs, settings and pr
 
 The default launcher remembers the last selected mode. Modes are also available from the application menu and the in-browser Mode menu.
 
-## Core features
+## Legacy prototype features (not yet verified in the Gecko build)
+
+> The checked items below describe the old QtWebEngine/Chromium prototype only. They are not completed features in the approved Firefox ESR/Gecko target. Each must be ported and tested before being marked complete.
 
 - [x] Tabs, tab reordering, back/forward/reload/stop and tab context menu.
 - [x] Address/search bar with DuckDuckGo, Brave Search and Google choices.
@@ -29,6 +31,10 @@ The default launcher remembers the last selected mode. Modes are also available 
 - [x] Automatic background-tab freezing after five minutes, respecting the engine's `recommendedState`.
 - [x] Optional automatic tab discard, disabled by default.
 - [x] CachyOS/Arch user install, four desktop launchers and uninstaller.
+
+## Run the legacy Qt prototype (not the Gecko target)
+
+> The commands below install the old QtWebEngine prototype only. They are not the installation method for the future Firefox ESR/Gecko build.
 
 ## Install on CachyOS / Arch
 
@@ -62,13 +68,12 @@ python -m pip install -e .
 
 ## Engine and security boundaries
 
-- Desktop shell: Python + PySide6 / Qt 6.
-- Rendering engine: QtWebEngine (Chromium-based).
-- Normal/Pentest: separate persistent profile storage.
-- Strict/Private: off-the-record temporary storage.
-- Architecture decisions: [SPEC.md](SPEC.md).
+- Approved target: Firefox ESR source fork + Gecko.
+- Current QtWebEngine/Chromium shell is a legacy prototype, not the target runtime.
+- Current approved requirements: [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md).
+- Migration steps: [docs/GECKO_MIGRATION_PLAN.md](docs/GECKO_MIGRATION_PLAN.md).
 
-**Critical work still outstanding:** Tor and fail-closed kill-switch, pentest proxy/daemon integration, real scope-guard UI, built-in ad/tracker blocking, web archives, SponsorBlock, mouse gestures, advanced split view, password manager, sync, automatic updates and real CachyOS end-to-end tests.
+**Primary blocking work:** verify and pin the Firefox ESR upstream source revision, bootstrap and build Gecko on Arch/CachyOS, then implement the Kuytu application identity and browser shell. The full approved feature scope is tracked in the Product Decisions document.
 
 **Security note:** DNT/GPC headers do not force sites to honor them. WebRTC public-interface restriction is not complete leak protection or a Tor kill-switch. Strict mode does not provide a Gecko RFP-equivalent fingerprinting defence. Pentest mode does not currently start a proxy or route test traffic; it must not be treated as a ready-to-use authorised testing tool.
 
