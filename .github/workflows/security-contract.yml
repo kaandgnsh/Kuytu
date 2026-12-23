@@ -30,6 +30,11 @@ on:
       - "tests/test_security_tools.py"
       - "tests/test_scope_contract.py"
       - "tests/test_message_guard.js"
+      - "gecko/distribution/policies.json"
+      - "gecko/profile/user.js"
+      - "scripts/verify-prism-integration.py"
+      - "tests/test_prism_integration.py"
+      - "docs/PRISM_INTEGRATION.md"
       - ".github/workflows/security-contract.yml"
   workflow_dispatch:
 
