@@ -1511,6 +1511,111 @@ class KuytuDaemon:
                 mismatches.append({"file": rel, "issue": "hash_mismatch", "expected": want_sha, "actual": got})
         return {"verified": len(mismatches) == 0, "checked": checked, "mismatches": mismatches}
 
+
+    # ---- Cross-distro security tool discovery (read-only) ----
+    def tools_inventory(self) -> dict[str, Any]:
+        """Detect Kali/Debian and BlackArch/Arch environments and installed tools."""
+        release: dict[str, str] = {}
+        try:
+            for line in pathlib.Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
+                if "=" in line:
+                    key, value = line.split("=", 1)
+                    release[key] = value.strip().strip('"').strip("'")
+        except OSError:
+            pass
+        ident = release.get("ID", "").lower()
+        like = release.get("ID_LIKE", "").lower().split()
+        if ident == "kali" or "kali" in like or ident in {"debian", "ubuntu"} or any(x in like for x in ("debian", "ubuntu")):
+            family, manager = "debian", "apt"
+        elif ident in {"blackarch", "arch", "cachyos", "manjaro"} or "blackarch" in like or "arch" in like:
+            family, manager = "arch", "pacman"
+        else:
+            family, manager = "other", None
+
+        catalog = [
+            ("nmap", "Network discovery", "nmap", "nmap"),
+            ("masscan", "High-speed port scanner", "masscan", "masscan"),
+            ("wireshark", "Packet analysis", "wireshark", "wireshark"),
+            ("tcpdump", "Packet capture", "tcpdump", "tcpdump"),
+            ("burpsuite", "Web security proxy", "burpsuite", "burpsuite"),
+            ("zaproxy", "Web security scanner", "zaproxy", "zaproxy"),
+            ("ffuf", "Web content discovery", "ffuf", "ffuf"),
+            ("gobuster", "Web content discovery", "gobuster", "gobuster"),
+            ("sqlmap", "SQL injection auditing", "sqlmap", "sqlmap"),
+            ("hydra", "Authentication audit", "hydra", "hydra"),
+            ("john", "Offline password hash auditing", "john", "john"),
+            ("hashcat", "Offline password hash auditing", "hashcat", "hashcat"),
+            ("metasploit", "Exploit validation framework", "msfconsole", "metasploit"),
+            ("nuclei", "Template-based vulnerability checks", "nuclei", "nuclei"),
+            ("nikto", "Web server checks", "nikto", "nikto"),
+            ("whatweb", "Web fingerprinting", "whatweb", "whatweb"),
+            ("sslscan", "TLS configuration checks", "sslscan", "sslscan"),
+            ("testssl", "TLS configuration checks", "testssl.sh", "testssl"),
+            ("whois", "Domain registration lookup", "whois", "whois"),
+            ("dig", "DNS diagnostics", "dig", "bind"),
+            ("amass", "Asset discovery", "amass", "amass"),
+            ("subfinder", "Passive subdomain discovery", "subfinder", "subfinder"),
+            ("greenbone", "Vulnerability management", "gvm-cli", "gvm"),
+            ("clamav", "Malware scanning", "clamscan", "clamav"),
+            ("docker", "Isolated tool runtime", "docker", "docker"),
+        ]
+        items = []
+        for key, category, binary, package in catalog:
+            path = shutil.which(binary)
+            items.append({"id": key, "category": category, "binary": binary,
+                          "package": package, "installed": bool(path), "path": path})
+        return {"distro": release.get("PRETTY_NAME", ident or "Unknown Linux"),
+                "id": ident, "family": family, "package_manager": manager,
+                "supported": manager is not None, "tools": items}
+
+    def tools_install_plan(self, params: dict[str, Any]) -> dict[str, Any]:
+        inventory = self.tools_inventory()
+        if not inventory["supported"]:
+            raise RuntimeError("Package plan is supported only for Debian/Kali and Arch/BlackArch.")
+        requested = params.get("tools", [])
+        if not isinstance(requested, list) or not requested or len(requested) > 30:
+            raise ValueError("Select between 1 and 30 known tools.")
+        by_id = {item["id"]: item for item in inventory["tools"]}
+        selected = []
+        for name in requested:
+            if not isinstance(name, str) or name not in by_id:
+                raise ValueError(f"Unknown tool: {name}")
+            item = by_id[name]
+            if not item["installed"]:
+                selected.append(item["package"])
+        packages = sorted(set(selected))
+        if not packages:
+            return {"installed": True, "packages": [], "command": None,
+                    "note": "All selected tools are already installed."}
+        if inventory["package_manager"] == "apt":
+            command = ["sudo", "apt", "install", "--", *packages]
+        else:
+            command = ["sudo", "pacman", "-S", "--needed", "--", *packages]
+        return {"installed": False, "packages": packages, "command": command,
+                "note": "Preview only. Kuytu never executes package-manager commands automatically."}
+
+    def hydra_lab_helper(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Generate a copy-only Hydra example for loopback labs; never execute it."""
+        host = str(params.get("host", "127.0.0.1")).strip().lower()
+        if host not in {"127.0.0.1", "::1", "localhost"}:
+            raise PermissionError("Hydra helper only generates loopback lab examples (127.0.0.1, ::1, localhost).")
+        service = str(params.get("service", "ssh")).lower()
+        allowed = {"ssh", "ftp", "http-get", "http-post-form", "rdp", "smb"}
+        if service not in allowed:
+            raise ValueError("Unsupported lab protocol.")
+        try:
+            port = int(params.get("port", 22 if service == "ssh" else 21 if service == "ftp" else 80))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Invalid service port.") from exc
+        if not 1 <= port <= 65535:
+            raise ValueError("Port must be between 1 and 65535.")
+        command = ["hydra", "-I", "-t", "2", "-W", "3", "-f",
+                   "-l", "<LAB_USERNAME>", "-P", "<LAB_WORDLIST>",
+                   "-s", str(port), host, service]
+        return {"preview_only": True, "host": host, "service": service,
+                "port": port, "command": command,
+                "warning": "Loopback-only command preview for an isolated lab; Kuytu never executes Hydra."}
+
     # ---- Command dispatcher ----
 
     def handle(self, req: dict[str, Any]) -> dict[str, Any]:
@@ -1663,6 +1768,12 @@ class KuytuDaemon:
                 data = self.quarantine_scan(str(params.get("filename", "")))
             elif cmd == "integrity_check":
                 data = self.integrity_check(params.get("manifest_path"))
+            elif cmd == "tools_inventory":
+                data = self.tools_inventory()
+            elif cmd == "tools_install_plan":
+                data = self.tools_install_plan(params)
+            elif cmd == "hydra_lab_helper":
+                data = self.hydra_lab_helper(params)
             else:
                 return {"ok": False, "id": req_id, "error": f"Unknown command: {cmd}"}
             return {"ok": True, "id": req_id, "data": data}
