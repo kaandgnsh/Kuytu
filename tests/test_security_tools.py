@@ -29,6 +29,8 @@ class SecurityToolsTests(unittest.TestCase):
                            "tool-assist-select", "tool-assist-preview",
                            "tool-assist-copy", "hydra-copy", "tools-install-copy"):
             self.assertIn('id="' + element_id + '"', sidebar_html)
+        self.assertIn('id="lab-image-catalog-refresh"', sidebar_html)
+        self.assertIn("refreshLabImageCatalog", sidebar_js)
         self.assertIn("ssh_environment_probe", sidebar_js)
         self.assertIn("previewToolAssist", sidebar_js)
         self.assertIn("copyHydraCommand", sidebar_js)
