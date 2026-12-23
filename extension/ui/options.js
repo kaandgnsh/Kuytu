@@ -64,6 +64,9 @@ const TXT = {
     safety:'Yetkilendirme sınırı',
     safetyText:'Kapsam kaydı teknik bir güvenlik önlemidir; hukuki izin yerine geçmez. Yalnızca sahibi olduğunuz veya açıkça test etme yetkiniz bulunan sistemleri ekleyin.',
     failed:'İşlem başarısız: {e}',
+    daemonFailed:'Yerel daemon isteği başarısız.', scopeUpdateFailed:'Kapsam ayarları güncellenemedi.',
+    confirmAuthorityRequired:'Bu sistemleri test etme yetkini açıkça onaylamalısın.', engagementFieldsRequired:'Çalışma adı, yetkilendiren kişi/kurum ve iki tarih de zorunludur.',
+    invalidDateRange:'Bitiş tarihi başlangıç tarihinden önce olamaz.', engagementRecordMissing:'Daemon yetkilendirme kaydı döndürmedi.', energySettingsFailed:'Güç ayarları kaydedilemedi.', profileRequired:'Profil klasörünün yolunu gir.',
     caTitle:'Pentest TLS sertifikası',
     caHelp:'Önce yakalama proxy’sini başlat. Ardından yalnızca ayrı “Kuytu Pentest” LibreWolf profilinin klasör yolunu gir. Normal veya Strict profillere CA yüklenmez.',
     profilePath:'LibreWolf Pentest profil klasörü (mutlak yol)',
@@ -148,6 +151,9 @@ const TXT = {
     safety:'Authorization boundary',
     safetyText:'A scope record is a technical safeguard, not legal permission. Add only systems you own or are explicitly authorized to test.',
     failed:'Operation failed: {e}',
+    daemonFailed:'The local daemon request failed.', scopeUpdateFailed:'Could not update scope settings.',
+    confirmAuthorityRequired:t('confirmAuthorityRequired'), engagementFieldsRequired:'Engagement name, authoriser and both dates are required.',
+    invalidDateRange:t('invalidDateRange'), engagementRecordMissing:'The daemon did not return an engagement record.', energySettingsFailed:'Could not save power settings.', profileRequired:'Enter the profile directory path.',
     caTitle:'Pentest TLS certificate',
     caHelp:'Start the capture proxy first. Then enter the directory of a separate “Kuytu Pentest” LibreWolf profile. The CA is never installed into Normal or Strict profiles.',
     profilePath:'LibreWolf Pentest profile directory (absolute path)',
@@ -204,7 +210,7 @@ async function send(message) {
 async function daemon(cmd, params = {}) {
   const response = await send({ type: 'kuytu_daemon_call', cmd, params });
   if (!response || response.ok !== true) {
-    throw new Error(response && response.error ? response.error : 'Native daemon request failed');
+    throw new Error(response && response.error ? response.error : t('daemonFailed'));
   }
   return response.data || {};
 }
@@ -334,7 +340,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           denylist: lines('deny')
         }
       });
-      if (!result || result.ok !== true) throw new Error(result && result.error || 'Scope update failed');
+      if (!result || result.ok !== true) throw new Error(result && result.error || t('scopeUpdateFailed'));
       $('message').textContent = t('saved');
       $('message').classList.remove('error');
     } catch (error) {
@@ -365,7 +371,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     if (!name || !authoriser || !date_from || !date_to) {
-      $('engagement-message').textContent = t('engFailed', { error: 'Name, authoriser and both dates are required.' });
+      $('engagement-message').textContent = t('engFailed', { error: t('engagementFieldsRequired') });
       $('engagement-message').classList.add('error');
       return;
     }
@@ -395,7 +401,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         date_to,
         confirm_authority: $('confirm-authority').checked
       });
-      if (!result || !result.id) throw new Error('The daemon did not return an engagement record');
+      if (!result || !result.id) throw new Error(t('engagementRecordMissing'));
       $('confirm-authority').checked = false;
       $('engagement-message').textContent = t('engSaved');
       $('engagement-message').classList.remove('error');
@@ -418,7 +424,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           idleDiscard: $('energy-discard').checked
         }
       });
-      if (!result || result.ok !== true) throw new Error(result && result.error || 'Energy settings failed');
+      if (!result || result.ok !== true) throw new Error(result && result.error || t('energySettingsFailed'));
       renderEnergyStatus(Boolean(result.settings && result.settings.active), result.settings && result.settings.lastStatus);
       $('message').textContent = t('energySaved');
     } catch (error) {
@@ -502,7 +508,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('install-ca').addEventListener('click', async () => {
     const profileDir = $('profile-dir').value.trim();
     if (!profileDir) {
-      $('ca-message').textContent = t('caFailed', { error: 'Profile directory is required' });
+      $('ca-message').textContent = t('caFailed', { error: t('profileRequired') });
       $('ca-message').classList.add('error');
       return;
     }
