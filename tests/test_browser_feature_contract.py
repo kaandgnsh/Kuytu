@@ -263,6 +263,21 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("wikipedia-opensearch.xml", package_script)
 
 
+    def test_newtab_local_artwork_picker_is_validated_compressed_and_profile_local(self):
+        root = ROOT / "gecko" / "newtab"
+        html = (root / "newtab.html").read_text(encoding="utf-8")
+        script = (root / "newtab.js").read_text(encoding="utf-8")
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        self.assertIn('id="artwork-file"', html)
+        self.assertIn('accept="image/jpeg,image/png,image/webp"', html)
+        self.assertIn('id="artwork-reset"', html)
+        self.assertIn("MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024", script)
+        self.assertIn("MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 3500000", script)
+        self.assertIn('canvas.toDataURL("image/webp", 0.82)', script)
+        self.assertIn("kuytu_artwork_custom_image", script)
+        self.assertIn("browser.storage.local.remove", script)
+        self.assertIn("img-src 'self' data: https://upload.wikimedia.org", manifest["content_security_policy"])
+
     def test_newtab_wikipedia_suggestions_and_artwork_navigation(self):
         root = ROOT / "gecko" / "newtab"
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
