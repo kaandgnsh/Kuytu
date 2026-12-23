@@ -1,6 +1,6 @@
 # Kuytu — Browser Specification (draft)
 
-Status: **planning only, nothing built yet** (written 2026-12-20).
+Status: **implementation in progress** (architecture updated 2026-12-23; core shell exists, security and CachyOS runtime gates remain open).
 Name: **Kuytu** (approved 2026-12-20). Icon: an **Akhal-Teke horse** (Turkic/Turkmen breed) — a sleek head/neck silhouette in profile, in the accent colour, emerging from shadow to fit the "kuytu" (secluded) theme; a distinct breed from the KaOS horse so the two don't clash. Icon artwork still to be drawn; colour follows the wallpaper accent (vurgu-senkron).
 
 Labels used in this document:
@@ -87,7 +87,7 @@ This section supersedes the earlier LibreWolf overlay direction in D1/D2 and the
 
 Goal: if the project is published later, nobody can object.
 
-- **Own name and own icon.** Never use the names or logos *Firefox, Mozilla, LibreWolf, Tor, Tor Browser, Brave* as our branding. Descriptive use is fine ("based on LibreWolf", "routes traffic through Tor").
+- **Own name and own icon.** Never use the names or logos *Firefox, Mozilla, LibreWolf, Tor, Tor Browser, Brave* as our branding. Descriptive engine/technology references are fine. The current SVG is only a placeholder; the original Akhal-Teke mark is still to be drawn.
 - **Distribution model: standalone application, not an engine fork.** We ship Kuytu's own desktop shell, profile/settings code, native browser modules and install scripts. QtWebEngine is consumed as a Qt dependency; Kuytu does not redistribute a modified browser-engine binary. Package and security updates must follow supported Qt/PySide6 releases.
 - **Licenses:**
   - Our own code: **MPL-2.0** (D9).
