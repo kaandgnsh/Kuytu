@@ -523,6 +523,27 @@ async function refreshLabEnvironment() {
   }
 }
 
+async function refreshLabImageCatalog() {
+  const statusNode = $('lab-image-catalog-status');
+  const button = $('lab-image-catalog-refresh');
+  button.disabled = true;
+  statusNode.textContent = 'İmaj kataloğu yerel dosyadan okunuyor…';
+  try {
+    const result = await daemon('lab_image_catalog_status');
+    if (!result.available) {
+      statusNode.textContent = result.message || 'İmaj kataloğu kullanılamıyor.';
+      return;
+    }
+    statusNode.textContent = result.approved_count + ' doğrulanmış imaj. ' +
+      (result.message || '') +
+      ' Pull: kapalı · Run: kapalı · Salt okunur.';
+  } catch (error) {
+    statusNode.textContent = 'İmaj kataloğu denetimi başarısız: ' + (error.message || String(error));
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function createLabNetwork() {
   $('lab-network-create').disabled = true;
   try {
