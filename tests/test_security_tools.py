@@ -217,8 +217,12 @@ class SecurityToolsTests(unittest.TestCase):
             args=["docker", "info"], returncode=0,
             stdout=json.dumps(payload), stderr="",
         )
+        context = subprocess.CompletedProcess(args=[], returncode=0, stdout="default\\n", stderr="")
+        endpoint = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout=json.dumps({"Host": "unix:///var/run/docker.sock"}), stderr="",
+        )
         with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/docker"), \
-             mock.patch("kuytu_daemon.subprocess.run", return_value=completed) as run:
+             mock.patch("kuytu_daemon.subprocess.run", side_effect=[context, endpoint, completed]) as run:
             result = self.daemon.lab_environment_status()
         self.assertTrue(result["available"])
         self.assertTrue(result["rootless"])
@@ -227,8 +231,8 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertEqual(result["cgroup_version"], "2")
         self.assertEqual(result["warnings"], [])
         self.assertTrue(result["read_only"])
-        self.assertEqual(run.call_args.args[0], [
-            "/usr/bin/docker", "info", "--format", "{{json .}}",
+        self.assertEqual(run.call_args_list[-1].args[0], [
+            "/usr/bin/docker", "--context", "default", "info", "--format", "{{json .}}",
         ])
 
     def test_docker_lab_preflight_warns_when_hardening_is_not_reported(self):
@@ -237,12 +241,37 @@ class SecurityToolsTests(unittest.TestCase):
             args=["docker", "info"], returncode=0,
             stdout=__import__("json").dumps(payload), stderr="",
         )
+        context = subprocess.CompletedProcess(args=[], returncode=0, stdout="default\\n", stderr="")
+        endpoint = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout=json.dumps({"Host": "unix:///var/run/docker.sock"}), stderr="",
+        )
         with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/docker"), \
-             mock.patch("kuytu_daemon.subprocess.run", return_value=completed):
+             mock.patch("kuytu_daemon.subprocess.run", side_effect=[context, endpoint, completed]):
             result = self.daemon.lab_environment_status()
         self.assertTrue(result["available"])
         self.assertGreaterEqual(len(result["warnings"]), 3)
         self.assertFalse(result["rootless"])
+
+    def test_docker_lab_rejects_remote_contexts(self):
+        selected = subprocess.CompletedProcess(args=[], returncode=0, stdout="production-ssh\\n", stderr="")
+        endpoint = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout=json.dumps({"Host": "ssh://deploy@example.invalid"}), stderr="",
+        )
+        with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/docker"), \
+             mock.patch("kuytu_daemon.subprocess.run", side_effect=[selected, endpoint]):
+            with self.assertRaises(PermissionError):
+                self.daemon._local_docker_context()
+
+    def test_docker_lab_pins_commands_to_verified_local_context(self):
+        selected = subprocess.CompletedProcess(args=[], returncode=0, stdout="default\\n", stderr="")
+        endpoint = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout=json.dumps({"Host": "unix:///run/user/1000/docker.sock"}), stderr="",
+        )
+        with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/docker"), \
+             mock.patch("kuytu_daemon.subprocess.run", side_effect=[selected, endpoint]) as run:
+            docker, context = self.daemon._local_docker_context()
+        self.assertEqual((docker, context), ("/usr/bin/docker", "default"))
+        self.assertEqual(run.call_args_list[1].args[0][-1], "default")
 
     def test_docker_lab_preflight_reports_missing_cli_without_running_commands(self):
         with mock.patch("kuytu_daemon.shutil.which", return_value=None), \
