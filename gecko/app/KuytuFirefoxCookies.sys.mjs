@@ -126,7 +126,7 @@ export async function importFirefoxCookies(databasePath) {
         Boolean(originAttributes.partitionKey);
 
       try {
-        Services.cookies.add(
+        const validation = Services.cookies.add(
           host,
           path,
           name,
@@ -140,6 +140,10 @@ export async function importFirefoxCookies(databasePath) {
           schemeMap,
           partitioned
         );
+        if (validation?.result !== 0) {
+          skipped++;
+          continue;
+        }
         imported++;
       } catch {
         skipped++;
