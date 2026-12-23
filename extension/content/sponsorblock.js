@@ -65,7 +65,12 @@
       actionTypes: JSON.stringify(['skip']),
       service: 'YouTube'
     });
-    const response = await fetch(API + prefix + '?' + params.toString(), {
+    // Firefox MV2's content.fetch keeps the request in the page's
+    // network context so Kuytu's per-tab/container Tor route still applies.
+    const requestFetch = globalThis.content && typeof globalThis.content.fetch === 'function'
+      ? globalThis.content.fetch.bind(globalThis.content)
+      : window.fetch.bind(window);
+    const response = await requestFetch(API + prefix + '?' + params.toString(), {
       method: 'GET',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
