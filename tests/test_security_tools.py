@@ -127,12 +127,24 @@ class SecurityToolsTests(unittest.TestCase):
             self.assertTrue(result["command"])
             self.assertIn("komutu çalıştırmaz", result["warning"])
 
+    def test_masscan_guide_does_not_generate_a_loopback_scan(self):
+        result = self.daemon.tool_assist({"tool": "masscan"})
+        self.assertEqual(result["mode"], "documentation-only")
+        self.assertEqual(result["command"], ["masscan", "--help"])
+
+    def test_tool_assistant_covers_gui_and_passive_tools(self):
+        for tool in ("wireshark", "burpsuite", "zaproxy", "metasploit",
+                     "amass", "subfinder", "greenbone", "docker"):
+            result = self.daemon.tool_assist({"tool": tool})
+            self.assertTrue(result["preview_only"])
+            self.assertTrue(result["command"])
+
     def test_tool_assistant_rejects_unknown_tools(self):
         with self.assertRaises(ValueError):
             self.daemon.tool_assist({"tool": "arbitrary-shell"})
 
     def test_tool_assistant_active_network_examples_are_loopback_only(self):
-        active_tools = ("nmap", "masscan", "ffuf", "gobuster", "sqlmap",
+        active_tools = ("nmap", "ffuf", "gobuster", "sqlmap",
                         "nuclei", "nikto", "whatweb", "sslscan", "testssl", "hydra")
         for tool in active_tools:
             result = self.daemon.tool_assist({"tool": tool})
