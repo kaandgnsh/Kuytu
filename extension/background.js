@@ -323,12 +323,12 @@ browser.runtime.onMessage.addListener((msg, sender) => {
 
 // Load persisted state immediately on startup.
 loadRoutingState().then(async () => {
-  // Persisted health is advisory only. A Tor-routed request triggers a fresh
-  // on-demand check before the health state can be trusted again.
-  if (routingState.torAlive) {
-    runtimeStats.torReachable = null;
-    runtimeStats.torHealthError = null;
-  }
+  // Never trust a health result persisted by an earlier browser session.
+  // A Tor-routed request must trigger a fresh on-demand probe first.
+  routingState.torAlive = false;
+  runtimeStats.torReachable = null;
+  runtimeStats.torHealthError = null;
+  await saveRoutingState();
   // Optional M0 probe: only connects to native daemon automatically if
   // storage/managed policy explicitly sets autoProbe or mode === 'pentest'
   // (keeps daemon off in daily normal/strict mode per SPEC §4.6).
