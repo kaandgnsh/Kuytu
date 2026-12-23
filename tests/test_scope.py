@@ -66,6 +66,9 @@ class ScopeMatchingTests(unittest.TestCase):
         self.assertFalse(all_hosts_in_scope(
             ["example.com", "10.20.30.40"], ["example.com", "10.0.0.0/8"], ["10.20.0.0/16"]
         ))
+        self.assertFalse(all_hosts_in_scope(["example.com", None], ["example.com"], []))
+        self.assertFalse(all_hosts_in_scope(["example.com", ""], ["example.com"], []))
+        self.assertFalse(all_hosts_in_scope(["example.com", 7], ["example.com"], []))
     def test_repeater_three_argument_contract_and_empty_scope(self):
         # The daemon passes allowlist and denylist as separate arguments.
         self.assertTrue(host_in_scope("api.example.com", ["example.com"], []))
