@@ -61,9 +61,8 @@ class BrowserRuntimeTests(unittest.TestCase):
             page = window.current_view().page()
             self.assertTrue(hasattr(page, "recommendedState"))
             self.assertTrue(hasattr(page, "setLifecycleState"))
-            self.assertEqual(
-                page.lifecycleState(), page.LifecycleState.Active
-            )
+            state = page.lifecycleState()
+            self.assertEqual(getattr(state, "name", str(state)), "Active")
         finally:
             window.close()
 
