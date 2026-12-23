@@ -58,9 +58,10 @@ jobs:
           bash -n scripts/gecko-setup.sh
           bash -n scripts/gecko-verify-install.sh
           bash -n scripts/gecko-package.sh
-          python3 -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py
+          python3 -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py scripts/gecko-prepare-migration.py
           node --check gecko/newtab/newtab.js
           node --check gecko/app/workspaces.js
+          node --check gecko/app/KuytuMigration.sys.mjs
           node --check extension/message_guard.js
           node --check extension/background.js
           node --check extension/ui/sidebar.js
@@ -139,7 +140,7 @@ jobs:
           bash -n scripts/gecko-install.sh
           bash -n scripts/gecko-uninstall.sh
           bash -n scripts/gecko-setup.sh
-          shellcheck scripts/gecko-checkout.sh scripts/gecko-preflight.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh scripts/gecko-verify-install.sh scripts/gecko-package.sh tests/test_gecko_launcher.sh tests/test_gecko_package.sh tests/test_gecko_install.sh
+          shellcheck scripts/gecko-checkout.sh scripts/gecko-preflight.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-prepare-migration.py scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh scripts/gecko-verify-install.sh scripts/gecko-package.sh tests/test_gecko_launcher.sh tests/test_gecko_package.sh tests/test_gecko_install.sh
           bash scripts/gecko-checkout.sh --help
           bash scripts/gecko-preflight.sh --help
           bash scripts/gecko-build.sh --help
