@@ -2,7 +2,6 @@
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-let currentTabId = null;
 
 function normalizeUrl(value) {
   const raw = String(value || '').trim();
@@ -62,7 +61,6 @@ function initialisePane(pane) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   const tab = await browser.tabs.getCurrent().catch(() => null);
-  currentTabId = tab ? tab.id : null;
   $$('.pane').forEach(initialisePane);
   $('#apply-layout').addEventListener('click', () => setLayout($('#layout-count').value));
   setLayout(4);
