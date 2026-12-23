@@ -1,0 +1,81 @@
+name: Gecko Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kuytu-gecko-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Compile and package pinned Firefox ESR
+    runs-on: [self-hosted, linux, x64, kuytu-gecko-builder]
+    timeout-minutes: 360
+    steps:
+      - name: Check out Kuytu
+        uses: actions/checkout@v4
+
+      - name: Verify the prepared Gecko builder
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$(uname -s)" == "Linux" ]] || { echo "Linux is required." >&2; exit 1; }
+          [[ "$(uname -m)" == "x86_64" ]] || { echo "Only x86_64 packaging is supported." >&2; exit 1; }
+
+          source_dir="$HOME/src/kuytu-firefox-esr153"
+          if [[ ! -d "$source_dir/.git" ]]; then
+            bash scripts/gecko-checkout.sh --yes "$source_dir"
+          fi
+
+          command -v rsvg-convert >/dev/null 2>&1 || {
+            echo "librsvg/rsvg-convert is missing. Install it with: sudo pacman -S --needed librsvg" >&2
+            exit 1
+          }
+          [[ -d "${MOZBUILD_STATE_PATH:-$HOME/.mozbuild}" ]] || {
+            echo "Mozilla bootstrap state is missing. Run ./mach bootstrap once as this runner user (Firefox for Desktop)." >&2
+            exit 1
+          }
+
+          bash scripts/gecko-doctor.sh
+          expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' gecko/UPSTREAM.lock)"
+          actual="$(git -C "$source_dir" rev-parse HEAD)"
+          [[ "$actual" == "$expected" ]] || {
+            printf 'Pinned source mismatch: expected %s, got %s\\n' "$expected" "$actual" >&2
+            exit 1
+          }
+          free_kib="$(df -Pk "$source_dir" | awk 'NR==2 { print $4 }')"
+          required_kib=$((20 * 1024 * 1024))
+          [[ "$free_kib" -ge "$required_kib" ]] || {
+            echo "At least 20 GiB free space is required for the Gecko build." >&2
+            exit 1
+          }
+
+      - name: Compile Kuytu Gecko
+        shell: bash
+        run: bash scripts/gecko-build.sh --build-only "$HOME/src/kuytu-firefox-esr153"
+
+      - name: Install and verify the compiled browser
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/gecko-install.sh "$HOME/src/kuytu-firefox-esr153"
+          bash scripts/gecko-verify-install.sh
+
+      - name: Create portable release archive
+        shell: bash
+        run: bash scripts/gecko-package.sh "$RUNNER_TEMP/kuytu-release"
+
+      - name: Upload browser archive, checksum and build manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: kuytu-linux-x86_64-firefox-esr-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/kuytu-release/*.tar.gz
+            ${{ runner.temp }}/kuytu-release/*.sha256
+            build-reports/gecko-build-manifest.txt
+          if-no-files-found: error
+          retention-days: 30
