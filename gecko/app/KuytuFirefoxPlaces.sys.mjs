@@ -241,10 +241,11 @@ export async function importFirefoxBookmarks(databasePath) {
     }));
     const tree = buildFirefoxBookmarkTree(values);
     if (!tree.length) return { imported: 0, skippedDuplicates: 0 };
-    const uniqueURLs = [...new Set(collectFirefoxBookmarkURLs(tree))];
+    const sourceBookmarkURLs = collectFirefoxBookmarkURLs(tree);
+    const uniqueURLs = [...new Set(sourceBookmarkURLs)];
     const existingURLs = await queryExistingFirefoxBookmarkURLs(PlacesUtils, uniqueURLs);
     const filteredTree = filterNewFirefoxBookmarkTree(tree, existingURLs);
-    if (!filteredTree.length) return { imported: 0, skippedDuplicates: uniqueURLs.length };
+    if (!filteredTree.length) return { imported: 0, skippedDuplicates: sourceBookmarkURLs.length };
     const wrapperTitle = filteredTree[0].title;
     const menuChildren = await fetchFirefoxBookmarkChildren(
       PlacesUtils,
@@ -277,7 +278,7 @@ export async function importFirefoxBookmarks(databasePath) {
     }
     return {
       imported,
-      skippedDuplicates: uniqueURLs.length - countFirefoxBookmarkURLs(filteredTree),
+      skippedDuplicates: sourceBookmarkURLs.length - countFirefoxBookmarkURLs(filteredTree),
     };
   } finally {
     if (database) await database.close();
