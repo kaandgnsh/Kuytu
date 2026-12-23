@@ -68,11 +68,11 @@
 - [ ] `docs/BROWSER_MIGRATION.md` şartnamesine göre ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil algılama, veri türü bazında seçim, açık onay ve aktarım raporu.
 - [ ] Firefox kaynak profillerinden yer imleri, geçmiş, parolalar, çerezler ve açık sekmeleri ayrı ayrı doğrula; yerleşik migrator'ın gerçekten sunduğu kaynaklarla sınırlı kalma.
 - [x] Kilitli ESR 153.9.0 kaynağında Linux BraveProfileMigrator kaydı, Brave profil yolu ve anahtarlık tanımları doğrulandı; her derleme öncesi gecko-verify-migrators.py ile yeniden kontrol edilir. Bu migrator çerez/açık sekme aktarımı sağlamaz.
-- [ ] Brave/Chromium çerez aktarımını OS anahtarlığına bağlı yerel ve fail-closed uygulama.
+- [x] Linux Brave/Chrome/Chromium çerez aktarımı: read-only SQLite + Secret Service/KWallet Safe Storage + v10 çözme; bilinmeyen sürümler ve partitioned çerezler güvenli biçimde atlanır.
 - [x] Firefox JSONLZ4/JSON oturum dosyalarından açık sekmeleri ve grup ad/renk/daraltılmış durumunu aktar; desteklenmeyen URL'leri atla.
 - [x] Chromium/Brave SNSS v1/v3 oturum dosyalarından sekmeleri ve grup metadata'sını aktar; grup oluşturulamazsa sekmeleri açık bırak ve raporla.
 - [ ] Chromium/Brave SNSS v5 OS-şifreli oturum dosyaları için güvenli OS anahtarlığı entegrasyonu.
-- [ ] Çerez ve parola aktarımını ayrı, varsayılan kapalı onaylara bağla; hiçbir hassas veriyi loglama veya ağa gönderme.
+- [x] Linux Brave/Chrome/Chromium v10 parola aktarımı: OS anahtarlığı, read-only Login Data SQLite, yerel Firefox Login Manager; çerez/parola eylemleri ayrı onaylı ve değerler loglanmıyor.
 - [ ] Firefox, Brave ve Chromium'un kopya profilleriyle runtime aktarım/çoklu pencere/bozuk oturum/şifreli SNSS testleri.
 - [ ] Aktarım tamamlanma raporu ve yinelenen kayıt davranışı.
 
