@@ -11,6 +11,8 @@ echo "Hedef: $source_dir"
 echo "Bu işlem kaynak kodunu indirir, Mozilla build bağımlılıklarını kurmayı teklif eder ve Kuytu'yu derler."
 echo "Checkout için en az 45 GiB, derleme için en az 20 GiB boş alan gerekir."
 
+bash "$repo_root/scripts/gecko-preflight.sh" "$source_dir"
+
 if [[ ! -d "$source_dir" ]]; then
   bash "$repo_root/scripts/gecko-checkout.sh" "$source_dir"
 else
@@ -19,6 +21,7 @@ else
     printf 'Kaynak klasörü beklenen ESR commitinde değil. Beklenen: %s / Bulunan: %s\n' "$expected" "$actual" >&2
     exit 1
   }
+  bash "$repo_root/scripts/gecko-preflight.sh" --build "$source_dir"
 fi
 
 if ! command -v rsvg-convert >/dev/null 2>&1; then
