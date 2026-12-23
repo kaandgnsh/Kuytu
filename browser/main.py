@@ -523,7 +523,7 @@ class KuytuWindow(QMainWindow):
 
     def on_load_finished(self, ok: bool, view: BrowserView):
         self.update_navigation(view)
-        if ok and not self.private and self.store:
+        if ok and not self.ephemeral and self.store:
             url = view.url().toString()
             if url.startswith(("http://", "https://")):
                 self.store.add_visit(url, view.title())
@@ -613,7 +613,7 @@ class KuytuWindow(QMainWindow):
 
     def refresh_bookmarks_toolbar(self):
         self.bookmarks_toolbar.clear()
-        if self.private or not self.store:
+        if self.ephemeral or not self.store:
             self.bookmarks_toolbar.addAction("Gizli pencere — yer imleri kapalı")
             return
         rows = self.store.bookmarks()
@@ -800,6 +800,84 @@ class KuytuWindow(QMainWindow):
         page = view.page()
         if page.recommendedState() != QWebEnginePage.LifecycleState.Discarded:
             self.statusBar().showMessage("Motor bu sekmenin bellekten boşaltılmasını önermiyor.", 4000)
+            return
+        answer = QMessageBox.question(
+            self, "Sekmeyi bellekten boşalt",
+            "Bu sekme yeniden seçildiğinde sayfa yeniden yüklenecek. Devam edilsin mi?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            page.setLifecycleState(QWebEnginePage.LifecycleState.Discarded)
+
+    def manage_tab_lifecycle(self):
+        if not self.auto_freeze_enabled:
+            return
+        now = time.monotonic()
+        lifecycle = QWebEnginePage.LifecycleState
+        for index in range(self.tabs.count()):
+            view = self.tabs.widget(index)
+            if not isinstance(view, BrowserView) or view is self.tabs.currentWidget():
+                continue
+            page = view.page()
+            if page.isLoading():
+                continue
+            idle = now - self.tab_last_active.get(view, now)
+            recommended = page.recommendedState()
+            if recommended == lifecycle.Active or idle < self.freeze_delay_seconds:
+                continue
+            if (
+                self.auto_discard_enabled
+                and idle >= self.discard_delay_seconds
+                and recommended == lifecycle.Discarded
+            ):
+                page.setLifecycleState(lifecycle.Discarded)
+            elif page.lifecycleState() == lifecycle.Active:
+                page.setLifecycleState(lifecycle.Frozen)
+
+    def set_auto_freeze(self, enabled: bool):
+        self.auto_freeze_enabled = bool(enabled)
+        self.settings.setValue("tabs/auto_freeze", self.auto_freeze_enabled)
+        if not enabled:
+            for index in range(self.tabs.count()):
+                view = self.tabs.widget(index)
+                view.page().setLifecycleState(QWebEnginePage.LifecycleState.Active)
+
+    def set_auto_discard(self, enabled: bool):
+        self.auto_discard_enabled = bool(enabled)
+        self.settings.setValue("tabs/auto_discard", self.auto_discard_enabled)
+
+    def choose_freeze_delay(self):
+        minutes, ok = QInputDialog.getInt(
+            self, "Sekme dondurma", "Boşta kalma süresi (dakika):",
+            max(1, self.freeze_delay_seconds // 60), 1, 240, 1,
+        )
+        if ok:
+            self.freeze_delay_seconds = minutes * 60
+            self.settings.setValue("tabs/freeze_delay_seconds", self.freeze_delay_seconds)
+
+    def freeze_tab(self, view: BrowserView):
+        if view is self.tabs.currentWidget() or view.page().isLoading():
+            self.statusBar().showMessage("Etkin veya yüklenen sekme dondurulamaz.", 3000)
+            return
+        page = view.page()
+        lifecycle = QWebEnginePage.LifecycleState
+        if page.recommendedState() == lifecycle.Active:
+            self.statusBar().showMessage(
+                "Motor bu sekmenin etkin kalmasını öneriyor (medya/işlem olabilir).", 4000
+            )
+            return
+        page.setLifecycleState(lifecycle.Frozen)
+
+    def discard_tab(self, view: BrowserView):
+        if view is self.tabs.currentWidget() or view.page().isLoading():
+            self.statusBar().showMessage("Etkin veya yüklenen sekme bellekten boşaltılamaz.", 3000)
+            return
+        page = view.page()
+        if page.recommendedState() != QWebEnginePage.LifecycleState.Discarded:
+            self.statusBar().showMessage(
+                "Motor bu sekmenin bellekten boşaltılmasını önermiyor.", 4000
+            )
             return
         answer = QMessageBox.question(
             self, "Sekmeyi bellekten boşalt",
