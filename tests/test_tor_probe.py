@@ -5,7 +5,7 @@
 import pathlib
 import sys
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "daemon"))
@@ -14,7 +14,7 @@ from kuytu_daemon import socks5_probe  # noqa: E402
 
 class Socks5ProbeTests(unittest.TestCase):
     def make_socket(self, replies):
-        fake = Mock()
+        fake = MagicMock()
         fake.__enter__ = Mock(return_value=fake)
         fake.__exit__ = Mock(return_value=False)
         fake.recv.side_effect = replies
