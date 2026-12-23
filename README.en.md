@@ -22,7 +22,7 @@ The default launcher remembers the last selected mode. Modes are also available 
 - [x] Session tab restore per persistent mode.
 - [x] SQLite browsing history, bookmarks menu and bookmarks toolbar.
 - [x] Download confirmation, filename/symlink/collision protection, progress list, pause/resume/cancel and open-file actions.
-- [x] Site permission prompts; deny non-HTTPS origins except localhost. Strict mode denies all site permissions.
+- [x] Site permission prompts and a manager to view/reset stored permissions; deny non-HTTPS origins except localhost. Strict mode denies all site permissions.
 - [x] DNT/GPC headers, mixed-content blocking, WebRTC public-interface restriction, disabled DNS prefetch and hyperlink auditing.
 - [x] Built-in PDF viewing and print-to-PDF.
 - [x] Keyboard shortcuts, find-in-page and zoom.
