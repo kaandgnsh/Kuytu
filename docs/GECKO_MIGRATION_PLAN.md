@@ -79,7 +79,8 @@ Kuytu geliştirme ortamı için:
 ### G0 — Upstream sabitleme
 - [x] Mozilla ESR 153 upstream dalı esr153 ve dal başı commit'i GitHub API üzerinden doğrulandı (aday kaydı: gecko/UPSTREAM.candidate).
 - [x] 153.9.0 release tag'inin commit SHA'sını GitHub compare API ile doğrula; hareketli dalın 320 commit ileride olduğunu kaydet.
-- [x] Resmî release tag'i ve tam commit SHA'sını `gecko/UPSTREAM.lock` dosyasına kaydet.\n- [ ] Resmî source archive checksum/signature doğrulamasını build manifest'e ekle.
+- [x] Resmî release tag'i ve tam commit SHA'sını `gecko/UPSTREAM.lock` dosyasına kaydet.
+- [ ] Resmî source archive checksum/signature doğrulamasını build manifest'e ekle.
 - [ ] Mozilla MPL-2.0 ve üçüncü taraf lisans bildirimlerini koruma akışını kur.
 - [ ] gecko/UPSTREAM.lock üret.
 - [x] Kullanıcının ESR tercihi doğrultusunda 153.9.0 release tabanı sabitlendi; hareketli branch değil release tag kullanılıyor.
