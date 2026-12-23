@@ -1577,7 +1577,7 @@ class KuytuDaemon:
             try:
                 pacman_conf = pathlib.Path("/etc/pacman.conf").read_text(encoding="utf-8")
                 blackarch_repo_configured = any(
-                    re.match(r"^\\s*\\[blackarch\\]\\s*(?:#.*)?$", line, re.I)
+                    re.match(r"^\s*\[blackarch\]\s*(?:#.*)?$", line, re.I)
                     for line in pacman_conf.splitlines()
                 )
             except OSError:
