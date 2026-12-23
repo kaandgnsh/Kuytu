@@ -224,7 +224,7 @@ export function chromiumPartitionKeyToGecko(topFrameSiteKey, hasCrossSiteAncesto
     } catch {
       // IP literals and single-label hosts have no registrable eTLD+1.
     }
-    if (!baseDomain || /[,()\\s]/.test(baseDomain)) return null;
+    if (!baseDomain || /[,()\s]/.test(baseDomain)) return null;
     return `(${site.protocol.slice(0, -1)},${baseDomain}${hasCrossSiteAncestor ? ",f" : ""})`;
   } catch {
     return null;
