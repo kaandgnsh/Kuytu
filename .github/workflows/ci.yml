@@ -57,9 +57,13 @@ jobs:
           with open("pyproject.toml", "rb") as file:
               project = tomllib.load(file)
           assert project["project"]["name"] == "kuytu-browser"
+          assert project["project"]["version"] == "0.2.0"
           assert "PySide6>=6.8,<7" in project["project"]["dependencies"]
           assert "browser" in project["tool"]["setuptools"]["packages"]
           PY
+
+      - name: Check browser command version
+        run: python -m browser.main --version
 
       - name: Run Python unit and browser runtime tests
         env:
