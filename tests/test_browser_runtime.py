@@ -35,6 +35,7 @@ class BrowserRuntimeTests(unittest.TestCase):
     def test_address_resolution_rejects_executable_schemes(self):
         self.assertEqual(resolve_input("https://example.com").scheme(), "https")
         self.assertEqual(resolve_input("example.com").host(), "example.com")
+        self.assertEqual(resolve_input("weather").host(), "html.duckduckgo.com")
         self.assertEqual(resolve_input("localhost:3000").host(), "localhost")
         self.assertEqual(resolve_input("javascript:alert(1)").host(), "html.duckduckgo.com")
         self.assertEqual(resolve_input("file:///etc/passwd").host(), "html.duckduckgo.com")
