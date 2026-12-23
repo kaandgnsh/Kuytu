@@ -118,10 +118,11 @@ export async function importChromiumBookmarks(bookmarksPath, sourceLabel = "Chro
   const { PlacesUtils } = ChromeUtils.importESModule(
     "resource://gre/modules/PlacesUtils.sys.mjs"
   );
-  const raw = await IOUtils.readUTF8(bookmarksPath);
-  if (raw.length > 64 * 1024 * 1024) {
+  const info = await IOUtils.stat(bookmarksPath);
+  if (info.size > 64 * 1024 * 1024) {
     throw new Error("Chromium Bookmarks file exceeds the 64 MiB safety limit.");
   }
+  const raw = await IOUtils.readUTF8(bookmarksPath);
   const bookmarks = JSON.parse(raw);
   const tree = buildChromiumBookmarkTree(bookmarks, sourceLabel);
   if (!tree.length) return { imported: 0 };
@@ -145,6 +146,10 @@ export async function importChromiumHistory(historyPath) {
   );
   let database;
   try {
+    const info = await IOUtils.stat(historyPath);
+    if (info.size > 1024 * 1024 * 1024) {
+      throw new Error("Chromium History exceeds the 1 GiB safety limit.");
+    }
     database = await Sqlite.openConnection({
       path: historyPath,
       readOnly: true,
