@@ -699,8 +699,7 @@ class KuytuWindow(QMainWindow):
         return self.settings.value("search/template", DEFAULT_SEARCH, type=str)
 
     def go_home(self):
-        search_home = self.search_template().split("?", 1)[0]
-        self.current_view().setUrl(QUrl.fromUserInput(search_home))
+        self.current_view().setHtml(new_tab_html(self.search_template()))
 
     def update_address(self, url: QUrl, view: BrowserView):
         if view is self.tabs.currentWidget():
