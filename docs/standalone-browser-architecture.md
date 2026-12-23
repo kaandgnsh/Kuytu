@@ -45,6 +45,57 @@ Kuytu, LibreWolf/Firefox eklentisi olarak dağıtılmayacak. Hedef; kendi masaü
 5. Dağıtım: CachyOS/Arch için paket, masaüstü girdisi, uygulama ikonu, temiz kurulum/kaldırma, sürüm/güvenlik güncelleme politikası.
 6. Doğrulama: gerçek masaüstünde web uyumluluğu, DRM/codec, GPU/VA-API, bellek, çökme, profil kalıcılığı, ağ sızıntısı ve güvenlik testleri.
 
+## Özellik gereksinimi: kullanılmayan sekmeleri otomatik dondurma
+
+Kuytu, arka planda uzun süre kullanılmayan sekmelerin CPU ve bellek tüketimini azaltmak için otomatik sekme yaşam döngüsü yönetimine sahip olmalıdır. Bu özellik hem manuel kontrol hem de otomatik güç tasarrufu politikasıyla çalışmalıdır.
+
+### Hedef davranış
+
+- Etkin sekme daima Active kalır.
+- Kullanıcı tarafından seçilen gecikme sonunda uygun arka plan sekmeleri Frozen durumuna alınır. Dondurma, JavaScript zamanlayıcıları ve çoğu DOM görevini askıya alarak arka plan CPU tüketimini azaltır.
+- Daha uzun süre kullanılmayan sekmeler için isteğe bağlı Discarded aşaması sunulur. Bu aşama renderer sürecini kapatıp daha fazla bellek boşaltır; sekmeye dönüldüğünde sayfa yeniden yüklenir. Form durumu ve kaydedilmemiş sayfa içeriği kaybolabileceği için varsayılan politika önce dondurma olmalı; discard varsayılan olarak kapalı veya açık kullanıcı tercihi olmalıdır.
+- Sekmeye tekrar geçildiğinde motor sekmeyi Active durumuna döndürür. Discard edilmiş sayfa yeniden yüklenir; kullanıcıya sekmenin yeniden yükleneceği açıkça belirtilmelidir.
+- Sekme başına bağlam menüsünde Şimdi dondur, Dondurmayı kaldır ve (discard etkinse) Belleği boşalt / yeniden yükle eylemleri bulunur.
+- Sekme başlığında veya simgesinde dondurulmuş/atılmış durum görsel olarak ayırt edilir.
+
+### Güvenlik ve kullanılabilirlik korumaları
+
+- Motorun recommendedState değeri güvenli sınır olarak kabul edilir; uygulama bu öneriden daha agresif bir duruma geçmemelidir.
+- Ses çalan/son zamanlarda ses üretmiş, medya oynatan, ekran paylaşan, görüntülü görüşme yapan, PiP kullanan, dosya indiren, yükleme/form gönderimi yapan veya geliştirici araçlarıyla incelenen sekmeler dondurulmamalıdır. Motorun recommendedState sinyali ve ek uygulama kontrolleri birlikte kullanılmalıdır.
+- Etkin sekme, yüklenmekte olan sekme, sabitlenmiş sekme (kullanıcı tercihiyle), split-view içinde görünür sekme ve kullanıcı tarafından her zaman etkin tut olarak işaretlenen sekmeler otomatik dondurmadan muaf tutulabilmelidir.
+- Gizli pencere sekmeleri için aynı politika uygulanabilir; ancak gizli profilin geçici depolama ve kapanışta silinme garantileri değişmemelidir.
+- Sekme dondurma; oturum/çerez temizliği, sekme kapatma veya geçmiş silme işlemi değildir.
+- Dondurma başarısız olursa tarayıcı sekmeyi zorla kapatmamalı; durumu ve nedeni loglamalıdır.
+
+### Kullanıcı ayarları
+
+- Özellik için genel aç/kapat anahtarı.
+- Dondurma gecikmesi: başlangıç değeri 5 dakika; kullanıcı tarafından değiştirilebilir.
+- İsteğe bağlı bellek boşaltma (Discarded) ve bunun ayrı gecikmesi; başlangıçta kapalı.
+- Sabitlenmiş sekmeleri koru ve ses/medya etkin sekmeleri koru seçenekleri.
+- Sekme bazında Bu sekmeyi otomatik dondurma istisnası.
+- Güç tasarrufu modu otomatik algılandığında dondurma gecikmesi kısaltılabilir; şarj/pil durumuna göre otomatik politika kullanıcı tarafından kapatılabilmelidir.
+
+### QtWebEngine uygulama notları
+
+- QWebEnginePage.LifecycleState içindeki Active, Frozen ve Discarded durumları kullanılmalıdır.
+- Otomatik geçişlerde QWebEnginePage.recommendedState() dikkate alınmalıdır; bu değer etkin medya/diğer aktiviteyi hesaba katan motor önerisidir.
+- Yalnızca görünmeyen ve yüklemesi tamamlanmış sayfalar aday olmalıdır. Görünür sayfa Active kalmak zorundadır.
+- Dondurma ve discard gecikmeleri tek bir global timer ile körlemesine uygulanmamalı; sekme etkinlik zamanı, görünürlük, yükleme ve muafiyetler sekme bazında izlenmelidir.
+- PySide6/QtWebEngine minimum sürümü, enum/property erişimi ve recommendedState API kullanılabilirliği gerçek hedef sürümde doğrulanmalıdır.
+- Uygulama, QtWebEngine sürümünün desteklemediği lifecycle özelliğini sessizce taklit etmemeli; özelliği devre dışı gösterip tanılama üretmelidir.
+
+### Kabul testleri
+
+- Arka plan sekmesi belirlenen gecikme sonunda Frozen olur; etkin sekme Active kalır.
+- Ses/video ve görüşme sekmeleri otomatik dondurulmaz.
+- Dondurulmuş sekmeye dönüldüğünde tekrar Active olur ve etkileşim sürer.
+- Discarded kapalıyken hiçbir sekme otomatik discard edilmez.
+- Discarded elle/ayar ile açıldığında sekmeye dönmek sayfayı yeniden yükler ve sekme kaydını korur.
+- Sekme değişimi sırasında kısa süreli arka plan kalma yanlışlıkla dondurma tetiklemez.
+- Güç tasarrufu/pil politikası değişince gecikmeler beklenen şekilde güncellenir.
+- Özellik kapatıldığında dondurulmuş sekmeler etkinleştirilir; discard edilmiş sekmeler kullanıcı sekmeye döndüğünde yüklenir.
+
 ## Tamamlanma ölçütü
 
-Kuytu; LibreWolf/Firefox kurulu olmadan açılmalı, kendi penceresinde web sayfalarını göstermeli, kendi profilinde çerez/geçmiş/yer imlerini tutmalı ve kapatılıp açıldığında oturum verisini korumalıdır. Bu ölçütler doğrulanmadan bağımsız tarayıcı sürümü tamamlanmış sayılmaz.
+Kuytu; LibreWolf/Firefox kurulu olmadan açılmalı, kendi penceresinde web sayfalarını göstermeli, kendi profilinde çerez/geçmiş/yer imlerini tutmalı ve kapatılıp açıldığında oturum verisini korumalıdır. Sekme yaşam döngüsü yönetimi de yukarıdaki kabul testlerini geçmeden tamamlanmış sayılmaz. Bu ölçütler doğrulanmadan bağımsız tarayıcı sürümü tamamlanmış sayılmaz.
