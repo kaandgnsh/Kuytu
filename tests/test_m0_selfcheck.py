@@ -65,15 +65,45 @@ class M0SelfCheckTests(unittest.TestCase):
             "version": "0.1.0",
             "browser_specific_settings": {"gecko": {"id": "kuytu@kuytu.local"}},
             "background": {"scripts": ["routing.js", "background.js"]},
+            "content_scripts": [
+                {"matches": ["<all_urls>"], "js": ["content/energy.js"], "css": ["content/energy.css"]},
+                {"matches": ["https://youtube.com/*"], "js": ["content/sponsor.js"]},
+            ],
             "browser_action": {"default_popup": "ui/popup.html"},
             "sidebar_action": {"default_panel": "ui/sidebar.html"},
             "options_ui": {"page": "ui/options.html"},
+            "icons": {"64": "ui/icon.svg"},
+            "web_accessible_resources": ["ui/icon.svg"],
         }
         with zipfile.ZipFile(package, "w") as archive:
             archive.writestr("manifest.json", json.dumps(manifest))
-            for path in ["routing.js", "background.js", "ui/popup.html", "ui/sidebar.html", "ui/options.html"]:
+            for path in [
+                "routing.js", "background.js", "content/energy.js", "content/energy.css",
+                "content/sponsor.js", "ui/popup.html", "ui/sidebar.html", "ui/options.html",
+                "ui/icon.svg",
+            ]:
                 archive.writestr(path, "fixture")
         self.assertEqual(validate_xpi(package)["extension_id"], "kuytu@kuytu.local")
+
+    def test_xpi_rejects_missing_content_script_or_stylesheet(self):
+        package = self.root / "missing-content.xpi"
+        manifest = {
+            "manifest_version": 2,
+            "version": "0.2.0",
+            "browser_specific_settings": {"gecko": {"id": "kuytu@kuytu.local"}},
+            "content_scripts": [{
+                "matches": ["<all_urls>"],
+                "js": ["content/gestures.js"],
+                "css": ["content/energy-saver.css"],
+            }],
+        }
+        import zipfile
+        with zipfile.ZipFile(package, "w") as archive:
+            archive.writestr("manifest.json", json.dumps(manifest))
+            archive.writestr("content/gestures.js", "fixture")
+        with self.assertRaisesRegex(ValueError, "energy-saver.css"):
+            validate_xpi(package)
+
 
 
 if __name__ == "__main__":
