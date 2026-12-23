@@ -31,16 +31,38 @@ run_kuytu() {
     bash "$data_home/kuytu/runtime/scripts/gecko-run.sh" "$@"
 }
 
+run_kuytu --mode normal https://example.org
+normal_profile="$config_home/kuytu/profiles/default"
+grep -q -- '--profile' "$tmp/args"
+grep -q "$normal_profile" "$tmp/args"
+grep -q 'https://example.org' "$tmp/args"
+[[ -f "$normal_profile/user.js" ]]
+
 run_kuytu --mode strict https://example.org
 strict_profile="$config_home/kuytu/profiles/strict"
 grep -q 'privacy.resistFingerprinting' "$strict_profile/user.js"
 grep -q -- '--profile' "$tmp/args"
 grep -q "$strict_profile" "$tmp/args"
 grep -q 'https://example.org' "$tmp/args"
+[[ "$strict_profile" != "$normal_profile" ]]
+
+run_kuytu --mode pentest https://example.org
+pentest_profile="$config_home/kuytu/profiles/pentest"
+grep -q -- '--profile' "$tmp/args"
+grep -q "$pentest_profile" "$tmp/args"
+[[ "$pentest_profile" != "$normal_profile" && "$pentest_profile" != "$strict_profile" ]]
+[[ -f "$pentest_profile/user.js" ]]
+! grep -q 'privacy.resistFingerprinting' "$pentest_profile/user.js"
 
 run_kuytu --private https://example.org
 private_profile="$(awk 'previous == "--profile" {print; exit} {previous=$0}' "$tmp/args")"
-[[ -n "$private_profile" && ! -e "$private_profile" ]]
+[[ -n "$private_profile" && "$private_profile" == */kuytu-private.* && ! -e "$private_profile" ]]
 grep -q -- '--private-window' "$tmp/args"
+[[ "$private_profile" != "$normal_profile" && "$private_profile" != "$strict_profile" && "$private_profile" != "$pentest_profile" ]]
+
+if run_kuytu --mode invalid >/dev/null 2>&1; then
+  echo "Invalid mode unexpectedly accepted" >&2
+  exit 1
+fi
 
 echo "Gecko launcher profile, URL, private-window, and cleanup checks passed."
