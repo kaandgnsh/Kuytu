@@ -463,6 +463,11 @@ async function refreshTools() {
     $('tools-platform').textContent = result.distro + ' · ' + (result.package_manager || 'desteklenmeyen paket yöneticisi') + ' · ' + (result.supported ? 'destekleniyor' : 'sınırlı algılama');
     const list = $('tools-list');
     list.replaceChildren();
+    if (result.repository_warning) {
+      const warning = make('p', 'privacy-note', result.repository_warning);
+      warning.setAttribute('role', 'alert');
+      list.appendChild(warning);
+    }
     (result.tools || []).forEach((tool) => {
       const row = make('label', 'tool-entry');
       const checkbox = document.createElement('input');
@@ -486,7 +491,10 @@ async function makeToolsInstallPlan() {
   try {
     const result = await daemon('tools_install_plan', { tools: selected });
     $('tools-install-command').hidden = false;
-    $('tools-install-command').textContent = result.command ? result.command.join(' ') : (result.note || 'Seçilen araçlar zaten kurulu.');
+    $('tools-install-command').textContent = [
+      result.command ? result.command.join(' ') : (result.note || 'Seçilen araçlar zaten kurulu.'),
+      ...(result.warnings || [])
+    ].join('\\n\\n');
     showMessage('Kurulum komutu önizlendi; otomatik çalıştırılmadı.');
   } catch (error) { showMessage(error.message || String(error), true); }
 }
