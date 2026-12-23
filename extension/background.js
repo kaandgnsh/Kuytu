@@ -646,9 +646,11 @@ browser.tabs.onRemoved.addListener(async (tabId) => {
 });
 
 browser.runtime.onMessage.addListener((msg, sender) => {
-  // Only extension-owned pages may change routing state or call the native host.
-  if (!sender || sender.id !== browser.runtime.id) return undefined;
-  if (!msg || typeof msg !== 'object') return undefined;
+  // Web content must never reach privileged state or the native daemon.
+  // Content scripts retain only two narrowly-scoped tab UI signals.
+  if (!KuytuMessageGuard.isTrustedMessageSender(
+    sender, msg, browser.runtime.id, browser.runtime.getURL('')
+  )) return undefined;
   switch (msg.type) {
     case 'kuytu_get_state':
       return Promise.resolve({ state: routingState, stats: runtimeStats });
