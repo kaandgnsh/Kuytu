@@ -426,6 +426,7 @@ def run_release(args: argparse.Namespace) -> int:
         [node, "--test", str(REPO_ROOT / "tests" / "routing.test.js")],
         ["bash", "-n", str(REPO_ROOT / "install.sh")],
         ["bash", "-n", str(REPO_ROOT / "install-release.sh")],
+        ["bash", "-n", str(REPO_ROOT / "install-release.sh")],
         [*executable, "lint", "--source-dir", str(EXTENSION_DIR)],
         [sys.executable, str(REPO_ROOT / "scripts" / "build-xpi.py"),
          "--out", str(REPO_ROOT / "dist" / "kuytu-unsigned.xpi")],
