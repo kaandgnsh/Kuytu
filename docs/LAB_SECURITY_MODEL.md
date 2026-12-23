@@ -107,7 +107,8 @@ Container isolation is not authorization to test a target.
 - [x] Empty internal-only Docker network foundation exists.
 - [x] Local Docker context is mandatory: Kuytu verifies the selected context endpoint is a Unix socket and pins lab commands to that named context; TCP/SSH/other remote endpoints are refused.
 - [x] Read-only Docker host preflight reports daemon, kernel, storage, cgroup and reported security options; it does not change configuration or certify isolation.
-- [ ] Reviewed image catalogue with immutable digests and provenance records.
+- [x] Offline catalogue schema and strict validator reject mutable tags, missing SHA256 digests, unsupported architectures, and absent verification metadata; no network calls or image execution.
+- [ ] Add real Kali/BlackArch entries only after independent digest and publisher-provenance verification.
 - [ ] Explicit image pull UX; no implicit downloads.
 - [ ] Typed, versioned Kali and BlackArch lab profiles.
 - [ ] Hardened container create/start/stop/remove implementation.
@@ -119,3 +120,8 @@ Container isolation is not authorization to test a target.
 - [ ] Runtime verification on supported CachyOS/Docker configurations.
 
 Until these gates are implemented and verified, Kuytu must describe the lab feature as an isolated network foundation only—not as a secure container sandbox or a ready-to-use Kali/BlackArch lab.
+
+
+## Current catalogue implementation note
+
+The repository now includes `daemon/lab_image_catalog.json`, an offline validator in `daemon/lab_images.py`, a read-only daemon status route and a Security Tools panel action. The catalogue is intentionally empty until a specific Kali/BlackArch image digest and publisher provenance can be independently verified. The status route never contacts a registry, pulls an image, inspects local images or starts a container. Even a structurally valid test record is marked non-launchable; pull/run are hard-disabled.
