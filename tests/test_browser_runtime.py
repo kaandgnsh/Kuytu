@@ -93,12 +93,26 @@ class BrowserRuntimeTests(unittest.TestCase):
         finally:
             window.close()
 
+    def test_private_and_strict_modes_open_requested_urls(self):
+        private = KuytuWindow(private=True, initial_urls=["https://example.com"])
+        strict = KuytuWindow(mode="strict", initial_urls=["https://example.org"])
+        try:
+            self.assertEqual(private.current_view().url().host(), "example.com")
+            self.assertEqual(strict.current_view().url().host(), "example.org")
+            self.assertTrue(private.profile.isOffTheRecord())
+            self.assertTrue(strict.profile.isOffTheRecord())
+        finally:
+            private.close()
+            strict.close()
+
     def test_private_profile_is_off_the_record_and_has_a_tab(self):
         window = KuytuWindow(private=True)
-        self.assertTrue(window.profile.isOffTheRecord())
-        self.assertEqual(window.tabs.count(), 1)
-        self.assertEqual(window.current_view().url(), QUrl("about:blank"))
-        window.close()
+        try:
+            self.assertTrue(window.profile.isOffTheRecord())
+            self.assertEqual(window.tabs.count(), 1)
+            self.assertEqual(window.current_view().url(), QUrl("about:blank"))
+        finally:
+            window.close()
 
     def test_embedded_webengine_renders_a_local_page(self):
         window = KuytuWindow(private=True)
