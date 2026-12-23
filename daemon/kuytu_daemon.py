@@ -133,14 +133,14 @@ def socks5_probe(host: str, port: int, timeout: float = 0.6) -> bool:
             conn.settimeout(timeout)
             # Offer no-auth and username/password. Tor may select either;
             # stream isolation uses the latter when the browser connects.
-            conn.sendall(b"\\x05\\x02\\x00\\x02")
+            conn.sendall(b"\x05\x02\x00\x02")
             version, method = _recv_exact(conn, 2)
             if version != 5 or method not in (0, 2):
                 return False
             if method == 2:
                 username = b"kuytu-health"
                 password = b"probe"
-                auth = b"\\x01" + bytes([len(username)]) + username + bytes([len(password)]) + password
+                auth = b"\x01" + bytes([len(username)]) + username + bytes([len(password)]) + password
                 conn.sendall(auth)
                 auth_version, auth_status = _recv_exact(conn, 2)
                 if auth_version != 1 or auth_status != 0:

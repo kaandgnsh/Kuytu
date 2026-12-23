@@ -21,26 +21,26 @@ class Socks5ProbeTests(unittest.TestCase):
         return fake
 
     def test_accepts_socks5_no_auth_greeting(self):
-        fake = self.make_socket([b"\\x05\\x00"])
+        fake = self.make_socket([b"\x05\x00"])
         with patch("kuytu_daemon.socket.create_connection", return_value=fake):
             self.assertTrue(socks5_probe("127.0.0.1", 9050))
-        fake.sendall.assert_called_once_with(b"\\x05\\x02\\x00\\x02")
+        fake.sendall.assert_called_once_with(b"\x05\x02\x00\x02")
 
     def test_accepts_socks5_username_password_negotiation(self):
-        fake = self.make_socket([b"\\x05\\x02", b"\\x01\\x00"])
+        fake = self.make_socket([b"\x05\x02", b"\x01\x00"])
         with patch("kuytu_daemon.socket.create_connection", return_value=fake):
             self.assertTrue(socks5_probe("127.0.0.1", 9050))
         self.assertEqual(fake.sendall.call_count, 2)
         self.assertIn(b"kuytu-health", fake.sendall.call_args_list[1].args[0])
 
     def test_rejects_non_socks_service_and_no_acceptable_auth(self):
-        for reply in (b"HTTP", b"\\x05\\xff"):
+        for reply in (b"HTTP", b"\x05\xff"):
             fake = self.make_socket([reply[:2]])
             with patch("kuytu_daemon.socket.create_connection", return_value=fake):
                 self.assertFalse(socks5_probe("127.0.0.1", 9050))
 
     def test_rejects_failed_username_password_auth(self):
-        fake = self.make_socket([b"\\x05\\x02", b"\\x01\\x01"])
+        fake = self.make_socket([b"\x05\x02", b"\x01\x01"])
         with patch("kuytu_daemon.socket.create_connection", return_value=fake):
             self.assertFalse(socks5_probe("127.0.0.1", 9050))
 
