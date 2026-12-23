@@ -250,12 +250,12 @@ async function importChromiumSession(browserKey, browserLabel, sourcePath = null
     "Chromium session files",
     "Session_*"
   );
-  if (!sourcePath && !file) return;
+  if (!sourcePath && !file) return { cancelled: true };
   const filePath = sourcePath || file.path;
   const fileName = PathUtils.filename(filePath);
   if (!/^Session_[A-Za-z0-9_-]+$/.test(fileName)) {
     Services.prompt.alert(window, "Kuytu", "Yalnızca Chromium/Brave Sessions/Session_* dosyası seçilebilir.");
-    return;
+    return { error: "Desteklenmeyen oturum dosyası." };
   }
   try {
     const info = await IOUtils.stat(filePath);
@@ -276,13 +276,14 @@ async function importChromiumSession(browserKey, browserLabel, sourcePath = null
       return decryptLinuxChromiumSessionCommand(encrypted, key);
     };
     const parsed = await parseChromiumSession(bytes, decryptCommand);
-    await openImportedTabs(parsed, browserLabel);
+    return await openImportedTabs(parsed, browserLabel);
   } catch (error) {
     Services.prompt.alert(
       window,
       "Oturum okunamadı",
       `Oturum dosyası desteklenmiyor veya bozuk. Kaynak tarayıcıyı tamamen kapatıp yeniden deneyin.\n\n${error.message}`
     );
+    return { error: error.message };
   }
 }
 
@@ -850,8 +851,10 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
     }
   }
   if (selected.has("session")) {
-    await importChromiumSession(browserKey, browserLabel, sessionPath);
-    report.push("Oturum aktarımı ayrı oturum raporunda ayrıntılandırıldı.");
+    const session = await importChromiumSession(browserKey, browserLabel, sessionPath);
+    if (session?.cancelled) report.push("Oturum aktarımı kullanıcı tarafından iptal edildi.");
+    else if (session?.error) report.push(`Oturum aktarımı başarısız: ${session.error}`);
+    else report.push(`Oturum: ${session?.opened || 0} sekme açıldı; ${session?.restoredGroups || 0} grup korundu.`);
   }
   if (selected.has("cookies")) {
     await importChromiumCookies(browserKey, browserLabel, cookiePath);
