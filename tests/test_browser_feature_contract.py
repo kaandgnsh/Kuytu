@@ -270,6 +270,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         script = (root / "newtab.js").read_text(encoding="utf-8")
         styles = (root / "newtab.css").read_text(encoding="utf-8")
         self.assertIn("https://tr.wikipedia.org/*", manifest["permissions"])
+        self.assertIn("https://tr.wikipedia.org", manifest["content_security_policy"])
         self.assertIn('id="search-suggestions"', html)
         self.assertIn('id="artwork-prev"', html)
         self.assertIn('id="artwork-next"', html)
