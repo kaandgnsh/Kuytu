@@ -70,6 +70,12 @@
 - [ ] Yaygın Linux dağıtımları.
 - [ ] Daha sonraki aşama: Windows ve macOS.
 
+## Son eklenen çalışma alanı çekirdeği (2026-12-23)
+
+- `gecko/app/workspaces.js`: saf durum çekirdeği; profil içi `browser.storage.local` adaptörü, güvenli URL filtreleme, özel pencere sekmelerini hariç tutma, aktif sekme indeksini koruma ve desteklenmeyen şemayı ezmeme.
+- `tests/test_workspaces.js`: Node regresyon testleri eklendi ve CI'a bağlandı; yerel/CI başarılı sonucu henüz alınmadı.
+- `docs/WORKSPACES.md`: güvenlik davranışı ve entegrasyon sınırları güncellendi.
+
 ## Mevcut prototip
 
 - Derlenmiş Gecko uygulaması için kendi kendine yeterli kurulum kopyalama/başlatıcı/temiz kaldırma betikleri eklendi; sahte ikiliyle kurulum/başlatma/kaldırma simülasyonu geçti. Gerçek Firefox binary'siyle henüz doğrulanmadı.
