@@ -322,7 +322,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       if (typeof msg.cmd !== 'string' || !msg.cmd.trim()) {
         return Promise.resolve({ ok: false, error: 'Invalid daemon command' });
       }
-      if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send') {
+      if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send' || msg.cmd === 'engagement_set') {
         if (routingState.mode !== 'pentest') {
           return Promise.resolve({ ok: false, error: 'Pentest mode is required for this operation' });
         }
@@ -336,8 +336,10 @@ browser.runtime.onMessage.addListener((msg, sender) => {
             error: 'Enable scope enforcement and add at least one authorized target before this operation.',
           });
         }
+        const params = Object.assign({}, msg.params || {});
+        if (msg.cmd === 'engagement_set') params.scope = allowlist;
         return syncScopeToDaemon()
-          .then(() => callDaemon(msg.cmd, msg.params || {}))
+          .then(() => callDaemon(msg.cmd, params))
           .catch((error) => ({ ok: false, error: String(error && error.message ? error.message : error) }));
       }
       return callDaemon(msg.cmd, msg.params || {});
