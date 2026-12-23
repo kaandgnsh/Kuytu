@@ -31,6 +31,9 @@
           || url.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{11})/)?.[1]
           || '';
       }
+      if (url.hostname.endsWith('youtube-nocookie.com')) {
+        return url.pathname.match(/^\/(?:embed)\/([\w-]{11})/)?.[1] || '';
+      }
     } catch (_error) {
       return '';
     }
