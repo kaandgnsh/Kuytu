@@ -8,6 +8,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OPTIONS_JS = ROOT / "extension" / "ui" / "options.js"
+BACKGROUND_JS = ROOT / "extension" / "background.js"
 
 
 class AuthorizationUiContractTests(unittest.TestCase):
@@ -32,6 +33,24 @@ class AuthorizationUiContractTests(unittest.TestCase):
             source,
             re.compile(r"confirm_authority:\s*\$\('confirm-authority'\)\.checked"),
         )
+
+    def test_scan_start_uses_the_same_pentest_scope_guard_as_other_active_actions(self):
+        source = BACKGROUND_JS.read_text(encoding="utf-8")
+        command_guard = source.index("if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send'")
+        guard_end = source.index("return callDaemon(msg.cmd, msg.params || {});", command_guard)
+        guarded_block = source[command_guard:guard_end]
+        self.assertIn("msg.cmd === 'scan_start'", guarded_block)
+        self.assertIn("routingState.mode !== 'pentest'", guarded_block)
+        self.assertIn("!guard.enabled || allowlist.length === 0", guarded_block)
+        self.assertIn("syncScopeToDaemon()", guarded_block)
+        self.assertNotIn("if (msg.cmd === 'scan_start')", source[:command_guard])
+
+    def test_active_scan_guard_does_not_bypass_empty_allowlist(self):
+        source = BACKGROUND_JS.read_text(encoding="utf-8")
+        scan_command = source.index("msg.cmd === 'scan_start'", source.index("case 'kuytu_daemon_call'"))
+        scope_check = source.index("!guard.enabled || allowlist.length === 0", scan_command)
+        self.assertLess(scan_command, scope_check)
+
 
     def test_both_locales_explain_reconfirmation(self):
         source = OPTIONS_JS.read_text(encoding="utf-8")
