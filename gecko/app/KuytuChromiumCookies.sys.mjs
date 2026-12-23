@@ -27,6 +27,7 @@ async function runCommand(commandName, args) {
   const process = await Subprocess.call({
     command,
     arguments: args,
+    environmentAppend: true,
     stderr: "stdout",
   });
   let output = "";
@@ -320,7 +321,10 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
 
       const httpRealm = row.getResultByName("http_realm") || null;
       const actionUrl = row.getResultByName("action_url") || null;
-      const formActionOrigin = httpRealm ? null : actionUrl;
+      let formActionOrigin = null;
+      if (!httpRealm && actionUrl) {
+        try { formActionOrigin = new URL(actionUrl).origin; } catch { formActionOrigin = null; }
+      }
       try {
         const login = Services.logins.createLoginInfo(
           origin,
