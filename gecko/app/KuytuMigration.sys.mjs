@@ -148,6 +148,7 @@ async function openImportedTabs(parsed, sourceLabel) {
   let restoredGroups = 0;
   let ungroupedFallback = 0;
   let createdWindows = 0;
+  let mergedWindows = 0;
   let firstWindow = true;
 
   for (const entries of sourceWindows.values()) {
@@ -158,7 +159,7 @@ async function openImportedTabs(parsed, sourceLabel) {
         createdWindows++;
       } catch (error) {
         console.error("Kuytu: could not recreate a source browser window.", error);
-        ungroupedFallback += entries.length;
+        mergedWindows++;
       }
     }
     firstWindow = false;
@@ -220,7 +221,7 @@ async function openImportedTabs(parsed, sourceLabel) {
   Services.prompt.alert(
     window,
     "Aktarım tamamlandı",
-    `Açılan sekme: ${opened}\nAtlanan/açılamayan sekme: ${failed + (parsed.ignoredUnsafeOrEmptyTabs || 0)}\nYeniden oluşturulan pencere: ${createdWindows}\nKorunan grup: ${restoredGroups}\nGrup dışı bırakılan sekme: ${ungroupedFallback}`
+    `Açılan sekme: ${opened}\nAtlanan/açılamayan sekme: ${failed + (parsed.ignoredUnsafeOrEmptyTabs || 0)}\nYeniden oluşturulan pencere: ${createdWindows}\nAçılamadığı için birleştirilen kaynak pencere: ${mergedWindows}\nKorunan grup: ${restoredGroups}\nGrup dışı bırakılan sekme: ${ungroupedFallback}`
   );
 }
 
