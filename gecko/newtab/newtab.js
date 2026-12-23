@@ -107,9 +107,10 @@ async function loadRandomArtwork() {
   try {
     const stored = await browser.storage.local.get({ kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED, kuytu_artwork_last_title: "" });
     if (stored.kuytu_artwork_enabled !== true) return;
-    artworkItems = await fetchFeaturedPaintings(stored.kuytu_artwork_last_title);
+    const items = await fetchFeaturedPaintings(stored.kuytu_artwork_last_title);
     const latest = await browser.storage.local.get("kuytu_artwork_enabled");
     if (requestId !== artworkRequestId || latest.kuytu_artwork_enabled === false) return;
+    artworkItems = items;
     renderArtwork(0);
   } catch (error) { if (requestId === artworkRequestId) clearArtwork("Tablo yüklenemedi; sade arka plan korunuyor. " + (error.message || String(error))); }
 }
