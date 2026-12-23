@@ -45,7 +45,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("createNullPrincipal({})", module)
         self.assertIn("upgrade\\.jsonlz4", module)
         self.assertIn("IOUtils.readUTF8(file.path, compressed ? { decompress: true } : {})", module)
-        self.assertIn("gBrowser.addTabGroup", module)
+        self.assertIn("targetBrowser.addTabGroup", module)
         self.assertIn("importLinuxChromiumCookies", module)
         self.assertIn("importLinuxChromiumLogins", module)
         self.assertIn("getLinuxChromiumSafeStorageSecret", module)
