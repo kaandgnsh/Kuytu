@@ -112,6 +112,44 @@ def tcp_probe(host: str, port: int, timeout: float = 0.4) -> bool:
         return False
 
 
+def _recv_exact(sock: socket.socket, size: int) -> bytes:
+    chunks = bytearray()
+    while len(chunks) < size:
+        chunk = sock.recv(size - len(chunks))
+        if not chunk:
+            raise OSError("SOCKS5 peer closed the connection during handshake")
+        chunks.extend(chunk)
+    return bytes(chunks)
+
+
+def socks5_probe(host: str, port: int, timeout: float = 0.6) -> bool:
+    """Confirm a SOCKS5 greeting, including auth negotiation where offered.
+
+    This does not send a CONNECT request or create an outbound destination
+    connection. It only checks that the configured endpoint speaks SOCKS5.
+    """
+    try:
+        with socket.create_connection((host, int(port)), timeout=timeout) as conn:
+            conn.settimeout(timeout)
+            # Offer no-auth and username/password. Tor may select either;
+            # stream isolation uses the latter when the browser connects.
+            conn.sendall(b"\\x05\\x02\\x00\\x02")
+            version, method = _recv_exact(conn, 2)
+            if version != 5 or method not in (0, 2):
+                return False
+            if method == 2:
+                username = b"kuytu-health"
+                password = b"probe"
+                auth = b"\\x01" + bytes([len(username)]) + username + bytes([len(password)]) + password
+                conn.sendall(auth)
+                auth_version, auth_status = _recv_exact(conn, 2)
+                if auth_version != 1 or auth_status != 0:
+                    return False
+            return True
+    except (OSError, ValueError):
+        return False
+
+
 class KuytuDaemon:
     """Stateful controller for Kuytu's privileged local operations."""
 
@@ -540,7 +578,8 @@ class KuytuDaemon:
     # ---- Tor / System status ----
 
     def tor_status(self, host: str = "127.0.0.1", port: int = 9050) -> dict[str, Any]:
-        reachable = tcp_probe(host, int(port), timeout=0.4)
+        tcp_reachable = tcp_probe(host, int(port), timeout=0.4)
+        socks5_ready = socks5_probe(host, int(port), timeout=0.6)
         tor_bin = shutil.which("tor") or "/usr/sbin/tor"
         svc_state = "unknown"
         try:
@@ -552,7 +591,10 @@ class KuytuDaemon:
             "installed": os.path.exists(tor_bin),
             "host": host,
             "port": int(port),
-            "reachable": reachable,
+            "reachable": socks5_ready,
+            "socks5_ready": socks5_ready,
+            "tcp_reachable": tcp_reachable,
+            "protocol": "SOCKS5" if socks5_ready else None,
             "service": svc_state,
         }
 
