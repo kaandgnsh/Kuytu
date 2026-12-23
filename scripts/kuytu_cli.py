@@ -243,7 +243,7 @@ def run_dev(args: argparse.Namespace) -> int:
             return 1
         executable = [npx, "--yes", "web-ext@10"]
     else:
-        print("web-ext is not installed. Run 'npm install --global web-ext' or use './kuytu run --npx' (downloads web-ext 10.x with npm on first use).", file=sys.stderr)
+        print("web-ext is not installed. Run 'npm install --global web-ext@10' or use './kuytu run --npx' (downloads web-ext 10.x with npm on first use).", file=sys.stderr)
         return 1
 
     command = build_web_ext_command(
@@ -255,7 +255,8 @@ def run_dev(args: argparse.Namespace) -> int:
         firefox_profile=args.firefox_profile,
     )
     if args.firefox_profile:
-        print("The supplied LibreWolf profile is copied to a disposable development profile; source profile changes are not saved.")
+        print("WARNING: web-ext copies profile data (including cookies and site storage) into a disposable profile; use only a Kuytu test profile, never your everyday profile.")
+        print("The supplied source profile is not modified by the temporary development session.")
     print("Starting Kuytu in LibreWolf's temporary extension-development mode.")
     print("The extension is removed when that browser session closes; this does not bypass Mozilla signing.")
     print("Command:", " ".join(command))
@@ -283,7 +284,7 @@ def run_sign(args: argparse.Namespace) -> int:
             return 1
         executable = [npx, "--yes", "web-ext@10"]
     else:
-        print("web-ext is not installed. Run 'npm install --global web-ext' or use './kuytu sign --npx'.", file=sys.stderr)
+        print("web-ext is not installed. Run 'npm install --global web-ext@10' or use './kuytu sign --npx'.", file=sys.stderr)
         return 1
 
     artifacts = REPO_ROOT / "dist"
