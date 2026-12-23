@@ -94,8 +94,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("details.statusCode === 404 || details.statusCode === 410", source)
         self.assertIn("browser.webRequest.onErrorOccurred.addListener", source)
         self.assertIn("browser.notifications.onClicked.addListener", source)
-        self.assertIn("browser.webRequest.onErrorOccurred.addListener", source)
-        self.assertIn("delete options.cookieStoreId", source) if False else self.assertNotIn("delete options.cookieStoreId", source)
+        self.assertNotIn("delete options.cookieStoreId", source)
         self.assertIn("openArchivePage('versions', target.url, sourceTab)", source)
         self.assertIn("browser.tabs.create(options)", source)
 
