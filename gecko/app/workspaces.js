@@ -123,7 +123,11 @@
     async function load() {
       if (loaded) return structuredCloneSafe(state);
       const stored = await storage.get(STORAGE_KEY);
-      state = normalizeState(stored && stored[STORAGE_KEY], clock());
+      const raw = stored && stored[STORAGE_KEY];
+      if (raw && (raw.schemaVersion !== 1 || !Array.isArray(raw.workspaces))) {
+        throw new Error('Unsupported or corrupt workspace state; refusing to overwrite it');
+      }
+      state = normalizeState(raw, clock());
       loaded = true;
       return structuredCloneSafe(state);
     }
@@ -210,8 +214,9 @@
           const workspace = next.workspaces.find((item) => item.id === id);
           if (!workspace || !Array.isArray(browserTabs)) return false;
           // Incognito/private windows and transient container identities are never persisted.
-          workspace.tabs = browserTabs
-            .filter((tab) => tab && tab.incognito !== true && tab.cookieStoreId !== 'firefox-private')
+          const eligibleTabs = browserTabs
+            .filter((tab) => tab && tab.incognito !== true && tab.cookieStoreId !== 'firefox-private');
+          workspace.tabs = eligibleTabs
             .map((tab) => normalizeTab({
               url: tab.url,
               title: tab.title,
@@ -220,7 +225,7 @@
             }))
             .filter(Boolean)
             .slice(0, MAX_TABS);
-          const selected = browserTabs.findIndex((tab) => tab && tab.active === true && tab.incognito !== true);
+          const selected = eligibleTabs.findIndex((tab) => tab && tab.active === true);
           workspace.selectedTabIndex = workspace.tabs.length
             ? Math.max(0, Math.min(selected, workspace.tabs.length - 1)) : 0;
           workspace.lastUsedAt = clock();
