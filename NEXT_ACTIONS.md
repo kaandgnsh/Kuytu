@@ -69,10 +69,9 @@
 
 ## Şu anki bloklayıcılar
 
-1. ESR upstream branch/commit henüz sabitlenmedi.
-2. Firefox kaynak ağacı ayrı çalışma alanında henüz bootstrap edilip derlenmedi.
-3. Mevcut UI/runtime QtWebEngine'e bağlı; Gecko tabanlı ürün kabuğu henüz yok.
-4. Prism, proxy/DNS konteyner izolasyonu ve güncelleme imzalama için teknik kanıt henüz yok.
+1. ESR 153.9.0 release tag'i ile kaydedilen esr153 dalı adayı henüz gerçek kaynak checkout'unda karşılaştırılmadı; kalıcı sürüm kilidi oluşturulmadı.
+2. Firefox kaynak ağacı ayrı çalışma alanına henüz alınmadı; bootstrap, temiz derleme ve `./mach run` smoke testi yapılmadı.
+3. Mevcut UI/runtime QtWebEngine prototipidir; Gecko tabanlı Kuytu ürün kabuğu henüz yok.
+4. Prism entegrasyonu, konteyner başına proxy/DNS izolasyonu ve imzalı güncelleme zinciri için teknik kanıt henüz yok.
 
-**İlk iş:** Aşama 0'ı tamamla. Gecko upstream build doğrulanmadan özellik portlamasına veya eski Qt prototipini genişletmeye devam etme.
-
+**Sıradaki mühendislik adımı:** `gecko/UPSTREAM.candidate` içindeki commit'i 153.9.0 release tag'iyle karşılaştır; ardından `bash scripts/gecko-checkout.sh` ile ayrı kaynak çalışma ağacını hazırla. Bootstrap/build ve gerçek açılış testlerini loglarla doğrula. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
