@@ -73,7 +73,7 @@ def main() -> int:
         target_module.write_bytes(payload)
         print(f"  installed {target_module.relative_to(source)} sha256: {hashlib.sha256(payload).hexdigest()}")
     print(f"Installed Kuytu migration entry points into {source}")
-    print("  Gecko's built-in migration wizard remains responsible for importing data.")
+    print("  Native migration wizard and Kuytu local importers are installed.")
     return 0
 
 
