@@ -477,7 +477,7 @@ async function refreshTools() {
       checkbox.className = 'tool-select';
       row.append(checkbox, make('strong', 'entry-title', tool.id),
         make('span', 'entry-meta', tool.category),
-        make('span', 'entry-meta', tool.version ? ('Sürüm ' + tool.version) : (tool.installed ? 'Sürüm bilgisi yok' : '')),
+        make('span', 'entry-meta', tool.version ? ('Paket ' + tool.version) : (tool.installed ? 'Paket sürümü yok' : '')),
         make('span', 'severity', tool.installed ? 'Kurulu' : 'Eksik'));
       list.appendChild(row);
     });
