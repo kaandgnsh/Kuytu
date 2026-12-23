@@ -93,7 +93,7 @@ class BrowserPage(QWebEnginePage):
         super().__init__(profile, parent)
         self.window = window
         self.permissionRequested.connect(self.window.handle_permission_request)
-        self.fullScreenRequested.connect(self._deny_fullscreen)
+        self.fullScreenRequested.connect(self.window.handle_fullscreen_request)
 
     def createWindow(self, _window_type):
         view = self.window.new_tab()
@@ -123,8 +123,22 @@ class BrowserPage(QWebEnginePage):
         self.window.statusBar().showMessage("Güvenlik nedeniyle bu adres engellendi.", 4000)
         return False
 
-    def _deny_fullscreen(self, request):
-        request.reject()
+    def handle_fullscreen_request(self, request):
+        if request.toggleOn():
+            self.menuBar().hide()
+            self.navigation_toolbar.hide()
+            self.bookmarks_toolbar.hide()
+            self.tabs.tabBar().hide()
+            self.statusBar().hide()
+            self.showFullScreen()
+        else:
+            self.showNormal()
+            self.menuBar().show()
+            self.navigation_toolbar.show()
+            self.bookmarks_toolbar.show()
+            self.tabs.tabBar().show()
+            self.statusBar().show()
+        request.accept()
 
 
 class BrowserView(QWebEngineView):
@@ -395,7 +409,7 @@ class KuytuWindow(QMainWindow):
         # The internal PDF viewer is separate from third-party Pepper plugins.
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, False)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.PdfViewerEnabled, True)
-        web_settings.setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, False)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, True)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.AllowRunningInsecureContent, False)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.WebRTCPublicInterfacesOnly, True)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.DnsPrefetchEnabled, False)
@@ -424,7 +438,9 @@ class KuytuWindow(QMainWindow):
 
     def _build_navigation(self):
         toolbar = QToolBar("Gezinme")
+        toolbar.setObjectName("KuytuNavigationToolbar")
         toolbar.setMovable(False)
+        self.navigation_toolbar = toolbar
         self.addToolBar(toolbar)
         self.back_action = QAction("←", self)
         self.back_action.setToolTip("Geri")
