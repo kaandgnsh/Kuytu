@@ -298,18 +298,18 @@ def install_desktop_launchers(
             interpreter, str(script), "--profiles-dir", str(root), "launch", mode
         ))
         desktop = (
-            "[Desktop Entry]\\n"
-            "Version=1.0\\n"
-            "Type=Application\\n"
-            f"Name={display_name}\\n"
-            f"Comment=Launch the Kuytu {mode} LibreWolf profile\\n"
-            f"Exec={command}\\n"
-            "Terminal=false\\n"
-            "StartupNotify=true\\n"
-            "Categories=Network;WebBrowser;\\n"
-            "Icon=web-browser\\n"
-            "X-Kuytu-Managed=true\\n"
-            f"X-Kuytu-Profile={mode}\\n"
+            "[Desktop Entry]\n"
+            "Version=1.0\n"
+            "Type=Application\n"
+            f"Name={display_name}\n"
+            f"Comment=Launch the Kuytu {mode} LibreWolf profile\n"
+            f"Exec={command}\n"
+            "Terminal=false\n"
+            "StartupNotify=true\n"
+            "Categories=Network;WebBrowser;\n"
+            "Icon=web-browser\n"
+            "X-Kuytu-Managed=true\n"
+            f"X-Kuytu-Profile={mode}\n"
         )
         _atomic_write(path, desktop, mode=0o644)
         written.append(str(path))
