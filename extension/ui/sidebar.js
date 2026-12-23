@@ -495,7 +495,7 @@ async function makeToolsInstallPlan() {
     $('tools-install-command').textContent = [
       result.command ? result.command.join(' ') : (result.note || 'Seçilen araçlar zaten kurulu.'),
       ...(result.warnings || [])
-    ].join('\\n\\n');
+    ].join('\n\n');
     $('tools-install-copy').hidden = !result.command;
     showMessage('Kurulum komutu önizlendi; otomatik çalıştırılmadı.');
   } catch (error) { showMessage(error.message || String(error), true); }
@@ -526,7 +526,7 @@ async function probeSecuritySsh() {
 }
 
 async function copyToolsInstallCommand() {
-  const command = $('tools-install-command').textContent.split('\\n\\n')[0];
+  const command = $('tools-install-command').textContent.split('\n\n')[0];
   if (!command) return;
   try {
     await navigator.clipboard.writeText(command);
