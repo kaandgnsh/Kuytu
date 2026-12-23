@@ -1,0 +1,250 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ *
+ * Local Chromium cookie import. The source database is opened read-only.
+ * Only the browser's own OS keyring entry is accepted; there is no fallback
+ * key, key extraction from profile files, or plaintext logging.
+ */
+
+const MAX_COOKIE_ROWS = 100000;
+const PBKDF2_SALT = new TextEncoder().encode("saltysalt");
+const AES_IV = new Uint8Array(16).fill(0x20);
+const WINDOWS_EPOCH_MICROSECONDS = 11644473600000000;
+
+function bytesFromBlob(blob) {
+  if (!blob) return new Uint8Array();
+  if (blob instanceof Uint8Array) return blob;
+  if (blob instanceof ArrayBuffer) return new Uint8Array(blob);
+  return new Uint8Array(blob);
+}
+
+async function runCommand(commandName, args) {
+  const { Subprocess } = ChromeUtils.importESModule(
+    "resource://gre/modules/Subprocess.sys.mjs"
+  );
+  const command = await Subprocess.pathSearch(commandName);
+  const process = await Subprocess.call({
+    command,
+    arguments: args,
+    stderr: "stdout",
+  });
+  let output = "";
+  try {
+    let chunk;
+    while ((chunk = await process.stdout.readString())) {
+      output += chunk;
+      if (output.length > 16384) {
+        throw new Error("OS keyring command returned unexpected output.");
+      }
+    }
+    const { exitCode } = await process.wait();
+    if (exitCode !== 0) {
+      throw new Error("OS keyring did not return the requested browser key.");
+    }
+  } catch (error) {
+    try { await process.kill(); } catch {}
+    throw error;
+  }
+  return output.replace(/[\r\n]+$/, "");
+}
+
+async function getBrowserSafeStorageSecret(browserKey) {
+  const identities = {
+    brave: { application: "brave", folder: "Brave Keys", entry: "Brave Safe Storage" },
+    chrome: { application: "chrome", folder: "Chrome Keys", entry: "Chrome Safe Storage" },
+    chromium: { application: "chromium", folder: "Chromium Keys", entry: "Chromium Safe Storage" },
+  };
+  const identity = identities[browserKey];
+  if (!identity) {
+    throw new Error("Unsupported Chromium keyring identity.");
+  }
+
+  try {
+    const secret = await runCommand("secret-tool", [
+      "lookup",
+      "application",
+      identity.application,
+      "xdg:schema",
+      "chrome_libsecret_os_crypt_password_v2",
+    ]);
+    if (secret) return secret;
+  } catch {
+    // The Secret Service backend may not be installed or may not own the key.
+  }
+
+  try {
+    const secret = await runCommand("kwallet-query", [
+      "-f",
+      identity.folder,
+      "-r",
+      identity.entry,
+      "kdewallet",
+    ]);
+    if (secret) return secret;
+  } catch {
+    // Do not substitute a default password or attempt to bypass the wallet.
+  }
+
+  throw new Error(
+    "The browser's Safe Storage key could not be read from Secret Service or KWallet. Unlock the source OS wallet and retry."
+  );
+}
+
+async function deriveLinuxCookieKey(secret) {
+  const material = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  return crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: PBKDF2_SALT, iterations: 1, hash: "SHA-1" },
+    material,
+    128
+  );
+}
+
+async function decryptLinuxCookie(encryptedValue, aesKey) {
+  const bytes = bytesFromBlob(encryptedValue);
+  if (!bytes.length) return null;
+  if (bytes.length < 4 || bytes[0] !== 0x76 || bytes[1] !== 0x31 || bytes[2] !== 0x30) {
+    // v11/v20 and unknown formats are intentionally rejected.
+    return null;
+  }
+  const key = await crypto.subtle.importKey(
+    "raw",
+    aesKey,
+    { name: "AES-CBC" },
+    false,
+    ["decrypt"]
+  );
+  try {
+    const clear = await crypto.subtle.decrypt(
+      { name: "AES-CBC", iv: AES_IV },
+      key,
+      bytes.slice(3)
+    );
+    return new TextDecoder("utf-8", { fatal: false }).decode(clear);
+  } catch {
+    return null;
+  }
+}
+
+function cookieSameSite(value) {
+  switch (Number(value)) {
+    case 0: return Ci.nsICookie.SAMESITE_NONE;
+    case 1: return Ci.nsICookie.SAMESITE_LAX;
+    case 2: return Ci.nsICookie.SAMESITE_STRICT;
+    default: return Ci.nsICookie.SAMESITE_UNSET;
+  }
+}
+
+/**
+ * Import cookies from a Chromium-family Linux Cookies SQLite database.
+ *
+ * This supports only v10 AES-CBC cookies and requires the matching browser
+ * key in Secret Service or KWallet. Partitioned cookies and newer encrypted
+ * formats are skipped rather than weakened or imported incorrectly.
+ */
+export async function importLinuxChromiumCookies(databasePath, browserKey) {
+  const { Sqlite } = ChromeUtils.importESModule(
+    "resource://gre/modules/Sqlite.sys.mjs"
+  );
+  const secret = await getBrowserSafeStorageSecret(browserKey);
+  const aesKey = await deriveLinuxCookieKey(secret);
+  let database;
+  let imported = 0;
+  let skipped = 0;
+  let partitioned = 0;
+
+  try {
+    database = await Sqlite.openConnection({
+      path: databasePath,
+      readOnly: true,
+      sharedMemoryCache: false,
+    });
+    const schema = await database.execute("PRAGMA table_info(cookies)");
+    const columns = new Set(schema.map(row => row.getResultByName("name")));
+    const partitionColumn = columns.has("top_frame_site_key")
+      ? "top_frame_site_key"
+      : "'' AS top_frame_site_key";
+    const rows = await database.execute(
+      `SELECT host_key, name, path, value, encrypted_value, expires_utc,
+              is_secure, is_httponly, samesite, ${partitionColumn}
+         FROM cookies
+        ORDER BY creation_utc ASC
+        LIMIT ${MAX_COOKIE_ROWS + 1}`
+    );
+
+    for (const row of rows) {
+      if (imported + skipped >= MAX_COOKIE_ROWS) {
+        skipped += rows.length - imported - skipped;
+        break;
+      }
+      const topFrameSiteKey = row.getResultByName("top_frame_site_key");
+      if (topFrameSiteKey) {
+        partitioned++;
+        skipped++;
+        continue;
+      }
+
+      const host = row.getResultByName("host_key");
+      const name = row.getResultByName("name");
+      const path = row.getResultByName("path") || "/";
+      const encrypted = bytesFromBlob(row.getResultByName("encrypted_value"));
+      let value = row.getResultByName("value") || "";
+      if (encrypted.length) {
+        value = await decryptLinuxCookie(encrypted, aesKey);
+        if (value === null) {
+          skipped++;
+          continue;
+        }
+      }
+      if (typeof host !== "string" || !host || typeof name !== "string") {
+        skipped++;
+        continue;
+      }
+
+      const expiresUtc = Number(row.getResultByName("expires_utc") || 0);
+      const isSession = !Number.isFinite(expiresUtc) || expiresUtc <= 0;
+      const expiry = isSession
+        ? 0
+        : Math.floor((expiresUtc - WINDOWS_EPOCH_MICROSECONDS) / 10);
+      if (!isSession && expiry <= Date.now()) {
+        skipped++;
+        continue;
+      }
+      const secure = Boolean(row.getResultByName("is_secure"));
+      const httpOnly = Boolean(row.getResultByName("is_httponly"));
+      const schemeMap = secure
+        ? Ci.nsICookie.SCHEME_HTTPS
+        : (Ci.nsICookie.SCHEME_HTTP | Ci.nsICookie.SCHEME_HTTPS);
+
+      try {
+        Services.cookies.add(
+          host,
+          path,
+          name,
+          value,
+          secure,
+          httpOnly,
+          isSession,
+          expiry,
+          {},
+          cookieSameSite(row.getResultByName("samesite")),
+          schemeMap,
+          false
+        );
+        imported++;
+      } catch {
+        skipped++;
+      }
+    }
+  } finally {
+    if (database) await database.close();
+  }
+
+  return { imported, skipped, partitioned };
+}
