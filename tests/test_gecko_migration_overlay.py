@@ -9,6 +9,8 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         module = (ROOT / "gecko" / "app" / "KuytuMigration.sys.mjs").read_text(encoding="utf-8")
         self.assertIn('resource:///modules/MigrationUtils.sys.mjs', module)
         self.assertIn("MigrationUtils.showMigrationWizard(window)", module)
+        self.assertIn("createNullPrincipal({})", module)
+        self.assertNotIn("getSystemPrincipal()", module)
         self.assertIn('const MENU_ID = "kuytu-import-browser-data"', module)
         self.assertNotIn("fetch(", module)
         self.assertNotIn("XMLHttpRequest", module)
