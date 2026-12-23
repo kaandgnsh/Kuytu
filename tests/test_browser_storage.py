@@ -30,6 +30,13 @@ class BrowserStoreTests(unittest.TestCase):
         self.store.remove_bookmark("https://example.com")
         self.assertFalse(self.store.is_bookmarked("https://example.com"))
 
+    def test_history_search_treats_wildcards_as_literal_text(self):
+        self.store.add_visit("https://example.com/a_b", "A_B title")
+        self.store.add_visit("https://example.com/axb", "AXB title")
+        rows = self.store.search_history("_")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["title"], "A_B title")
+
     def test_permission_roundtrip(self):
         self.store.save_permission("https://example.com", 4, 1)
         self.assertEqual(self.store.permission("https://example.com", 4), 1)
