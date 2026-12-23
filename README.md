@@ -45,6 +45,10 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 Eklentiler Firefox'un resmi Add-ons sitesi üzerinden normal kurulum yöntemiyle yüklenir; kullanıcı bunları kapatabilir veya kaldırabilir. İlk açılışta internet bağlantısı gerekir. Eklentilerin istediği site izinlerini ve gizlilik politikalarını ayrıca incele. Kuytu bu eklentilerin geliştiricisi değildir.
 
+### Yerel Siber Güvenlik Araçları
+
+Security Tools paneli Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Eksik araçlar için APT/Pacman komutunu yalnızca önizler. Hydra yardımcısı yalnızca loopback laboratuvarı için komut metni üretir; komutu çalıştırmaz. Ayrıntılar: [Security Tools mimarisi](docs/SECURITY_TOOLS.md).
+
 ### Henüz tamamlanmamış veya doğrulanmamış olanlar
 
 - Prism Download Manager'ın tarayıcıya yerel entegrasyonu.
