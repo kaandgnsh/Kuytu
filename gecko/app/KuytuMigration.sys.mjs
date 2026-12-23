@@ -627,7 +627,7 @@ async function importFirefoxProfileAutomatically() {
       if (info.size > 1024 * 1024 * 1024) throw new Error("1 GiB sınırı");
       const [bookmarks, visits] = await readOnlySqliteCounts(placesPath, [
         "SELECT COUNT(*) AS count FROM moz_bookmarks WHERE type = 1",
-        "SELECT COUNT(*) AS count FROM moz_historyvisits WHERE visit_date > 0",
+        "SELECT COUNT(*) AS count FROM moz_historyvisits v JOIN moz_places p ON p.id = v.place_id WHERE v.visit_date > 0 AND p.hidden = 0",
       ]);
       placesPreview = `${bookmarks.toLocaleString()} yer imi, ${visits.toLocaleString()} ziyaret`;
     } catch (error) {
@@ -896,7 +896,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
       const info = await IOUtils.stat(historyPath);
       if (info.size > 1024 * 1024 * 1024) throw new Error("1 GiB sınırı");
       const [visits] = await readOnlySqliteCounts(historyPath, [
-        "SELECT COUNT(*) AS count FROM visits WHERE visit_time > 0",
+        "SELECT COUNT(*) AS count FROM visits v JOIN urls u ON u.id = v.url WHERE v.visit_time > 0 AND u.hidden = 0",
       ]);
       historyPreview = `${visits.toLocaleString()} ziyaret`;
     } catch (error) {
