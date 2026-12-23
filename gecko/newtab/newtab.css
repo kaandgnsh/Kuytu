@@ -125,3 +125,9 @@ body.has-artwork .search-suggestions button { color: #f2f5f2; }
 .custom-artwork input[type="file"] { grid-column: 1; }
 .custom-artwork button { grid-column: 2; }
 @media (max-width: 520px) { .artwork-preferences { grid-template-columns: 1fr; } .custom-artwork { grid-template-columns: 1fr; } .custom-artwork button, .custom-artwork input[type="file"] { grid-column: 1; } }
+
+.local-artwork-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 13px; }
+.local-artwork-picker { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 650; cursor: pointer; }
+#artwork-file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+.local-artwork-controls small { flex-basis: 100%; line-height: 1.5; }
+body.has-artwork .local-artwork-controls .quiet-button { color: #f2f5f2; border-color: rgb(226 239 228 / 22%); }
