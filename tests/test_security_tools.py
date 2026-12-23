@@ -1,0 +1,51 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""Cross-distro tool discovery and loopback-only helper tests."""
+
+import pathlib
+import sys
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "daemon"))
+from kuytu_daemon import KuytuDaemon
+
+
+class SecurityToolsTests(unittest.TestCase):
+    def setUp(self):
+        self.daemon = KuytuDaemon.__new__(KuytuDaemon)
+
+    def test_inventory_has_expected_tool_families(self):
+        result = self.daemon.tools_inventory()
+        ids = {item["id"] for item in result["tools"]}
+        self.assertIn("nmap", ids)
+        self.assertIn("hydra", ids)
+        self.assertIn("hashcat", ids)
+        self.assertIn("nuclei", ids)
+        self.assertIn(result["family"], {"debian", "arch", "other"})
+
+    def test_hydra_helper_is_loopback_only_and_preview_only(self):
+        result = self.daemon.hydra_lab_helper({"host": "127.0.0.1", "service": "ssh", "port": 2222})
+        self.assertTrue(result["preview_only"])
+        self.assertEqual(result["port"], 2222)
+        self.assertIn("<LAB_USERNAME>", result["command"])
+        self.assertNotIn("subprocess", result)
+
+    def test_hydra_helper_rejects_external_hosts(self):
+        with self.assertRaises(PermissionError):
+            self.daemon.hydra_lab_helper({"host": "example.com", "service": "ssh"})
+
+    def test_hydra_helper_rejects_invalid_port_and_protocol(self):
+        with self.assertRaises(ValueError):
+            self.daemon.hydra_lab_helper({"host": "localhost", "service": "ssh", "port": 0})
+        with self.assertRaises(ValueError):
+            self.daemon.hydra_lab_helper({"host": "localhost", "service": "telnet"})
+
+    def test_install_plan_rejects_unknown_tool(self):
+        with self.assertRaises(ValueError):
+            self.daemon.tools_install_plan({"tools": ["not-a-real-tool"]})
+
+
+if __name__ == "__main__":
+    unittest.main()
