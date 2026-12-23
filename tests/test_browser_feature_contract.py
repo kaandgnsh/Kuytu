@@ -411,5 +411,15 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("name: kuytu-newtab-xpi", workflow)
 
 
+    def test_gecko_profile_verifier_checks_script_sources_not_plaintext_urls(self):
+        verifier = (ROOT / "scripts" / "verify-gecko-profile.py").read_text(encoding="utf-8")
+        html = (ROOT / "gecko" / "newtab" / "newtab.html").read_text(encoding="utf-8")
+        self.assertIn("class NewTabHTMLContract(HTMLParser)", verifier)
+        self.assertIn("html_contract.script_sources == [\"newtab.js\"]", verifier)
+        self.assertIn("html_contract.inline_scripts == 0", verifier)
+        self.assertIn("https://example.com/search?q={searchTerms}", html)
+        self.assertNotIn('"https://" not in newtab_html', verifier)
+
+
 if __name__ == "__main__":
     unittest.main()
