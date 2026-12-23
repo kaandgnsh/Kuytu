@@ -1,44 +1,54 @@
 # Kuytu
 
-**Kuytu is a standalone desktop web browser, not a Firefox or LibreWolf extension.**
+**Kuytu is a standalone desktop browser. It is not a Firefox/LibreWolf extension and does not require either browser to be installed.**
 
-Kuytu is a Linux desktop browser with its own Chromium-based QtWebEngine views, application window and user profile. It does not require Firefox/LibreWolf and never uses their profiles.
+Kuytu is a Qt 6 WebEngine browser with its own desktop UI, tabs, settings and profiles. The rendering engine is Chromium-based; Kuytu is not a Chromium source fork.
 
-## Features
+## Profiles
 
-- [x] Tabs, tab reordering, back/forward/reload/stop.
-- [x] Address and search bar; DuckDuckGo, Brave Search and Google choices.
-- [x] Dedicated persistent profile, cookies, cache and session tab restore.
+- **Normal:** Persistent cookies, site data, history and bookmarks for daily browsing.
+- **Strict:** Temporary in-memory profile. Site data is not persisted to disk; site permission requests are denied by default.
+- **Pentest:** Separate persistent profile. Only profile isolation exists today; proxy/capture/scope integration is not active yet.
+- **Private window:** Temporary/off-the-record profile independent of the selected mode.
+
+The default launcher remembers the last selected mode. Modes are also available from the application menu and the in-browser Mode menu.
+
+## Core features
+
+- [x] Tabs, tab reordering, back/forward/reload/stop and tab context menu.
+- [x] Address/search bar with DuckDuckGo, Brave Search and Google choices.
+- [x] Separate persistent Normal and Pentest profiles.
+- [x] Off-the-record Strict and Private profiles.
+- [x] Session tab restore per persistent mode.
 - [x] SQLite browsing history, bookmarks menu and bookmarks toolbar.
-- [x] Download confirmation, filename sanitization, symlink/collision protection, progress list, pause/resume/cancel and open-file actions.
-- [x] Private windows backed by a temporary/off-the-record WebEngine profile.
-- [x] Site permission prompts; deny permissions on non-HTTPS origins except localhost development.
-- [x] DNT/GPC headers, mixed-content blocking, WebRTC public-interface restriction and disabled DNS prefetch.
-- [x] PDF viewing and print-to-PDF.
-- [x] Keyboard shortcuts, tab context menu, find-in-page, zoom and URL launch support.
-- [x] Local user installation and removal scripts for CachyOS/Arch.
+- [x] Download confirmation, filename/symlink/collision protection, progress list, pause/resume/cancel and open-file actions.
+- [x] Site permission prompts; deny non-HTTPS origins except localhost. Strict mode denies all site permissions.
+- [x] DNT/GPC headers, mixed-content blocking, WebRTC public-interface restriction, disabled DNS prefetch and hyperlink auditing.
+- [x] Built-in PDF viewing and print-to-PDF.
+- [x] Keyboard shortcuts, find-in-page and zoom.
+- [x] Automatic background-tab freezing after five minutes, respecting the engine's `recommendedState`.
+- [x] Optional automatic tab discard, disabled by default.
+- [x] CachyOS/Arch user install, four desktop launchers and uninstaller.
 
 ## Install on CachyOS / Arch
 
-Python 3 with venv support is required. From the repository directory:
+Python 3.10+ with venv support is required. From the repository directory:
 
 ```bash
 bash install.sh
 ```
 
-The installer installs Kuytu into `~/.local/share/kuytu/venv`, creates `~/.local/bin/kuytu-browser` and adds a desktop entry. Launch it from the desktop menu or:
+The installer creates `~/.local/share/kuytu/venv` and four launchers: last-used mode, Normal, Strict and Pentest.
 
 ```bash
-~/.local/bin/kuytu-browser https://example.com
+~/.local/bin/kuytu-browser
+~/.local/bin/kuytu-browser --mode normal
+~/.local/bin/kuytu-browser --mode strict
+~/.local/bin/kuytu-browser --mode pentest
+~/.local/bin/kuytu-browser --private https://example.com
 ```
 
-Uninstall:
-
-```bash
-bash uninstall.sh
-```
-
-The uninstaller removes the application profile and program files, but leaves downloaded files untouched.
+Uninstall with `bash uninstall.sh`. The uninstaller removes Kuytu profiles and settings but leaves downloaded files untouched.
 
 ## Development setup
 
@@ -50,30 +60,21 @@ python -m pip install -e .
 ./kuytu-browser
 ```
 
-## Architecture
+## Engine and security boundaries
 
 - Desktop shell: Python + PySide6 / Qt 6.
 - Rendering engine: QtWebEngine (Chromium-based).
-- Profile/history: dedicated Kuytu disk profile and SQLite database.
-- Architecture notes: [Standalone browser architecture](docs/standalone-browser-architecture.md).
+- Normal/Pentest: separate persistent profile storage.
+- Strict/Private: off-the-record temporary storage.
+- Architecture decisions: [SPEC.md](SPEC.md).
 
-## Known limitations / not yet implemented
+**Critical work still outstanding:** Tor and fail-closed kill-switch, pentest proxy/daemon integration, real scope-guard UI, built-in ad/tracker blocking, web archives, SponsorBlock, mouse gestures, advanced split view, password manager, sync, automatic updates and real CachyOS end-to-end tests.
 
-- [ ] Firefox WebExtensions compatibility or extension store.
-- [ ] Built-in ad/tracker filter lists and advanced content filtering.
-- [ ] Tor, verified kill-switch and DNS/WebRTC/IPv6 leak testing.
-- [ ] Tab groups, tiled workspaces and mouse gestures.
-- [ ] SponsorBlock and YouTube recommendation controls.
-- [ ] Web archives and automatic energy saver.
-- [ ] Password manager, sync and automatic updates.
-- [ ] DRM/Widevine, codec, GPU/VA-API and hardware acceleration matrix.
-- [ ] Security audit and end-to-end testing on a real CachyOS desktop.
+**Security note:** DNT/GPC headers do not force sites to honor them. WebRTC public-interface restriction is not complete leak protection or a Tor kill-switch. Strict mode does not provide a Gecko RFP-equivalent fingerprinting defence. Pentest mode does not currently start a proxy or route test traffic; it must not be treated as a ready-to-use authorised testing tool.
 
-**Security note:** DNT and GPC headers do not force websites to honor them. The WebRTC setting reduces exposure of local interfaces but is not a VPN/Tor kill-switch or a complete leak-prevention guarantee. Tor, DRM and hardware acceleration are not claimed as supported until verified.
+## Legacy prototypes
 
-## Legacy prototype
-
-The `extension/`, XPI, `web-ext`, Native Messaging and Firefox/LibreWolf integration belong to the previous WebExtension prototype. They are not part of the new browser runtime.
+The `extension/`, XPI, `web-ext`, Firefox Native Messaging and LibreWolf profile helpers in `scripts/kuytu_profiles.py` belong to the previous Gecko prototype. They are not used by the QtWebEngine browser runtime.
 
 ## License
 
