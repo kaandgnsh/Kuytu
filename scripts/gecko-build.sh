@@ -63,7 +63,7 @@ if (( build_only )); then
 fi
 
 echo 'Launching Kuytu through its isolated private-profile launcher for the runtime smoke test.'
-bash "$repo_root/scripts/gecko-run.sh" --private
+KUYTU_FIREFOX_SOURCE="$source_dir" bash "$repo_root/scripts/gecko-run.sh" --private
 
-bash "$repo_root/scripts/gecko-install.sh"
+bash "$repo_root/scripts/gecko-install.sh" "$source_dir"
 echo 'Kuytu is now available in the desktop application menu.'
