@@ -564,7 +564,8 @@ class KuytuDaemon:
         container = "kuytu-scan-" + job_id.replace("-", "")[:16]
         job_dir = self.scan_jobs_dir / job_id
         job_dir.mkdir(parents=True, exist_ok=False)
-        os.chmod(job_dir, 0o755)
+        # Scan targets, raw findings and logs may contain sensitive engagement data.
+        os.chmod(job_dir, 0o700)
         targets_file = job_dir / "targets.txt"
         results_file = job_dir / "results.jsonl"
         log_file = job_dir / "docker.log"
