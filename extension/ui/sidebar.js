@@ -496,6 +496,7 @@ async function makeToolsInstallPlan() {
       result.command ? result.command.join(' ') : (result.note || 'Seçilen araçlar zaten kurulu.'),
       ...(result.warnings || [])
     ].join('\\n\\n');
+    $('tools-install-copy').hidden = !result.command;
     showMessage('Kurulum komutu önizlendi; otomatik çalıştırılmadı.');
   } catch (error) { showMessage(error.message || String(error), true); }
 }
@@ -521,6 +522,17 @@ async function probeSecuritySsh() {
   } catch (error) {
     $('security-ssh-result').textContent = 'Bağlantı başarısız: ' + (error.message || String(error));
     showMessage('SSH bağlantısı kurulamadı.', true);
+  }
+}
+
+async function copyToolsInstallCommand() {
+  const command = $('tools-install-command').textContent.split('\\n\\n')[0];
+  if (!command) return;
+  try {
+    await navigator.clipboard.writeText(command);
+    showMessage('Kurulum komutu panoya kopyalandı; otomatik çalıştırılmadı.');
+  } catch (error) {
+    showMessage('Panoya kopyalanamadı: ' + (error.message || String(error)), true);
   }
 }
 
@@ -608,6 +620,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); });
   $('refresh-tools').addEventListener('click', refreshTools);
   $('tools-install-plan').addEventListener('click', makeToolsInstallPlan);
+  $('tools-install-copy').addEventListener('click', copyToolsInstallCommand);
   $('security-ssh-probe').addEventListener('click', probeSecuritySsh);
   $('tool-assist-preview').addEventListener('click', previewToolAssist);
   $('tool-assist-copy').addEventListener('click', copyToolAssistCommand);
