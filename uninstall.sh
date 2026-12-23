@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-set -euo pipefail
-DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
-CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-case "$DATA_HOME" in /*) ;; *) DATA_HOME="$HOME/.local/share" ;; esac
-case "$CONFIG_HOME" in /*) ;; *) CONFIG_HOME="$HOME/.config" ;; esac
-rm -rf "$DATA_HOME/kuytu"
-rm -f "$CONFIG_HOME/Kuytu/KuytuBrowser.conf"
-rm -f "$HOME/.local/bin/kuytu-browser" "$HOME/.local/bin/kuytu"
-for mode in kuytu kuytu-normal kuytu-strict kuytu-pentest; do
-  rm -f "$DATA_HOME/applications/$mode.desktop"
+set -Eeuo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+config_home="${XDG_CONFIG_HOME:-${HOME}/.config}"
+
+# Gecko app/runtime removal intentionally preserves browser profiles and downloads.
+bash "$repo_root/scripts/gecko-uninstall.sh"
+
+# Remove launchers and command names left by the archived Qt prototype only.
+rm -f -- "$HOME/.local/bin/kuytu-browser"
+for file in kuytu-normal.desktop kuytu-strict.desktop kuytu-pentest.desktop; do
+  rm -f -- "$data_home/applications/$file"
 done
-rm -f "$DATA_HOME/icons/hicolor/scalable/apps/kuytu.svg"
-if command -v update-desktop-database >/dev/null 2>&1; then
-  update-desktop-database "$DATA_HOME/applications" || true
+rm -f -- "$config_home/Kuytu/KuytuBrowser.conf"
+
+if command -v update-desktop-database >/dev/null 2>&1 && [[ -d "$data_home/applications" ]]; then
+  update-desktop-database "$data_home/applications" || true
 fi
-echo "Kuytu uygulama dosyaları ve profilleri kaldırıldı. İndirilen dosyalar silinmedi."
+
+echo "Kuytu uygulama dosyaları kaldırıldı. Gecko kullanıcı profilleri ve indirmeler korunuyor."
