@@ -54,6 +54,13 @@ jobs:
           node --check extension/ui/options.js
           node --check extension/ui/sidebar.js
 
+      - name: Check browser feature JavaScript syntax
+        run: |
+          node --check extension/content/gestures.js
+          node --check extension/content/energy-saver.js
+          node --check extension/content/sponsorblock.js
+          node --check extension/ui/split.js
+
       - name: Check installer syntax
         run: bash -n install.sh
 
