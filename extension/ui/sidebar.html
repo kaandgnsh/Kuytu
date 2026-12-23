@@ -24,6 +24,7 @@
     <button id="tab-findings" class="nav-button" type="button" data-i18n="findings">Bulgular</button>
     <button id="tab-repeater" class="nav-button" type="button" data-i18n="repeater">Repeater</button>
     <button id="tab-scanner" class="nav-button" type="button" data-i18n="scanCenter">Scan Center</button>
+    <button id="tab-tools" class="nav-button" type="button">Tools</button>
     <button id="refresh" class="icon-button" type="button" data-i18n="refresh">Yenile</button>
   </nav>
 
@@ -143,6 +144,29 @@
         <pre id="repeater-response-body"></pre>
         <p class="privacy-note" data-i18n="repeaterRedacted">Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. İstek kapsam denetimi olmadan gönderilemez.</p>
       </section>
+    </section>
+
+    <section id="tools-pane" hidden>
+      <div class="section-head">
+        <div><h1>Security Tools</h1><p>Kali Linux / BlackArch / Arch / Debian araçlarını algılar. Kurulum komutları yalnızca önizlenir.</p></div>
+        <button id="refresh-tools" class="secondary" type="button">Yenile</button>
+      </div>
+      <div class="panel scan-panel">
+        <p id="tools-platform" class="scope-hint">Dağıtım algılanıyor…</p>
+        <div id="tools-list" class="entry-list" aria-live="polite"></div>
+        <button id="tools-install-plan" class="secondary full" type="button">Seçili eksik araçlar için kurulum komutu oluştur</button>
+        <pre id="tools-install-command" hidden></pre>
+      </div>
+      <div class="panel scan-panel">
+        <h2>Hydra Lab Helper</h2>
+        <p class="privacy-note">Yalnızca localhost / loopback laboratuvarları için komut önizlemesi üretir. Komut çalıştırılmaz; gerçek hesaplara veya harici hedeflere yönelik kullanım yoktur.</p>
+        <label class="field-label" for="hydra-service">Protokol</label>
+        <select id="hydra-service"><option value="ssh">SSH</option><option value="ftp">FTP</option><option value="http-get">HTTP GET</option><option value="http-post-form">HTTP POST form</option><option value="rdp">RDP</option><option value="smb">SMB</option></select>
+        <label class="field-label" for="hydra-port">Yerel laboratuvar portu</label>
+        <input id="hydra-port" type="number" min="1" max="65535" value="22">
+        <button id="hydra-preview" class="secondary full" type="button">Komut önizlemesi oluştur</button>
+        <pre id="hydra-command" hidden></pre>
+      </div>
     </section>
     <p id="message" class="message" role="status" aria-live="polite"></p>
   </main>
