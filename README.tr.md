@@ -22,7 +22,7 @@ Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsü
 - [x] Oturum sekmelerini moda göre geri yükleme.
 - [x] SQLite gezinme geçmişi, yer imleri menüsü ve yer imleri çubuğu.
 - [x] İndirme onayı, dosya adı/symlink/çakışma koruması, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
-- [x] Site izin istemleri; HTTPS ve localhost dışındaki izin istekleri reddedilir. Sıkı mod tüm site izinlerini reddeder.
+- [x] Site izin istemleri ve Araçlar menüsünden kayıtlı izinleri görüntüleme/sıfırlama; HTTPS ve localhost dışındaki izin istekleri reddedilir. Sıkı mod tüm site izinlerini reddeder.
 - [x] DNT/GPC başlıkları, mixed-content engeli, WebRTC public-interface kısıtı, DNS prefetch ve hyperlink auditing kapalı.
 - [x] Dahili PDF görüntüleme ve sayfayı PDF olarak kaydetme.
 - [x] Klavye kısayolları, sayfada bulma ve yakınlaştırma.
