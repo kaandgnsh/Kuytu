@@ -171,7 +171,8 @@ async function handleCustomArtwork(file) {
   bitmap.close();
   if (!validDimensions) throw new Error("Görsel en az 1000×600 piksel ve en fazla 40 megapiksel olmalı.");
   await setCustomArtwork(file);
-  await browser.storage.local.set({ kuytu_artwork_custom_enabled: true });
+  await browser.storage.local.set({ kuytu_artwork_enabled: true, kuytu_artwork_custom_enabled: true });
+  $("artwork-enabled").checked = true;
   await loadCustomArtwork();
   $("artwork-status").textContent = "Kişisel görsel kullanılıyor. Dosya bu profilin yerel deposunda saklanır.";
 }
