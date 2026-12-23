@@ -11,7 +11,7 @@
 - [x] Sıkı ve gizli mod için off-the-record geçici profiller.
 - [x] Son kullanılan modu hatırlama; normal/sıkı/pentest masaüstü başlatıcıları.
 - [x] Moda göre oturum sekmelerini geri yükleme.
-- [x] SQLite geçmiş, yer imleri menüsü/çubuğu ve JSON içe/dışa aktarma.
+- [x] SQLite geçmiş, yer imi yönetimi (düzenle/sil), menü/çubuk ve JSON içe/dışa aktarma.
 - [x] İndirme onayı, dosya adı temizleme, symlink/çakışma koruması, kalıcı indirme geçmişi, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
 - [x] HTTPS/localhost site izin istemleri, kayıtlı izinleri yönetme/sıfırlama; sıkı modda tüm izinleri reddetme.
 - [x] DNT/GPC, mixed-content engeli, WebRTC public-interface kısıtı ve DNS prefetch kapalı.
