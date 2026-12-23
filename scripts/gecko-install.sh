@@ -34,6 +34,21 @@ printf '%s\n' "$expected" > "$app_dir/.kuytu-upstream-commit"
 install -m 644 "$repo_root/gecko/UPSTREAM.lock" "$runtime/gecko/UPSTREAM.lock"
 install -m 644 "$repo_root/gecko/distribution/policies.json" "$runtime/gecko/distribution/policies.json"
 cp -a "$repo_root/gecko/profile/." "$runtime/gecko/profile/"
+mkdir -p "$config_home/kuytu/profiles/default/chrome" "$config_home/kuytu/profiles/strict/chrome" "$config_home/kuytu/profiles/pentest/chrome"
+for profile in default strict pentest; do
+  target="$config_home/kuytu/profiles/$profile"
+  if [[ ! -e "$target/user.js" ]]; then
+    install -m 644 "$repo_root/gecko/profile/user.js" "$target/user.js"
+    if [[ "$profile" == strict ]]; then
+      cat "$repo_root/gecko/profile/strict.js" >> "$target/user.js"
+    fi
+  fi
+  for css in chrome/userChrome.css chrome/userContent.css; do
+    if [[ ! -e "$target/$css" ]]; then
+      install -D -m 644 "$repo_root/gecko/profile/$css" "$target/$css"
+    fi
+  done
+done
 install -m 644 "$repo_root/icon/kuytu.svg" "$icons/kuytu.svg"
 install -m 755 "$repo_root/scripts/gecko-run.sh" "$runtime/scripts/gecko-run.sh"
 
