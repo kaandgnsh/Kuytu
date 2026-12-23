@@ -331,12 +331,29 @@ def run_sign(args: argparse.Namespace) -> int:
         return 1
 
     artifacts = REPO_ROOT / "dist"
+    artifacts.mkdir(parents=True, exist_ok=True)
+    before = {
+        path.name: path.stat().st_mtime_ns
+        for path in artifacts.glob("*.xpi")
+        if path.is_file()
+    }
     command = build_sign_command(executable, EXTENSION_DIR, artifacts)
     print("Submitting an unlisted XPI to Mozilla for signing; credentials are read from environment variables.")
     result = subprocess.run(command, check=False, env=os.environ.copy(), cwd=REPO_ROOT)
-    if result.returncode == 0:
-        print(f"Signing command completed. Inspect Mozilla's result and the generated XPI in: {artifacts}")
-    return result.returncode
+    if result.returncode != 0:
+        return result.returncode
+
+    generated = [
+        path for path in artifacts.glob("*.xpi")
+        if path.is_file() and path.name != "kuytu-unsigned.xpi"
+        and (path.name not in before or path.stat().st_mtime_ns != before[path.name])
+    ]
+    if not generated:
+        print("Mozilla signing returned success but no new XPI was found in dist/. Inspect the web-ext output.", file=sys.stderr)
+        return 1
+    for path in generated:
+        print(f"Signed XPI candidate: {path}")
+    return 0
 
 
 def run_release(args: argparse.Namespace) -> int:
@@ -393,12 +410,7 @@ def run_release(args: argparse.Namespace) -> int:
 
     print("[release] All checks passed. Requesting Mozilla unlisted signing.")
     artifacts = REPO_ROOT / "dist"
-    return subprocess.run(
-        build_sign_command(executable, EXTENSION_DIR, artifacts),
-        check=False,
-        env=os.environ.copy(),
-        cwd=REPO_ROOT,
-    ).returncode
+    return run_sign(args)
 
 
 def main(argv: list[str] | None = None) -> int:
