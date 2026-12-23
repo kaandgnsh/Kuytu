@@ -10,7 +10,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "daemon"))
 
-from scope import all_hosts_in_scope, host_in_scope, normalize_proxy_state
+from scope import all_hosts_in_scope, host_in_scope, normalize_proxy_state, request_hosts_in_scope
 
 
 class ScopeContractTests(unittest.TestCase):
@@ -52,6 +52,29 @@ class ScopeContractTests(unittest.TestCase):
                       ["example.com", None], ["example.com", "outside.invalid"]):
             with self.subTest(hosts=hosts):
                 self.assertFalse(all_hosts_in_scope(hosts, allowed))
+
+    def test_host_override_requires_both_virtual_and_upstream_hosts_in_scope(self):
+        allow = ["app.example.com", "192.0.2.0/24"]
+        self.assertTrue(request_hosts_in_scope(
+            "app.example.com", "192.0.2.10", allow
+        ))
+        self.assertFalse(request_hosts_in_scope(
+            "app.example.com", "198.51.100.10", allow
+        ))
+        self.assertFalse(request_hosts_in_scope(
+            "outside.example", "192.0.2.10", allow
+        ))
+        self.assertFalse(request_hosts_in_scope(
+            "app.example.com", "", allow
+        ))
+
+    def test_host_override_denylist_blocks_effective_destination(self):
+        self.assertFalse(request_hosts_in_scope(
+            "app.example.com",
+            "admin.example.com",
+            ["example.com"],
+            ["admin.example.com"],
+        ))
 
     def test_enabled_legacy_scope_state_never_defaults_to_allow_all(self):
         normalized = normalize_proxy_state({
