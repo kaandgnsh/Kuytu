@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "gecko" / "newtab"
 OUTPUT = ROOT / "dist" / "kuytu-newtab.xpi"
-FILES = ("manifest.json", "newtab.html", "newtab.css", "newtab.js")
+FILES = ("manifest.json", "newtab.html", "newtab.css", "newtab.js", "wikipedia-opensearch.xml")
 
 
 def main() -> int:
