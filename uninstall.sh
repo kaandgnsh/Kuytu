@@ -10,7 +10,7 @@ bash "$repo_root/scripts/gecko-uninstall.sh"
 
 # Remove launchers and command names left by the archived Qt prototype only.
 rm -f -- "$HOME/.local/bin/kuytu-browser"
-for file in kuytu-normal.desktop kuytu-strict.desktop kuytu-pentest.desktop; do
+for file in kuytu-normal.desktop kuytu-strict.desktop kuytu-pentest.desktop kuytu-qt.desktop kuytu-qt-normal.desktop kuytu-qt-strict.desktop kuytu-qt-pentest.desktop; do
   rm -f -- "$data_home/applications/$file"
 done
 rm -f -- "$config_home/Kuytu/KuytuBrowser.conf"
