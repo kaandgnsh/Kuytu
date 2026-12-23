@@ -56,6 +56,9 @@
 
 ### 3. Sekmeler, arayüz ve çalışma alanları
 
+- [x] Çalışma alanı kalıcı veri şeması v1 ve örnek kayıt eklendi; Gecko runtime entegrasyonu henüz yok.
+- [x] Çalışma alanı verisinin oturum/çerez depolamasından ayrılması ve kurtarma davranışı belgelendi.
+- [x] Çalışma alanı veri sözleşmesi için temel Python regresyon testleri eklendi; CI çalıştırması bekliyor.
 - [x] Firefox yerel sekme grupları etkinleştirildi.
 - [x] Firefox yerel konteyner sekmeleri etkinleştirildi.
 - [ ] Klasik yatay sekme düzeni için Kuytu tasarımı.
