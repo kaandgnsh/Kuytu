@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "activeWorkspaceId": "main",
+  "workspaces": [
+    {
+      "id": "main",
+      "name": "Genel",
+      "color": "#477B56",
+      "createdAt": 1797984000,
+      "lastUsedAt": 1797984000,
+      "tabs": [
+        {
+          "url": "about:home",
+          "title": "Yeni sekme"
+        }
+      ],
+      "selectedTabIndex": 0,
+      "pinned": true
+    },
+    {
+      "id": "research",
+      "name": "Araştırma",
+      "color": "#547A9B",
+      "createdAt": 1797984000,
+      "tabs": [
+        {
+          "url": "https://developer.mozilla.org/",
+          "title": "MDN Web Docs",
+          "containerId": null
+        }
+      ],
+      "selectedTabIndex": 0
+    }
+  ]
+}
