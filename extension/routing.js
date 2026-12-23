@@ -49,7 +49,7 @@ function defaultRoutingState() {
     mode: 'normal', // 'normal' | 'strict' | 'pentest'
     torHost: '127.0.0.1',
     torPort: 9050,
-    torAlive: true,
+    torAlive: false, // Fail closed until an on-demand health check confirms Tor is reachable.
     torInPrivateDefault: true, // O3
     privateWindowTorOverrides: {}, // windowId -> boolean
     tabTorOverrides: {}, // tabId -> boolean

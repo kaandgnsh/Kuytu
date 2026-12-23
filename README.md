@@ -7,7 +7,7 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 ## Implemented foundation
 
 - WebExtension core with Normal, Strict and Pentest routing modes.
-- Per-tab and per-container routing decisions, private-window Tor defaults, .onion routing, Tor kill-switch behavior, and fail-closed handling when cookieStoreId is absent.
+- Per-tab and per-container routing decisions, private-window Tor defaults, .onion routing, fail-closed defaults until an on-demand Tor health probe succeeds, and fail-closed handling when cookieStoreId is absent.
 - Local companion daemon using Native Messaging over stdio; it does not expose a network control listener.
 - Optional mitmproxy/mitmdump capture pipeline bound to loopback.
 - Pentest scope guard with allow/deny rules, empty-allowlist fail-closed behavior, IPv4/IPv6 CIDR matching, domain/subdomain matching and IDN normalization.

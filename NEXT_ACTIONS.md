@@ -9,7 +9,8 @@
 - [x] M1-P2: Shared `librewolf.overrides.cfg` base defaults with safe marked-block install/update/remove; per-profile `user.js` keeps mode-specific overrides.
 - [ ] M1: `/etc` policies + pacman update-survival hook and LibreWolf update-survival verification.
 - [ ] M2: Look & desktop integration (`userChrome.css`, translucent tab strip with adjustable slider, `vurgu-senkron` accent integration, KDE Plasma integration, XDG portal dialogs, VA-API iGPU config, Akhal-Teke SVG/PNG icons, custom New Tab page)
-- [ ] M3: Tor subsystem (per-tab/container/private-window routing, fail-closed kill switch, stream isolation, New Identity, automatic + manual bridges, `.onion` & Onion-Location, WebRTC/DNS/IPv6 leak protection + leak self-test)
+- [x] M3-P1: Tor routes start fail-closed and trigger an on-demand, rate-limited native `tor_status` probe only when a request actually needs Tor.
+- [ ] M3: Tor subsystem (per-tab/container/private-window routing, verified live kill switch, stream isolation, New Identity, automatic + manual bridges, `.onion` & Onion-Location, WebRTC/DNS/IPv6 leak protection + leak self-test)
 - [ ] M4: Automatic dark mode engine (OKLCH accent-derived palette, prefers-color-scheme respect, per-site toggle)
 - [ ] M5: Prism Download Manager handover + fallback + small/blob exceptions
 - [ ] M6: Web archive features (dead-page Wayback prompt, save-to-archive, local single-file HTML snapshot, calendar viewer, Tor-aware lookup, WARC/HAR export with auto-redaction)

@@ -14,7 +14,7 @@ const {
 } = require('../extension/routing.js');
 
 function decide(url, overrides = {}, details = {}) {
-  const state = Object.assign(defaultRoutingState(), overrides);
+  const state = Object.assign(defaultRoutingState(), { torAlive: true }, overrides);
   return decideRoute(
     { url, cookieStoreId: 'firefox-default', tabId: 1, windowId: 1, ...details },
     state
@@ -40,6 +40,18 @@ test('missing cookieStoreId fails closed in every mode', () => {
     assert.equal(result.blocked, true, mode);
     assert.equal(result.reason, 'missing-cookieStoreId-fail-closed', mode);
   }
+});
+
+test('Tor starts fail-closed before a health probe succeeds', () => {
+  const state = defaultRoutingState();
+  assert.equal(state.torAlive, false);
+  const result = decideRoute(
+    { url: 'https://example.com', cookieStoreId: 'firefox-default', incognito: true, windowId: 5 },
+    state
+  );
+  assert.equal(result.blocked, true);
+  assert.equal(result.reason, 'tor-killswitch-down');
+  assert.deepEqual(result.proxy, FAIL_CLOSED_BLACKHOLE);
 });
 
 test('Tor kill switch never falls back to direct', () => {

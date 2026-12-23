@@ -7,7 +7,7 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 ## Uygulanan temel
 
 - Normal, Katı ve Pentest yönlendirme modlarına sahip WebExtension çekirdeği.
-- Sekme ve konteyner bazlı yönlendirme, gizli pencerelerde varsayılan Tor, .onion yönlendirmesi, Tor kill switch davranışı ve cookieStoreId eksikliğinde fail-closed koruması.
+- Sekme ve konteyner bazlı yönlendirme, gizli pencerelerde varsayılan Tor, .onion yönlendirmesi, Tor sağlık denetimi başarılı olana kadar fail-closed başlangıç ve cookieStoreId eksikliğinde fail-closed koruması.
 - Native Messaging üzerinden stdio ile haberleşen yerel yardımcı daemon; ağ üzerinde kontrol portu açmaz.
 - Yalnızca loopback adresine bağlanan isteğe bağlı mitmproxy/mitmdump yakalama hattı.
 - İzin/engelleme listeli Pentest kapsam koruması; boş izin listesinde kapalı kalma, IPv4/IPv6 CIDR, alan adı/alt alan adı ve IDN normalizasyonu.

@@ -24,6 +24,9 @@ const runtimeStats = {
   lastDecisions: [],
   nativePingOk: null,
   nativeError: null,
+  torReachable: null,
+  lastTorHealthCheck: null,
+  torHealthError: null,
 };
 
 function recordDecision(details, decision) {
@@ -60,6 +63,11 @@ function recordDecision(details, decision) {
 function handleProxyRequest(details) {
   const decision = KuytuRouting.decideRoute(details, routingState);
   recordDecision(details, decision);
+  // Contact the native daemon only when this request actually needs Tor.
+  // When Tor is not confirmed healthy, the current request stays fail-closed.
+  if ((decision.proxy && decision.proxy.type === 'socks') || decision.reason === 'tor-killswitch-down') {
+    void refreshTorHealth();
+  }
   return decision.proxy;
 }
 
@@ -166,6 +174,35 @@ function callDaemon(cmd, params = {}, timeoutMs = 15000) {
     });
     port.postMessage({ id, cmd, params });
   });
+}
+
+let torHealthCheckInFlight = false;
+let torHealthLastAttemptAt = 0;
+const TOR_HEALTH_MIN_INTERVAL_MS = 10000;
+
+async function refreshTorHealth() {
+  const now = Date.now();
+  if (torHealthCheckInFlight || now - torHealthLastAttemptAt < TOR_HEALTH_MIN_INTERVAL_MS) return;
+  torHealthCheckInFlight = true;
+  torHealthLastAttemptAt = now;
+  try {
+    const response = await callDaemon('tor_status', {}, 5000);
+    const data = response && response.ok && response.data ? response.data : {};
+    const healthy = Boolean(response && response.ok && data.installed && data.reachable);
+    routingState.torAlive = healthy;
+    runtimeStats.torReachable = healthy;
+    runtimeStats.torHealthError = healthy
+      ? null
+      : (data.installed === false ? 'Tor executable not found' : 'Tor SOCKS endpoint is not reachable');
+  } catch (error) {
+    routingState.torAlive = false;
+    runtimeStats.torReachable = false;
+    runtimeStats.torHealthError = String(error && error.message ? error.message : error);
+  } finally {
+    runtimeStats.lastTorHealthCheck = Date.now();
+    torHealthCheckInFlight = false;
+    await saveRoutingState();
+  }
 }
 
 async function newIdentity(details) {
@@ -286,6 +323,12 @@ browser.runtime.onMessage.addListener((msg, sender) => {
 
 // Load persisted state immediately on startup.
 loadRoutingState().then(async () => {
+  // Persisted health is advisory only. A Tor-routed request triggers a fresh
+  // on-demand check before the health state can be trusted again.
+  if (routingState.torAlive) {
+    runtimeStats.torReachable = null;
+    runtimeStats.torHealthError = null;
+  }
   // Optional M0 probe: only connects to native daemon automatically if
   // storage/managed policy explicitly sets autoProbe or mode === 'pentest'
   // (keeps daemon off in daily normal/strict mode per SPEC §4.6).
