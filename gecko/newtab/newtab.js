@@ -347,6 +347,17 @@ async function populateSearchEngines() {
     option.textContent = engine.name;
     select.append(option);
   }
+  const preference = await browser.storage.local.get({ kuytu_search_engine_selected: "default" });
+  const savedEngineValue = typeof preference.kuytu_search_engine_selected === "string"
+    ? preference.kuytu_search_engine_selected
+    : "default";
+  const availableValues = new Set(Array.from(select.options, option => option.value));
+  if (availableValues.has(savedEngineValue)) {
+    select.value = savedEngineValue;
+  } else {
+    select.value = "default";
+    await browser.storage.local.set({ kuytu_search_engine_selected: "default" });
+  }
 }
 
 async function submitSearch(query) {
