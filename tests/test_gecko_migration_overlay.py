@@ -87,6 +87,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("chromiumSameSiteToGecko", cookie_module)
         self.assertIn("chromiumPartitionKeyToGecko", cookie_module)
         self.assertIn("has_cross_site_ancestor", cookie_module)
+        self.assertIn("!hasCrossAncestorColumn", cookie_module)
         self.assertIn("partitionKey ? { partitionKey } : {}", cookie_module)
         self.assertIn("partitionedImported", cookie_module)
         self.assertIn("validation?.result !== 0", cookie_module)
