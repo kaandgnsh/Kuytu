@@ -233,8 +233,9 @@ class PermissionsDialog(QDialog):
 
 
 class DownloadsDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, store: BrowserStore | None = None):
         super().__init__(parent)
+        self.store = store
         self.setWindowTitle("İndirmeler")
         self.resize(640, 360)
         layout = QVBoxLayout(self)
@@ -247,6 +248,18 @@ class DownloadsDialog(QDialog):
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(self.reject)
         layout.addWidget(close)
+        self.refresh_saved_downloads()
+
+    def refresh_saved_downloads(self):
+        if not self.store:
+            return
+        for row in self.store.downloads():
+            path = Path(row["path"])
+            item = QListWidgetItem(
+                f"{path.name} — {row['state']} — {row['created_at']}"
+            )
+            item.setData(Qt.ItemDataRole.UserRole, str(path))
+            self.items.addItem(item)
 
     def add_download(self, download, target: Path):
         item = QListWidgetItem(f"Başlatılıyor: {download.downloadFileName()}")
@@ -282,9 +295,12 @@ class DownloadsDialog(QDialog):
         if item is None:
             return
         download = self.download_objects.get(item.data(Qt.ItemDataRole.UserRole + 1))
-        if download is None:
-            return
         menu = QMenu(self)
+        if download is None:
+            menu.addAction("Dosyayı aç", lambda: self.open_download(item))
+            menu.addAction("Klasörü aç", lambda: self.reveal_download(item))
+            menu.exec(self.items.mapToGlobal(position))
+            return
         if not download.isFinished():
             if download.isPaused():
                 menu.addAction("Devam et", download.resume)
@@ -332,7 +348,7 @@ class KuytuWindow(QMainWindow):
         self.mode_root = self.root / "profiles" / mode
         self.store = None if self.ephemeral else BrowserStore(self.mode_root / "browser.sqlite3")
         self.closed_tabs: list[str] = []
-        self.downloads_dialog = DownloadsDialog(self)
+        self.downloads_dialog = DownloadsDialog(self, self.store)
         self.tab_last_active: dict[BrowserView, float] = {}
         self._last_active_tab: BrowserView | None = None
         self.auto_freeze_enabled = self.settings.value("tabs/auto_freeze", True, type=bool)
