@@ -83,7 +83,7 @@
 - [x] Chromium ailesi SNSS v5/v11 OS-şifreli oturum dosyaları için güvenli Linux OS anahtarlığı entegrasyonu.
 - [x] Linux Chromium ailesi v11 parola aktarımı: OS anahtarlığı, read-only Login Data SQLite, yerel Firefox Login Manager; çerez/parola eylemleri ayrı onaylı ve değerler loglanmıyor.
 - [ ] Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Edge'in kopya profilleriyle runtime aktarım/çoklu pencere/bozuk oturum/şifreli SNSS testleri.
-- [x] Her veri türü için aktarım/atlama/hata raporu; Firefox/Chromium yer imlerinde mevcut URL'leri ve aynı URL-zaman-geçiş türündeki geçmiş ziyaretlerini tekrar aktarımda atlayan dedup, aktarım kökü ve ana kaynak klasörlerini yeniden kullanma ve atlanan kayıt sayısı raporu.
+- [x] Her veri türü için aktarım/atlama/hata raporu; Firefox/Chromium yer imlerinde mevcut URL'leri ve aynı URL-zaman-geçiş türündeki geçmiş ziyaretlerini tekrar aktarımda atlayan dedup, aktarım kökü ve eşleşen tüm iç içe klasör yollarını yeniden kullanma ve atlanan kayıt sayısı raporu.
 
 ## Aşama 3 — Kullanıcı deneyimi
 
