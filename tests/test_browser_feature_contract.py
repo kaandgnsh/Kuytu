@@ -145,6 +145,13 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("dispatch('back')", source)
         self.assertIn("dispatch('forward')", source)
         self.assertIn("kuytu_gesture_enabled", source)
+        self.assertIn("BUTTON_CODES = Object.freeze({ left: 0, middle: 1, right: 2 })", source)
+        self.assertIn("document.addEventListener('wheel'", source)
+        self.assertIn("WHEEL_THRESHOLD", source)
+        self.assertIn("kuytu_gesture_button", source)
+        self.assertIn("kuytu_gesture_wheel_enabled", source)
+        self.assertIn("browser.tabs.setZoom", (ROOT / "extension" / "background.js").read_text(encoding="utf-8"))
+        self.assertIn("close-other-tabs", source)
 
     def test_gesture_map_is_user_configurable_and_validated(self):
         content = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
