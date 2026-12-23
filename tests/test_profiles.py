@@ -65,6 +65,40 @@ class KuytuProfileTests(unittest.TestCase):
         self.assertEqual(result["pid"], 1234)
         self.assertTrue(kwargs["start_new_session"])
 
+    def test_adopt_accepts_intentional_user_js_changes(self):
+        path = pathlib.Path(create_profile(self.root, "normal")["path"])
+        (path / "user.js").write_text("user_pref('custom', true);\\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            validate_profile(path)
+        result = adopt_profile_user_js(self.root, "normal")
+        self.assertTrue(result["adopted"])
+        self.assertEqual(validate_profile(path)["mode"], "normal")
+
+    def test_desktop_launchers_are_user_scoped_and_removable(self):
+        applications = self.root / "applications"
+        written = install_desktop_launchers(
+            self.root,
+            applications_dir=applications,
+            cli_path=self.root / "kuytu-profile",
+            python_executable="/usr/bin/python3",
+        )
+        self.assertEqual(len(written), 3)
+        normal = (applications / "kuytu-normal.desktop").read_text(encoding="utf-8")
+        self.assertIn("X-Kuytu-Managed=true", normal)
+        self.assertIn("--no-remote", normal) is False  # the CLI applies this when launching
+        self.assertIn("Kuytu Profiles", normal)
+        removed = remove_desktop_launchers(applications_dir=applications)
+        self.assertEqual(len(removed), 3)
+
+    def test_desktop_launcher_install_refuses_unowned_entry(self):
+        applications = self.root / "applications"
+        applications.mkdir()
+        foreign = applications / "kuytu-normal.desktop"
+        foreign.write_text("[Desktop Entry]\\nName=Personal launcher\\n", encoding="utf-8")
+        with self.assertRaisesRegex(FileExistsError, "unowned"):
+            install_desktop_launchers(self.root, applications_dir=applications)
+        self.assertIn("Personal launcher", foreign.read_text(encoding="utf-8"))
+
     def test_launch_refuses_profile_without_kuytu_metadata(self):
         (self.root / PROFILE_DIRECTORY_NAMES["strict"]).mkdir(parents=True)
         with self.assertRaisesRegex(ValueError, "metadata"):

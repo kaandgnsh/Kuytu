@@ -219,6 +219,94 @@ def list_profiles(profiles_dir: pathlib.Path) -> list[dict[str, Any]]:
     return result
 
 
+def adopt_profile_user_js(profiles_dir: pathlib.Path, mode: str) -> dict[str, Any]:
+    """Accept intentional user.js edits and update Kuytu's integrity baseline."""
+    target = profile_path(profiles_dir, mode)
+    if not target.is_dir():
+        raise FileNotFoundError(f"Kuytu profile directory not found: {target}")
+    metadata_path = target / ".kuytu-profile.json"
+    user_js_path = target / "user.js"
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Profile metadata is missing or invalid: {exc}") from exc
+    if metadata.get("managed_by") != "Kuytu" or metadata.get("mode") != mode:
+        raise ValueError("Profile metadata does not match the requested mode")
+    if not user_js_path.is_file():
+        raise FileNotFoundError("Profile user.js is missing")
+    metadata["user_js_sha256"] = hashlib.sha256(user_js_path.read_bytes()).hexdigest()
+    metadata["user_js_adopted_utc"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    _atomic_write(metadata_path, json.dumps(metadata, indent=2) + "\\n")
+    return {"mode": mode, "path": str(target), "adopted": True}
+
+
+def _desktop_escape(argument: str) -> str:
+    # Desktop Entry Exec fields are tokenized by the desktop launcher, not a shell.
+    escaped = argument.replace("\\\\", "\\\\\\\\").replace('"', '\\\\"').replace("%", "%%")
+    return '"' + escaped + '"'
+
+
+def install_desktop_launchers(
+    profiles_dir: pathlib.Path,
+    applications_dir: pathlib.Path | None = None,
+    cli_path: pathlib.Path | None = None,
+    python_executable: str | None = None,
+) -> list[str]:
+    xdg_data = pathlib.Path(os.environ.get("XDG_DATA_HOME", pathlib.Path.home() / ".local/share")).expanduser()
+    if not xdg_data.is_absolute():
+        raise ValueError("XDG_DATA_HOME must be an absolute path")
+    destination = (applications_dir or (xdg_data / "applications")).expanduser().resolve()
+    script = (cli_path or pathlib.Path(__file__).with_name("kuytu-profile")).expanduser().resolve()
+    interpreter = python_executable or sys.executable
+    root = profiles_dir.expanduser().resolve()
+    destination.mkdir(parents=True, exist_ok=True, mode=0o700)
+    written: list[str] = []
+
+    for mode, display_name in PROFILE_DIRECTORY_NAMES.items():
+        path = destination / f"kuytu-{mode}.desktop"
+        if path.is_symlink():
+            raise FileExistsError(f"Refusing to replace a symlink: {path}")
+        if path.exists() and "X-Kuytu-Managed=true" not in path.read_text(encoding="utf-8", errors="replace"):
+            raise FileExistsError(f"Refusing to overwrite an unowned desktop entry: {path}")
+        command = " ".join(_desktop_escape(value) for value in (
+            interpreter, str(script), "--profiles-dir", str(root), "launch", mode
+        ))
+        desktop = (
+            "[Desktop Entry]\\n"
+            "Version=1.0\\n"
+            "Type=Application\\n"
+            f"Name={display_name}\\n"
+            f"Comment=Launch the Kuytu {mode} LibreWolf profile\\n"
+            f"Exec={command}\\n"
+            "Terminal=false\\n"
+            "StartupNotify=true\\n"
+            "Categories=Network;WebBrowser;\\n"
+            "Icon=web-browser\\n"
+            "X-Kuytu-Managed=true\\n"
+            f"X-Kuytu-Profile={mode}\\n"
+        )
+        _atomic_write(path, desktop, mode=0o644)
+        written.append(str(path))
+    return written
+
+
+def remove_desktop_launchers(applications_dir: pathlib.Path | None = None) -> list[str]:
+    xdg_data = pathlib.Path(os.environ.get("XDG_DATA_HOME", pathlib.Path.home() / ".local/share")).expanduser()
+    if not xdg_data.is_absolute():
+        raise ValueError("XDG_DATA_HOME must be an absolute path")
+    destination = (applications_dir or (xdg_data / "applications")).expanduser().resolve()
+    removed: list[str] = []
+    for mode in PROFILE_DIRECTORY_NAMES:
+        path = destination / f"kuytu-{mode}.desktop"
+        if path.is_symlink() or not path.is_file():
+            continue
+        content = path.read_text(encoding="utf-8", errors="replace")
+        if "X-Kuytu-Managed=true" in content:
+            path.unlink()
+            removed.append(str(path))
+    return removed
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kuytu-profile", description="Create and launch isolated Kuytu LibreWolf profiles.")
     parser.add_argument("--profiles-dir", type=pathlib.Path, default=default_profiles_dir(), help="Profile root (default: ~/.librewolf/Kuytu Profiles)")
@@ -228,7 +316,13 @@ def main(argv: list[str] | None = None) -> int:
     launch = sub.add_parser("launch", help="Launch a validated profile in a separate LibreWolf process")
     launch.add_argument("mode", choices=sorted(PROFILE_PREFERENCES))
     launch.add_argument("--browser", default="librewolf", help="LibreWolf executable name")
+    adopt = sub.add_parser("adopt", help="Accept intentional edits to a profile's user.js")
+    adopt.add_argument("mode", choices=sorted(PROFILE_PREFERENCES))
     sub.add_parser("list", help="List the three Kuytu profiles")
+    desktop = sub.add_parser("desktop", help="Manage user-scoped desktop launchers")
+    desktop_actions = desktop.add_subparsers(dest="desktop_action", required=True)
+    desktop_actions.add_parser("install", help="Install Normal, Strict and Pentest launchers")
+    desktop_actions.add_parser("remove", help="Remove only Kuytu-managed launchers")
     args = parser.parse_args(argv)
 
     try:
@@ -236,6 +330,12 @@ def main(argv: list[str] | None = None) -> int:
             result = create_profile(args.profiles_dir, args.mode)
         elif args.action == "launch":
             result = launch_profile(args.profiles_dir, args.mode, browser_command=args.browser)
+        elif args.action == "adopt":
+            result = adopt_profile_user_js(args.profiles_dir, args.mode)
+        elif args.action == "desktop":
+            result = {"written" if args.desktop_action == "install" else "removed":
+                      install_desktop_launchers(args.profiles_dir) if args.desktop_action == "install"
+                      else remove_desktop_launchers()}
         else:
             result = {"profiles": list_profiles(args.profiles_dir)}
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
