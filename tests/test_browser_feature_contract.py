@@ -57,7 +57,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("loadedSettingsSignature", source)
         self.assertIn("settings.categories.slice().sort().join('|')", source)
         self.assertIn("if (loadedVideoId === videoId && loadedSettingsSignature === signature)", source)
-        self.assertIn("if (settings.enabled) scheduleRefresh();", source) if False else self.assertIn("scheduleRefresh();", source)
+        self.assertIn("scheduleRefresh();", source)
 
 
     def test_energy_saver_never_discards_active_pinned_audible_or_dirty_tabs(self):
