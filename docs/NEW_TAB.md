@@ -5,7 +5,7 @@ Kuytu'nun yerel yeni sekme arayüzü `gecko/newtab/` altında bir Firefox WebExt
 ## Özellikler
 
 - Türkçe tarih ve günün saatine göre kısa karşılama.
-- Firefox'un o an seçili arama motorunu kullanan arama alanı.
+- Firefox'un kurulu arama motorlarını listeleyen seçim alanı; Wikipedia (Türkçe) seçeneği ve varsayılan motorla arama.
 - GitHub, YouTube, ChatGPT, MDN, Wikipedia ve Reddit başlangıç kısayolları.
 - En fazla 12 hızlı erişim bağlantısı ekleme ve kaldırma.
 - Kısayolları `browser.storage.local` ile yalnızca geçerli Firefox profiline kaydetme.
@@ -29,3 +29,14 @@ XPI çıktısı `dist/kuytu-newtab.xpi` olur. Paketleyici dosya listesini ve ZIP
 Bu kaynak kodunun depoda bulunması, eklentinin derlenmiş tarayıcıya kurulduğu anlamına gelmez. Firefox dağıtım derlemeleri eklenti imza denetimi uygular. Kuytu bu güvenlik denetimini kapatmayacak ve imzasız XPI'yi sessizce zorla yüklemeye çalışmayacak. Dağıtıma entegrasyon için XPI'nin Mozilla'nın uygun imzalama sürecinden geçmesi, ardından imzalı paketin politika/kurulum akışına bağlanması gerekir.
 
 İmza ve ESR çalışma zamanı testi tamamlanana kadar yol haritasında özellik kaynak/paketleme aşamasında işaretlidir; çalışan tarayıcı özelliği olarak sunulmaz.
+
+
+## Görsel arka plan ve lisans
+
+Wikimedia Commons API, öne çıkan tablo eserleri kategorisinden seçim yapar. Yalnızca en az 1800×900 piksel çözünürlük koşulunu geçen, JPEG/PNG/WebP ve lisans alanı Public domain, CC0, CC BY veya CC BY-SA olan görseller gösterilir. Atıf satırı dosyanın Wikimedia Commons sayfasına bağlanır. Otomatik filtre hukuki lisans incelemesinin yerine geçmez; dosya sayfasındaki lisans ve atıf bilgisi esas alınmalıdır.
+
+Arka plan varsayılan olarak açıktır; Düzenle > Yeni sekme görünümü bölümünden kapatılabilir. Görsel istekleri kimlik bilgisi ve referrer göndermeden yapılır. Ayar ve son gösterilen eser başlığı profilin yerel depolamasında tutulur.
+
+## Wikipedia arama motoru
+
+Yeni sekme arama alanındaki seçim listesinden Wikipedia (Türkçe) seçilebilir. Kurulu Firefox arama motorları da listelenir; Varsayılan seçeneği tarayıcının o anki varsayılan arama motorunu kullanır. Wikipedia seçimi Türkçe Wikipedia'nın arama sonuçlarına gider. wikipedia-opensearch.xml dosyası, Firefox'un OpenSearch keşif mekanizmasına Wikipedia'yı ayrıca sunar. Yeni sekme uzantısı tarayıcının varsayılan arama motorunu sessizce değiştirmez.
