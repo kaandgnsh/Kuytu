@@ -110,6 +110,24 @@ def all_hosts_in_scope(hosts: Any, allow_rules: Any, deny_rules: Any = None) -> 
         return False
     return all(host_in_scope(host, allow_rules, deny_rules) for host in hosts)
 
+def request_hosts_in_scope(
+    original_host: str,
+    effective_host: str,
+    allow_rules: Any,
+    deny_rules: Any = None,
+) -> bool:
+    """Authorize both the URL host and the actual upstream destination.
+
+    Host overrides must never turn an in-scope virtual host into an
+    out-of-scope network destination.
+    """
+    return all_hosts_in_scope(
+        [original_host, effective_host],
+        allow_rules,
+        deny_rules,
+    )
+
+
 def normalize_proxy_state(
     raw_state: Mapping[str, Any] | None,
     defaults: Mapping[str, Any] | None = None,
