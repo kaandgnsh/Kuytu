@@ -1,0 +1,17 @@
+# Kuytu Gecko upstream lock
+# Reviewed against Mozilla's official Firefox ESR release tag.
+status: LOCKED_RELEASE_BASE
+upstream_repository: https://github.com/mozilla-firefox/firefox
+release_version: 153.9.0
+release_tag: FIREFOX_153_9_0esr_RELEASE
+release_commit: ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1
+release_date: 2026-12-08
+reviewed_at: 2026-12-23
+license: MPL-2.0
+
+# The moving esr153 branch head recorded in UPSTREAM.candidate is
+# 7449844e030b0ccc15f06f4e708043eb1eceb073. GitHub comparison reports that
+# branch head is 320 commits ahead of this release tag. Those commits are
+# intentionally NOT included in this reproducible initial build base.
+# Review subsequent official ESR point releases and security advisories before
+# updating this lock. Never silently follow the moving branch.
