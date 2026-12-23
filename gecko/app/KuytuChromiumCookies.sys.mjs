@@ -50,7 +50,7 @@ async function runCommand(commandName, args) {
   return output.replace(/[\r\n]+$/, "");
 }
 
-async function getBrowserSafeStorageSecret(browserKey) {
+export async function getLinuxChromiumSafeStorageSecret(browserKey) {
   const identities = {
     brave: { application: "brave", folder: "Brave Keys", entry: "Brave Safe Storage" },
     chrome: { application: "chrome", folder: "Chrome Keys", entry: "Chrome Safe Storage" },
@@ -74,17 +74,21 @@ async function getBrowserSafeStorageSecret(browserKey) {
     // The Secret Service backend may not be installed or may not own the key.
   }
 
-  try {
-    const secret = await runCommand("kwallet-query", [
-      "-f",
-      identity.folder,
-      "-r",
-      identity.entry,
-      "kdewallet",
-    ]);
-    if (secret) return secret;
-  } catch {
-    // Do not substitute a default password or attempt to bypass the wallet.
+  const walletEntries = browserKey === "brave"
+    ? [
+        [identity.folder, identity.entry],
+        ["Chromium Keys", "Chromium Safe Storage"],
+      ]
+    : [[identity.folder, identity.entry]];
+  for (const [folder, entry] of walletEntries) {
+    try {
+      const secret = await runCommand("kwallet-query", [
+        "-f", folder, "-r", entry, "kdewallet",
+      ]);
+      if (secret) return secret;
+    } catch {
+      // Do not substitute a default password or attempt to bypass the wallet.
+    }
   }
 
   throw new Error(
@@ -107,13 +111,12 @@ export async function deriveLinuxCookieKey(secret) {
   );
 }
 
-export async function decryptLinuxChromiumValue(encryptedValue, aesKey) {
+export async function decryptLinuxChromiumBytes(encryptedValue, aesKey, expectedPrefix = null) {
   const bytes = bytesFromBlob(encryptedValue);
-  if (!bytes.length) return null;
-  if (bytes.length < 4 || bytes[0] !== 0x76 || bytes[1] !== 0x31 || bytes[2] !== 0x30) {
-    // v11/v20 and unknown formats are intentionally rejected.
-    return null;
-  }
+  if (bytes.length < 4) return null;
+  const prefix = String.fromCharCode(bytes[0], bytes[1], bytes[2]);
+  const accepted = expectedPrefix ? [expectedPrefix] : ["v10", "v11"];
+  if (!accepted.includes(prefix)) return null;
   const key = await crypto.subtle.importKey(
     "raw",
     aesKey,
@@ -127,10 +130,21 @@ export async function decryptLinuxChromiumValue(encryptedValue, aesKey) {
       key,
       bytes.slice(3)
     );
-    return new TextDecoder("utf-8", { fatal: false }).decode(clear);
+    return new Uint8Array(clear);
   } catch {
     return null;
   }
+}
+
+export async function decryptLinuxChromiumValue(encryptedValue, aesKey) {
+  const clear = await decryptLinuxChromiumBytes(encryptedValue, aesKey);
+  return clear
+    ? new TextDecoder("utf-8", { fatal: false }).decode(clear)
+    : null;
+}
+
+export async function decryptLinuxChromiumSessionCommand(encryptedValue, aesKey) {
+  return decryptLinuxChromiumBytes(encryptedValue, aesKey, "v11");
 }
 
 function cookieSameSite(value) {
@@ -145,7 +159,7 @@ function cookieSameSite(value) {
 /**
  * Import cookies from a Chromium-family Linux Cookies SQLite database.
  *
- * This supports only v10 AES-CBC cookies and requires the matching browser
+ * This supports v10/v11 AES-CBC cookies and requires the matching browser
  * key in Secret Service or KWallet. Partitioned cookies and newer encrypted
  * formats are skipped rather than weakened or imported incorrectly.
  */
@@ -153,7 +167,7 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
   const { Sqlite } = ChromeUtils.importESModule(
     "resource://gre/modules/Sqlite.sys.mjs"
   );
-  const secret = await getBrowserSafeStorageSecret(browserKey);
+  const secret = await getLinuxChromiumSafeStorageSecret(browserKey);
   const aesKey = await deriveLinuxCookieKey(secret);
   let database;
   let imported = 0;
