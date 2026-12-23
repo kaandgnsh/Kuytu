@@ -23,6 +23,8 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("importFirefoxCookies", module)
         self.assertIn("importFirefoxBookmarks", module)
         self.assertIn("importFirefoxHistory", module)
+        self.assertIn("LoginCSVImport.importFromCSV(file.path)", module)
+        self.assertIn("CSV dosyasını güvenli biçimde sil", module)
         places_module = (ROOT / "gecko" / "app" / "KuytuFirefoxPlaces.sys.mjs").read_text(encoding="utf-8")
         self.assertIn("readOnly: true", places_module)
         firefox_cookie_module = (ROOT / "gecko" / "app" / "KuytuFirefoxCookies.sys.mjs").read_text(encoding="utf-8")
