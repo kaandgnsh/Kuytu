@@ -32,6 +32,21 @@ Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsü
 - [x] Otomatik bellek boşaltma (Discarded) isteğe bağlı ve varsayılan olarak kapalı.
 - [x] CachyOS/Arch yerel kurulum, dört masaüstü başlatıcısı ve kaldırma.
 
+## Kuytu arayüz önizlemesi
+
+Depodaki anlık çalıştırılabilir önizleme, QtWebEngine/Chromium tabanlı eski prototiptir. Son arayüz güncellemesi koyu grafit/yeşil Kuytu temasını, markalı yeni sekme sayfasını, seçili arama motoruyla çalışan yeni sekme aramasını ve Google varsayılanını içerir. Bu önizleme, Gecko tabanlı nihai Kuytu sürümü değildir.
+
+CachyOS/Arch üzerinde kaynak koddan denemek için:
+
+```bash
+git clone https://github.com/kaandgnsh/Kuytu.git
+cd Kuytu
+bash install.sh
+~/.local/bin/kuytu-browser
+```
+
+Kurulum PySide6/QtWebEngine bağımlılıklarını sanal ortama indirir; ilk kurulum internet bağlantısı ve birkaç yüz MB alan gerektirir. Mevcut Firefox/LibreWolf profillerine dokunmaz. Bu önizlemeyi hassas işler veya güvenlik testleri için güvenilir Gecko ürünü olarak değerlendirme.
+
 ## Eski Qt prototipini çalıştırma (hedef Gecko sürümü değil)
 
 > Bu kurulum yönergeleri yalnızca mevcut QtWebEngine prototipine aittir. Firefox ESR/Gecko tabanlı Kuytu için geçerli kurulum yöntemi değildir.
