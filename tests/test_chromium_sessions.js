@@ -3,6 +3,8 @@ const { webcrypto } = require("node:crypto");
 async function main() {
 const { parseChromiumSession, parseFirefoxSessionState } = await import("../gecko/app/KuytuChromiumSessions.sys.mjs");
 const { deriveLinuxCookieKey, decryptLinuxChromiumSessionCommand } = await import("../gecko/app/KuytuChromiumCookies.sys.mjs");
+const { parseOriginAttributes } = await import("../gecko/app/KuytuFirefoxCookies.sys.mjs");
+const { buildFirefoxBookmarkTree, buildFirefoxHistoryPageInfos } = await import("../gecko/app/KuytuFirefoxPlaces.sys.mjs");
 global.crypto = webcrypto;
 
 function pad4(buffer) {
