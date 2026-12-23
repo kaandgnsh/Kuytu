@@ -7,10 +7,11 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import time
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
-from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QUrl, QSettings
+from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QUrl, QSettings, QTimer
 from PySide6.QtGui import QAction, QKeySequence, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QDialog, QDialogButtonBox, QInputDialog, QFileDialog,
@@ -260,6 +261,15 @@ class KuytuWindow(QMainWindow):
         self.store = None if self.ephemeral else BrowserStore(self.mode_root / "browser.sqlite3")
         self.closed_tabs: list[str] = []
         self.downloads_dialog = DownloadsDialog(self)
+        self.tab_last_active: dict[BrowserView, float] = {}
+        self._last_active_tab: BrowserView | None = None
+        self.auto_freeze_enabled = self.settings.value("tabs/auto_freeze", True, type=bool)
+        self.freeze_delay_seconds = self.settings.value("tabs/freeze_delay_seconds", 300, type=int)
+        self.auto_discard_enabled = self.settings.value("tabs/auto_discard", False, type=bool)
+        self.discard_delay_seconds = self.settings.value("tabs/discard_delay_seconds", 1800, type=int)
+        self.lifecycle_timer = QTimer(self)
+        self.lifecycle_timer.setInterval(15000)
+        self.lifecycle_timer.timeout.connect(self.manage_tab_lifecycle)
         self.download_directory = Path(
             QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
         )
@@ -318,6 +328,7 @@ class KuytuWindow(QMainWindow):
         else:
             self.statusBar().showMessage("Kuytu hazır")
         self._restore_session()
+        self.lifecycle_timer.start()
 
     def _build_navigation(self):
         toolbar = QToolBar("Gezinme")
@@ -410,6 +421,17 @@ class KuytuWindow(QMainWindow):
 
         tools_menu = bar.addMenu("Araçlar")
         self._menu_action(tools_menu, "İndirmeler", self.show_downloads, "Ctrl+J")
+        self.freeze_action = QAction("Arka plan sekmelerini otomatik dondur", self)
+        self.freeze_action.setCheckable(True)
+        self.freeze_action.setChecked(self.auto_freeze_enabled)
+        self.freeze_action.toggled.connect(self.set_auto_freeze)
+        tools_menu.addAction(self.freeze_action)
+        self.discard_action = QAction("Uzun süre boşta kalan sekmeleri bellekten boşalt", self)
+        self.discard_action.setCheckable(True)
+        self.discard_action.setChecked(self.auto_discard_enabled)
+        self.discard_action.toggled.connect(self.set_auto_discard)
+        tools_menu.addAction(self.discard_action)
+        self._menu_action(tools_menu, "Dondurma süresini ayarla…", self.choose_freeze_delay)
         self._menu_action(tools_menu, "Arama motoru seç", self.choose_search_engine)
         self._menu_action(tools_menu, "Geçmişi, çerezleri ve önbelleği temizle", self.clear_cookies_and_cache)
         self._menu_action(tools_menu, "Kuytu hakkında", self.about)
@@ -465,6 +487,10 @@ class KuytuWindow(QMainWindow):
         view.titleChanged.connect(lambda title, v=view: self.update_title(title, v))
         view.loadFinished.connect(lambda ok, v=view: self.on_load_finished(ok, v))
         view.loadProgress.connect(lambda progress, v=view: self.on_load_progress(progress, v))
+        view.page().lifecycleStateChanged.connect(
+            lambda _state, v=view: self.update_title(v.title(), v)
+        )
+        self.tab_last_active[view] = time.monotonic()
         index = self.tabs.addTab(view, "Yeni sekme")
         self.tabs.setCurrentIndex(index)
         view.setUrl(url or QUrl("about:blank"))
@@ -488,7 +514,10 @@ class KuytuWindow(QMainWindow):
     def update_title(self, title: str, view: BrowserView):
         index = self.tabs.indexOf(view)
         if index >= 0:
-            self.tabs.setTabText(index, (title or "Yeni sekme")[:36])
+            state = view.page().lifecycleState()
+            state_name = getattr(state, "name", str(state))
+            marker = " ❄" if state_name == "Frozen" else (" ↻" if state_name == "Discarded" else "")
+            self.tabs.setTabText(index, (title or "Yeni sekme")[:34] + marker)
             if view is self.tabs.currentWidget():
                 self.setWindowTitle(self._window_title(title or "Yeni sekme"))
 
@@ -513,7 +542,13 @@ class KuytuWindow(QMainWindow):
 
     def on_tab_changed(self, _index: int):
         view = self.tabs.currentWidget()
+        now = time.monotonic()
+        if self._last_active_tab is not None and self._last_active_tab is not view:
+            self.tab_last_active[self._last_active_tab] = now
         if isinstance(view, BrowserView):
+            view.page().setLifecycleState(QWebEnginePage.LifecycleState.Active)
+            self.tab_last_active[view] = now
+            self._last_active_tab = view
             self.address.setText(view.url().toString())
             self.update_navigation(view)
             self.setWindowTitle(self._window_title(view.title() or "Kuytu"))
@@ -527,6 +562,9 @@ class KuytuWindow(QMainWindow):
             self.closed_tabs.append(url)
             self.closed_tabs = self.closed_tabs[-10:]
         self.tabs.removeTab(index)
+        self.tab_last_active.pop(widget, None)
+        if self._last_active_tab is widget:
+            self._last_active_tab = None
         widget.deleteLater()
         if self.tabs.count() == 0:
             self.new_tab()
@@ -596,7 +634,13 @@ class KuytuWindow(QMainWindow):
         if index < 0:
             return
         menu = QMenu(self)
-        self._menu_action(menu, "Yenile", lambda: self.tabs.widget(index).reload())
+        tab_view = self.tabs.widget(index)
+        page = tab_view.page()
+        self._menu_action(menu, "Yenile", tab_view.reload)
+        self._menu_action(menu, "Şimdi dondur", lambda: self.freeze_tab(tab_view))
+        self._menu_action(menu, "Sekmeyi uyandır", lambda: page.setLifecycleState(QWebEnginePage.LifecycleState.Active))
+        if self.auto_discard_enabled:
+            self._menu_action(menu, "Belleği boşalt (yeniden yüklenir)", lambda: self.discard_tab(tab_view))
         self._menu_action(
             menu, "Sekmeyi çoğalt",
             lambda: self.new_tab(QUrl(self.tabs.widget(index).url().toString()))
@@ -716,6 +760,81 @@ class KuytuWindow(QMainWindow):
             self.current_view().page().printToPdf(path)
             self.statusBar().showMessage("PDF oluşturma işlemi başlatıldı.", 3000)
 
+    def set_auto_freeze(self, enabled: bool):
+        self.auto_freeze_enabled = bool(enabled)
+        self.settings.setValue("tabs/auto_freeze", self.auto_freeze_enabled)
+        if not enabled:
+            for index in range(self.tabs.count()):
+                view = self.tabs.widget(index)
+                view.page().setLifecycleState(QWebEnginePage.LifecycleState.Active)
+
+    def set_auto_discard(self, enabled: bool):
+        self.auto_discard_enabled = bool(enabled)
+        self.settings.setValue("tabs/auto_discard", self.auto_discard_enabled)
+        self.discard_action.setChecked(self.auto_discard_enabled)
+
+    def choose_freeze_delay(self):
+        minutes, ok = QInputDialog.getInt(
+            self, "Sekme dondurma", "Boşta kalma süresi (dakika):",
+            max(1, self.freeze_delay_seconds // 60), 1, 240, 1,
+        )
+        if ok:
+            self.freeze_delay_seconds = minutes * 60
+            self.settings.setValue("tabs/freeze_delay_seconds", self.freeze_delay_seconds)
+
+    def freeze_tab(self, view: BrowserView):
+        if view is self.tabs.currentWidget() or view.page().isLoading():
+            self.statusBar().showMessage("Etkin veya yüklenen sekme dondurulamaz.", 3000)
+            return
+        page = view.page()
+        lifecycle = QWebEnginePage.LifecycleState
+        if page.recommendedState() == lifecycle.Active:
+            self.statusBar().showMessage("Motor bu sekmenin etkin kalmasını öneriyor (medya/işlem olabilir).", 4000)
+            return
+        page.setLifecycleState(lifecycle.Frozen)
+
+    def discard_tab(self, view: BrowserView):
+        if view is self.tabs.currentWidget() or view.page().isLoading():
+            self.statusBar().showMessage("Etkin veya yüklenen sekme bellekten boşaltılamaz.", 3000)
+            return
+        page = view.page()
+        if page.recommendedState() != QWebEnginePage.LifecycleState.Discarded:
+            self.statusBar().showMessage("Motor bu sekmenin bellekten boşaltılmasını önermiyor.", 4000)
+            return
+        answer = QMessageBox.question(
+            self, "Sekmeyi bellekten boşalt",
+            "Bu sekme yeniden seçildiğinde sayfa yeniden yüklenecek. Devam edilsin mi?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            page.setLifecycleState(QWebEnginePage.LifecycleState.Discarded)
+
+    def manage_tab_lifecycle(self):
+        if not self.auto_freeze_enabled:
+            return
+        now = time.monotonic()
+        lifecycle = QWebEnginePage.LifecycleState
+        for index in range(self.tabs.count()):
+            view = self.tabs.widget(index)
+            if not isinstance(view, BrowserView) or view is self.tabs.currentWidget():
+                continue
+            page = view.page()
+            if page.isLoading():
+                continue
+            idle = now - self.tab_last_active.get(view, now)
+            recommended = page.recommendedState()
+            if recommended == lifecycle.Active or idle < self.freeze_delay_seconds:
+                continue
+            if (
+                self.auto_discard_enabled
+                and idle >= self.discard_delay_seconds
+                and recommended == lifecycle.Discarded
+            ):
+                page.setLifecycleState(lifecycle.Discarded)
+            elif page.lifecycleState() == lifecycle.Active:
+                page.setLifecycleState(lifecycle.Frozen)
+
     def find_in_page(self):
         text, ok = QInputDialog.getText(self, "Sayfada bul", "Aranacak metin:")
         if ok and text:
@@ -791,6 +910,7 @@ class KuytuWindow(QMainWindow):
         )
 
     def closeEvent(self, event):
+        self.lifecycle_timer.stop()
         self._save_session()
         if self.store:
             self.store.close()
