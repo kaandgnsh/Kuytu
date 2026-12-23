@@ -2,7 +2,7 @@
 
 **Kuytu bağımsız bir masaüstü web tarayıcısıdır. Firefox/LibreWolf uzantısı değildir ve bu programların kurulu olmasını gerektirmez.**
 
-Kuytu, kendi masaüstü arayüzü, sekmeleri, ayarları ve profilleri olan Qt 6 WebEngine tabanlı bir tarayıcıdır. Web motoru Chromium tabanlıdır; Kuytu Chromium kaynak kodunun fork'u değildir.
+Kuytu, Mozilla Firefox kaynak kodunu çatallayarak geliştirilecek, Gecko motorlu bağımsız bir masaüstü tarayıcısıdır. Temel sürüm Firefox ESR olacak; Kuytu kendi markasına, arayüzüne ve sürüm takvimine sahip olacaktır. [Ürün Kararları](docs/PRODUCT_DECISIONS.md) ve [Gecko Geçiş Planı](docs/GECKO_MIGRATION_PLAN.md) belgelerine bakın.
 
 ## Profiller
 
@@ -13,7 +13,9 @@ Kuytu, kendi masaüstü arayüzü, sekmeleri, ayarları ve profilleri olan Qt 6 
 
 Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsünden veya araç çubuğundaki Mod menüsünden değiştirilebilir.
 
-## Temel özellikler
+## Eski prototip özellikleri (Gecko sürümünde henüz doğrulanmadı)
+
+> Aşağıdaki işaretler eski QtWebEngine/Chromium prototipini anlatır. Onaylanmış Firefox ESR/Gecko hedefinde tamamlanmış özellikler değildir; taşınıp test edilmeden tamamlandı sayılmaz.
 
 - [x] Sekmeler, sekme sıralama, geri/ileri/yenile/durdur ve sekme sağ-tık menüsü.
 - [x] Adres/arama çubuğu; DuckDuckGo, Brave Search ve Google seçimi.
@@ -29,6 +31,10 @@ Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsü
 - [x] Arka plan sekmelerini 5 dakika sonra otomatik dondurma; motorun `recommendedState` önerisine uyulur.
 - [x] Otomatik bellek boşaltma (Discarded) isteğe bağlı ve varsayılan olarak kapalı.
 - [x] CachyOS/Arch yerel kurulum, dört masaüstü başlatıcısı ve kaldırma.
+
+## Eski Qt prototipini çalıştırma (Gecko hedefi değildir)
+
+> Aşağıdaki kurulum yönergeleri yalnızca eski QtWebEngine prototipine aittir. Gelecekteki Firefox ESR/Gecko sürümünün kurulum yöntemi değildir.
 
 ## CachyOS / Arch kurulumu
 
@@ -75,15 +81,14 @@ python -m pip install -e .
 
 ## Motor ve güvenlik sınırları
 
-- Masaüstü kabuğu: Python + PySide6 / Qt 6.
-- Web motoru: QtWebEngine (Chromium tabanlı).
-- Normal/Pentest profilleri: ayrı kalıcı depolama yolları.
-- Sıkı/Gizli profiller: off-the-record, geçici depolama.
-- Mimari kararı: [SPEC.md](SPEC.md).
+- Onaylanmış hedef: Firefox ESR kaynak kodu fork'u + Gecko.
+- Mevcut QtWebEngine/Chromium kabuğu eski prototiptir; hedef çalışma zamanı değildir.
+- Güncel ürün gereksinimleri: [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md).
+- Geçiş adımları: [docs/GECKO_MIGRATION_PLAN.md](docs/GECKO_MIGRATION_PLAN.md).
 
-**Henüz tamamlanmayan kritik işler:** Tor ve fail-closed kill-switch, pentest proxy/daemon entegrasyonu, gerçek scope guard arayüzü, yerleşik reklam/izleyici engelleme, Web arşivleri, SponsorBlock, fare hareketleri, gelişmiş split view, parola yöneticisi, senkronizasyon, otomatik güncelleme ve gerçek CachyOS uçtan uca testleri.
+**Öncelikli bloklayıcı işler:** Firefox ESR upstream kaynak revizyonunu doğrulayıp sabitlemek, Gecko'yu Arch/CachyOS üzerinde bootstrap edip derlemek ve ardından Kuytu uygulama kimliğini ve tarayıcı kabuğunu oluşturmak. Onaylanmış özelliklerin tamamı Ürün Kararları belgesinde izlenir.
 
-**Güvenlik notu:** DNT/GPC başlıkları siteleri bunlara uymaya zorlamaz. WebRTC public-interface kısıtı tam sızıntı koruması veya Tor kill-switch değildir. Sıkı mod QtWebEngine'de Gecko RFP eşdeğeri parmak izi koruması sağlamaz. Pentest modu şu an otomatik proxy başlatmaz ve test trafiğini yönlendirmez; yetkili test aracı olarak hazır kabul edilmemelidir.
+**Eski prototip güvenlik notu:** Qt prototipindeki DNT/GPC ve WebRTC kısıtları tam sızıntı koruması veya Tor kill-switch değildir. Sıkı modu Gecko RFP eşdeğeri parmak izi koruması sağlamaz. Pentest modu test trafiğini yönlendirmez.
 
 ## Eski prototipler
 
