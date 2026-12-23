@@ -4,6 +4,7 @@
 """Kuytu: a standalone desktop browser built on QtWebEngine."""
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -26,7 +27,10 @@ from .storage import BrowserStore
 
 
 APP_NAME = "Kuytu"
+MODE_LABELS = {"normal": "Normal", "strict": "Sıkı", "pentest": "Pentest"}
+MODES = tuple(MODE_LABELS)
 _PRIVATE_WINDOWS: dict[int, "KuytuWindow"] = {}
+_MODE_WINDOWS: dict[int, "KuytuWindow"] = {}
 DEFAULT_SEARCH = "https://html.duckduckgo.com/html/?q={query}"
 SEARCH_ENGINES = {
     "DuckDuckGo": "https://html.duckduckgo.com/html/?q={query}",
@@ -233,15 +237,27 @@ class DownloadsDialog(QDialog):
 
 
 class KuytuWindow(QMainWindow):
-    def __init__(self, private: bool = False, initial_urls: list[str] | None = None):
+    def __init__(
+        self,
+        mode: str = "normal",
+        private: bool = False,
+        initial_urls: list[str] | None = None,
+    ):
         super().__init__()
+        if mode not in MODES:
+            raise ValueError(f"Unknown Kuytu mode: {mode}")
+        self.mode = mode
         self.private = private
+        self.ephemeral = private or mode == "strict"
         self.initial_urls = initial_urls or []
-        self.setWindowTitle("Kuytu — Gizli pencere" if private else "Kuytu")
+        self.setWindowTitle(self._window_title("Kuytu"))
         self.resize(1280, 840)
         self.settings = QSettings("Kuytu", "KuytuBrowser")
+        if not private:
+            self.settings.setValue("mode/last", mode)
         self.root = data_directory()
-        self.store = None if private else BrowserStore(self.root / "browser.sqlite3")
+        self.mode_root = self.root / "profiles" / mode
+        self.store = None if self.ephemeral else BrowserStore(self.mode_root / "browser.sqlite3")
         self.closed_tabs: list[str] = []
         self.downloads_dialog = DownloadsDialog(self)
         self.download_directory = Path(
@@ -249,15 +265,15 @@ class KuytuWindow(QMainWindow):
         )
         self.download_directory.mkdir(parents=True, exist_ok=True)
 
-        if private:
-            # A profile constructed without a storage name is off-the-record.
+        if self.ephemeral:
+            # Strict and private contexts never write cookies or site storage to disk.
             self.profile = QWebEngineProfile(self)
         else:
-            profile_dir = self.root / "profile"
-            cache_dir = self.root / "cache"
+            profile_dir = self.mode_root / "profile"
+            cache_dir = self.mode_root / "cache"
             profile_dir.mkdir(parents=True, exist_ok=True)
             cache_dir.mkdir(parents=True, exist_ok=True)
-            self.profile = QWebEngineProfile("Kuytu", self)
+            self.profile = QWebEngineProfile(f"Kuytu-{mode}", self)
             self.profile.setPersistentStoragePath(str(profile_dir))
             self.profile.setCachePath(str(cache_dir))
             self.profile.setPersistentCookiesPolicy(
@@ -295,7 +311,12 @@ class KuytuWindow(QMainWindow):
 
         self._build_navigation()
         self._build_menus()
-        self.statusBar().showMessage("Kuytu hazır")
+        if self.mode == "pentest":
+            self.statusBar().showMessage("Pentest profili açık — proxy/kapsam bağlantısı henüz etkin değil.")
+        elif self.mode == "strict":
+            self.statusBar().showMessage("Sıkı mod açık — oturum verileri bellekte tutulur.")
+        else:
+            self.statusBar().showMessage("Kuytu hazır")
         self._restore_session()
 
     def _build_navigation(self):
@@ -381,6 +402,9 @@ class KuytuWindow(QMainWindow):
         self.bookmarks_menu.aboutToShow.connect(self.refresh_bookmarks_menu)
         self._menu_action(self.bookmarks_menu, "Bu sayfayı ekle / kaldır", self.toggle_bookmark)
 
+        mode_menu = bar.addMenu("Mod")
+        self._menu_action(mode_menu, "Mod değiştir…", self.choose_mode)
+
         history_menu = bar.addMenu("Geçmiş")
         self._menu_action(history_menu, "Tüm geçmişi göster", self.show_history, "Ctrl+H")
 
@@ -398,11 +422,15 @@ class KuytuWindow(QMainWindow):
         menu.addAction(action)
         return action
 
+    def _window_title(self, page_title: str) -> str:
+        label = "Gizli" if self.private else MODE_LABELS[self.mode]
+        return f"{page_title} — Kuytu ({label})"
+
     def _restore_session(self):
-        if self.private:
+        if self.ephemeral:
             self.new_tab()
             return
-        urls = self.initial_urls or self.settings.value("session/urls", [], type=list)
+        urls = self.initial_urls or self.settings.value(f"session/{self.mode}/urls", [], type=list)
         restored = [
             u for u in urls
             if isinstance(u, str) and u.startswith(("http://", "https://"))
@@ -414,7 +442,7 @@ class KuytuWindow(QMainWindow):
             self.new_tab()
 
     def _save_session(self):
-        if self.private:
+        if self.ephemeral:
             return
         urls = []
         for index in range(self.tabs.count()):
@@ -422,7 +450,7 @@ class KuytuWindow(QMainWindow):
             url = view.url().toString()
             if url.startswith(("http://", "https://")):
                 urls.append(url)
-        self.settings.setValue("session/urls", urls[:20])
+        self.settings.setValue(f"session/{self.mode}/urls", urls[:20])
         self.settings.setValue("window/geometry", self.saveGeometry())
 
     def current_view(self) -> BrowserView:
@@ -462,7 +490,7 @@ class KuytuWindow(QMainWindow):
         if index >= 0:
             self.tabs.setTabText(index, (title or "Yeni sekme")[:36])
             if view is self.tabs.currentWidget():
-                self.setWindowTitle(f"{title or 'Yeni sekme'} — Kuytu" + (" (Gizli)" if self.private else ""))
+                self.setWindowTitle(self._window_title(title or "Yeni sekme"))
 
     def on_load_finished(self, ok: bool, view: BrowserView):
         self.update_navigation(view)
@@ -488,7 +516,7 @@ class KuytuWindow(QMainWindow):
         if isinstance(view, BrowserView):
             self.address.setText(view.url().toString())
             self.update_navigation(view)
-            self.setWindowTitle(f"{view.title() or 'Kuytu'} — Kuytu" + (" (Gizli)" if self.private else ""))
+            self.setWindowTitle(self._window_title(view.title() or "Kuytu"))
 
     def close_tab(self, index: int):
         if index < 0 or index >= self.tabs.count():
@@ -520,7 +548,7 @@ class KuytuWindow(QMainWindow):
             self.tabs.setCurrentIndex(index)
 
     def toggle_bookmark(self):
-        if self.private or not self.store:
+        if self.ephemeral or not self.store:
             self.statusBar().showMessage("Gizli pencerede yer imleri kaydedilmez.", 3000)
             return
         view = self.current_view()
@@ -537,7 +565,7 @@ class KuytuWindow(QMainWindow):
         self.refresh_bookmarks_toolbar()
 
     def _update_bookmark_button(self):
-        if self.private or not self.store:
+        if self.ephemeral or not self.store:
             self.bookmark_action.setText("☆")
             return
         url = self.current_view().url().toString()
@@ -637,7 +665,7 @@ class KuytuWindow(QMainWindow):
         download.setDownloadFileName(target.name)
         download.accept()
         self.downloads_dialog.add_download(download, target)
-        if self.store and not self.private:
+        if self.store and not self.ephemeral:
             download_id = self.store.record_download(
                 download.url().toString(), str(target), "İndiriliyor"
             )
@@ -648,6 +676,9 @@ class KuytuWindow(QMainWindow):
             )
 
     def handle_permission_request(self, permission: QWebEnginePermission):
+        if self.mode == "strict":
+            permission.deny()
+            return
         origin = permission.origin()
         origin_host = origin.host().lower()
         secure_origin = origin.scheme() == "https" or (
@@ -704,6 +735,31 @@ class KuytuWindow(QMainWindow):
             self.settings.setValue("search/template", SEARCH_ENGINES[name])
             self.statusBar().showMessage(f"Arama motoru: {name}", 3000)
 
+    def choose_mode(self):
+        choices = list(MODES)
+        current = choices.index(self.mode)
+        selected, ok = QInputDialog.getItem(
+            self, "Kuytu modu", "Yeni pencere hangi modda açılsın?",
+            choices, current, False,
+        )
+        if ok and selected and selected != self.mode:
+            self.open_mode_window(selected)
+
+    def open_mode_window(self, mode: str):
+        urls = []
+        for index in range(self.tabs.count()):
+            url = self.tabs.widget(index).url().toString()
+            if url.startswith(("http://", "https://")):
+                urls.append(url)
+        window = KuytuWindow(mode=mode, initial_urls=urls)
+        key = id(window)
+        _MODE_WINDOWS[key] = window
+        window.destroyed.connect(
+            lambda _object=None, window_key=key: _MODE_WINDOWS.pop(window_key, None)
+        )
+        window.show()
+        self.close()
+
     def clear_cookies_and_cache(self):
         answer = QMessageBox.question(
             self, "Site verilerini temizle",
@@ -719,7 +775,7 @@ class KuytuWindow(QMainWindow):
             self.statusBar().showMessage("Geçmiş, çerezler ve HTTP önbelleği temizlendi.", 4000)
 
     def open_private_window(self):
-        window = KuytuWindow(private=True)
+        window = KuytuWindow(mode=self.mode, private=True)
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         key = id(window)
         _PRIVATE_WINDOWS[key] = window
@@ -743,16 +799,22 @@ class KuytuWindow(QMainWindow):
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(prog="kuytu-browser")
+    parser.add_argument("--mode", choices=MODES, help="normal, strict or pentest profile")
+    parser.add_argument("--private", action="store_true", help="open a temporary private window")
+    parser.add_argument("urls", nargs="*", help="URLs or search queries to open")
+    args = parser.parse_args(sys.argv[1:])
+
     app = QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME)
     app.setOrganizationName("Kuytu")
     app.setOrganizationDomain("kuytu.local")
-    initial_urls = [
-        resolve_input(argument).toString()
-        for argument in sys.argv[1:]
-        if argument.strip()
-    ]
-    window = KuytuWindow(initial_urls=initial_urls)
+    settings = QSettings("Kuytu", "KuytuBrowser")
+    mode = args.mode or settings.value("mode/last", "normal", type=str)
+    if mode not in MODES:
+        mode = "normal"
+    initial_urls = [resolve_input(value).toString() for value in args.urls if value.strip()]
+    window = KuytuWindow(mode=mode, private=args.private, initial_urls=initial_urls)
     geometry = window.settings.value("window/geometry")
     if geometry:
         window.restoreGeometry(geometry)
