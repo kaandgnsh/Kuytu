@@ -31,6 +31,7 @@
 - [x] Araç çubuğu/sekme hover ve seçili durumları, klavye odak halkası ve azaltılmış hareket tercihi için tema iyileştirmeleri.
 - [x] Yeni sekmeleri arka planda açma, Ctrl+Tab'de son kullanılan sekme sırası ve kapatma uyarıları varsayılanları.
 - [x] Profil/tema/politika dosyaları için statik doğrulama betiği (`scripts/verify-gecko-profile.py`).
+- [x] Statik profil doğrulaması Gecko CI işine eklendi; GitHub Actions sonucu henüz görülmedi.
 - [x] Google varsayılanı ve ek arama motoru yapılandırmaları.
 - [ ] Kuytu'ya özgü pencere/araç çubuğu tasarımı.
 - [ ] Adres çubuğu, gezinme ve sekme davranışları gerçek binary üzerinde doğrulandı.
