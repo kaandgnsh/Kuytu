@@ -14,7 +14,7 @@ from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngin
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 APP_NAME = "Kuytu"
-SEARCH_TEMPLATE = "https://www.google.com/search?q={query}"
+SEARCH_TEMPLATE = "https://html.duckduckgo.com/html/?q={query}"
 
 
 def data_directory() -> Path:
@@ -111,7 +111,7 @@ class KuytuWindow(QMainWindow):
         nav.addAction(self.reload_action)
         self.home_action = QAction("⌂", self)
         self.home_action.setToolTip("Yeni sekme")
-        self.home_action.triggered.connect(self.new_tab)
+        self.home_action.triggered.connect(lambda _checked=False: self.new_tab())
         nav.addAction(self.home_action)
 
         self.address = QLineEdit()
@@ -123,13 +123,13 @@ class KuytuWindow(QMainWindow):
         new_tab_action = QAction("+", self)
         new_tab_action.setToolTip("Yeni sekme")
         new_tab_action.setShortcut(QKeySequence.StandardKey.AddTab)
-        new_tab_action.triggered.connect(self.new_tab)
+        new_tab_action.triggered.connect(lambda _checked=False: self.new_tab())
         self.addAction(new_tab_action)
         close_action = QAction(self)
         close_action.setShortcut(QKeySequence.StandardKey.Close)
         close_action.triggered.connect(lambda: self.close_tab(self.tabs.currentIndex()))
         self.addAction(close_action)
-        self.new_tab(QUrl("https://example.com"))
+        self.new_tab()
 
     def current_view(self) -> BrowserView:
         view = self.tabs.currentWidget()
