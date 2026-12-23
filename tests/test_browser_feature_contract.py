@@ -384,6 +384,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("class DocumentContract(HTMLParser)", package_script)
         self.assertIn("document.duplicates", package_script)
         self.assertIn("document.remote_scripts", package_script)
+        self.assertIn("document.inline_scripts", package_script)
         self.assertIn("validate_source(manifest)", package_script)
         self.assertIn("date_time=(1980, 1, 1, 0, 0, 0)", package_script)
         self.assertIn("archive.writestr(entry, path.read_bytes()", package_script)
