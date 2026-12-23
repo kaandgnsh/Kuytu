@@ -24,7 +24,7 @@ REQUIRED = (
 
 
 def lock_value(key: str) -> str:
-    pattern = re.compile(rf"^{re.escape(key)}:\\s*(.+?)\\s*$", re.MULTILINE)
+    pattern = re.compile(rf"^{re.escape(key)}:\s*(.+?)\s*$", re.MULTILINE)
     match = pattern.search(LOCK.read_text(encoding="utf-8"))
     if not match:
         raise RuntimeError(f"{key} is missing from {LOCK.relative_to(ROOT)}")
@@ -49,7 +49,7 @@ def main() -> int:
         for required in REQUIRED:
             if required not in content:
                 errors.append(f"{path.relative_to(ROOT)} is missing required build reference: {required}")
-        for referenced in re.findall(r"\\bbash\\s+(scripts/[A-Za-z0-9_./-]+\\.sh)\\b", content):
+        for referenced in re.findall(r"\bbash\s+(scripts/[A-Za-z0-9_./-]+\.sh)\b", content):
             if not (ROOT / referenced).is_file():
                 errors.append(f"{path.relative_to(ROOT)} references missing script: {referenced}")
 
