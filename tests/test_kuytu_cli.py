@@ -1,4 +1,3 @@
-import os
 import pathlib
 import sys
 import tempfile
@@ -58,12 +57,8 @@ class KuytuLauncherTests(unittest.TestCase):
     def test_node_major_version_reports_missing_runtime(self, _which):
         self.assertIsNone(node_major_version())
 
-    @patch("kuytu_cli.subprocess.run")
-    @patch("kuytu_cli.shutil.which", return_value="/usr/bin/flatpak")
-    def test_explicit_flatpak_browser_is_validated(self, _which, run):
-        run.return_value = Mock(returncode=0)
-        self.assertEqual(resolve_browser("flatpak:io.gitlab.librewolf-community"), "flatpak:io.gitlab.librewolf-community")
-        self.assertEqual(run.call_args.args[0], ["/usr/bin/flatpak", "info", "io.gitlab.librewolf-community"])
+    def test_flatpak_browser_is_not_advertised_as_supported(self):
+        self.assertIsNone(resolve_browser("flatpak:io.gitlab.librewolf-community", which=lambda _name: None))
 
     def test_browser_name_resolves_through_path_lookup(self):
         self.assertEqual(resolve_browser("librewolf", which=lambda name: "/usr/bin/librewolf"), "/usr/bin/librewolf")
