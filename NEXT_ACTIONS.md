@@ -69,9 +69,9 @@
 
 ## Şu anki bloklayıcılar
 
-1. ESR 153.9.0 release tag'i ile kaydedilen esr153 dalı adayı henüz gerçek kaynak checkout'unda karşılaştırılmadı; kalıcı sürüm kilidi oluşturulmadı.
-2. Firefox kaynak ağacı ayrı çalışma alanına henüz alınmadı; bootstrap, temiz derleme ve `./mach run` smoke testi yapılmadı.
-3. Mevcut UI/runtime QtWebEngine prototipidir; Gecko tabanlı Kuytu ürün kabuğu henüz yok.
+1. Kilitli Firefox ESR 153.9.0 kaynak ağacı henüz ayrı çalışma alanına indirilmedi.
+2. Mozilla bootstrap, temiz `./mach build` ve `./mach run --temp-profile` smoke testi henüz çalıştırılmadı.
+3. Mevcut UI/runtime hâlâ QtWebEngine prototipidir; Gecko tabanlı Kuytu ürün kabuğu henüz yok.
 4. Prism entegrasyonu, konteyner başına proxy/DNS izolasyonu ve imzalı güncelleme zinciri için teknik kanıt henüz yok.
 
-**Sıradaki mühendislik adımı:** `gecko/UPSTREAM.candidate` içindeki commit'i 153.9.0 release tag'iyle karşılaştır; ardından `bash scripts/gecko-checkout.sh` ile ayrı kaynak çalışma ağacını hazırla. Bootstrap/build ve gerçek açılış testlerini loglarla doğrula. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
+**Sıradaki mühendislik adımı:** Depo kökünde `bash scripts/gecko-checkout.sh` çalıştır; ardından Mozilla bootstrap'i tamamlayıp `bash scripts/gecko-build.sh` ile derleme ve açılış smoke testini kaydet. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
