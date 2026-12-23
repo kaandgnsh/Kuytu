@@ -1559,14 +1559,37 @@ class KuytuDaemon:
             ("clamav", "Malware scanning", "clamscan", "clamav"),
             ("docker", "Isolated tool runtime", "docker", "docker"),
         ]
+        # Package names differ between Debian derivatives and Arch/BlackArch.
+        package_overrides = {
+            "debian": {"metasploit": "metasploit-framework", "dig": "dnsutils",
+                       "greenbone": "gvm", "testssl": "testssl.sh"},
+            "arch": {"dig": "bind-tools", "greenbone": "gvm", "testssl": "testssl.sh"},
+        }
         items = []
         for key, category, binary, package in catalog:
             path = shutil.which(binary)
+            package = package_overrides.get(family, {}).get(key, package)
             items.append({"id": key, "category": category, "binary": binary,
                           "package": package, "installed": bool(path), "path": path})
+
+        blackarch_repo_configured = False
+        if family == "arch":
+            try:
+                pacman_conf = pathlib.Path("/etc/pacman.conf").read_text(encoding="utf-8")
+                blackarch_repo_configured = any(
+                    re.match(r"^\\s*\\[blackarch\\]\\s*(?:#.*)?$", line, re.I)
+                    for line in pacman_conf.splitlines()
+                )
+            except OSError:
+                pass
         return {"distro": release.get("PRETTY_NAME", ident or "Unknown Linux"),
                 "id": ident, "family": family, "package_manager": manager,
-                "supported": manager is not None, "tools": items}
+                "supported": manager is not None, "tools": items,
+                "blackarch_repo_configured": blackarch_repo_configured if family == "arch" else None,
+                "repository_warning": (
+                    "BlackArch repository is not configured. Kuytu will not add repositories or import keys automatically."
+                    if family == "arch" and not blackarch_repo_configured else None
+                )}
 
     def tools_install_plan(self, params: dict[str, Any]) -> dict[str, Any]:
         inventory = self.tools_inventory()
@@ -1591,7 +1614,11 @@ class KuytuDaemon:
             command = ["sudo", "apt", "install", "--", *packages]
         else:
             command = ["sudo", "pacman", "-S", "--needed", "--", *packages]
+        warnings = []
+        if inventory["family"] == "arch" and inventory.get("blackarch_repo_configured") is False:
+            warnings.append("BlackArch repository is not enabled; BlackArch-only packages may not resolve. Configure repositories manually using official BlackArch documentation.")
         return {"installed": False, "packages": packages, "command": command,
+                "warnings": warnings,
                 "note": "Preview only. Kuytu never executes package-manager commands automatically."}
 
     def hydra_lab_helper(self, params: dict[str, Any]) -> dict[str, Any]:
