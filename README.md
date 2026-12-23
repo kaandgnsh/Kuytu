@@ -36,7 +36,15 @@ Normal, Sıkı, Pentest ve Gizli için ayrı uygulama başlatıcıları kurulur.
 
 Kuytu'nun hedef motoru Firefox ESR/Gecko'dur. Depoda artık ayrı Kuytu marka overlay'i, ilk çalıştırma profili, koyu arayüz CSS'i ve bağımsız masaüstü başlatıcısı bulunuyor. **Henüz hazır bir ikili indirme dosyası yok:** ilk Gecko derlemesi bu adımlarla yerel makinede oluşturulmalıdır.
 
-CachyOS/Arch üzerinde:
+CachyOS/Arch üzerinde tek komutla ilk kurulumu başlat:
+
+```bash
+bash scripts/gecko-setup.sh
+```
+
+Betik ESR kaynağını kontrol eder/indirir, `librsvg` gerekiyorsa kurulum izni ister, Mozilla bootstrap ekranını açar ve derleme + ilk açılış testini yürütür. Bootstrap sırasında Firefox for Desktop seçmelisin.
+
+Elle adımları takip etmek istersen:
 
 ```bash
 git clone https://github.com/kaandgnsh/Kuytu.git
