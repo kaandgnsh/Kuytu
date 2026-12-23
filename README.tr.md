@@ -74,6 +74,12 @@ LibreWolf'u kapattıktan sonra profili geliştirme oturumuna kopyalayarak aç:
 
 Bu geliştirme oturumudur: tarayıcı kapanınca geçici uzantı kurulumu da biter. Kalıcı günlük kullanım için Mozilla tarafından imzalanmış XPI gerekir; imza, AMO hesabı ve API kimlik bilgileri gerektirir. İmza doğrulamasını kapatan veya tarayıcı güvenlik politikasını değiştiren bir kestirme kullanılmaz.
 
+İmzalı XPI üretildikten ve `dist/` altında bulunduğunda Node.js gerektirmeyen üretim kurulumunu çalıştır:
+
+    ./install-release.sh dist/kuytu-signed.xpi
+
+Bu komut, imza metaverisini ve paket içeriğini doğrular; yerel daemon ve Native Messaging kaydını kullanıcı dizinine kurar. Ardından XPI'yi LibreWolf içinde **about:addons → dişli menüsü → Install Add-on From File** ile seç. Firefox/LibreWolf imzanın güven zincirini kurulum anında ayrıca doğrular. Kaldırma: `./install.sh --geri`.
+
 Kalıcı, kendi dağıtımın için Mozilla imzası isteyebilirsin. AMO geliştirici hesabından aldığın API bilgilerini yalnızca oturum ortam değişkeni olarak tanımla; repoya veya dosyaya yazma:
 
     export WEB_EXT_API_KEY='AMO_JWT_ISSUER'
