@@ -1,0 +1,70 @@
+name: Security Contract
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "daemon/**"
+      - "extension/message_guard.js"
+      - "extension/manifest.json"
+      - "extension/background.js"
+      - "extension/ui/sidebar.js"
+      - "extension/ui/sidebar.html"
+      - "tests/test_security_tools.py"
+      - "tests/test_scope_contract.py"
+      - "tests/test_message_guard.js"
+      - ".github/workflows/security-contract.yml"
+  pull_request:
+    paths:
+      - "daemon/**"
+      - "extension/message_guard.js"
+      - "extension/manifest.json"
+      - "extension/background.js"
+      - "extension/ui/sidebar.js"
+      - "extension/ui/sidebar.html"
+      - "tests/test_security_tools.py"
+      - "tests/test_scope_contract.py"
+      - "tests/test_message_guard.js"
+      - ".github/workflows/security-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kuytu-security-contract-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  security:
+    name: Security boundaries and tool-preview contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check syntax
+        run: |
+          python3 -m py_compile daemon/kuytu_daemon.py daemon/scope.py daemon/lab_images.py tests/test_security_tools.py tests/test_scope_contract.py
+          node --check extension/message_guard.js
+          node --check extension/background.js
+          node --check extension/ui/sidebar.js
+
+      - name: Verify privileged message boundary
+        run: node tests/test_message_guard.js
+
+      - name: Run security tool and scope contracts
+        run: |
+          python3 -m unittest discover -s tests -p 'test_security_tools.py' -v
+          python3 -m unittest discover -s tests -p 'test_scope_contract.py' -v
