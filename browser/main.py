@@ -40,10 +40,21 @@ def resolve_input(value: str) -> QUrl:
     return QUrl(SEARCH_TEMPLATE.format(query=quote(value, safe="")))
 
 
+class KuytuPage(QWebEnginePage):
+    def __init__(self, profile: QWebEngineProfile, window, parent=None):
+        super().__init__(profile, parent)
+        self.window = window
+
+    def createWindow(self, _window_type):
+        # Route target=_blank / window.open into a new Kuytu tab.
+        view = self.window.new_tab()
+        return view.page()
+
+
 class BrowserView(QWebEngineView):
-    def __init__(self, profile: QWebEngineProfile, parent=None):
+    def __init__(self, profile: QWebEngineProfile, window, parent=None):
         super().__init__(parent)
-        self.setPage(QWebEnginePage(profile, self))
+        self.setPage(KuytuPage(profile, window, self))
 
 
 class KuytuWindow(QMainWindow):
@@ -127,7 +138,7 @@ class KuytuWindow(QMainWindow):
         return self.new_tab()
 
     def new_tab(self, url: QUrl | None = None):
-        view = BrowserView(self.profile, self)
+        view = BrowserView(self.profile, self, self)
         view.urlChanged.connect(lambda current, v=view: self.update_address(current, v))
         view.titleChanged.connect(lambda title, v=view: self.update_title(title, v))
         view.loadFinished.connect(lambda _ok, v=view: self.update_navigation(v))
@@ -170,10 +181,25 @@ class KuytuWindow(QMainWindow):
             self.new_tab()
 
     def on_download_requested(self, download):
-        filename = download.downloadFileName()
+        # Never trust a server-provided path; keep only the suggested basename.
+        filename = Path(download.downloadFileName()).name.strip()
+        if not filename or filename in {".", ".."}:
+            filename = "indirilen-dosya"
         target = Path(self.profile.downloadPath()) / filename
         if target.exists():
-            QMessageBox.warning(self, "İndirme", "Dosya zaten var; üzerine yazılmadı: " + str(target))
+            QMessageBox.warning(
+                self, "İndirme",
+                "Aynı isimde dosya zaten var. Üzerine yazma güvenlik nedeniyle engellendi."
+            )
+            download.cancel()
+            return
+        answer = QMessageBox.question(
+            self, "İndirme onayı",
+            "Bu dosyayı indirmek istiyor musun?\\n\\n" + filename,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
             download.cancel()
             return
         download.setDownloadDirectory(str(target.parent))
