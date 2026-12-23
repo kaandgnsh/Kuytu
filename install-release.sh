@@ -76,6 +76,10 @@ install -m 0644 "$PACKAGE" "$XPI_PATH"
 
 for dir in "${HOST_DIRS[@]}"; do
   manifest="$dir/$HOST_FILE"
+  if [[ -L "$manifest" ]]; then
+    echo "Refusing to replace a symlinked Native Messaging manifest: $manifest" >&2
+    exit 1
+  fi
   if [[ -e "$manifest" ]]; then
     "$PYTHON" - "$manifest" "$DAEMON_PATH" <<'PY'
 import json, pathlib, sys
