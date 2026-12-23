@@ -209,7 +209,7 @@ async function loadPowerAndMediaSettings() {
   const gestureMap = local.kuytu_gesture_map && typeof local.kuytu_gesture_map === 'object'
     ? local.kuytu_gesture_map
     : {};
-  $('gesture-map').value = Object.entries(gestureMap).map(([pattern, action]) => pattern + ' ' + action).join('\\n');
+  $('gesture-map').value = Object.entries(gestureMap).map(([pattern, action]) => pattern + ' ' + action).join('\n');
   $('sponsor-enabled').checked = Boolean(local.kuytu_sponsorblock_enabled);
   const categories = new Set(Array.isArray(local.kuytu_sponsorblock_categories)
     ? local.kuytu_sponsorblock_categories : []);
@@ -402,10 +402,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       'back', 'forward', 'scroll-top', 'scroll-bottom', 'reload',
       'restore-tab', 'close-tab', 'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab'
     ]);
-    for (const line of $('gesture-map').value.split(/\\r?\\n/)) {
+    for (const line of $('gesture-map').value.split(/\r?\n/)) {
       const trimmed = line.trim();
       if (!trimmed) continue;
-      const parts = trimmed.split(/\\s+/);
+      const parts = trimmed.split(/\s+/);
       if (parts.length !== 2 || !/^[LRUD]{1,4}$/.test(parts[0]) || !allowed.has(parts[1])
         || Object.prototype.hasOwnProperty.call(result, parts[0])) {
         $('gesture-settings-status').textContent = t('gesturesInvalid');
