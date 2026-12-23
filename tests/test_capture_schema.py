@@ -574,6 +574,123 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertEqual(result["total"], 0)
         self.assertEqual(result["findings"], [])
 
+    def _prepare_pentest_scan(self, scope=None):
+        selected_scope = scope or ["example.com"]
+        self.set_active_engagement(scope=selected_scope)
+        result = self.daemon.handle({
+            "id": 901,
+            "cmd": "proxy_state_set",
+            "params": {
+                "operating_mode": "pentest",
+                "scope_enabled": True,
+                "scope_block": True,
+                "scope_allowlist": selected_scope,
+                "scope_denylist": [],
+            },
+        })
+        self.assertTrue(result["ok"], result)
+
+    def test_scan_start_requires_pentest_mode(self):
+        self.set_active_engagement()
+        with self.assertRaisesRegex(PermissionError, "only in Pentest mode"):
+            self.daemon.start_scan({"targets": ["https://example.com/"]})
+
+    def test_scan_start_requires_a_current_engagement(self):
+        result = self.daemon.handle({
+            "id": 902,
+            "cmd": "proxy_state_set",
+            "params": {
+                "operating_mode": "pentest",
+                "scope_enabled": True,
+                "scope_block": True,
+                "scope_allowlist": ["example.com"],
+                "scope_denylist": [],
+            },
+        })
+        self.assertTrue(result["ok"], result)
+        with self.assertRaisesRegex(PermissionError, "authorization"):
+            self.daemon.start_scan({"targets": ["https://example.com/"]})
+
+    def test_scan_start_rejects_out_of_scope_targets_before_docker(self):
+        self._prepare_pentest_scan()
+        with self.assertRaisesRegex(PermissionError, "outside the active scope"):
+            self.daemon.start_scan({"targets": ["https://attacker.example/"]})
+
+    def test_scan_start_uses_official_nuclei_image_bridge_network_and_limits(self):
+        self._prepare_pentest_scan()
+        records = [
+            (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("93.184.216.34", 443))
+        ]
+        process = Mock()
+        process.poll.return_value = None
+        with patch("kuytu_daemon.socket.getaddrinfo", return_value=records), patch(
+            "kuytu_daemon.shutil.which", return_value="/usr/bin/docker"
+        ), patch(
+            "kuytu_daemon.subprocess.run",
+            return_value=SimpleNamespace(returncode=0, stdout="27.5", stderr="")
+        ), patch(
+            "kuytu_daemon.subprocess.Popen", return_value=process
+        ) as popen:
+            result = self.daemon.start_scan({
+                "profile": "quick",
+                "targets": ["https://example.com/"],
+            })
+        command = popen.call_args.args[0]
+        self.assertEqual(result["status"], "running")
+        self.assertIn("projectdiscovery/nuclei:latest", command)
+        self.assertEqual(command[command.index("--network") + 1], "bridge")
+        self.assertIn("--memory", command)
+        self.assertIn("--cap-drop", command)
+        self.assertIn("-no-interactsh", command)
+        self.assertIn("-exclude-tags", command)
+        self.assertFalse(any(command[i:i + 2] == ["--network", "host"] for i in range(len(command) - 1)))
+        self.assertTrue(any(command[i:i + 2] == ["--add-host", "example.com:93.184.216.34"] for i in range(len(command) - 1)))
+
+    def test_scan_start_rejects_private_dns_answers_without_ip_authorization(self):
+        self._prepare_pentest_scan()
+        records = [
+            (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("127.0.0.1", 443))
+        ]
+        with patch("kuytu_daemon.socket.getaddrinfo", return_value=records):
+            with self.assertRaisesRegex(PermissionError, "private, reserved"):
+                self.daemon.start_scan({"targets": ["https://example.com/"]})
+
+    def test_scan_result_import_redacts_and_persists_nuclei_findings(self):
+        job_id = "scan-job-test"
+        job_dir = self.daemon.scan_jobs_dir / job_id
+        job_dir.mkdir(parents=True)
+        results = job_dir / "results.jsonl"
+        secret = "super-secret-access-token-123456789"
+        results.write_text(json.dumps({
+            "template-id": "exposed-token",
+            "info": {"name": "Exposed token", "severity": "high"},
+            "host": "example.com",
+            "matched-at": "https://example.com/?access_token=" + secret,
+            "matcher-name": "token-pattern",
+            "extracted-results": [secret],
+        }) + "\n", encoding="utf-8")
+        self.daemon.scan_procs[job_id] = {
+            "id": job_id,
+            "proc": None,
+            "profile": "quick",
+            "engine": "nuclei",
+            "status": "completed",
+            "results_path": str(results),
+            "log_path": str(job_dir / "docker.log"),
+            "imported": False,
+            "imported_findings": 0,
+            "started_at": kuytu_daemon.utc_now_iso(),
+            "target_count": 1,
+            "hosts": ["example.com"],
+        }
+        count = self.daemon._import_nuclei_results(self.daemon.scan_procs[job_id])
+        self.assertEqual(count, 1)
+        rows = self.daemon.list_findings(host="example.com")["findings"]
+        item = next(row for row in rows if row["source"] == "nuclei")
+        self.assertEqual(item["rule_id"], "NUCLEI-exposed-token")
+        self.assertNotIn(secret, json.dumps(item))
+        self.assertIn("[REDACTED_SECRET]", item["url"])
+
     def test_findings_update_accepts_uuid_text_id(self):
         result = self.daemon.handle({
             "id": 8,
