@@ -16,7 +16,8 @@
     "storage",
     "search",
     "https://commons.wikimedia.org/*",
-    "https://upload.wikimedia.org/*"
+    "https://upload.wikimedia.org/*",
+    "https://tr.wikipedia.org/*"
   ],
   "content_security_policy": "script-src 'self'; object-src 'self'; connect-src 'self' https://commons.wikimedia.org; img-src 'self' https://upload.wikimedia.org"
 }
