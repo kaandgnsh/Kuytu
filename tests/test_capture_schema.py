@@ -317,6 +317,20 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertNotIn("SC1-CORS-REFLECTED-ORIGIN-CREDENTIALS", rules)
         self.assertNotIn("SC1-CORS-REFLECTED-ORIGIN-NO-VARY", rules)
 
+    def test_cors_policy_is_still_checked_on_json_api_responses(self):
+        findings = proxy_addon.analyze_security_headers(
+            {
+                "access-control-allow-origin": "https://attacker.example",
+                "access-control-allow-credentials": "true",
+            },
+            is_https=True,
+            is_html=False,
+            request_origin="https://attacker.example",
+        )
+        rules = {item[0] for item in findings}
+        self.assertIn("SC1-CORS-REFLECTED-ORIGIN-CREDENTIALS", rules)
+        self.assertIn("SC1-CORS-REFLECTED-ORIGIN-NO-VARY", rules)
+
     def test_security_header_analyser_skips_html_policy_for_non_html(self):
         findings = proxy_addon.analyze_security_headers(
             {"server": "nginx/1.24"},

@@ -164,41 +164,109 @@ def analyze_security_headers(
 ) -> list[tuple[str, str, str, str]]:
     """Return deterministic passive findings for browser security headers.
 
-    The analyser deliberately keeps severity conservative and avoids treating
-    common CSP nonce/hash deployments as unsafe-inline findings.
+    HTML-only controls are evaluated on HTML responses. CORS and referrer
+    policies are evaluated on all response types, while HSTS quality is
+    evaluated on any HTTPS response that carries the header.
     """
-    if not is_html:
-        return []
-
     normalized = {str(name).lower(): str(value).strip() for name, value in headers.items()}
     findings: list[tuple[str, str, str, str]] = []
 
     def add(rule: str, severity: str, title: str, detail: str) -> None:
         findings.append((rule, severity, title, detail))
 
-    xfo = normalized.get("x-frame-options", "").strip().lower()
     csp = normalized.get("content-security-policy", "")
     directives: dict[str, list[str]] = {}
     for segment in csp.split(";"):
         tokens = segment.strip().split()
         if tokens:
             directives[tokens[0].lower()] = [token.lower() for token in tokens[1:]]
-    has_csp_frame_ancestors = "frame-ancestors" in directives
 
-    for header, message, severity in REQUIRED_SEC_HEADERS:
-        if header == "strict-transport-security" and not is_https:
-            continue
-        if header == "x-frame-options" and has_csp_frame_ancestors:
-            # CSP frame-ancestors is the modern framing control and makes
-            # a second missing-XFO warning redundant.
-            continue
-        if header not in normalized:
+    if is_html:
+        has_csp_frame_ancestors = "frame-ancestors" in directives
+        for header, message, severity in REQUIRED_SEC_HEADERS:
+            if header == "strict-transport-security" and not is_https:
+                continue
+            if header == "x-frame-options" and has_csp_frame_ancestors:
+                # CSP frame-ancestors is the modern framing control and makes
+                # a second missing-XFO warning redundant.
+                continue
+            if header not in normalized:
+                add(
+                    f"SC1-HEADER-{header.upper()}",
+                    severity,
+                    message,
+                    f"Header {header} absent",
+                )
+
+        xfo = normalized.get("x-frame-options", "").strip().lower()
+        frame_ancestors = directives.get("frame-ancestors")
+        has_frame_policy = bool(frame_ancestors) or xfo in {"deny", "sameorigin"}
+        if xfo and xfo not in {"deny", "sameorigin"} and not frame_ancestors:
             add(
-                f"SC1-HEADER-{header.upper()}",
-                severity,
-                message,
-                f"Header {header} absent",
+                "SC1-XFO-INVALID",
+                "low",
+                "X-Frame-Options contains an invalid or obsolete value",
+                "Use DENY or SAMEORIGIN, or define CSP frame-ancestors.",
             )
+        if not has_frame_policy:
+            add(
+                "SC1-FRAME-ANCESTORS-MISSING",
+                "low",
+                "No effective frame embedding restriction detected",
+                "Set CSP frame-ancestors or a valid X-Frame-Options policy.",
+            )
+
+        if csp:
+            script_sources = directives.get("script-src", directives.get("default-src", []))
+            has_nonce_or_hash = any(
+                token.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
+                for token in script_sources
+            )
+            if "'unsafe-eval'" in script_sources:
+                add(
+                    "SC1-CSP-UNSAFE-EVAL",
+                    "medium",
+                    "CSP permits unsafe-eval for scripts",
+                    "The effective script source list contains unsafe-eval.",
+                )
+            if "'unsafe-inline'" in script_sources and not has_nonce_or_hash:
+                add(
+                    "SC1-CSP-UNSAFE-INLINE",
+                    "medium",
+                    "CSP permits inline scripts without nonce/hash protection",
+                    "The effective script source list contains unsafe-inline and no nonce/hash source.",
+                )
+            if "*" in script_sources:
+                add(
+                    "SC1-CSP-SCRIPT-WILDCARD",
+                    "low",
+                    "CSP script source permits a wildcard",
+                    "The effective script source list includes a wildcard source.",
+                )
+
+            object_sources = directives.get("object-src", directives.get("default-src", []))
+            if "*" in object_sources:
+                add(
+                    "SC1-CSP-OBJECT-WILDCARD",
+                    "low",
+                    "CSP permits plugin objects from any source",
+                    "Restrict object-src, preferably to 'none'.",
+                )
+            elif "object-src" not in directives and "default-src" not in directives:
+                add(
+                    "SC1-CSP-OBJECT-SRC-MISSING",
+                    "info",
+                    "CSP does not define object-src or default-src",
+                    "Consider object-src 'none' to prevent legacy plugin content.",
+                )
+
+            if "base-uri" not in directives:
+                add(
+                    "SC1-CSP-BASE-URI-MISSING",
+                    "info",
+                    "CSP does not define base-uri",
+                    "Consider base-uri 'self' or 'none' to reduce base-tag injection impact.",
+                )
 
     xcto = normalized.get("x-content-type-options", "")
     if xcto and xcto.lower() != "nosniff":
@@ -209,78 +277,9 @@ def analyze_security_headers(
             "Use X-Content-Type-Options: nosniff.",
         )
 
-    frame_ancestors = directives.get("frame-ancestors")
-    has_frame_policy = bool(frame_ancestors) or xfo in {"deny", "sameorigin"}
-    if xfo and xfo not in {"deny", "sameorigin"} and not frame_ancestors:
-        add(
-            "SC1-XFO-INVALID",
-            "low",
-            "X-Frame-Options contains an invalid or obsolete value",
-            "Use DENY or SAMEORIGIN, or define CSP frame-ancestors.",
-        )
-    if not has_frame_policy:
-        add(
-            "SC1-FRAME-ANCESTORS-MISSING",
-            "low",
-            "No effective frame embedding restriction detected",
-            "Set CSP frame-ancestors or a valid X-Frame-Options policy.",
-        )
-
-    if csp:
-        script_sources = directives.get("script-src", directives.get("default-src", []))
-        has_nonce_or_hash = any(
-            token.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
-            for token in script_sources
-        )
-        if "'unsafe-eval'" in script_sources:
-            add(
-                "SC1-CSP-UNSAFE-EVAL",
-                "medium",
-                "CSP permits unsafe-eval for scripts",
-                "The effective script source list contains unsafe-eval.",
-            )
-        if "'unsafe-inline'" in script_sources and not has_nonce_or_hash:
-            add(
-                "SC1-CSP-UNSAFE-INLINE",
-                "medium",
-                "CSP permits inline scripts without nonce/hash protection",
-                "The effective script source list contains unsafe-inline and no nonce/hash source.",
-            )
-        if "*" in script_sources:
-            add(
-                "SC1-CSP-SCRIPT-WILDCARD",
-                "low",
-                "CSP script source permits a wildcard",
-                "The effective script source list includes a wildcard source.",
-            )
-
-        object_sources = directives.get("object-src", directives.get("default-src", []))
-        if "*" in object_sources:
-            add(
-                "SC1-CSP-OBJECT-WILDCARD",
-                "low",
-                "CSP permits plugin objects from any source",
-                "Restrict object-src, preferably to 'none'.",
-            )
-        elif "object-src" not in directives and "default-src" not in directives:
-            add(
-                "SC1-CSP-OBJECT-SRC-MISSING",
-                "info",
-                "CSP does not define object-src or default-src",
-                "Consider object-src 'none' to prevent legacy plugin content.",
-            )
-
-        if "base-uri" not in directives:
-            add(
-                "SC1-CSP-BASE-URI-MISSING",
-                "info",
-                "CSP does not define base-uri",
-                "Consider base-uri 'self' or 'none' to reduce base-tag injection impact.",
-            )
-
     hsts = normalized.get("strict-transport-security", "")
     if is_https and hsts:
-        max_age_match = re.search(r"(?:^|;)\\s*max-age\\s*=\\s*(\\d+)", hsts, re.I)
+        max_age_match = re.search(r"(?:^|;)\s*max-age\s*=\s*(\d+)", hsts, re.I)
         if not max_age_match:
             add(
                 "SC1-HSTS-MAX-AGE-MISSING",
@@ -295,7 +294,7 @@ def analyze_security_headers(
                 "HSTS max-age is shorter than one year",
                 "A max-age of at least 31536000 seconds is commonly used for long-lived HSTS.",
             )
-        if not re.search(r"(?:^|;)\\s*includeSubDomains(?:\\s*(?:;|$))", hsts, re.I):
+        if not re.search(r"(?:^|;)\s*includeSubDomains(?:\s*(?:;|$))", hsts, re.I):
             add(
                 "SC1-HSTS-NO-SUBDOMAINS",
                 "info",
@@ -303,6 +302,7 @@ def analyze_security_headers(
                 "Consider includeSubDomains after confirming every subdomain supports HTTPS.",
             )
 
+    # CORS is relevant to API/JSON responses as well as HTML documents.
     allow_origin = normalized.get("access-control-allow-origin", "").strip()
     allow_credentials = normalized.get("access-control-allow-credentials", "").strip().lower()
     if allow_origin == "*" and allow_credentials == "true":
@@ -334,7 +334,11 @@ def analyze_security_headers(
                 "Add Vary: Origin when Access-Control-Allow-Origin is selected dynamically.",
             )
 
-    referrer_values = [part.strip() for part in normalized.get("referrer-policy", "").lower().split(",") if part.strip()]
+    referrer_values = [
+        part.strip()
+        for part in normalized.get("referrer-policy", "").lower().split(",")
+        if part.strip()
+    ]
     valid_referrer_policies = {
         "no-referrer",
         "no-referrer-when-downgrade",
@@ -360,7 +364,6 @@ def analyze_security_headers(
         )
 
     return findings
-
 
 
 def init_db(db_path: Path) -> sqlite3.Connection:
