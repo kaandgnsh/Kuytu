@@ -13,6 +13,15 @@ Kuytu, Mozilla Firefox kaynak kodunu çatallayarak geliştirilecek, Gecko motorl
 
 Normal, Sıkı, Pentest ve Gizli için ayrı uygulama başlatıcıları kurulur. Gecko sürümünde yerel Firefox sekme grupları ve konteyner sekmeleri de etkinleştirilir; konteyner başına proxy/DNS/indirme klasörü ve tek kullanımlık konteyner temizliği henüz eklenmemiştir.
 
+## Gecko sürümündeki varsayılan entegrasyonlar
+
+- uBlock Origin: AMO üzerinden normal kurulum; kullanıcı kapatabilir/kaldırabilir.
+- SponsorBlock: AMO üzerinden normal kurulum; YouTube sponsor bölümlerini atlamak için. GestureFly, Web Archive ve diğer sitelerde özel entegrasyon henüz doğrulanmadı.
+- Google varsayılan arama; AI'sız DuckDuckGo, Brave Search ve Startpage seçenekleri.
+- Arama önerileri kapalı.
+
+İlk çalıştırmada uBlock Origin ve SponsorBlock'un AMO'dan kurulması için internet bağlantısı gerekir. Lisansları sırasıyla GPL-3.0-only ve LGPL-3.0-only'dir.
+
 ## Mevcut prototipin özellikleri (Gecko sürümünde henüz doğrulanmadı)
 
 > Aşağıdaki işaretler depodaki eski QtWebEngine/Chromium prototipinin mevcut durumunu anlatır. Bunlar Firefox ESR/Gecko hedefinde tamamlanmış özellikler değildir; Gecko geçişi sırasında yeniden uygulanıp test edilmelidir.
