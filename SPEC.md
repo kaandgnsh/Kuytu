@@ -1,5 +1,7 @@
 # Kuytu — Browser Specification (draft)
 
+> **Authority notice (2026-12-23):** The current approved architecture is a Firefox ESR source fork using Gecko. [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md) is the canonical record of current user decisions, defaults, optional settings and technical analysis. This older draft contains historical proposals and superseded QtWebEngine/Chromium assumptions; where it conflicts with the canonical decision document, the canonical document wins. Do not implement historical/proposed rows without user approval.
+
 Status: **implementation in progress** (architecture updated 2026-12-23; core shell exists, security and CachyOS runtime gates remain open).
 Name: **Kuytu** (approved 2026-12-20). Icon: an **Akhal-Teke horse** (Turkic/Turkmen breed) — a sleek head/neck silhouette in profile, in the accent colour, emerging from shadow to fit the "kuytu" (secluded) theme; a distinct breed from the KaOS horse so the two don't clash. Icon artwork still to be drawn; colour follows the wallpaper accent (vurgu-senkron).
 
@@ -14,8 +16,8 @@ Labels used in this document:
 
 | # | Decision | Source |
 |---|---|---|
-| D1 | Base is a **standalone Qt 6 WebEngine desktop browser** (Chromium engine). It must launch without a LibreWolf/Firefox installation. | Updated 2026-12-23 |
-| D2 | **No browser-engine source fork.** QtWebEngine is consumed as a Qt dependency; Kuytu owns the desktop shell, profile management, settings and native features. Security updates follow the supported QtWebEngine/PySide6 release line. | Updated 2026-12-23 |
+| D1 | **Standalone Firefox ESR source fork using Gecko.** Kuytu is an independent desktop browser, not a Firefox extension. | User decision 2026-12-23 |
+| D2 | Kuytu maintains its own branding, UI, settings, packaging and release cadence while tracking Firefox ESR as its base. | User decision 2026-12-23 |
 | D3 | It must be **fully my own**: own name, own look, and safe to share publicly later without license or trademark complaints. | Declared |
 | D6 | **Repo:** `kaandgnsh/Kuytu`; local development checkout plus Linux packaging. | Updated 2026-12-23 |
 | D7 | **Default mode on launch:** whichever mode was last used (normal / strict / pentest). | Declared |
@@ -24,7 +26,7 @@ Labels used in this document:
 | D4 | Visual design is secondary to speed, privacy and features ("görüntüyü atla" for the Brave-look question). Theme items in §3.5 are still wanted. | Declared |
 | D5 | **Audience includes security professionals.** Sensible automatic defaults for everyone, plus full manual control for experts ("otomatik ama işini bilen için elle ayarlanır"). Applies to Tor, bridges, search, import and every privacy setting. | Declared |
 
-Architecture update: the earlier Gecko/LibreWolf direction is superseded. The latest standalone-browser acceptance criterion requires Kuytu to start without LibreWolf/Firefox installed; the implementation target is Qt 6 WebEngine. QtWebEngine is Chromium-based but is not a Chromium source fork. Firefox-only features (WebExtensions, native containers, `proxy.onRequest`, Gecko RFP preferences) must not be claimed as available; equivalent Kuytu-native features need their own implementation and tests.
+Architecture update: the currently approved target is a **Firefox ESR source fork using Gecko**. This decision supersedes the earlier QtWebEngine/Chromium direction. The current QtWebEngine shell is only a transition-era prototype and does not satisfy the approved architecture. The complete, current user-approved feature set and defaults are recorded in [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md), which takes precedence over older conflicting proposals and historical notes in this draft.
 
 ---
 
