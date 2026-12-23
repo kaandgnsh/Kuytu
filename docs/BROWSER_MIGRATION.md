@@ -62,14 +62,14 @@ ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` �
 
 | Kaynak | Standart profil verisi | Açık sekmeler | Sekme grupları |
 |---|---|---|---|
-| Firefox | Oturum dosyası + `cookies.sqlite`; yer imi/geçmiş/parola aktarımı henüz tamamlanmadı | Destekleniyor; güvenli HTTP/HTTPS URL'leri | Destekleniyor; ad/renk/daraltılmış durumu |
+| Firefox | `places.sqlite` yer imi/klasör/geçmiş + `cookies.sqlite`; parola aktarımı henüz tamamlanmadı | Destekleniyor; güvenli HTTP/HTTPS URL'leri | Destekleniyor; ad/renk/daraltılmış durumu |
 | Brave | Yerleşik migrator: yer imleri/geçmiş/form verisi; Linux'ta parola/çerez için özel `v10` OS-keyring okuyucusu | SNSS v1/v3; v5 şifreli sürüm desteklenmiyor | SNSS v1/v3 metadata'sı; v5 şifreli sürüm desteklenmiyor |
 | Chromium / Chrome | Yerleşik migrator + Linux `v10` OS-keyring çerez/parola okuyucusu | SNSS v1/v3 okuyucu | SNSS v1/v3 metadata'sı |
 | Diğer Chromium tabanlılar | Tanınan profil ve migrator desteği varsa; aksi halde desteklenmiyor olarak göster | Aynı | Grup metadata biçimi doğrulanmadan vaat edilmez |
 
 ## Uygulama sırası ve kabul kriterleri
 
-1. Firefox profilinden yer imleri/klasörleri ve geçmişi aktarma; logins.json/key4.db için NSS tabanlı parola aktarımı.
+1. Firefox `logins.json` + `key4.db` parolalarını NSS ile güvenli biçimde içe aktar.
 2. Ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil keşfi, veri türü seçimi, onay ve sonuç özeti.
 3. Chromium/Brave v5 şifreli SNSS oturumları ve v11/v20 cookie/login kayıtları için resmi OS anahtarlığı API desteği ekleme; başarısızsa güvenli ret.
 4. Firefox/Brave/Chromium kopya profilleriyle çerez/parola/oturum runtime doğrulaması; partitioned cookie ve yinelenen parola davranışını doğrulama.
