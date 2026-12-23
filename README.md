@@ -53,8 +53,10 @@ Kuytu'nun hedef motoru Firefox ESR/Gecko'dur. Depoda artık ayrı Kuytu marka ov
 CachyOS/Arch üzerinde depoyu klonladıktan sonra **ana kurulum komutu** ile ilk kurulumu başlat:
 
 ```bash
-bash scripts/gecko-setup.sh
+bash install.sh
 ```
+
+Bu ana kurulum Firefox ESR/Gecko derlemesini hazırlar. Eski Qt prototipi artık ana kurulum değildir.
 
 Betik ESR kaynağını kontrol eder/indirir, `librsvg` gerekiyorsa kurulum izni ister, Mozilla bootstrap ekranını açar ve derleme + ilk açılış testini yürütür. Bootstrap sırasında Firefox for Desktop seçmelisin.
 
@@ -98,10 +100,10 @@ Derleme başarılı olduktan sonra `build-reports/gecko-build-manifest.txt` içi
 Python 3.10+ ve venv desteği gerekir. Depo dizininde:
 
 ```bash
-bash install.sh
+bash scripts/install-legacy-qt.sh
 ```
 
-Kurulum Kuytu'yu `~/.local/share/kuytu/venv` içine kurar. Uygulama menüsünde şu başlatıcıları oluşturur:
+Bu eski Qt prototip kurulumunu `~/.local/share/kuytu/venv` içine yapar; Gecko tarayıcısını kurmaz. Uygulama menüsünde şu başlatıcıları oluşturur:
 
 - Kuytu — son kullanılan mod
 - Kuytu — Normal
@@ -124,7 +126,7 @@ Kaldırmak için:
 bash uninstall.sh
 ```
 
-Kaldırma Kuytu profillerini ve uygulama ayarlarını siler; indirilen dosyaları silmez.
+Ana kaldırıcı Gecko uygulama/runtime dosyalarını ve başlatıcıları kaldırır; Gecko profillerini ve indirmeleri korur.
 
 ## Derlenmiş Linux teslim paketi oluşturma
 
