@@ -106,7 +106,7 @@ After installing, run `python scripts/m0-selfcheck.py` from the repository. It v
 - Wayback pages open only after a user action or an unavailable-page notification, and inherit the source tab's container/Tor context. A native local single-file HTML archive and a calendar UI are not implemented yet. WARC output from the capture proxy is a separate feature.
 - The four-pane workspace does not access the embedded pages' DOM. Pages run in sandboxed iframes; CSP or X-Frame-Options may refuse embedding. Kuytu does not attempt to bypass those restrictions.
 - Automatic Energy Saver depends on Linux sysfs battery data. If power status is unavailable, automatic mode does not guess that saving is needed. Tab discard is limited to HTTP(S) tabs idle for 30+ minutes that are unpinned, inaudible and have no detected unsaved form edits.
-- Mouse gestures currently use fixed mappings; a user-configurable gesture editor is not implemented yet.
+- Mouse gesture mappings are editable in Settings; only supported commands and up to four direction steps are accepted.
 
 ## Development checks
 
