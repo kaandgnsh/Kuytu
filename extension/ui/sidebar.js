@@ -529,13 +529,36 @@ async function previewToolAssist() {
     const result = await daemon('tool_assist', { tool: $('tool-assist-select').value });
     $('tool-assist-title').textContent = result.title;
     $('tool-assist-title').hidden = false;
-    $('tool-assist-description').textContent = result.description + ' · Mod: ' + result.mode;
+    const modeLabels = {
+      'active-loopback': 'Yerel laboratuvar hedefi',
+      'local-capture': 'Yerel trafik yakalama',
+      'offline-file': 'Çevrimdışı dosya denetimi',
+      'passive-query': 'Pasif sorgu',
+      'local-file': 'Yerel dosya işlemi',
+      'gui-preview': 'GUI başlatma önizlemesi',
+      'console-preview': 'Konsol önizlemesi',
+      'documentation-only': 'Yalnızca yardım',
+      'read-only-status': 'Salt okunur durum kontrolü'
+    };
+    $('tool-assist-description').textContent = result.description + ' · ' + (modeLabels[result.mode] || result.mode);
     $('tool-assist-description').hidden = false;
     $('tool-assist-command').textContent = result.command.join(' ');
     $('tool-assist-command').hidden = false;
+    $('tool-assist-copy').hidden = false;
     $('tool-assist-warning').textContent = result.warning;
     $('tool-assist-warning').hidden = false;
   } catch (error) { showMessage(error.message || String(error), true); }
+}
+
+async function copyToolAssistCommand() {
+  const command = $('tool-assist-command').textContent;
+  if (!command) return;
+  try {
+    await navigator.clipboard.writeText(command);
+    showMessage('Komut panoya kopyalandı; otomatik çalıştırılmadı.');
+  } catch (error) {
+    showMessage('Panoya kopyalanamadı: ' + (error.message || String(error)), true);
+  }
 }
 
 async function previewHydraLab() {
@@ -575,6 +598,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tools-install-plan').addEventListener('click', makeToolsInstallPlan);
   $('security-ssh-probe').addEventListener('click', probeSecuritySsh);
   $('tool-assist-preview').addEventListener('click', previewToolAssist);
+  $('tool-assist-copy').addEventListener('click', copyToolAssistCommand);
   $('hydra-preview').addEventListener('click', previewHydraLab);
   $('refresh-scans').addEventListener('click', refreshScans);
   $('start-scan').addEventListener('click', startScan);
