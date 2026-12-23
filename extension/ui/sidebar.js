@@ -33,7 +33,7 @@ const TEXT = {
     scanTargets:'Yetkili hedef URL\'leri (satır başına bir tane)',startScan:'Taramayı başlat',scanSafety:'Nuclei resmi Docker imajı, bridge ağı ve sınırlı hız/kaynakla çalışır. DoS, fuzz ve intrusive etiketli şablonlar hariçtir; yine de sonuçları manuel doğrula.',
     scanJobs:'Tarama işleri',scanNoJobs:'Henüz tarama işi yok.',scanStarting:'Tarama işi başlatılıyor…',scanStarted:'Tarama işi başlatıldı: {id}',
     scanStartError:'Tarama başlatılamadı: {error}',scanStop:'Durdur',scanStopError:'Tarama durdurulamadı: {error}',scanStopped:'Tarama durduruldu.',
-    scanStatus:'Durum: {status} • Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları'
+    scanStatus:'Durum: {status} • Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları',daemonFailed:'Yerel daemon isteği başarısız.'
   },
   en: {
     subtitle:'Local traffic and security workspace',connecting:'Connecting…',connected:'Daemon connected',offline:'Daemon unavailable',
@@ -67,7 +67,7 @@ const TEXT = {
     scanTargets:'Authorized target URLs (one per line)',startScan:'Start scan',scanSafety:'Uses the official Nuclei Docker image, bridge network and bounded rate/resources. DoS, fuzz and intrusive tagged templates are excluded; manually verify findings.',
     scanJobs:'Scan jobs',scanNoJobs:'No scan jobs yet.',scanStarting:'Starting scan job…',scanStarted:'Scan job started: {id}',
     scanStartError:'Scan could not start: {error}',scanStop:'Stop',scanStopError:'Scan could not be stopped: {error}',scanStopped:'Scan stopped.',
-    scanStatus:'Status: {status} • Targets: {count} • Findings: {findings}',scanLog:'Recent log output'
+    scanStatus:'Status: {status} • Targets: {count} • Findings: {findings}',scanLog:'Recent log output',daemonFailed:'The local daemon request failed.'
   }
 };
 
@@ -99,7 +99,7 @@ async function send(message) {
 async function daemon(cmd, params = {}) {
   const response = await send({ type: 'kuytu_daemon_call', cmd, params });
   if (!response || response.ok !== true) {
-    throw new Error(response && response.error ? response.error : 'Native daemon request failed');
+    throw new Error(response && response.error ? response.error : t('daemonFailed'));
   }
   return response.data || {};
 }
