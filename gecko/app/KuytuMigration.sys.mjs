@@ -193,7 +193,7 @@ async function openImportedTabs(parsed, sourceLabel) {
           members.map(entry => entry.tab),
           {
             label: typeof group.label === "string"
-              ? group.label.replace(/[\\u0000-\\u001F\\u007F]/g, " ").slice(0, 128)
+              ? group.label.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 128)
               : "",
             color: safeGroupColor(group.color),
             insertBefore: members[0].tab,
