@@ -10,7 +10,7 @@ for file in kuytu.desktop kuytu-strict.desktop kuytu-pentest.desktop kuytu-priva
   rm -f -- "$applications/$file"
 done
 rm -f -- "$icons/kuytu.svg" "$bin_dir/kuytu"
-rm -rf -- "$data_home/kuytu/runtime"
+rm -rf -- "$data_home/kuytu/runtime" "$data_home/kuytu/app"
 
 if command -v update-desktop-database >/dev/null 2>&1 && [[ -d "$applications" ]]; then
   update-desktop-database "$applications" || true
