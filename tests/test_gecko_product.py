@@ -41,6 +41,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("pentest", launcher)
         self.assertIn("profiles/default", launcher)
         self.assertIn("distribution/policies.json", launcher)
+        self.assertIn(".kuytu-upstream-commit", launcher)
         self.assertNotIn(".mozilla/firefox", launcher)
         self.assertNotIn(".librewolf", launcher)
 
@@ -68,6 +69,8 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("runtime/scripts/gecko-run.sh", desktop)
         self.assertIn("runtime/gecko/profile", desktop)
         self.assertIn("$bin_dir/kuytu", desktop)
+        self.assertIn('cp -a "$dist_bin/." "$app_dir/"', desktop)
+        self.assertIn('KUYTU_FIREFOX_BIN="$app_dir/firefox"', desktop)
 
     def test_uninstaller_preserves_user_profiles(self):
         uninstall = self.read("scripts/gecko-uninstall.sh")
