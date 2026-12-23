@@ -78,20 +78,23 @@ def main() -> int:
     else:
         managed_hashes = {}
 
-    next_hashes = {}
+    prepared_modules = []
     for target_module, source_module in target_modules.items():
-        target_module.parent.mkdir(parents=True, exist_ok=True)
         payload = source_module.read_bytes()
         relative = target_module.relative_to(source).as_posix()
         new_hash = hashlib.sha256(payload).hexdigest()
         if target_module.exists():
-            current = target_module.read_bytes()
-            current_hash = hashlib.sha256(current).hexdigest()
-            if current != payload and managed_hashes.get(relative) != current_hash:
+            current_hash = hashlib.sha256(target_module.read_bytes()).hexdigest()
+            if current_hash != new_hash and managed_hashes.get(relative) != current_hash:
                 raise RuntimeError(
                     f"Refusing to overwrite an unmanaged or locally modified file: {target_module}"
                 )
-        if not target_module.exists() or target_module.read_bytes() != payload:
+        prepared_modules.append((target_module, relative, payload, new_hash))
+
+    next_hashes = {}
+    for target_module, relative, payload, new_hash in prepared_modules:
+        target_module.parent.mkdir(parents=True, exist_ok=True)
+        if not target_module.exists() or hashlib.sha256(target_module.read_bytes()).hexdigest() != new_hash:
             target_module.write_bytes(payload)
         next_hashes[relative] = new_hash
         print(f"  installed {relative} sha256: {new_hash}")
