@@ -2,6 +2,8 @@
 
 - [ ] M0-A: Python and JavaScript regression suites are committed; latest GitHub Actions jobs fail before runner allocation (`runner_id=0`, no steps), so no green CI result is claimed.
 - [x] M0-CLI: Linux launcher added (`./kuytu doctor`, `build`, `run`, `install`, `uninstall`, `profile`); `run` uses Mozilla `web-ext` for a temporary extension-development session.
+- [x] M0-CONSENT: Optional Firefox `websiteActivity` + `websiteContent` permissions gate capture; revoking either permission stops the local capture proxy.
+- [x] M0-SCOPE: Scan Center `scan_start` now shares the same extension-side Pentest/allowlist guard as proxy and Repeater operations; regression tests added.
 - [ ] M0-RUN: Execute the launcher on the target Linux desktop and verify Native Messaging, popup, persistent state and browser compatibility.
 - [ ] M0-SIGN: Produce and install a Mozilla-signed persistent XPI; AMO API credentials and a successful signing submission are required.
 - [x] M0-UI: Turkish-first popup, sidebar and pentest scope settings; manifest references verified against the repository tree.
