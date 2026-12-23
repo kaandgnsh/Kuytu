@@ -52,6 +52,8 @@ class BrowserFeatureContractTests(unittest.TestCase):
             if "content/sponsorblock.js" in item.get("js", [])
         )
         self.assertTrue(all("youtube" in match for match in entry["matches"]))
+        self.assertIn("*://youtube.com/*", entry["matches"])
+        self.assertIn("*://*.youtube.com/*", entry["matches"])
 
     def test_sponsorblock_hostname_checks_reject_suffix_spoofing(self):
         source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
