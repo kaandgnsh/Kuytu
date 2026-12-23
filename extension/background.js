@@ -291,7 +291,7 @@ function isHttpUrl(value) {
 }
 
 async function createRoutedTab(sourceTab, url) {
-  if (!isHttpUrl(url) && !String(url).startsWith(browser.runtime.getURL(''))) {
+  if (String(url) !== 'about:blank' && !isHttpUrl(url) && !String(url).startsWith(browser.runtime.getURL(''))) {
     throw new Error('Only HTTP(S) pages and Kuytu workspace pages can be opened this way');
   }
   const options = { url, active: true };
@@ -502,6 +502,10 @@ async function newIdentity(details) {
 }
 
 // Clean up ephemeral/disposable container data on tab close (X4, Y7).
+browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo && changeInfo.status === 'loading') dirtyTabs.delete(tabId);
+});
+
 browser.tabs.onRemoved.addListener(async (tabId) => {
   dirtyTabs.delete(tabId);
   if (routingState.tabTorOverrides && Object.prototype.hasOwnProperty.call(routingState.tabTorOverrides, tabId)) {
