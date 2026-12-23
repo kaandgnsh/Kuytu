@@ -242,7 +242,7 @@ async function importChromiumCookies(browserKey, browserLabel) {
   const accepted = Services.prompt.confirm(
     window,
     `${browserLabel} çerezlerini aktar`,
-    `${browserLabel} kapalı olmalı. Kuytu, seçtiğin Cookies veritabanını salt okunur açacak ve yalnızca bu tarayıcıya ait OS anahtarlığı girdisini kullanarak desteklenen çerezleri çözecek.\n\nÇerezler web oturumlarını açabilir. Aktarım yalnızca bu cihazda yapılır; anahtar veya çerez değerleri loglanmaz. Şifreli biçimi/partition anahtarı desteklenmeyen kayıtlar atlanır.\n\nDevam edilsin mi?`
+    `${browserLabel} kapalı olmalı. Kuytu, seçtiğin Cookies veritabanını salt okunur açacak ve yalnızca bu tarayıcıya ait OS anahtarlığı girdisini kullanarak desteklenen çerezleri çözecek.\n\nÇerezler web oturumlarını açabilir ve aynı host/path/name değerindeki mevcut Kuytu çerezlerini güncelleyebilir. Aktarım yalnızca bu cihazda yapılır; anahtar veya çerez değerleri loglanmaz. Şifreli biçimi/partition anahtarı desteklenmeyen kayıtlar atlanır.\n\nDevam edilsin mi?`
   );
   if (!accepted) return;
   try {
@@ -363,7 +363,7 @@ async function importFirefoxCookieDatabase() {
   const accepted = Services.prompt.confirm(
     window,
     "Firefox çerezlerini aktar",
-    "Kaynak Firefox profilindeki cookies.sqlite veritabanı salt okunur açılacak. Özel gezinme ve farklı konteynerlere ait çerezler aktarılmayacak. Partition bilgileri korunmaya çalışılacak.\n\nÇerezler web oturumlarını açabilir. Aktarım yerel yapılır; çerez değerleri loglanmaz.\n\nDevam edilsin mi?"
+    "Kaynak Firefox profilindeki cookies.sqlite veritabanı salt okunur açılacak. Özel gezinme ve farklı konteynerlere ait çerezler aktarılmayacak. Partition bilgileri korunmaya çalışılacak.\n\nÇerezler web oturumlarını açabilir ve aynı host/path/name değerindeki mevcut Kuytu çerezlerini güncelleyebilir. Aktarım yerel yapılır; çerez değerleri loglanmaz.\n\nDevam edilsin mi?"
   );
   if (!accepted) return;
   try {
