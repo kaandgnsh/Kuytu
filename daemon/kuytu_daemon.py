@@ -267,6 +267,7 @@ class KuytuDaemon:
         self.proxy_proc: subprocess.Popen[bytes] | None = None
         self.proxy_port: int = 18080
         self.scan_procs: dict[str, dict[str, Any]] = {}
+        self.scan_jobs_dir = ensure_private_dir(self.state_dir / "scans")
         self._init_db()
         atexit.register(self.shutdown)
 
@@ -292,6 +293,7 @@ class KuytuDaemon:
             "host_overrides": {},
             "passive_enabled": True,
             "capture_enabled": True,
+            "operating_mode": "normal",
         }
 
     def _save_proxy_state(self, state: dict[str, Any]) -> None:
@@ -309,14 +311,270 @@ class KuytuDaemon:
         if not entry:
             return False
         proc = entry.get("proc")
+        container = str(entry.get("container_name") or "")
+        docker = shutil.which("docker")
+        if container and docker:
+            try:
+                subprocess.run([docker, "stop", "--time", "3", container],
+                               capture_output=True, text=True, timeout=8, check=False)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
         if proc and proc.poll() is None:
             proc.terminate()
             try:
                 proc.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 proc.kill()
+                proc.wait(timeout=2)
         entry["status"] = "stopped"
+        entry["finished_at"] = utc_now_iso()
+        if not entry.get("imported"):
+            entry["imported_findings"] = self._import_nuclei_results(entry)
+            entry["imported"] = True
         return True
+
+    # ---- Authorized Scan Center: isolated Nuclei container ----
+
+    def _prepare_scan_targets(self, raw_targets: Any, allowlist: list[str],
+                              denylist: list[str], engagement_scope: list[str]
+                              ) -> tuple[list[str], list[tuple[str, str]], list[str]]:
+        if not isinstance(raw_targets, list) or not 1 <= len(raw_targets) <= 100:
+            raise ValueError("Provide between 1 and 100 explicit HTTP(S) targets")
+        targets: list[str] = []
+        mappings: set[tuple[str, str]] = set()
+        hosts: set[str] = set()
+        for raw in raw_targets:
+            if not isinstance(raw, str) or not raw.strip() or len(raw) > 8192:
+                raise ValueError("Every scan target must be a non-empty URL string")
+            value = raw.strip()
+            if any(ord(ch) < 32 for ch in value):
+                raise ValueError("Scan target contains control characters")
+            try:
+                parsed = urllib.parse.urlsplit(value)
+                port = parsed.port
+            except ValueError as exc:
+                raise ValueError("Malformed scan target URL or port") from exc
+            if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+                raise ValueError("Scan targets must use explicit http:// or https:// URLs")
+            if parsed.username is not None or parsed.password is not None:
+                raise ValueError("Credentials in scan target URLs are not accepted")
+            hostname = parsed.hostname.rstrip(".").lower()
+            port = port if port is not None else (443 if parsed.scheme.lower() == "https" else 80)
+            if not 1 <= port <= 65535:
+                raise ValueError("Scan target port must be between 1 and 65535")
+            if not proxy_addon.host_in_scope(hostname, allowlist, denylist):
+                raise PermissionError(f"Target {hostname} is outside the active scope guard")
+            if not proxy_addon.host_in_scope(hostname, engagement_scope):
+                raise PermissionError(f"Target {hostname} is outside the active engagement authorization")
+            resolved = resolve_repeater_addresses(hostname, port, allowlist, denylist, engagement_scope)
+            try:
+                ipaddress.ip_address(hostname)
+                literal_ip = True
+            except ValueError:
+                literal_ip = False
+            if not literal_ip:
+                for _family, _kind, _proto, _sockaddr, ip_text in resolved:
+                    ip = ipaddress.ip_address(ip_text)
+                    mappings.add((hostname, f"[{ip_text}]" if ip.version == 6 else ip_text))
+            target = parsed._replace(fragment="").geturl()
+            if target not in targets:
+                targets.append(target)
+                hosts.add(hostname)
+        return targets, sorted(mappings), sorted(hosts)
+
+    def start_scan(self, params: dict[str, Any]) -> dict[str, Any]:
+        state = self._load_proxy_state()
+        if state.get("operating_mode") != "pentest":
+            raise PermissionError("Active scans are available only in Pentest mode")
+        if not state.get("scope_enabled") or state.get("scope_block") is False:
+            raise PermissionError("Fail-closed scope enforcement must be enabled")
+        allowlist = state.get("scope_allowlist")
+        denylist = state.get("scope_denylist", [])
+        if not isinstance(allowlist, list) or not allowlist or not isinstance(denylist, list):
+            raise PermissionError("A valid active scope allowlist is required")
+        engagement = self.engagement_status()
+        if not engagement.get("active"):
+            raise PermissionError(engagement.get("reason") or "An active engagement authorization is required")
+        engagement_scope = (engagement.get("engagement") or {}).get("scope", [])
+        if not isinstance(engagement_scope, list) or not engagement_scope:
+            raise PermissionError("The active engagement has no authorized targets")
+
+        profiles = {
+            "quick": ("critical,high", 2, 2),
+            "standard": ("critical,high,medium", 5, 5),
+            "deep": ("critical,high,medium,low", 10, 10),
+        }
+        profile = str(params.get("profile", "quick")).lower()
+        if profile not in profiles:
+            raise ValueError("Scan profile must be quick, standard or deep")
+        severity, rate, concurrency = profiles[profile]
+        if sum(1 for item in self.scan_procs.values()
+               if item.get("status") == "running" and item.get("proc") and item["proc"].poll() is None) >= 2:
+            raise RuntimeError("At most two Scan Center jobs may run at once")
+
+        targets, mappings, hosts = self._prepare_scan_targets(
+            params.get("targets"), allowlist, denylist, engagement_scope
+        )
+        docker = shutil.which("docker")
+        if not docker:
+            raise RuntimeError("Docker is not installed; host execution fallback is disabled")
+        info = subprocess.run([docker, "info", "--format", "{{.ServerVersion}}"],
+                              capture_output=True, text=True, timeout=8, check=False)
+        if info.returncode != 0:
+            raise RuntimeError("Docker daemon is unavailable: " + (info.stderr or info.stdout).strip()[:300])
+
+        job_id = str(uuid.uuid4())
+        container = "kuytu-scan-" + job_id.replace("-", "")[:16]
+        job_dir = self.scan_jobs_dir / job_id
+        job_dir.mkdir(parents=True, exist_ok=False)
+        os.chmod(job_dir, 0o755)
+        targets_file = job_dir / "targets.txt"
+        results_file = job_dir / "results.jsonl"
+        log_file = job_dir / "docker.log"
+        targets_file.write_text("\n".join(targets) + "\n", encoding="utf-8")
+        os.chmod(targets_file, 0o600)
+        command = [
+            docker, "run", "--rm", "--pull=missing",
+            "--name", container, "--network", "bridge",
+            "--memory", "1g", "--cpus", "1.5", "--pids-limit", "96",
+            "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+            "--tmpfs", "/tmp:rw,noexec,nosuid,size=128m",
+            "--tmpfs", "/root:rw,noexec,nosuid,size=256m",
+            "--volume", f"{targets_file}:/data/targets.txt:ro",
+            "--volume", f"{job_dir}:/reports:rw", "--workdir", "/tmp",
+        ]
+        for host, address in mappings:
+            command.extend(["--add-host", f"{host}:{address}"])
+        command.extend([
+            "projectdiscovery/nuclei:latest",
+            "-list", "/data/targets.txt",
+            "-severity", severity, "-rate-limit", str(rate),
+            "-concurrency", str(concurrency), "-timeout", "5", "-retries", "0",
+            "-exclude-tags", "dos,fuzz,intrusive",
+            "-no-interactsh", "-disable-update-check", "-disable-redirects",
+            "-jsonl", "-no-color", "-output", "/reports/results.jsonl",
+        ])
+        clean_env = {k: v for k, v in os.environ.items()
+                     if k.lower() not in {"http_proxy", "https_proxy", "all_proxy", "no_proxy"}}
+        try:
+            with log_file.open("ab") as log:
+                process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log,
+                                           stderr=subprocess.STDOUT, env=clean_env,
+                                           start_new_session=True)
+        except Exception:
+            targets_file.unlink(missing_ok=True)
+            raise
+        self.scan_procs[job_id] = {
+            "id": job_id, "proc": process, "container_name": container,
+            "profile": profile, "engine": "nuclei", "status": "running",
+            "target_count": len(targets), "hosts": hosts, "started_at": utc_now_iso(),
+            "finished_at": None, "exit_code": None, "results_path": str(results_file),
+            "log_path": str(log_file), "imported": False, "imported_findings": 0,
+        }
+        return {"id": job_id, "status": "running", "engine": "nuclei",
+                "profile": profile, "target_count": len(targets), "hosts": hosts,
+                "rate_limit": rate}
+
+    def _import_nuclei_results(self, job: dict[str, Any]) -> int:
+        path = pathlib.Path(str(job.get("results_path", "")))
+        if not path.is_file():
+            return 0
+        try:
+            lines = path.read_bytes()[:10 * 1024 * 1024].splitlines()[:5000]
+        except OSError:
+            return 0
+        count = 0
+        conn = sqlite3.connect(str(self.capture_db))
+        try:
+            for line in lines:
+                try:
+                    item = json.loads(line)
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    continue
+                if not isinstance(item, dict):
+                    continue
+                info = item.get("info") if isinstance(item.get("info"), dict) else {}
+                template = str(item.get("template-id") or item.get("templateID") or "UNKNOWN")[:128]
+                severity = str(info.get("severity") or "info").lower()
+                if severity not in {"critical", "high", "medium", "low", "info"}:
+                    severity = "info"
+                title = proxy_addon.redact_text(str(info.get("name") or template))[:300]
+                matched = str(item.get("matched-at") or item.get("matched") or item.get("host") or "")
+                try:
+                    host = urllib.parse.urlsplit(matched).hostname or matched
+                except ValueError:
+                    host = str(item.get("host") or "unknown")
+                safe_url = proxy_addon.redact_text(matched)[:8192]
+                matcher = str(item.get("matcher-name") or "")[:120]
+                detail = proxy_addon.redact_text(
+                    f"Nuclei template {template} matched. Matcher: {matcher or 'default'}."
+                )[:1000]
+                fingerprint = hashlib.sha256(f"nuclei|{template}|{matched}|{matcher}".encode()).hexdigest()
+                cursor = conn.execute(
+                    """INSERT OR IGNORE INTO findings
+                    (id, ts, flow_id, host, url, rule_id, severity, title, detail, status, source, fingerprint)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'nuclei', ?)""",
+                    (str(uuid.uuid4()), time.time(), str(job.get("id") or ""),
+                     str(host)[:253], safe_url, "NUCLEI-" + template, severity,
+                     title, detail, fingerprint),
+                )
+                count += int(bool(cursor.rowcount))
+            conn.commit()
+        finally:
+            conn.close()
+        return count
+
+    def list_scans(self, limit: int = 20) -> dict[str, Any]:
+        limit = max(1, min(int(limit), 50))
+        jobs = []
+        for job_id, job in self.scan_procs.items():
+            proc = job.get("proc")
+            if proc and job.get("status") == "running":
+                code = proc.poll()
+                if code is not None:
+                    job["exit_code"] = code
+                    job["status"] = "completed" if code == 0 else "failed"
+                    job["finished_at"] = utc_now_iso()
+            if job.get("status") in {"completed", "failed", "stopped"} and not job.get("imported"):
+                job["imported_findings"] = self._import_nuclei_results(job)
+                job["imported"] = True
+            log_tail = ""
+            path = pathlib.Path(str(job.get("log_path", "")))
+            try:
+                if path.is_file():
+                    with path.open("rb") as stream:
+                        stream.seek(max(0, path.stat().st_size - 4096))
+                        log_tail = stream.read().decode("utf-8", errors="replace")
+            except OSError:
+                pass
+            jobs.append({
+                "id": job_id, "engine": job.get("engine"), "profile": job.get("profile"),
+                "status": job.get("status"), "target_count": job.get("target_count"),
+                "hosts": job.get("hosts", []), "started_at": job.get("started_at"),
+                "finished_at": job.get("finished_at"), "exit_code": job.get("exit_code"),
+                "imported_findings": job.get("imported_findings", 0),
+                "log_tail": proxy_addon.redact_text(log_tail)[-3000:],
+            })
+        jobs.sort(key=lambda item: str(item.get("started_at") or ""), reverse=True)
+        return {"jobs": jobs[:limit], "total": len(jobs)}
+
+    def stop_scan(self, job_id: str) -> dict[str, Any]:
+        key = str(job_id).strip()
+        job = self.scan_procs.get(key)
+        if not job:
+            raise KeyError("Scan job not found")
+        if job.get("status") != "running":
+            return {"stopped": False, "job_id": key, "status": job.get("status")}
+        self._terminate_scan(key)
+        return {"stopped": True, "job_id": key, "imported_findings": job.get("imported_findings", 0)}
+
+    def stop_all_scans(self) -> dict[str, Any]:
+        stopped = 0
+        for job_id, job in list(self.scan_procs.items()):
+            if job.get("status") == "running" and self.stop_scan(job_id).get("stopped"):
+                stopped += 1
+        return {"stopped": stopped}
+
 
     # ---- Proxy lifecycle ----
 
@@ -1199,12 +1457,22 @@ class KuytuDaemon:
                 data = self.stop_proxy()
             elif cmd == "proxy_status":
                 data = self.proxy_status()
+            elif cmd == "scan_start":
+                data = self.start_scan(params)
+            elif cmd == "scan_list":
+                data = self.list_scans(limit=int(params.get("limit", 20)))
+            elif cmd == "scan_stop":
+                data = self.stop_scan(str(params.get("job_id", "")))
+            elif cmd == "scan_stop_all":
+                data = self.stop_all_scans()
             elif cmd == "proxy_state_set":
                 cur = self._load_proxy_state()
                 allowed_keys = {
                     "scope_enabled", "scope_block", "scope_allowlist", "scope_denylist",
-                    "host_overrides", "passive_enabled", "capture_enabled",
+                    "host_overrides", "passive_enabled", "capture_enabled", "operating_mode",
                 }
+                if params.get("operating_mode", cur.get("operating_mode", "normal")) not in {"normal", "strict", "pentest"}:
+                    raise ValueError("Invalid operating mode")
                 for k, v in params.items():
                     if k in allowed_keys:
                         cur[k] = v
