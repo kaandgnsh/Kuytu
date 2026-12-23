@@ -10,7 +10,7 @@
 - [x] M2-ENERGY-P1: Linux sysfs battery/AC detection, auto/on/off modes, low-motion stylesheet and cautious 30-minute idle-tab discard; unit tests cover power states.
 - [x] M6-P1: Wayback history/save context actions and automatic 404/410/DNS/timeout prompts; archive tabs inherit source container and per-tab Tor override.
 - [x] M7-N1-P1: Two/three/four-pane workspace with sandboxed HTTP(S) iframe panels and open-in-tab fallback for frame-restricted sites.
-- [x] M7-N4-P1: Original mouse/rocker gesture engine with user-editable L/R/U/D command map, input/media exclusions and rocker navigation.
+- [x] M7-N4-P1: Original Gesturefy-inspired mouse/rocker/wheel engine with selectable left/middle/right activation, editable L/R/U/D command map, input/media exclusions and browser tab commands.
 - [x] M7-MEDIA-P1: Opt-in YouTube SponsorBlock using the four-character SHA-256 prefix API and skip-only segment action; opt-in permission is revoked safely.
 - [ ] M6-P2: Local single-file HTML archive with embedded resources, archive snapshot calendar and archive.today alternative.
 - [ ] M7-N1-P2: Browser-native site tabs in panes or split layout fallback for websites that refuse iframe embedding.
