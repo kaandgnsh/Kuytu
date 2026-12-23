@@ -76,6 +76,34 @@ bash scripts/gecko-build.sh --build-only
 
 İlk derleme uzun sürebilir. Başarı ölçütü `Your build was successful!` çıktısıdır. Betik ardından Kuytu markalı Gecko uygulamasını geçici profille açar. Pencereyi kapattığında `scripts/gecko-install.sh` bağımsız çalıştırıcıyı `~/.local/bin/kuytu` konumuna, profil/tema/politika dosyalarını `~/.local/share/kuytu/runtime` altına ve masaüstü başlatıcılarını kurar. Kurulum, derlenmiş `dist/bin` uygulamasını `~/.local/share/kuytu/app` içine kopyalar. Kurulumdan sonra hem Kuytu kaynak depo klasörünü hem de `~/src/kuytu-firefox-esr153` derleme çalışma ağacını silebilirsin; çalışan uygulama kendi kopyasından açılır. Sonraki açılışlar uygulama menüsündeki Kuytu, Kuytu — Sıkı, Kuytu — Pentest veya Kuytu — Gizli simgesiyle yapılır. Komut satırı: `bash scripts/gecko-run.sh --mode strict`, `--mode pentest` veya `--private`. Başlatıcıları kaldırmak için `bash scripts/gecko-uninstall.sh`; bu işlem kullanıcı profillerini ve Firefox kaynak/derleme klasörlerini korur; yalnızca kurulu uygulama kopyasını ve başlatıcıları kaldırır. Bu ilk sürüm Firefox ESR/Gecko üzerinde Kuytu markası, ayrı profil/tema, yerel sekme grupları, yerel konteyner sekmeleri ve arama motorlarını sağlar. Özel Kuytu grup iş akışları, tek kullanımlık konteynerler, konteyner ağı, Prism indirme yöneticisi ve özel imzalı güncelleme servisi henüz yoktur.
 
+## GitHub Actions ile tam derleme
+
+İsteğe bağlı tam derleme workflow'u `.github/workflows/gecko-build.yml` dosyasındadır. Bu workflow gerçek Firefox/Gecko derlemesi yapar; standart GitHub-hosted runner üzerinde çalışmaz.
+
+1. Depoda **Settings → Actions → Runners → New self-hosted runner** yoluyla CachyOS/Arch x86_64 makinen için bir runner kaydet.
+2. Runner'ı Mozilla bootstrap işlemini yaptığın aynı Linux kullanıcı hesabıyla çalıştır ve ek etiket olarak `kuytu-gecko-builder` ver. Varsayılan `linux` ve `x64` etiketleri kalmalı.
+3. Runner hesabında kaynak checkout ve bootstrap'i bir kez hazırla:
+
+```bash
+bash scripts/gecko-checkout.sh --yes
+cd "$HOME/src/kuytu-firefox-esr153"
+./mach bootstrap
+```
+
+Bootstrap'ta **Firefox for Desktop** seç. `librsvg` kurulu ve derleme için en az 20 GiB boş alan bulunmalı. Runner servisini aynı hesapla başlat; aksi halde bootstrap durumu ve kaynak dizini görünmez.
+
+4. GitHub'da **Actions → Gecko Build → Run workflow** seç.
+
+Workflow kilitli commit'i doğrular, `bash scripts/gecko-build.sh --build-only` komutunu çalıştırır, derlenen uygulamayı kurup doğrular ve `bash scripts/gecko-package.sh` ile arşiv üretir. Arşiv, SHA-256 dosyası ve `build-reports/gecko-build-manifest.txt` Actions artifact olarak yüklenir. Runner kayıtlı ve çevrimiçi değilse iş başlayamaz; ilk Mozilla bootstrap etkileşimli şekilde bir kez yapılmalıdır.
+
+Normal `CI` workflow'u derleme yardımcılarını, shell/Python sözdizimini ve paketleme/kurulum simülasyonlarını doğrular; gerçek Firefox kaynağını derlemez.
+
+Dokümanların upstream kilidi ve gerçek komutlarla eşleşmesini kontrol et:
+
+```bash
+python3 scripts/check-gecko-docs.py
+```
+
 ## Lisans
 
 Mozilla kaynak kodunun MPL-2.0 lisansını ve tüm üçüncü taraf lisans bildirimlerini kaynak çalışma ağacında koru. Kuytu'ya ait yamalar ayrı commitlerde tutulmalı; upstream dosyalarındaki lisans bildirimleri silinmemelidir.
