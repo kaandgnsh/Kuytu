@@ -36,7 +36,8 @@ ALLOWED_SCHEMES = {"http", "https"}
 
 
 def data_directory() -> Path:
-    base = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
+    # Keep all Kuytu profile data below one documented Linux user-data root.
+    base = Path.home() / ".local" / "share" / "kuytu" / "data"
     base.mkdir(parents=True, exist_ok=True)
     return base
 
