@@ -8,20 +8,27 @@
         xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
         xmlns:html="http://www.w3.org/1999/xhtml"
         title="Tarayıcı verisi aktarımı"
-        style="min-width: 560px;">
+>
   <dialog buttons="accept,cancel">
     <linkset>
       <html:link rel="stylesheet" href="chrome://global/skin/global.css"/>
     </linkset>
     <script src="chrome://browser/content/kuytu-migration-dialog.js"/>
-    <vbox flex="1" style="padding: 14px; min-width: 520px;">
-      <description id="kuytu-migration-heading" style="font-weight: bold;"/>
-      <description id="kuytu-migration-profile" style="color: GrayText;"/>
-      <separator class="thin"/>
+    <html:style>
+      /* A long line would otherwise stretch the window past the screen. */
+      #kuytu-migration-body { width: 560px; padding: 16px; gap: 8px; }
+      #kuytu-migration-body description { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+      #kuytu-migration-heading { font-size: 1.15em; font-weight: 600; }
+      #kuytu-migration-options { gap: 12px; margin-block: 8px; }
+      .kuytu-migration-option > description { margin-inline-start: 28px !important; }
+      #kuytu-migration-profile, .kuytu-migration-option > description, #kuytu-migration-warning { opacity: .75; }
+    </html:style>
+    <vbox id="kuytu-migration-body" flex="1">
+      <description id="kuytu-migration-heading"/>
+      <description id="kuytu-migration-profile"/>
       <description>Aktarılacak veri türlerini seç. Çerezler ve parolalar güvenlik nedeniyle varsayılan olarak kapalıdır.</description>
       <vbox id="kuytu-migration-options" flex="1"/>
-      <separator class="thin"/>
-      <description id="kuytu-migration-warning" style="white-space: pre-wrap;"/>
+      <description id="kuytu-migration-warning"/>
     </vbox>
   </dialog>
 </window>

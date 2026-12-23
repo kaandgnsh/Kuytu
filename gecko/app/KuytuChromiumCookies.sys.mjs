@@ -208,6 +208,17 @@ export async function decryptLinuxChromiumValue(encryptedValue, aesKey) {
     : null;
 }
 
+/**
+ * Chromium 130 and later store SHA-256(host) in front of the cookie value.
+ */
+export async function decodeChromiumCookieValue(clear, host) {
+  const digest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(host))
+  );
+  const hashed = clear.length >= digest.length && digest.every((byte, index) => byte === clear[index]);
+  return new TextDecoder("utf-8", { fatal: false }).decode(hashed ? clear.slice(digest.length) : clear);
+}
+
 export async function decryptLinuxChromiumSessionCommand(encryptedValue, aesKey) {
   return decryptLinuxChromiumBytes(encryptedValue, aesKey, "v11");
 }
@@ -333,11 +344,12 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
       const encrypted = bytesFromBlob(row.getResultByName("encrypted_value"));
       let value = row.getResultByName("value") || "";
       if (encrypted.length) {
-        value = await decryptLinuxChromiumValue(encrypted, aesKey);
-        if (value === null) {
+        const clear = await decryptLinuxChromiumBytes(encrypted, aesKey);
+        if (clear === null) {
           skip();
           continue;
         }
+        value = await decodeChromiumCookieValue(clear, String(host));
       }
       if (typeof host !== "string" || !host || typeof name !== "string") {
         skip();

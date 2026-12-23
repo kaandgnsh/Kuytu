@@ -14,6 +14,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCK = ROOT / "gecko" / "UPSTREAM.lock"
 SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-migration.js"): ROOT / "gecko" / "app" / "KuytuMigration.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-ui.js"): ROOT / "gecko" / "app" / "kuytu-ui.js",
+    pathlib.Path("browser/base/content/kuytu-permissions.xhtml"): ROOT / "gecko" / "app" / "kuytu-permissions.xhtml",
+    pathlib.Path("browser/base/content/kuytu-permissions.js"): ROOT / "gecko" / "app" / "kuytu-permissions.js",
     pathlib.Path("browser/base/content/kuytu-chromium-sessions.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumSessions.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-chromium-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-firefox-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxCookies.sys.mjs",
@@ -56,9 +59,13 @@ def main() -> int:
 
     original = browser_xhtml.read_text(encoding="utf-8")
     script_tag = '<script src="chrome://browser/content/kuytu-migration.js"></script>'
+    ui_tag = '<script src="chrome://browser/content/kuytu-ui.js"></script>'
     if MARKER in original:
         if script_tag not in original:
             raise RuntimeError("A migration marker exists but the module script is missing; refusing to guess.")
+        # A tree prepared before the window script existed has only the first tag.
+        if ui_tag not in original:
+            browser_xhtml.write_text(original.replace(script_tag, f"{script_tag}\n  {ui_tag}"), encoding="utf-8")
     else:
         # Insert at the end of the browser window body; do not rewrite any
         # upstream menu structure or replace existing Mozilla scripts.
@@ -68,20 +75,14 @@ def main() -> int:
         insertion = (
             f'  <!-- {MARKER}: local Kuytu overlay; upstream files remain otherwise intact -->\n'
             f'  {script_tag}\n'
+            f'  {ui_tag}\n'
         )
         updated = original[:closing.start()] + insertion + original[closing.start():]
         browser_xhtml.write_text(updated, encoding="utf-8")
 
     jar_original = jar_manifest.read_text(encoding="utf-8")
     jar_entries = [
-        "        content/browser/kuytu-migration.js (content/kuytu-migration.js)",
-        "        content/browser/kuytu-chromium-sessions.sys.mjs (content/kuytu-chromium-sessions.sys.mjs)",
-        "        content/browser/kuytu-chromium-cookies.sys.mjs (content/kuytu-chromium-cookies.sys.mjs)",
-        "        content/browser/kuytu-firefox-cookies.sys.mjs (content/kuytu-firefox-cookies.sys.mjs)",
-        "        content/browser/kuytu-firefox-places.sys.mjs (content/kuytu-firefox-places.sys.mjs)",
-        "        content/browser/kuytu-chromium-places.sys.mjs (content/kuytu-chromium-places.sys.mjs)",
-        "        content/browser/kuytu-migration-dialog.xhtml (content/kuytu-migration-dialog.xhtml)",
-        "        content/browser/kuytu-migration-dialog.js (content/kuytu-migration-dialog.js)",
+        f"        content/browser/{relative.name} (content/{relative.name})" for relative in SOURCE_MODULES
     ]
     if MARKER in jar_original:
         marker_line = re.search(

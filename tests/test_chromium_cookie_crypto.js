@@ -6,6 +6,7 @@ async function main() {
   const {
     deriveLinuxCookieKey,
     decryptLinuxChromiumValue,
+    decodeChromiumCookieValue,
     chromiumCookieExpiryToUnixMilliseconds,
     chromiumTimestampToUnixMilliseconds,
     chromiumSameSiteToGecko,
@@ -81,6 +82,10 @@ async function main() {
     await decryptLinuxChromiumValue(new Uint8Array(), rawKey),
     null
   );
+  const bytes = text => new TextEncoder().encode(text);
+  const digest = new Uint8Array(await webcrypto.subtle.digest("SHA-256", bytes(".example.org")));
+  assert.equal(await decodeChromiumCookieValue(new Uint8Array([...digest, ...bytes("new")]), ".example.org"), "new");
+  assert.equal(await decodeChromiumCookieValue(bytes("old"), ".example.org"), "old");
   console.log("Chromium Linux cookie crypto tests passed.");
 }
 

@@ -318,14 +318,12 @@ export async function importFirefoxBookmarks(databasePath) {
     let wrapper = menuChildren.find(item =>
       item.type === PlacesUtils.bookmarks.TYPE_FOLDER && item.title === tree[0].title
     );
-    let imported = 0;
     if (!wrapper) {
       wrapper = await PlacesUtils.bookmarks.insert({
         parentGuid: PlacesUtils.bookmarks.menuGuid,
         type: PlacesUtils.bookmarks.TYPE_FOLDER,
         title: tree[0].title,
       });
-      imported++;
     }
     const folderMap = await queryExistingFirefoxBookmarkFolders(PlacesUtils);
     const merged = await mergeFirefoxBookmarkNodes(
@@ -335,9 +333,9 @@ export async function importFirefoxBookmarks(databasePath) {
       folderMap,
       existingURLs
     );
-    imported += merged.imported;
     return {
-      imported,
+      // Folders are not counted: the preview counts links too.
+      imported: merged.importedURLs,
       skippedDuplicates: sourceBookmarkURLs.length - merged.importedURLs,
     };
   } finally {

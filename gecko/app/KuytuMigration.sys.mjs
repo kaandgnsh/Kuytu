@@ -120,7 +120,7 @@ async function countChromiumBookmarkURLs(bookmarksPath) {
 function chooseFile(title, filterName, filterPattern) {
   return new Promise(resolve => {
     const picker = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
-    picker.init(window, title, Ci.nsIFilePicker.modeOpen);
+    picker.init(window.browsingContext, title, Ci.nsIFilePicker.modeOpen);
     picker.appendFilter(filterName, filterPattern);
     picker.open(result => {
       if (result !== Ci.nsIFilePicker.returnOK || !picker.file) {
@@ -579,7 +579,7 @@ async function chooseFirefoxProfile(profiles) {
   );
   const defaultIndex = profiles.findIndex(profile => profile.isDefault);
   const selected = { value: defaultIndex >= 0 ? defaultIndex : 0 };
-  if (!Services.prompt.select(window, "Firefox profili seç", "Aktarılacak Firefox profilini seç:", labels.length, labels, selected)) {
+  if (!Services.prompt.select(window, "Firefox profili seç", "Aktarılacak Firefox profilini seç:", labels, selected)) {
     return null;
   }
   return profiles[selected.value] || null;
@@ -642,7 +642,8 @@ async function importFirefoxProfileAutomatically() {
     return;
   }
 
-  let placesPreview = "places.sqlite bulundu; kayıt sayısı okunamadı";
+  let bookmarksPreview = "places.sqlite bulundu; kayıt sayısı okunamadı";
+  let historyPreview = bookmarksPreview;
   if (hasPlaces) {
     try {
       const info = await IOUtils.stat(placesPath);
@@ -651,9 +652,10 @@ async function importFirefoxProfileAutomatically() {
         "SELECT COUNT(*) AS count FROM moz_bookmarks WHERE type = 1",
         "SELECT COUNT(*) AS count FROM moz_historyvisits v JOIN moz_places p ON p.id = v.place_id WHERE v.visit_date > 0 AND p.hidden = 0",
       ]);
-      placesPreview = `${bookmarks.toLocaleString()} yer imi, ${visits.toLocaleString()} ziyaret`;
+      bookmarksPreview = `${bookmarks.toLocaleString()} yer imi`;
+      historyPreview = `${visits.toLocaleString()} ziyaret`;
     } catch (error) {
-      placesPreview = `places.sqlite bulundu; önizleme alınamadı (${error.message})`;
+      bookmarksPreview = historyPreview = `places.sqlite bulundu; önizleme alınamadı (${error.message})`;
     }
   }
   let cookiesPreview = "cookies.sqlite bulundu; kayıt sayısı okunamadı";
@@ -675,8 +677,8 @@ async function importFirefoxProfileAutomatically() {
     profile: `Profil: ${profile.name}\n${profile.path}`,
     warning: "Kaynak Firefox tamamen kapalı olmalı. Kaynak dosyalar salt okunur açılır. Çerezler oturum açma bilgisi taşıyabilir; varsayılan olarak seçili değildir. Firefox parolaları doğrudan çözülmez; parola CSV aktarımını ayrıca kullan.",
     items: [
-      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: placesPreview, available: hasPlaces, checked: true },
-      { id: "history", label: "Gezinme geçmişi", detail: placesPreview, available: hasPlaces, checked: true },
+      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: bookmarksPreview, available: hasPlaces, checked: true },
+      { id: "history", label: "Gezinme geçmişi", detail: historyPreview, available: hasPlaces, checked: true },
       { id: "session", label: "Açık sekmeler ve sekme grupları", detail: sessionPreview, available: hasSession, checked: true },
       { id: "cookies", label: "Çerezler", detail: cookiesPreview, available: hasCookies, checked: false },
       { id: "passwords", label: "Kayıtlı parolalar (CSV)", detail: "Firefox'tan dışa aktarılan CSV dosyasını seçmen istenecek", available: true, checked: false },
@@ -759,6 +761,15 @@ async function importFirefoxProfileAutomatically() {
   if (!report.length) report.push("Seçilen veri türlerinden hiçbiri aktarılmadı.");
   Services.prompt.alert(window, "Firefox profil aktarımı raporu", report.join("\n\n"));
 }
+
+const CHROMIUM_BROWSERS = [
+  ["brave", "Brave"],
+  ["chrome", "Google Chrome"],
+  ["chromium", "Chromium"],
+  ["vivaldi", "Vivaldi"],
+  ["opera", "Opera"],
+  ["edge", "Microsoft Edge"],
+];
 
 const CHROMIUM_AUTO_PROFILE_MENU_IDS = {
   brave: "kuytu-import-brave-auto-profile",
@@ -868,7 +879,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   if (profiles.length > 1) {
     const labels = profiles.map(item => `${item.name} — ${item.path}`);
     const selectedProfile = { value: 0 };
-    if (!Services.prompt.select(window, `${browserLabel} profili seç`, "Aktarılacak profili seç:", labels.length, labels, selectedProfile)) return;
+    if (!Services.prompt.select(window, `${browserLabel} profili seç`, "Aktarılacak profili seç:", labels, selectedProfile)) return;
     profile = profiles[selectedProfile.value];
     if (!profile) return;
   }
@@ -1082,6 +1093,26 @@ async function importChromiumLogins(browserKey, browserLabel, sourcePath = null)
   }
 }
 
+async function importFromDetectedBrowser() {
+  const sources = [];
+  if (IS_LINUX) {
+    if ((await discoverFirefoxProfiles()).length) {
+      sources.push(["Firefox", importFirefoxProfileAutomatically]);
+    }
+    for (const [browserKey, browserLabel] of CHROMIUM_BROWSERS) {
+      if ((await discoverChromiumProfiles(browserKey)).length) {
+        sources.push([browserLabel, () => importChromiumProfileAutomatically(browserKey, browserLabel)]);
+      }
+    }
+  }
+  if (!sources.length) return openKuytuMigrationWizard();
+  sources.push(["Diğer (genel aktarım sihirbazı)", openKuytuMigrationWizard]);
+  const selected = {};
+  const labels = sources.map(([label]) => label);
+  if (!Services.prompt.select(window, "Veri aktar", "Bu bilgisayarda bulunan tarayıcılar:", labels, selected)) return null;
+  return sources[selected.value][1]();
+}
+
 function addToolsMenuItem(popup, id, label, command) {
   if (document.getElementById(id)) return;
   const item = document.createXULElement("menuitem");
@@ -1126,7 +1157,7 @@ function installMenuItems() {
     migrationPopup,
     MENU_ID,
     "Başka tarayıcıdan veri aktar…",
-    openKuytuMigrationWizard
+    importFromDetectedBrowser
   );
   addToolsMenuItem(
     migrationPopup,
@@ -1147,14 +1178,7 @@ function installMenuItems() {
     () => importChromiumSession("chromium", "Chromium")
   );
   if (IS_LINUX) {
-    for (const [browserKey, browserLabel] of [
-      ["brave", "Brave"],
-      ["chrome", "Google Chrome"],
-      ["chromium", "Chromium"],
-      ["vivaldi", "Vivaldi"],
-      ["opera", "Opera"],
-      ["edge", "Microsoft Edge"],
-    ]) {
+    for (const [browserKey, browserLabel] of CHROMIUM_BROWSERS) {
       addToolsMenuItem(
         migrationPopup,
         CHROMIUM_AUTO_PROFILE_MENU_IDS[browserKey],
