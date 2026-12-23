@@ -6,7 +6,7 @@ async function main() {
   const {
     deriveLinuxCookieKey,
     decryptLinuxChromiumValue,
-    chromiumCookieExpiryToUnixSeconds,
+    chromiumCookieExpiryToUnixMilliseconds,
     chromiumTimestampToUnixMilliseconds,
   } = await import("../gecko/app/KuytuChromiumCookies.sys.mjs");
 
@@ -15,11 +15,11 @@ async function main() {
   const futureSeconds = 1893456000;
   const futureExpiry = windowsEpoch + BigInt(futureSeconds) * 1000000n;
   assert.equal(
-    chromiumCookieExpiryToUnixSeconds(futureExpiry.toString()),
-    futureSeconds
+    chromiumCookieExpiryToUnixMilliseconds(futureExpiry.toString()),
+    futureSeconds * 1000
   );
-  assert.equal(chromiumCookieExpiryToUnixSeconds("0"), 0);
-  assert.ok(chromiumCookieExpiryToUnixSeconds((windowsEpoch + 1n).toString()) < futureSeconds);
+  assert.equal(chromiumCookieExpiryToUnixMilliseconds("0"), 0);
+  assert.ok(chromiumCookieExpiryToUnixMilliseconds((windowsEpoch + 1n).toString()) < futureSeconds * 1000);
   assert.equal(
     chromiumTimestampToUnixMilliseconds((windowsEpoch + 1700000000123456n).toString()),
     1700000000123
