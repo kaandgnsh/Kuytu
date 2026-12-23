@@ -121,6 +121,16 @@ bash uninstall.sh
 
 Kaldırma Kuytu profillerini ve uygulama ayarlarını siler; indirilen dosyaları silmez.
 
+## Derlenmiş Linux teslim paketi oluşturma
+
+Gecko derlemesi ve yerel kurulum başarıyla tamamlandıktan sonra, kurulu uygulamadan taşınabilir kullanıcı kurulum arşivi oluştur:
+
+```bash
+bash scripts/gecko-package.sh
+```
+
+Varsayılan çıktı `release/Kuytu-Linux-x86_64-Firefox-ESR-153.9.0.tar.gz` ve SHA-256 kontrol dosyasıdır. Başka bir çıktı dizini verebilirsin. Arşivi alan Linux kullanıcısı açıp içindeki `install.sh` dosyasını çalıştırır; root yetkisi gerekmez. Paketleme yalnızca yerel kurulu ikiliyi arşivler, Firefox'u derlemez ve gerçek tarayıcı/gizlilik testinin yerine geçmez. Bu arşiv henüz CI tarafından üretilmiş veya imzalanmış resmi yayın değildir.
+
 ## Otomatik doğrulama
 
 GitHub Actions, eski Qt prototipinin Python testlerini ve Gecko yardımcı betiklerinin ShellCheck/sözdizimi kontrollerini çalıştırır. `tests/test_gecko_launcher.sh` kurulu bir Firefox ikilisi yerine izole sahte ikili kullanarak normal/sıkı/pentest profillerinin birbirinden ayrılmasını, sıkı mod tercihlerinin doğru eklenmesini, URL aktarımını, gizli pencerenin geçici profil kullanmasını ve geçici profilin işlem bitince temizlenmesini sınar; geçersiz mod seçiminin reddini de kontrol eder. Bu test gerçek Gecko derlemesi, web gezinme, gizlilik sızıntısı veya eklenti uyumluluğu testi değildir. CI sonucu GitHub Actions sayfasından doğrulanmalıdır.
