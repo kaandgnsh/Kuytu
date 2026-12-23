@@ -811,7 +811,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   if (hasBookmarks && Services.prompt.confirm(
     window,
     `${browserLabel} yer imlerini aktar`,
-    "Yer imi klasörleri ve URL'ler Kuytu'ya eklenecek. Mevcut yer imleri silinmez; tekrar aktarım yinelenen kayıt oluşturabilir. Devam edilsin mi?"
+    "Yer imi klasörleri ve URL'ler Kuytu'ya eklenecek. Mevcut URL'ler atlanır; kaynak klasör yapısı korunur. Devam edilsin mi?"
   )) {
     try {
       const info = await IOUtils.stat(bookmarksPath);
@@ -825,7 +825,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   if (hasHistory && Services.prompt.confirm(
     window,
     `${browserLabel} geçmişini aktar`,
-    "Ziyaret zamanları ve sayfa adresleri Kuytu geçmişine eklenecek. Tekrar aktarım yinelenen ziyaret kaydı oluşturabilir. Devam edilsin mi?"
+    "Ziyaret zamanları ve sayfa adresleri Kuytu geçmişine eklenecek. Aynı URL, ziyaret zamanı ve geçiş türündeki mevcut ziyaretler atlanır. Devam edilsin mi?"
   )) {
     try {
       const info = await IOUtils.stat(historyPath);
