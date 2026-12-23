@@ -31,6 +31,8 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         launcher = self.read("scripts/gecko-run.sh")
         self.assertIn('privacy.globalprivacycontrol.enabled", true', prefs)
         self.assertIn('privacy.donottrackheader.enabled", true', prefs)
+        self.assertIn('browser.tabs.groups.enabled", true', prefs)
+        self.assertIn('privacy.userContext.ui.enabled", true', prefs)
         self.assertIn("--profile", launcher)
         self.assertIn("/kuytu/profiles/default", launcher)
         self.assertNotIn(".mozilla/firefox", launcher)
