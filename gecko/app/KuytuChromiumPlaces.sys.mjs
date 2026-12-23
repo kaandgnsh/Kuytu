@@ -177,7 +177,7 @@ async function queryExistingChromiumBookmarkFolders(PlacesUtils) {
   return folders;
 }
 
-async function mergeChromiumBookmarkNodes(PlacesUtils, parentGuid, nodes, folderMap, existingURLs) {
+export async function mergeChromiumBookmarkNodes(PlacesUtils, parentGuid, nodes, folderMap, existingURLs) {
   let pending = [];
   let imported = 0;
   let importedURLs = 0;
