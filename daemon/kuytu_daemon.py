@@ -827,10 +827,13 @@ class KuytuDaemon:
             return {"active": False, "reason": "No engagement authorization is recorded", "engagement": None}
         authoriser = str(record.get("authoriser", "")).strip()
         scope = record.get("scope")
-        if not authoriser or not isinstance(scope, list) or not any(
-            isinstance(rule, str) and rule.strip() for rule in scope
+        if (
+            not authoriser
+            or record.get("operator_confirmed") is not True
+            or not isinstance(scope, list)
+            or not any(isinstance(rule, str) and rule.strip() for rule in scope)
         ):
-            return {"active": False, "reason": "Engagement authorization record is incomplete", "engagement": record}
+            return {"active": False, "reason": "Engagement authorization record is incomplete or not explicitly confirmed", "engagement": record}
         try:
             date_from = datetime.date.fromisoformat(str(record.get("date_from", "")))
             date_to = datetime.date.fromisoformat(str(record.get("date_to", "")))
@@ -858,6 +861,8 @@ class KuytuDaemon:
             raise ValueError("Engagement scope must contain at least one non-empty rule")
         if not authoriser:
             raise ValueError("Authoriser is required before active testing")
+        if params.get("confirm_authority") is not True:
+            raise PermissionError("Explicit operator confirmation of authorization is required")
         if not name:
             raise ValueError("Engagement name is required")
         if not date_to:
@@ -875,6 +880,8 @@ class KuytuDaemon:
             "name": name,
             "scope": clean_scope,
             "authoriser": authoriser,
+            "operator_confirmed": True,
+            "operator_confirmed_at": utc_now_iso(),
             "date_from": start_date.isoformat(),
             "date_to": end_date.isoformat(),
             "created_at": utc_now_iso(),

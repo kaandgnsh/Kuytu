@@ -12,6 +12,10 @@
 <input id="engagement-name" type="text" maxlength="120" placeholder="Örn. İç ağ güvenlik testi">
 <label data-i18n="authoriserLabel">Yetkilendiren kişi / kurum</label>
 <input id="engagement-authoriser" type="text" maxlength="200" placeholder="Örn. Sistem sahibi / bilgi güvenliği yöneticisi">
+<label class="switch authorization-confirm">
+  <span><b data-i18n="authorityConfirm">Bu sistemleri test etme yetkim olduğunu onaylıyorum</b><small data-i18n="authorityConfirmHint">Bu, yerel bir beyan kaydıdır; dijital imza veya bağımsız hukuki doğrulama değildir.</small></span>
+  <input id="confirm-authority" type="checkbox">
+</label>
 <div class="date-grid">
   <div><label data-i18n="dateFromLabel">Başlangıç tarihi</label><input id="engagement-from" type="date" required></div>
   <div><label data-i18n="dateToLabel">Bitiş tarihi</label><input id="engagement-to" type="date" required></div>

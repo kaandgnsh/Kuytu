@@ -25,6 +25,8 @@ const TXT = {
     engagementHelp:'Repeater gibi aktif istekler için yetkilendiren kişi/kurum ve geçerli tarih aralığı kaydedilir. Hedefler, yukarıdaki izin listesiyle sınırlıdır.',
     engagementNameLabel:'Çalışma / müşteri adı',
     authoriserLabel:'Yetkilendiren kişi / kurum',
+    authorityConfirm:'Bu sistemleri test etme yetkim olduğunu onaylıyorum',
+    authorityConfirmHint:'Bu, yerel bir operatör beyanıdır; dijital imza veya bağımsız hukuki doğrulama değildir.',
     dateFromLabel:'Başlangıç tarihi',
     dateToLabel:'Bitiş tarihi',
     saveEngagement:'Yetkilendirmeyi kaydet',
@@ -57,6 +59,8 @@ const TXT = {
     engagementHelp:'Active requests such as Repeater require an authorising person/organisation and a valid date range. Targets are limited to the allowlist above.',
     engagementNameLabel:'Engagement / client name',
     authoriserLabel:'Authorising person / organisation',
+    authorityConfirm:'I confirm that I am authorised to test these systems',
+    authorityConfirmHint:'This is a local operator attestation, not a digital signature or independent legal verification.',
     dateFromLabel:'Start date',
     dateToLabel:'End date',
     saveEngagement:'Save authorization',
@@ -126,6 +130,7 @@ async function loadScopeAndEngagement() {
       if (engagement) {
         $('engagement-name').value = engagement.name || '';
         $('engagement-authoriser').value = engagement.authoriser || '';
+        $('confirm-authority').checked = engagement.operator_confirmed === true;
         $('engagement-from').value = engagement.date_from || localDateISO(today);
         $('engagement-to').value = engagement.date_to || localDateISO(nextWeek);
         if (!stored.active) {
@@ -199,6 +204,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const authoriser = $('engagement-authoriser').value.trim();
     const date_from = $('engagement-from').value;
     const date_to = $('engagement-to').value;
+    if (!$('confirm-authority').checked) {
+      $('engagement-message').textContent = t('engFailed', { error: 'Explicitly confirm that you are authorised to test these systems.' });
+      $('engagement-message').classList.add('error');
+      return;
+    }
     if (!name || !authoriser || !date_from || !date_to) {
       $('engagement-message').textContent = t('engFailed', { error: 'Name, authoriser and both dates are required.' });
       $('engagement-message').classList.add('error');
@@ -223,7 +233,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       if (!scope || scope.ok !== true) throw new Error(scope && scope.error || 'Scope update failed');
 
-      const result = await daemon('engagement_set', { name, authoriser, date_from, date_to });
+      const result = await daemon('engagement_set', {
+        name,
+        authoriser,
+        date_from,
+        date_to,
+        confirm_authority: $('confirm-authority').checked
+      });
       if (!result || !result.id) throw new Error('The daemon did not return an engagement record');
       $('engagement-message').textContent = t('engSaved');
       $('engagement-message').classList.remove('error');

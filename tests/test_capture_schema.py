@@ -31,6 +31,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         return self.daemon.set_engagement({
             "name": "Regression Test Authorization",
             "authoriser": "Test owner",
+            "confirm_authority": True,
             "scope": scope or ["example.com"],
             "date_from": date_from or today.isoformat(),
             "date_to": date_to or (today + datetime.timedelta(days=2)).isoformat(),
@@ -333,9 +334,20 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
                 self.daemon.repeater_send({'url': 'https://example.com/'})
             connection.assert_not_called()
 
+    def test_engagement_requires_explicit_operator_confirmation(self):
+        today = datetime.date.today()
+        with self.assertRaisesRegex(PermissionError, 'Explicit operator confirmation'):
+            self.daemon.set_engagement({
+                'name': 'Test',
+                'authoriser': 'System owner',
+                'scope': ['example.com'],
+                'date_from': today.isoformat(),
+                'date_to': (today + datetime.timedelta(days=1)).isoformat(),
+            })
+
     def test_engagement_requires_authoriser_and_valid_date_range(self):
         today = datetime.date.today()
-        base = {'name': 'Test', 'scope': ['example.com'], 'date_from': today.isoformat(), 'date_to': (today + datetime.timedelta(days=1)).isoformat()}
+        base = {'name': 'Test', 'scope': ['example.com'], 'confirm_authority': True, 'date_from': today.isoformat(), 'date_to': (today + datetime.timedelta(days=1)).isoformat()}
         with self.assertRaisesRegex(ValueError, 'Authoriser is required'):
             self.daemon.set_engagement(base)
         with self.assertRaisesRegex(ValueError, 'cannot precede'):
