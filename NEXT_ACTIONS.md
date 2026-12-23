@@ -16,11 +16,11 @@
 
 ## Aşama 1 — Kuytu kimliği ve temel Gecko uygulaması
 
-- [ ] Firefox ESR kaynak ağacında Kuytu application/vendor/branding kimliğini ayır.
-- [ ] Profil ve cache dizinlerini Kuytu'ya özel yap; mevcut Firefox/LibreWolf profillerine dokunma.
+- [x] Firefox ESR kaynak ağacında Kuytu marka overlay'i hazırlandı; upstream unofficial marka dizini değiştirilmeden kopyalanıyor.
+- [x] Kuytu için Firefox/LibreWolf'tan ayrı profil ve cache yolu; ilk çalıştırma user.js ve koyu userChrome teması hazırlandı.
 - [ ] Telemetry, sync ve update uç noktalarını envanterle; kullanıcı onayı olmadan yeni veri toplama ekleme.
-- [ ] Kuytu adı/ikon/masaüstü dosyası ve bağımsız çalıştırıcı.
-- [ ] Temel pencere, sekme, adres/arama, geri/ileri/yenile.
+- [x] Kuytu adı/ikon/masaüstü dosyası ve bağımsız profil kullanan Gecko başlatıcısı eklendi.
+- [ ] Temel Gecko penceresi, sekme, adres/arama, geri/ileri/yenile (upstream Gecko UI üzerinden; smoke test bekliyor).
 - [ ] Temel indirme, site izinleri, sertifika uyarıları.
 - [ ] Geçmiş, yer imleri ve oturum geri yükleme.
 
@@ -73,5 +73,6 @@
 2. Mozilla bootstrap, temiz `./mach build` ve `./mach run --temp-profile` smoke testi henüz çalıştırılmadı.
 3. Mevcut UI/runtime hâlâ QtWebEngine prototipidir; Gecko tabanlı Kuytu ürün kabuğu henüz yok.
 4. Prism entegrasyonu, konteyner başına proxy/DNS izolasyonu ve imzalı güncelleme zinciri için teknik kanıt henüz yok.
+5. Kuytu marka overlay'i ve ayrı profil/launcher kodlandı; ancak ESR derlemesi yerel ortamda yapılmadığı için ürünün çalıştığı henüz doğrulanmadı.
 
 **Sıradaki mühendislik adımı:** Depo kökünde `bash scripts/gecko-checkout.sh` çalıştır; ardından Mozilla bootstrap'i tamamlayıp `bash scripts/gecko-build.sh` ile derleme ve açılış smoke testini kaydet. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
