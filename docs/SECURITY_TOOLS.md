@@ -36,7 +36,7 @@ This is an SSH inventory probe, not a VM manager or interactive remote shell. Th
 
 ## Tool Assistant
 
-The Tools panel includes a curated helper for Nmap, Masscan, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, SSLScan, testssl.sh, John the Ripper, Hashcat, dig, WHOIS, ClamAV, tcpdump and Hydra. It returns short usage notes and a copyable argument-array preview; it never invokes a shell or launches a tool. Network-active examples are pinned to loopback lab services. Offline hash examples use explicit local file placeholders and warn that only owned or explicitly authorised hashes may be audited. Local file and packet-capture examples are also previews only.
+The Tools panel includes a curated helper for Nmap, Masscan, Wireshark, Burp Suite, ZAP, Metasploit, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, SSLScan, testssl.sh, John the Ripper, Hashcat, dig, WHOIS, Amass, Subfinder, Greenbone, ClamAV, tcpdump, Docker and Hydra. It returns short usage notes and a copyable argument-array preview; it never invokes a shell or launches a tool. Network-active examples are pinned to loopback lab services. Masscan is deliberately limited to a help-only preview because it is not a suitable loopback scanner. Passive OSINT examples use the reserved example.com domain. Offline hash examples use explicit local file placeholders and warn that only owned or explicitly authorised hashes may be audited. GUI and console previews do not launch the application. Local file and packet-capture examples are also previews only.
 
 The helper is deliberately a curated starting point, not a complete man-page replacement. It does not yet validate installed versions, dynamically inspect each tool's capabilities, execute jobs, or supervise cancellation and output.
 
