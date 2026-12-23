@@ -170,9 +170,11 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
     const partitionColumn = columns.has("top_frame_site_key")
       ? "top_frame_site_key"
       : "'' AS top_frame_site_key";
+    const cookieColumns = new Set(schema.map(row => row.getResultByName("name")));
+    const sameSiteColumn = cookieColumns.has("samesite") ? "samesite" : "-1 AS samesite";
     const rows = await database.execute(
       `SELECT host_key, name, path, value, encrypted_value, expires_utc,
-              is_secure, is_httponly, samesite, ${partitionColumn}
+              is_secure, is_httponly, ${sameSiteColumn}, ${partitionColumn}
          FROM cookies
         ORDER BY creation_utc ASC
         LIMIT ${MAX_COOKIE_ROWS + 1}`
@@ -270,10 +272,14 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
       readOnly: true,
       sharedMemoryCache: false,
     });
+    const schema = await database.execute("PRAGMA table_info(logins)");
+    const columns = new Set(schema.map(row => row.getResultByName("name")));
+    const optional = name => columns.has(name) ? name : `0 AS ${name}`;
     const rows = await database.execute(
       `SELECT origin_url, action_url, username_element, username_value,
-              password_element, password_value, date_created, date_last_used,
-              times_used, blacklisted_by_user, http_realm
+              password_element, password_value, date_created,
+              ${optional("date_last_used")}, ${optional("times_used")},
+              ${optional("blacklisted_by_user")}, ${optional("http_realm")}
          FROM logins
         ORDER BY date_created ASC
         LIMIT ${MAX_COOKIE_ROWS + 1}`
