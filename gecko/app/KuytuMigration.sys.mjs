@@ -752,7 +752,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   const hasHistory = await IOUtils.exists(historyPath);
 
   if (!sessionPath && !cookiePath && !hasLogins && !hasBookmarks && !hasHistory) {
-    Services.prompt.alert(window, "Profil verisi bulunamadı", "Seçilen profilde aktarılabilir oturum, çerez veya parola veritabanı bulunamadı.");
+    Services.prompt.alert(window, "Profil verisi bulunamadı", "Seçilen profilde aktarılabilir yer imi, geçmiş, oturum, çerez veya parola verisi bulunamadı.");
     return;
   }
   const accepted = Services.prompt.confirm(
