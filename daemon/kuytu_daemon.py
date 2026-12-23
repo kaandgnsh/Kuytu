@@ -1615,6 +1615,61 @@ class KuytuDaemon:
         except (ValueError, TypeError, IndexError):
             raise RuntimeError("Docker returned an invalid network inspection response.")
 
+    def lab_environment_status(self) -> dict[str, Any]:
+        """Read-only Docker host preflight; reports controls without changing the host."""
+        docker = shutil.which("docker")
+        if not docker:
+            return {"available": False, "ready": False, "reason": "Docker CLI is not installed."}
+        try:
+            result = subprocess.run(
+                [docker, "info", "--format", "{{json .}}"],
+                capture_output=True, text=True, timeout=12, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return {"available": False, "ready": False, "reason": str(exc)}
+        if result.returncode != 0:
+            detail = (result.stderr or result.stdout or "Docker daemon is unavailable.").strip()
+            return {"available": False, "ready": False, "reason": detail[:1000]}
+        try:
+            info = json.loads(result.stdout)
+            if not isinstance(info, dict):
+                raise ValueError("Docker info is not an object.")
+        except (ValueError, TypeError):
+            raise RuntimeError("Docker returned an invalid info response.")
+        security_options = info.get("SecurityOptions") or []
+        if not isinstance(security_options, list):
+            security_options = []
+        security_text = " ".join(str(item).lower() for item in security_options)
+        rootless = "rootless" in security_text
+        seccomp = "seccomp" in security_text
+        apparmor = "apparmor" in security_text
+        cgroup_version = str(info.get("CgroupVersion") or "unknown")
+        warnings = []
+        if not rootless:
+            warnings.append("Docker rootless mode is not reported; daemon access should be treated as host-privileged.")
+        if not seccomp:
+            warnings.append("Docker did not report seccomp in SecurityOptions; verify daemon security configuration.")
+        if cgroup_version not in {"2", "v2"}:
+            warnings.append("Cgroup v2 was not confirmed; container resource enforcement needs host-specific review.")
+        if not apparmor:
+            warnings.append("AppArmor was not reported; another mandatory-access-control layer may be in use.")
+        return {
+            "available": True,
+            "ready": True,
+            "server_version": str(info.get("ServerVersion") or ""),
+            "operating_system": str(info.get("OperatingSystem") or ""),
+            "architecture": str(info.get("Architecture") or ""),
+            "kernel_version": str(info.get("KernelVersion") or ""),
+            "storage_driver": str(info.get("Driver") or ""),
+            "cgroup_driver": str(info.get("CgroupDriver") or ""),
+            "cgroup_version": cgroup_version,
+            "rootless": rootless,
+            "seccomp_reported": seccomp,
+            "apparmor_reported": apparmor,
+            "warnings": warnings,
+            "read_only": True,
+        }
+
     def lab_network_create(self) -> dict[str, Any]:
         """Create an internal-only bridge network; does not create or launch lab targets."""
         docker = shutil.which("docker")
@@ -2079,6 +2134,8 @@ class KuytuDaemon:
                 data = self.quarantine_scan(str(params.get("filename", "")))
             elif cmd == "integrity_check":
                 data = self.integrity_check(params.get("manifest_path"))
+            elif cmd == "lab_environment_status":
+                data = self.lab_environment_status()
             elif cmd == "lab_network_status":
                 data = self.lab_network_status()
             elif cmd == "lab_network_create":
