@@ -74,10 +74,10 @@ async function init() {
   const hour = now.getHours();
   $("greeting").textContent = hour < 6 ? "Geceye sakin bir başlangıç." : hour < 12 ? "Güne sakin bir başlangıç." : hour < 18 ? "İyi çalışmalar." : "Günün temposunu geride bırak.";
 
-  $("search").addEventListener("submit", event => {
+  $("search").addEventListener("submit", async event => {
     event.preventDefault();
     const query = $("query").value.trim();
-    if (query) location.href = "https://www.google.com/search?q=" + encodeURIComponent(query);
+    if (query) await browser.search.search({ query, disposition: "CURRENT_TAB" });
   });
   $("manage").addEventListener("click", () => {
     const open = $("editor").hidden;
