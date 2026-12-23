@@ -78,7 +78,7 @@ bash scripts/gecko-build.sh
 
 Derleme başarılı olduktan sonra Kuytu smoke test penceresi açılır. Pencereyi kapattığında derlenmiş uygulama `~/.local/share/kuytu/app` içine kopyalanır; bağımsız çalıştırıcı ve masaüstü başlatıcıları kurulur. Bundan sonra kaynak depo ve Firefox derleme çalışma ağacını silebilirsin. Uygulama menüsünden **Kuytu** ile aç. Başlatıcıları kaldırmak için `bash scripts/gecko-uninstall.sh` (profil verileri korunur).
 
-İlk sürüm Firefox ESR motoru, Kuytu markası, ayrı kullanıcı profilleri, DNT/GPC, koyu tema, yerel sekme grupları ve yerel konteyner sekmelerini etkinleştirir. Prism Download Manager, konteyner bazlı proxy/DNS, tek kullanımlık konteynerler ve özel imzalı güncelleme sistemi henüz tamamlanmamıştır. Mevcut Firefox/LibreWolf profillerine dokunulmaz.
+İlk sürüm Firefox ESR motoru, Kuytu markası, ayrı kullanıcı profilleri, DNT/GPC, işletim sistemi temasını izleyen açık/koyu arayüz, yerel sekme grupları ve yerel konteyner sekmelerini etkinleştirir. Prism Download Manager, konteyner bazlı proxy/DNS, tek kullanımlık konteynerler ve özel imzalı güncelleme sistemi henüz tamamlanmamıştır. Mevcut Firefox/LibreWolf profillerine dokunulmaz.
 
 ## Eski Qt prototipini çalıştırma (hedef Gecko sürümü değil)
 
