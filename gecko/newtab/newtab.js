@@ -18,6 +18,9 @@ let suggestionItems = [];
 let suggestionActiveIndex = -1;
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const DEFAULT_ARTWORK_ENABLED = true;
+const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
+const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 3500000;
+const MAX_LOCAL_IMAGE_DIMENSION = 2560;
 const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
 const ARTWORK_CATEGORIES = {
   paintings: "Category:Quality images of paintings",
@@ -177,6 +180,25 @@ async function handleCustomArtwork(file) {
   $("artwork-status").textContent = "Kişisel görsel kullanılıyor. Dosya bu profilin yerel deposunda saklanır.";
 }
 
+function renderLocalArtwork(dataUrl) {
+  artworkItems = [];
+  artworkIndex = -1;
+  const image = $("artwork-image");
+  image.onload = () => document.body.classList.add("artwork-ready");
+  image.onerror = () => clearArtwork("Yerel görsel açılamadı; Wikipedia görsellerine dönebilirsin.");
+  image.src = dataUrl;
+  document.body.classList.add("has-artwork");
+  document.body.classList.remove("artwork-ready");
+  $("artwork-prev").disabled = true;
+  $("artwork-next").disabled = true;
+  const credit = $("artwork-credit");
+  credit.removeAttribute("href");
+  credit.textContent = "Yerel görsel · bu profilde saklanır";
+  credit.title = credit.textContent;
+  credit.hidden = false;
+  $("artwork-status").textContent = "Kendi görselin kullanılıyor. Görsel bu tarayıcı profilinde saklanır.";
+}
+
 async function loadRandomArtwork() {
   const requestId = ++artworkRequestId;
   $("artwork-status").textContent = "Yüksek çözünürlüklü tablo aranıyor…";
@@ -217,6 +239,72 @@ async function loadArtworkSettings() {
 async function setArtworkEnabled(enabled) {
   await browser.storage.local.set({ kuytu_artwork_enabled: enabled === true });
   if (enabled) void loadRandomArtwork(); else clearArtwork("Kapalı. Sade arka plan kullanılıyor.");
+}
+
+function readAndCompressLocalImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      reject(new Error("Yalnızca JPEG, PNG veya WebP görsel seçebilirsin."));
+      return;
+    }
+    if (file.size <= 0 || file.size > MAX_LOCAL_IMAGE_BYTES) {
+      reject(new Error("Görsel boş veya 15 MB sınırını aşıyor."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Görsel dosyası okunamadı."));
+    reader.onload = () => {
+      const source = new Image();
+      source.onerror = () => reject(new Error("Dosya geçerli bir görsel olarak açılamadı."));
+      source.onload = () => {
+        const pixels = source.naturalWidth * source.naturalHeight;
+        if (!source.naturalWidth || !source.naturalHeight || pixels > 40000000) {
+          reject(new Error("Görsel boyutları desteklenen sınırı aşıyor."));
+          return;
+        }
+        const scale = Math.min(1, MAX_LOCAL_IMAGE_DIMENSION / Math.max(source.naturalWidth, source.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        if (!context) { reject(new Error("Görsel işleme başlatılamadı.")); return; }
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+        try {
+          const dataUrl = canvas.toDataURL("image/webp", 0.82);
+          if (!dataUrl.startsWith("data:image/webp;base64,") || dataUrl.length > MAX_LOCAL_IMAGE_DATA_URL_LENGTH) {
+            reject(new Error("Sıkıştırılmış görsel 3,5 MB sınırını aşıyor; daha küçük bir görsel seç."));
+            return;
+          }
+          resolve(dataUrl);
+        } catch (error) { reject(new Error("Görsel sıkıştırılamadı: " + (error.message || String(error)))); }
+        canvas.width = 1;
+        canvas.height = 1;
+      };
+      source.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function chooseLocalArtwork(file) {
+  $("artwork-status").textContent = "Görsel güvenli boyuta küçültülüyor…";
+  try {
+    const dataUrl = await readAndCompressLocalImage(file);
+    await browser.storage.local.set({ kuytu_artwork_custom_image: dataUrl, kuytu_artwork_enabled: true });
+    $("artwork-enabled").checked = true;
+    artworkRequestId += 1;
+    renderLocalArtwork(dataUrl);
+  } catch (error) {
+    $("artwork-status").textContent = error.message || "Görsel kaydedilemedi.";
+  } finally {
+    $("artwork-file").value = "";
+  }
+}
+
+async function resetLocalArtwork() {
+  await browser.storage.local.remove("kuytu_artwork_custom_image");
+  if ($("artwork-enabled").checked) void loadRandomArtwork();
+  else clearArtwork("Yerel görsel kaldırıldı. Arka plan kapalı.");
 }
 
 async function populateSearchEngines() {
@@ -374,6 +462,8 @@ async function init() {
   if (!Array.isArray(stored.shortcuts)) await browser.storage.local.set({ shortcuts });
   renderShortcuts();
   $("artwork-enabled").addEventListener("change", () => { void setArtworkEnabled($("artwork-enabled").checked); });
+  $("artwork-file").addEventListener("change", event => { void chooseLocalArtwork(event.target.files && event.target.files[0]); });
+  $("artwork-reset").addEventListener("click", () => { void resetLocalArtwork(); });
   const artworkPrefs = await browser.storage.local.get({ kuytu_artwork_category: "paintings", kuytu_artwork_refresh: "tab", kuytu_artwork_custom_enabled: false });
   $("artwork-category").value = ARTWORK_CATEGORIES[artworkPrefs.kuytu_artwork_category] ? artworkPrefs.kuytu_artwork_category : "paintings";
   $("artwork-refresh").value = ["tab", "hourly", "daily"].includes(artworkPrefs.kuytu_artwork_refresh) ? artworkPrefs.kuytu_artwork_refresh : "tab";
