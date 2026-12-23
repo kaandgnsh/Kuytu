@@ -109,6 +109,94 @@ export function buildFirefoxHistoryPageInfos(rows) {
   return [...pages.values()];
 }
 
+export function filterNewFirefoxBookmarkTree(tree, existingURLs) {
+  const seen = new Set(existingURLs);
+  const visit = node => {
+    if (node.type === 1) {
+      if (seen.has(node.url)) return null;
+      seen.add(node.url);
+      return node;
+    }
+    if (node.type !== 2) return node;
+    const children = (node.children || []).map(visit).filter(Boolean);
+    if ((node.children || []).length && !children.length) return null;
+    return { ...node, children };
+  };
+  return (tree || []).map(visit).filter(Boolean);
+}
+
+export function filterNewFirefoxHistoryPageInfos(pageInfos, existingVisitKeys) {
+  const seen = new Set(existingVisitKeys);
+  const result = [];
+  for (const page of pageInfos) {
+    const visits = [];
+    for (const visit of page.visits || []) {
+      const key = JSON.stringify([page.url, visit.date.getTime(), visit.transition]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      visits.push(visit);
+    }
+    if (visits.length) result.push({ ...page, visits });
+  }
+  return result;
+}
+
+function collectFirefoxBookmarkURLs(nodes, output = []) {
+  for (const node of nodes || []) {
+    if (node.type === 1 && node.url) output.push(node.url);
+    if (node.type === 2) collectFirefoxBookmarkURLs(node.children, output);
+  }
+  return output;
+}
+
+function countFirefoxBookmarkURLs(nodes) {
+  return collectFirefoxBookmarkURLs(nodes).length;
+}
+
+async function queryExistingFirefoxBookmarkURLs(PlacesUtils, urls) {
+  const existing = new Set();
+  if (!urls.length) return existing;
+  const db = await PlacesUtils.promiseDBConnection();
+  for (let offset = 0; offset < urls.length; offset += 400) {
+    const chunk = urls.slice(offset, offset + 400);
+    const params = Object.fromEntries(chunk.map((url, index) => [`url${index}`, url]));
+    const placeholders = chunk.map((_, index) => `:url${index}`).join(", ");
+    const rows = await db.executeCached(
+      `SELECT DISTINCT p.url FROM moz_places p
+         JOIN moz_bookmarks b ON b.fk = p.id
+        WHERE b.type = 1 AND p.url IN (${placeholders})`,
+      params
+    );
+    for (const row of rows) existing.add(row.getResultByName("url"));
+  }
+  return existing;
+}
+
+async function queryExistingFirefoxHistoryVisitKeys(PlacesUtils, pageInfos) {
+  const urls = [...new Set(pageInfos.map(page => page.url))];
+  const existing = new Set();
+  const db = await PlacesUtils.promiseDBConnection();
+  for (let offset = 0; offset < urls.length; offset += 300) {
+    const chunk = urls.slice(offset, offset + 300);
+    const params = Object.fromEntries(chunk.map((url, index) => [`url${index}`, url]));
+    const placeholders = chunk.map((_, index) => `:url${index}`).join(", ");
+    const rows = await db.executeCached(
+      `SELECT p.url, CAST(v.visit_date AS TEXT) AS visit_date, v.visit_type
+         FROM moz_places p JOIN moz_historyvisits v ON v.place_id = p.id
+        WHERE p.url IN (${placeholders})`,
+      params
+    );
+    for (const row of rows) {
+      const visitDate = Math.floor(Number(row.getResultByName("visit_date")) / 1000);
+      const transition = Number(row.getResultByName("visit_type"));
+      if (Number.isFinite(visitDate)) {
+        existing.add(JSON.stringify([row.getResultByName("url"), visitDate, transition]));
+      }
+    }
+  }
+  return existing;
+}
+
 export async function importFirefoxBookmarks(databasePath) {
   const { Sqlite } = ChromeUtils.importESModule(
     "resource://gre/modules/Sqlite.sys.mjs"
@@ -145,14 +233,45 @@ export async function importFirefoxBookmarks(databasePath) {
       lastModified: row.getResultByName("lastModified"),
       url: row.getResultByName("url"),
     }));
-    const children = buildFirefoxBookmarkTree(values);
-    if (!children.length) return { imported: 0 };
-    const inserted = await PlacesUtils.bookmarks.insertTree(
-      { guid: PlacesUtils.bookmarks.menuGuid, children },
-      { fixupOrSkipInvalidEntries: true }
+    const tree = buildFirefoxBookmarkTree(values);
+    if (!tree.length) return { imported: 0, skippedDuplicates: 0 };
+    const uniqueURLs = [...new Set(collectFirefoxBookmarkURLs(tree))];
+    const existingURLs = await queryExistingFirefoxBookmarkURLs(PlacesUtils, uniqueURLs);
+    const filteredTree = filterNewFirefoxBookmarkTree(tree, existingURLs);
+    if (!filteredTree.length) return { imported: 0, skippedDuplicates: uniqueURLs.length };
+    const wrapperTitle = filteredTree[0].title;
+    const menuChildren = await PlacesUtils.bookmarks.fetch({
+      parentGuid: PlacesUtils.bookmarks.menuGuid,
+    }) || [];
+    let wrapper = menuChildren.find(item =>
+      item.type === PlacesUtils.bookmarks.TYPE_FOLDER && item.title === wrapperTitle
     );
-    const insertedItems = Array.isArray(inserted) ? inserted : children;
-    return { imported: insertedItems.reduce((count, item) => count + countTree(item), 0) };
+    if (!wrapper) {
+      wrapper = await PlacesUtils.bookmarks.insert({
+        parentGuid: PlacesUtils.bookmarks.menuGuid,
+        type: PlacesUtils.bookmarks.TYPE_FOLDER,
+        title: wrapperTitle,
+      });
+    }
+    const existingRoots = await PlacesUtils.bookmarks.fetch({ parentGuid: wrapper.guid }) || [];
+    let imported = 0;
+    for (const root of filteredTree[0].children) {
+      const existingRoot = existingRoots.find(item =>
+        item.type === PlacesUtils.bookmarks.TYPE_FOLDER && item.title === root.title
+      );
+      const inserted = await PlacesUtils.bookmarks.insertTree(
+        existingRoot
+          ? { guid: existingRoot.guid, children: root.children }
+          : { parentGuid: wrapper.guid, children: [root] },
+        { fixupOrSkipInvalidEntries: true }
+      );
+      const insertedItems = Array.isArray(inserted) ? inserted : [];
+      imported += insertedItems.reduce((count, item) => count + countTree(item), 0);
+    }
+    return {
+      imported,
+      skippedDuplicates: uniqueURLs.length - countFirefoxBookmarkURLs(filteredTree),
+    };
   } finally {
     if (database) await database.close();
   }
@@ -196,11 +315,22 @@ export async function importFirefoxHistory(databasePath) {
       visit_type: row.getResultByName("visit_type"),
     }));
     const pageInfos = buildFirefoxHistoryPageInfos(values);
-    if (!pageInfos.length) return { imported: 0, visits: 0 };
-    await PlacesUtils.history.insertMany(pageInfos);
+    if (!pageInfos.length) return { imported: 0, visits: 0, skippedDuplicates: 0 };
+    const existingVisitKeys = await queryExistingFirefoxHistoryVisitKeys(PlacesUtils, pageInfos);
+    const filteredPageInfos = filterNewFirefoxHistoryPageInfos(pageInfos, existingVisitKeys);
+    if (!filteredPageInfos.length) {
+      return {
+        imported: 0,
+        visits: 0,
+        skippedDuplicates: pageInfos.reduce((count, page) => count + page.visits.length, 0),
+      };
+    }
+    await PlacesUtils.history.insertMany(filteredPageInfos);
+    const visits = filteredPageInfos.reduce((count, page) => count + page.visits.length, 0);
     return {
-      imported: pageInfos.length,
-      visits: pageInfos.reduce((count, page) => count + page.visits.length, 0),
+      imported: filteredPageInfos.length,
+      visits,
+      skippedDuplicates: pageInfos.reduce((count, page) => count + page.visits.length, 0) - visits,
     };
   } finally {
     if (database) await database.close();
