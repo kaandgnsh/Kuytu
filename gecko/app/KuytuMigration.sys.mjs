@@ -13,7 +13,10 @@ const {
 } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-chromium-sessions.sys.mjs"
 );
-const { importLinuxChromiumCookies } = ChromeUtils.importESModule(
+const {
+  importLinuxChromiumCookies,
+  importLinuxChromiumLogins,
+} = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-chromium-cookies.sys.mjs"
 );
 
@@ -23,6 +26,9 @@ const FIREFOX_MENU_ID = "kuytu-import-firefox-session";
 const BRAVE_COOKIES_MENU_ID = "kuytu-import-brave-cookies";
 const CHROME_COOKIES_MENU_ID = "kuytu-import-chrome-cookies";
 const CHROMIUM_COOKIES_MENU_ID = "kuytu-import-chromium-cookies";
+const BRAVE_LOGINS_MENU_ID = "kuytu-import-brave-logins";
+const CHROME_LOGINS_MENU_ID = "kuytu-import-chrome-logins";
+const CHROMIUM_LOGINS_MENU_ID = "kuytu-import-chromium-logins";
 const MENU_MARKER = "kuytu-migration-entrypoint";
 const MAX_IMPORTED_TABS = 500;
 
@@ -224,6 +230,44 @@ async function importChromiumCookies(browserKey, browserLabel) {
   }
 }
 
+
+async function importChromiumLogins(browserKey, browserLabel) {
+  const file = await chooseFile(
+    `${browserLabel} parola veritabanını seç`,
+    "Chromium Login Data database",
+    "Login Data"
+  );
+  if (!file) return;
+  if (file.leafName !== "Login Data") {
+    Services.prompt.alert(window, "Kuytu", "Yalnızca Chromium Login Data veritabanı seçilebilir.");
+    return;
+  }
+  const accepted = Services.prompt.confirm(
+    window,
+    `${browserLabel} parolalarını aktar`,
+    `${browserLabel} kapalı olmalı. Kuytu, seçtiğin Login Data veritabanını salt okunur açacak ve yalnızca bu tarayıcıya ait OS anahtarlığı girdisini kullanarak desteklenen v10 parolalarını çözecek.\n\nParolalar Kuytu'nun yerel parola kasasına kaydedilecek. Anahtar veya parola değerleri loglanmaz. Desteklenmeyen şifreleme biçimleri atlanır.\n\nDevam edilsin mi?`
+  );
+  if (!accepted) return;
+  try {
+    const info = await IOUtils.stat(file.path);
+    if (info.size > 512 * 1024 * 1024) {
+      throw new Error("Login Data database exceeds the 512 MiB safety limit.");
+    }
+    const result = await importLinuxChromiumLogins(file.path, browserKey);
+    Services.prompt.alert(
+      window,
+      "Parola aktarımı tamamlandı",
+      `Aktarılan parola: ${result.imported}\nAtlanan kayıt: ${result.skipped}`
+    );
+  } catch (error) {
+    Services.prompt.alert(
+      window,
+      "Parola aktarımı başarısız",
+      `${error.message}\n\nKaynak tarayıcıyı kapatıp OS anahtarlığının kilidini açtıktan sonra tekrar dene.`
+    );
+  }
+}
+
 function addToolsMenuItem(popup, id, label, command) {
   if (document.getElementById(id)) return;
   const item = document.createXULElement("menuitem");
@@ -284,6 +328,24 @@ function installMenuItems() {
     CHROMIUM_COOKIES_MENU_ID,
     "Chromium çerezlerini aktar…",
     () => importChromiumCookies("chromium", "Chromium")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    BRAVE_LOGINS_MENU_ID,
+    "Brave parolalarını aktar…",
+    () => importChromiumLogins("brave", "Brave")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    CHROME_LOGINS_MENU_ID,
+    "Google Chrome parolalarını aktar…",
+    () => importChromiumLogins("chrome", "Google Chrome")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    CHROMIUM_LOGINS_MENU_ID,
+    "Chromium parolalarını aktar…",
+    () => importChromiumLogins("chromium", "Chromium")
   );
 }
 
