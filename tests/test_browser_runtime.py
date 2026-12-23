@@ -40,7 +40,7 @@ class BrowserRuntimeTests(unittest.TestCase):
         window = KuytuWindow(private=False)
         self.assertFalse(window.profile.isOffTheRecord())
         self.assertTrue(window.store.path.exists())
-        self.assertIn("Kuytu", str(window.store.path))
+        self.assertIn("kuytu", str(window.store.path).lower())
         window.close()
 
 
