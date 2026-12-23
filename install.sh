@@ -22,7 +22,7 @@ PY
 mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"
 python3 -m venv "$VENV"
 "$VENV/bin/python" -m pip install --upgrade pip
-"$VENV/bin/python" -m pip install "$ROOT"
+"$VENV/bin/python" -m pip install --upgrade "$ROOT"
 
 cat > "$BIN_DIR/kuytu-browser" <<EOF
 #!/usr/bin/env bash
@@ -38,7 +38,7 @@ write_desktop() {
 Version=1.0
 Name=$name
 Comment=$comment
-Exec=$BIN_DIR/kuytu-browser $args %U
+Exec="$BIN_DIR/kuytu-browser" $args %U
 Icon=kuytu
 Terminal=false
 Type=Application
