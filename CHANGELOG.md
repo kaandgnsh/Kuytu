@@ -14,8 +14,13 @@
 - Archive/workspace tabs preserve the source container and per-tab Tor route; creation fails closed instead of silently changing containers.
 - Release tooling checks the tests, Mozilla extension lint, XPI build and presence of Mozilla signing metadata before reporting a signed package.
 
+### Build and CI
+- CI no longer cancels same-branch validation runs during rapid pushes.
+- Every extension JavaScript file is syntax-checked; Python and JavaScript regression suites run before packaging.
+- CI builds and validates an unsigned XPI, then publishes it as a short-lived validation artifact.
+
 ### Verification still required before a stable release
-- GitHub Actions must complete on an allocated runner.
+- GitHub Actions must complete on an allocated runner with a green result.
 - Native LibreWolf 140+ integration, browser startup, permission prompts, routing, cookies/containers, YouTube SponsorBlock live behavior, real TLS capture and CA isolation must be exercised on the target Linux desktop.
 - The unlisted XPI must be signed through Mozilla AMO and the resulting artifact independently inspected.
 - Performance, energy consumption and memory claims need measurements on a repeatable workload.
