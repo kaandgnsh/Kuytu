@@ -130,42 +130,68 @@ def read_linux_power_status(
     }
 
 
+def read_installed_package_versions(
+    packages: list[str],
+    family: str,
+    dpkg_status_path: pathlib.Path = pathlib.Path("/var/lib/dpkg/status"),
+    pacman_local_dir: pathlib.Path = pathlib.Path("/var/lib/pacman/local"),
+) -> dict[str, str]:
+    """Read several installed package versions with one local database pass."""
+    wanted = {
+        package for package in packages
+        if isinstance(package, str) and re.fullmatch(r"[A-Za-z0-9+_.-]{1,128}", package)
+    }
+    versions: dict[str, str] = {}
+    if not wanted:
+        return versions
+    if family == "debian":
+        try:
+            paragraphs = dpkg_status_path.read_text(encoding="utf-8", errors="replace").split("\n\n")
+        except OSError:
+            return versions
+        for paragraph in paragraphs:
+            fields = {}
+            for line in paragraph.splitlines():
+                if line and not line[0].isspace() and ":" in line:
+                    key, value = line.split(":", 1)
+                    fields[key] = value.strip()
+            package = fields.get("Package")
+            if package in wanted and fields.get("Status") == "install ok installed":
+                version = fields.get("Version")
+                if version:
+                    versions[package] = version
+    elif family == "arch":
+        try:
+            desc_files = pacman_local_dir.glob("*/desc")
+            for desc in desc_files:
+                try:
+                    lines = desc.read_text(encoding="utf-8", errors="replace").splitlines()
+                except OSError:
+                    continue
+                package = None
+                version = None
+                for index, line in enumerate(lines[:-1]):
+                    if line == "%NAME%":
+                        package = lines[index + 1]
+                    elif line == "%VERSION%":
+                        version = lines[index + 1]
+                if package in wanted and version:
+                    versions[package] = version
+        except OSError:
+            return versions
+    return versions
+
+
 def read_installed_package_version(
     package: str,
     family: str,
     dpkg_status_path: pathlib.Path = pathlib.Path("/var/lib/dpkg/status"),
     pacman_local_dir: pathlib.Path = pathlib.Path("/var/lib/pacman/local"),
 ) -> str | None:
-    """Read installed package versions from local package databases only."""
-    if not isinstance(package, str) or not re.fullmatch(r"[A-Za-z0-9+_.-]{1,128}", package):
-        return None
-    if family == "debian":
-        try:
-            for paragraph in dpkg_status_path.read_text(encoding="utf-8", errors="replace").split("\n\n"):
-                fields = {}
-                for line in paragraph.splitlines():
-                    if line and not line[0].isspace() and ":" in line:
-                        key, value = line.split(":", 1)
-                        fields[key] = value.strip()
-                if fields.get("Package") == package and fields.get("Status") == "install ok installed":
-                    return fields.get("Version")
-        except OSError:
-            return None
-    elif family == "arch":
-        try:
-            for desc in pacman_local_dir.glob(f"{package}-*/desc"):
-                try:
-                    lines = desc.read_text(encoding="utf-8", errors="replace").splitlines()
-                except OSError:
-                    continue
-                for index, line in enumerate(lines[:-1]):
-                    if line == "%NAME%" and lines[index + 1] == package:
-                        for version_index, version_line in enumerate(lines[:-1]):
-                            if version_line == "%VERSION%":
-                                return lines[version_index + 1]
-        except OSError:
-            return None
-    return None
+    """Compatibility helper for tests and one-off package lookups."""
+    return read_installed_package_versions(
+        [package], family, dpkg_status_path, pacman_local_dir
+    ).get(package)
 
 
 def utc_now_iso() -> str:
@@ -1603,11 +1629,15 @@ class KuytuDaemon:
                        "greenbone": "gvm", "testssl": "testssl.sh"},
             "arch": {"dig": "bind-tools", "greenbone": "gvm", "testssl": "testssl.sh"},
         }
+        package_names = [
+            package_overrides.get(family, {}).get(key, package)
+            for key, _category, _binary, package in catalog
+        ]
+        package_versions = read_installed_package_versions(package_names, family)
         items = []
-        for key, category, binary, package in catalog:
+        for (key, category, binary, _base_package), package in zip(catalog, package_names):
             path = shutil.which(binary)
-            package = package_overrides.get(family, {}).get(key, package)
-            package_version = read_installed_package_version(package, family)
+            package_version = package_versions.get(package)
             items.append({"id": key, "category": category, "binary": binary,
                           "package": package, "installed": bool(path), "path": path,
                           "version": package_version,
