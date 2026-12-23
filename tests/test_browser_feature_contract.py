@@ -318,7 +318,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('id="artwork-category"', html)
         self.assertIn('id="artwork-refresh"', html)
         self.assertIn('id="artwork-reset"', html)
-        self.assertIn("function readAndCompressLocalImage(file)", script)
+        self.assertIn("function readOriginalLocalImage(file)", script)
         self.assertIn("no canvas, resize, conversion, or re-encoding", script)
         self.assertNotIn("canvas.toDataURL", script)
         self.assertIn("function chooseLocalArtwork(file)", script)
