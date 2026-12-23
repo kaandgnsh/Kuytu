@@ -24,7 +24,7 @@ const TEXT = {
     scopeRequired:'Pentest modunu aç, kapsam denetimini etkinleştir ve en az bir izinli hedef ekle.',scopeReady:'Kapsam etkin. İstek yalnızca izin listesine ve engelleme kurallarına göre gönderilir.',
     invalidHeaders:'İstek başlıkları geçerli bir JSON nesnesi olmalı.',sending:'İstek gönderiliyor…',repeaterResponse:'Yanıt',
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bayt',repeaterError:'Repeater isteği başarısız: {error}',
-    repeaterRedacted:'Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. Kapsam denetimi olmadan istek gönderilemez.',
+    repeaterRedacted:'Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. Kapsam denetimi olmadan istek gönderilemez.',engagementRequired:'Geçerli tarih aralığı olan bir yetkilendirme kaydı oluştur. Yetki dönemi dışında Repeater kapalıdır.',
     noRepeaterBody:'Yanıt gövdesi yok veya redaksiyon nedeniyle gösterilmiyor.'
   },
   en: {
@@ -50,7 +50,7 @@ const TEXT = {
     scopeRequired:'Switch to Pentest, enable scope enforcement and add at least one allowed target.',scopeReady:'Scope is active. Requests are checked against allow and deny rules.',
     invalidHeaders:'Request headers must be a valid JSON object.',sending:'Sending request…',repeaterResponse:'Response',
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bytes',repeaterError:'Repeater request failed: {error}',
-    repeaterRedacted:'Response headers and known secrets are redacted. Requests cannot be sent without scope enforcement.',
+    repeaterRedacted:'Response headers and known secrets are redacted. Requests cannot be sent without scope enforcement.',engagementRequired:'Create an authorization record with a current date range. Repeater stays disabled outside the approved period.',
     noRepeaterBody:'No response body or it is hidden by redaction.'
   }
 };
@@ -61,6 +61,7 @@ let offset = 0;
 const pageSize = 50;
 let totalFlows = 0;
 let lastState = {};
+let lastEngagementStatus = { active: false, reason: 'No authorization record loaded' };
 
 function t(key, values = {}) {
   return (TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
@@ -115,15 +116,19 @@ function updateRepeaterAvailability() {
   const allowlist = Array.isArray(guard.allowlist)
     ? guard.allowlist.filter((rule) => typeof rule === 'string' && rule.trim())
     : [];
-  const ready = lastState.mode === 'pentest' && Boolean(guard.enabled) && allowlist.length > 0;
+  const scopeReady = lastState.mode === 'pentest' && Boolean(guard.enabled) && allowlist.length > 0;
+  const authorized = Boolean(lastEngagementStatus && lastEngagementStatus.active);
+  const ready = scopeReady && authorized;
   $('send-repeater').disabled = !ready;
-  $('repeater-scope').textContent = ready ? t('scopeReady') : t('scopeRequired');
+  $('repeater-scope').textContent = !scopeReady
+    ? t('scopeRequired')
+    : (!authorized ? t('engagementRequired') : t('scopeReady'));
 }
+
 async function refreshStatus() {
   const response = await send({ type: 'kuytu_get_state' });
   lastState = response.state || {};
   const stats = response.stats || {};
-  updateRepeaterAvailability();
   $('total').textContent = String(stats.totalRequests || 0);
   $('blocked').textContent = String(stats.blockedRequests || 0);
   try {
@@ -131,10 +136,14 @@ async function refreshStatus() {
     $('daemon-state').textContent = proxy.running
       ? t('proxyRunning', { port: proxy.port || 18080 })
       : t('connected');
+    lastEngagementStatus = await daemon('engagement_get');
   } catch (_error) {
     $('daemon-state').textContent = t('offline');
+    lastEngagementStatus = { active: false, reason: 'Native daemon unavailable' };
   }
+  updateRepeaterAvailability();
 }
+
 function renderFlowRow(flow) {
   const button = make('button', 'entry flow-entry');
   button.type = 'button';
