@@ -61,6 +61,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("privateBrowsingId", firefox_cookie_module)
         cookie_module = (ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs").read_text(encoding="utf-8")
         self.assertIn("kwallet-query", cookie_module)
+        self.assertIn('edge: {\n      // Linux Edge uses the Chromium Safe Storage keyring identity.\n      applications: ["chromium"],\n      wallets: [["Chromium Keys", "Chromium Safe Storage"]]', cookie_module)
         self.assertIn("secret-tool", cookie_module)
         self.assertIn("readOnly: true", cookie_module)
         self.assertNotIn("peanuts", cookie_module)
