@@ -83,6 +83,28 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertTrue(result["warnings"])
         self.assertIn("BlackArch repository", result["warnings"][0])
 
+    def test_ssh_probe_detects_blackarch_without_running_security_tools(self):
+        fake_output = (
+            "---KUYTU_OS_RELEASE---\\n"
+            'ID=blackarch\\nPRETTY_NAME="BlackArch Linux"\\n'
+            "---KUYTU_TOOLS---\\n"
+            "nmap=/usr/bin/nmap\\n"
+        )
+        completed = mock.Mock(returncode=0, stdout=fake_output, stderr="")
+        with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/ssh"), \\
+             mock.patch("kuytu_daemon.subprocess.run", return_value=completed) as run:
+            result = self.daemon.ssh_environment_probe({"alias": "blackarch-lab"})
+        self.assertEqual(result["family"], "arch")
+        self.assertEqual(result["package_manager"], "pacman")
+        self.assertEqual(result["tools"]["nmap"], "/usr/bin/nmap")
+        self.assertEqual(result["host_key_policy"], "StrictHostKeyChecking=yes")
+        self.assertIn("StrictHostKeyChecking=yes", run.call_args.args[0])
+        self.assertIn("inventory-only", result["execution"])
+
+    def test_ssh_probe_rejects_shell_injection_in_alias(self):
+        with self.assertRaises(ValueError):
+            self.daemon.ssh_environment_probe({"alias": "lab; id"})
+
     def test_tool_assistant_returns_reviewable_preview_only_examples(self):
         for tool in ("nmap", "ffuf", "sqlmap", "nuclei", "john", "hashcat", "clamav"):
             result = self.daemon.tool_assist({"tool": tool})
