@@ -14,9 +14,8 @@ const ROOTS = new Map([
 function safeBookmarkURL(raw) {
   try {
     const url = new URL(raw);
-    return ["http:", "https:", "ftp:", "mailto:", "about:"].includes(url.protocol)
-      ? url.href
-      : null;
+    return ["http:", "https:", "ftp:", "mailto:", "about:"].includes(url.protocol) &&
+      !url.username && !url.password ? url.href : null;
   } catch {
     return null;
   }
