@@ -64,6 +64,7 @@ jobs:
           node --check gecko/newtab/newtab.js
           node --check gecko/app/workspaces.js
           node --check gecko/app/KuytuMigration.sys.mjs
+          node --check gecko/app/kuytu-migration-dialog.js
           node --check gecko/app/KuytuChromiumSessions.sys.mjs
           node --check gecko/app/KuytuChromiumCookies.sys.mjs
           node --check gecko/app/KuytuFirefoxCookies.sys.mjs
