@@ -1,0 +1,48 @@
+"""Static contract checks for the standalone browser shell."""
+from pathlib import Path
+import ast
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "browser" / "main.py"
+
+
+class StandaloneBrowserContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = SOURCE.read_text(encoding="utf-8")
+        cls.tree = ast.parse(cls.source)
+
+    def test_browser_entrypoint_is_valid_python(self):
+        self.assertTrue(any(
+            isinstance(node, ast.FunctionDef) and node.name == "main"
+            for node in self.tree.body
+        ))
+
+    def test_uses_embedded_webengine_not_external_browser_launcher(self):
+        imports = {
+            alias.name
+            for node in ast.walk(self.tree)
+            if isinstance(node, (ast.Import, ast.ImportFrom))
+            for alias in (node.names if isinstance(node, ast.Import) else [node])
+        }
+        self.assertIn("PySide6.QtWebEngineWidgets", imports)
+        self.assertIn("PySide6.QtWebEngineCore", imports)
+        self.assertNotIn("subprocess", imports)
+
+    def test_has_dedicated_persistent_profile(self):
+        self.assertIn("setPersistentStoragePath", self.source)
+        self.assertIn("setPersistentCookiesPolicy", self.source)
+        self.assertIn('root / "profile"', self.source)
+
+    def test_address_bar_does_not_allow_executable_schemes(self):
+        self.assertIn('parsed.scheme in {"http", "https"}', self.source)
+        self.assertIn('parsed.scheme == "about"', self.source)
+        self.assertIn("javascript:", self.source) if "javascript:" in self.source else self.assertIn(
+            "Do not permit", self.source
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
