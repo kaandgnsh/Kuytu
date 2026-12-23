@@ -135,7 +135,9 @@ async function openImportedTabs(parsed, sourceLabel) {
       const tabGroup = gBrowser.addTabGroup(
         members.map(entry => entry.tab),
         {
-          label: group.label || "",
+          label: typeof group.label === "string"
+            ? group.label.replace(/[\\u0000-\\u001F\\u007F]/g, " ").slice(0, 128)
+            : "",
           color: safeGroupColor(group.color),
           insertBefore: members[0].tab,
         }
