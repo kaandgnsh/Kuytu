@@ -139,6 +139,8 @@ async function importChromiumSession() {
     return;
   }
   try {
+    const info = await IOUtils.stat(file.path);
+    if (info.size > 64 * 1024 * 1024) throw new Error("Session file exceeds the 64 MiB safety limit.");
     const bytes = await IOUtils.read(file.path);
     const parsed = parseChromiumSession(bytes);
     await openImportedTabs(parsed, "Brave / Chromium");
@@ -163,6 +165,8 @@ async function importFirefoxSession() {
     return;
   }
   try {
+    const info = await IOUtils.stat(file.path);
+    if (info.size > 64 * 1024 * 1024) throw new Error("Session file exceeds the 64 MiB safety limit.");
     const compressed = /\.(jsonlz4|baklz4)$/i.test(file.leafName);
     const raw = await IOUtils.readUTF8(file.path, compressed ? { decompress: true } : {});
     const parsed = parseFirefoxSessionState(JSON.parse(raw));
