@@ -109,7 +109,7 @@ function groupKey(high, low) {
 function safeURL(raw) {
   try {
     const url = new URL(raw);
-    return SAFE_URL_SCHEMES.has(url.protocol) ? url.href : null;
+    return SAFE_URL_SCHEMES.has(url.protocol) && !url.username && !url.password ? url.href : null;
   } catch {
     return null;
   }
