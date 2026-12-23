@@ -58,7 +58,7 @@ PNG ikonlarını üretmek için CachyOS'ta `librsvg` gerekir:
 sudo pacman -S librsvg
 ```
 
-`gecko/profile/user.js` ve `chrome/userChrome.css` ilk çalıştırmada Firefox'tan ayrı `~/.config/kuytu/profiles/` altındaki profile kopyalanır. Normal, Sıkı ve Pentest profilleri birbirinden ayrıdır. Sıkı profil ilk oluşturulduğunda `strict.js` ek ayarları da `user.js` dosyasına eklenir. Gizli oturum geçici dizinde açılır ve tarayıcı kapandığında silinir. Var olan profil dosyalarının üzerine yazılmaz. Normal profilde DNT/GPC, arama önerilerini kapatma, yerel sekme grupları/konteyner sekmeleri ve Kuytu'nun koyu grafit/yeşil teması etkinleştirilir. Sıkı profil RFP, daha katı çerez bölümlendirmesi ve WebRTC/IP yüzeyi azaltma ayarları kullanır; LibreWolf'tan daha sıkı olduğu henüz doğrulanmış değildir. Pentest profili yalnızca ayrı profil sağlar, otomatik proxy veya trafik yönlendirme yapmaz.
+`gecko/profile/user.js` ve `chrome/userChrome.css` ilk çalıştırmada Firefox'tan ayrı `~/.config/kuytu/profiles/` altındaki profile kopyalanır. Normal, Sıkı ve Pentest profilleri birbirinden ayrıdır. Sıkı profil ilk oluşturulduğunda `strict.js` ek ayarları da `user.js` dosyasına eklenir. Gizli oturum geçici dizinde açılır ve tarayıcı kapandığında silinir. Var olan profil dosyalarının üzerine yazılmaz. Normal profilde DNT/GPC, arama önerilerini kapatma, yerel sekme grupları/konteyner sekmeleri ve Kuytu'nun grafit/yeşil arayüzü işletim sisteminin açık/koyu temasını takip eder. Sıkı profil RFP, daha katı çerez bölümlendirmesi ve WebRTC/IP yüzeyi azaltma ayarları kullanır; LibreWolf'tan daha sıkı olduğu henüz doğrulanmış değildir. Pentest profili yalnızca ayrı profil sağlar, otomatik proxy veya trafik yönlendirme yapmaz.
 
 ## Build ve smoke test
 
