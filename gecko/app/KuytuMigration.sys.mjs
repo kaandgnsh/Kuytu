@@ -109,7 +109,7 @@ async function openImportedTabs(parsed, sourceLabel) {
   for (const entry of parsed.tabs) {
     try {
       const tab = gBrowser.addTab(entry.url, {
-        triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+        triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}),
         inBackground: true,
       });
       if (entry.pinned && !entry.groupId) {
