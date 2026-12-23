@@ -14,17 +14,17 @@ Labels used in this document:
 
 | # | Decision | Source |
 |---|---|---|
-| D1 | Base is **LibreWolf** (Gecko). Not Chromium, not Brave. | Declared |
-| D2 | **No source fork.** Updates and security fixes come from the upstream LibreWolf package (`librewolf` 162.0.1 installed). Our work is an overlay: prefs, policies, CSS, built-in helper extensions, scripts. | Declared |
+| D1 | Base is a **standalone Qt 6 WebEngine desktop browser** (Chromium engine). It must launch without a LibreWolf/Firefox installation. | Updated 2026-12-23 |
+| D2 | **No browser-engine source fork.** QtWebEngine is consumed as a Qt dependency; Kuytu owns the desktop shell, profile management, settings and native features. Security updates follow the supported QtWebEngine/PySide6 release line. | Updated 2026-12-23 |
 | D3 | It must be **fully my own**: own name, own look, and safe to share publicly later without license or trademark complaints. | Declared |
-| D6 | **Repo:** local only, plus the KaOS module (no GitHub for now). | Declared |
+| D6 | **Repo:** `kaandgnsh/Kuytu`; local development checkout plus Linux packaging. | Updated 2026-12-23 |
 | D7 | **Default mode on launch:** whichever mode was last used (normal / strict / pentest). | Declared |
 | D8 | **Local-AI features are deferred:** build the browser core first; add AI helpers (page summary, "explain this" Z5, daily digest W50, local-AI helpers N18) later. They are marked AI-deferred in the spec. | Declared |
 | D9 | **License:** MPL-2.0 (same as LibreWolf/Firefox, least friction with derived files). | Declared |
 | D4 | Visual design is secondary to speed, privacy and features ("görüntüyü atla" for the Brave-look question). Theme items in §3.5 are still wanted. | Declared |
 | D5 | **Audience includes security professionals.** Sensible automatic defaults for everyone, plus full manual control for experts ("otomatik ama işini bilen için elle ayarlanır"). Applies to Tor, bridges, search, import and every privacy setting. | Declared |
 
-Why Gecko: `privacy.resistFingerprinting` (RFP) is the same anti-fingerprinting mechanism Tor Browser uses, and it can be enabled **only for private windows** (`privacy.resistFingerprinting.pbmode`). Chromium has no equivalent. A Chromium fork would also mean a ~100 GB source tree and rebasing security patches every 4 weeks.
+Architecture update: the earlier Gecko/LibreWolf direction is superseded. The latest standalone-browser acceptance criterion requires Kuytu to start without LibreWolf/Firefox installed; the implementation target is Qt 6 WebEngine. QtWebEngine is Chromium-based but is not a Chromium source fork. Firefox-only features (WebExtensions, native containers, `proxy.onRequest`, Gecko RFP preferences) must not be claimed as available; equivalent Kuytu-native features need their own implementation and tests.
 
 ---
 
@@ -68,6 +68,20 @@ So: passive scanning (SC1-SC3), request capture and response diff (TB2-TB5), WAR
 Also flagged, to verify in M0: that `cookieStoreId` is always present on every request (subresources, redirects, startup, private windows) — if missing, routing must **fail closed** (block), or Tor could silently fall back to direct.
 
 ---
+
+## 1c. Standalone engine decision (2026-12-23)
+
+This section supersedes the earlier LibreWolf overlay direction in D1/D2 and the Firefox-specific implementation assumptions in §1a/§1b.
+
+- Kuytu is a separate desktop browser application. It has its own launchers, icon, window chrome, settings and isolated profile data.
+- Rendering uses Qt 6 WebEngine. The application must not launch or depend on the user's LibreWolf/Firefox executable or profile.
+- QtWebEngine is an embedded Chromium-based engine supplied by Qt; Kuytu does not fork or redistribute a Chromium source tree.
+- QtWebEngine security updates are a release responsibility: pin a supported PySide6/QtWebEngine range, monitor Qt security releases and ship tested updates promptly.
+- The old `extension/` tree and Firefox Native Messaging host are a legacy prototype. Firefox WebExtensions cannot run inside QtWebEngine. Reusable algorithms may be ported into native browser modules.
+- The companion daemon and interception proxy remain separate security-sensitive components. They must be connected through an explicitly documented local process/IPC contract; Firefox Native Messaging is not the browser integration mechanism.
+- Firefox-only capabilities such as `proxy.onRequest`, Gecko containers and RFP preferences are not available. Per-tab Tor/proxy routing is a separate design problem and must remain marked incomplete until an isolation-safe implementation is proven.
+- Normal and pentest profiles persist independently. Strict and private contexts use off-the-record profiles; strict mode denies site permission requests by default.
+- Background-tab freezing uses QtWebEngine's `QWebEnginePage.lifecycleState` and `recommendedState`. Automatic discard remains opt-in and may only occur when the engine recommends it.
 
 ## 2. Ownership, branding and shareability (D3)
 
@@ -113,7 +127,7 @@ Goal: if the project is published later, nobody can object.
 | T9 | `.onion` support and Onion-Location auto-redirect offer | Proposed | |
 | T10 | WebRTC and other leak paths blocked in Tor contexts | Proposed | Leak test is part of §6. |
 
-Implementation note: Firefox has no native per-tab proxy. A small **built-in extension of our own** uses `proxy.onRequest`, which sees `incognito` and `cookieStoreId` per request. That gives per-private-window and per-container routing. This extension is part of the browser, not a user-installed add-on.
+Legacy Firefox-only note (superseded by §1c): the `proxy.onRequest` and `cookieStoreId` design cannot be used in QtWebEngine. Per-context routing requires a separate, proven native design.
 
 ### 3.3 Tabs and containers
 
