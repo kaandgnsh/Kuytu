@@ -1,0 +1,32 @@
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+class GeckoMigrationOverlayTests(unittest.TestCase):
+    def test_migration_module_uses_native_gecko_migrators(self):
+        module = (ROOT / "gecko" / "app" / "KuytuMigration.sys.mjs").read_text(encoding="utf-8")
+        self.assertIn('resource:///modules/MigrationUtils.sys.mjs', module)
+        self.assertIn("MigrationUtils.showMigrationWizard(window)", module)
+        self.assertIn('id = "kuytu-import-browser-data"', module)
+        self.assertNotIn("fetch(", module)
+        self.assertNotIn("XMLHttpRequest", module)
+
+    def test_build_overlay_is_applied_before_gecko_compilation(self):
+        build = (ROOT / "scripts" / "gecko-build.sh").read_text(encoding="utf-8")
+        prepare = (ROOT / "scripts" / "gecko-prepare-migration.py").read_text(encoding="utf-8")
+        self.assertIn('gecko-prepare-migration.py" "$source_dir"', build)
+        self.assertIn('browser" / "base" / "content" / "browser.xhtml', prepare)
+        self.assertIn('browser/content/kuytu-migration.js', prepare)
+        self.assertIn("release_commit:", (ROOT / "gecko" / "UPSTREAM.lock").read_text(encoding="utf-8"))
+
+    def test_migration_overlay_refuses_unexpected_source_or_existing_file(self):
+        prepare = (ROOT / "scripts" / "gecko-prepare-migration.py").read_text(encoding="utf-8")
+        self.assertIn("Gecko source SHA mismatch", prepare)
+        self.assertIn("Refusing to overwrite a different local file", prepare)
+        self.assertIn("Could not locate the final </window>", prepare)
+
+
+if __name__ == "__main__":
+    unittest.main()
