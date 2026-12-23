@@ -30,10 +30,11 @@ EOF
 write_desktop "kuytu.desktop" "Kuytu" "--mode normal" "Günlük gezinme profili"
 write_desktop "kuytu-strict.desktop" "Kuytu — Sıkı" "--mode strict" "Ayrı ve daha katı gizlilik profili"
 write_desktop "kuytu-pentest.desktop" "Kuytu — Pentest" "--mode pentest" "Yetkili güvenlik testleri için ayrı profil"
+write_desktop "kuytu-private.desktop" "Kuytu — Gizli" "--private" "Kapanınca geçici profili silinen gizli oturum"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$applications" || true
 fi
-printf 'Kuytu, Kuytu — Sıkı ve Kuytu — Pentest uygulama menüsüne eklendi.\n'
+printf 'Kuytu, Kuytu — Sıkı ve Kuytu — Pentest ve Kuytu — Gizli uygulama menüsüne eklendi.\n'
 printf 'Profiller: %s/kuytu/profiles/\n' "${XDG_CONFIG_HOME:-${HOME}/.config}"
 printf 'Gizli oturum: bash scripts/gecko-run.sh --private\n'
