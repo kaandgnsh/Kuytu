@@ -1,0 +1,44 @@
+import os
+import pathlib
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from kuytu_cli import build_web_ext_command, resolve_browser  # noqa: E402
+
+
+class KuytuLauncherTests(unittest.TestCase):
+    def test_web_ext_command_uses_argument_list_and_temp_install(self):
+        command = build_web_ext_command(
+            ["/usr/bin/web-ext"],
+            pathlib.Path("/tmp/Kuytu extension"),
+            "/usr/bin/librewolf",
+            devtools=True,
+            browser_console=True,
+        )
+        self.assertEqual(command[:2], ["/usr/bin/web-ext", "run"])
+        self.assertIn("--source-dir", command)
+        self.assertIn("/tmp/Kuytu extension", command)
+        self.assertIn("--no-reload", command)
+        self.assertIn("--devtools", command)
+        self.assertIn("--browser-console", command)
+
+    def test_explicit_browser_path_must_be_executable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = pathlib.Path(directory) / "librewolf"
+            candidate.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            candidate.chmod(0o755)
+            self.assertEqual(resolve_browser(str(candidate)), str(candidate.resolve()))
+            candidate.chmod(0o644)
+            self.assertIsNone(resolve_browser(str(candidate)))
+
+    def test_browser_name_resolves_through_path_lookup(self):
+        self.assertEqual(resolve_browser("librewolf", which=lambda name: "/usr/bin/librewolf"), "/usr/bin/librewolf")
+        self.assertIsNone(resolve_browser("missing", which=lambda _name: None))
+
+
+if __name__ == "__main__":
+    unittest.main()
