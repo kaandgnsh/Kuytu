@@ -70,16 +70,16 @@
 - [x] userChrome araç çubuğu/sekme durumları, erişilebilir klavye odağı ve reduced-motion kuralı iyileştirildi.
 - [x] `scripts/verify-gecko-profile.py` statik profil/tema/politika doğrulayıcısı eklendi ve Gecko CI adımına bağlandı; CI run #719 başarısız raporlandı; loglar alınamadı. Profil dosyaları üzerindeki eşdeğer statik kontroller bağımsız olarak geçti.
 - [x] Google varsayılanı, AI'sız DuckDuckGo, Brave Search ve Startpage Firefox'un yerel arama altyapısına eklendi; öneriler kapalı, adres çubuğundaki yerel motor seçimi kullanılabiliyor.
-- [x] Kuytu yeni sekmesinde HTTPS doğrulamalı özel arama motoru ekleme, seçme ve kaldırma; tarayıcının genel varsayılan motorundan bağımsız.
+- [x] Kuytu yeni sekmesinde HTTPS doğrulamalı özel arama motoru ekleme, düzenleme, seçme ve kaldırma; seçimi profil içinde saklama ve silinen motoru varsayılana düşürme.
 - [x] Kuytu yeni sekme WebExtension: aktif arama motoru API'si, profil içi saklanan hızlı erişim, ekleme/silme, klavye odağı ve açık/koyu tasarım.
 - [x] Varsayılan açık Wikimedia Commons tablo arka planı; her sekmede yeni eser, yüksek çözünürlük/lisans filtresi ve eser sayfası atfı.
 - [x] Yeni sekme arama alanına Wikipedia (Türkçe) arama seçeneği ve OpenSearch keşif tanımı.
 - [x] Wikipedia seçiliyken klavyeyle kullanılabilen otomatik tamamlama önerileri; iptal edilebilir istekler.
 - [x] Tablo görseli için önceki/sonraki düğmeleri ve bulanık yükleme geçişi.
 - [x] Wikimedia Commons tablo/manzara/mimari/doğa kategorileri; her sekme/saatlik/günlük yenileme ve lisans/çözünürlük filtresi.
-- [x] Kişisel JPEG/PNG/WebP arka planı; 15 MB kaynak dosyası, 40 MP çözünürlük sınırı, 2560 px uzun kenara WebP sıkıştırma ve profil içi saklama.
+- [x] Kişisel JPEG/PNG/WebP arka planı; 15 MB kaynak dosyası, 40 MP çözünürlük sınırı, orijinal dosya baytlarını koruyarak profil içi saklama.
 - [x] Tekil dosya seçici ve tekil depolama akışı; kişisel görsel yükle/kaldır/yeniden açınca geri yükle davranışı regresyon kontrolleriyle güvenceye alındı.
-- [x] `scripts/package-newtab.py` ile XPI paketleme ve statik manifest/varlık kontrolleri.
+- [x] `scripts/package-newtab.py` ile deterministik XPI paketleme; manifest izin allowlist'i, CSP, yinelenen HTML ID, uzak script, eksik yerel varlık ve ZIP bütünlüğü kontrolleri; CI paket içeriği beklentisi senkron.
 - [ ] Mozilla imzalama ve imzalı XPI'nin dağıtım paketine entegrasyonu (imza kontrolü kapatılmayacak).
 - [ ] ESR binary üzerinde gerçek yeni sekme kabul testi.
 - [ ] Klasik ve görsel yer imi görünümleri; bileşenleri ayrı ayrı kapatma.
