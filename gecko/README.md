@@ -38,6 +38,12 @@ cd ~/src/kuytu-firefox-esr153
 
 Etkileşimli seçimde Firefox for Desktop seç. Mozilla'nın lisanslarını ve paket yöneticisi işlemlerini okuyup onaylamadan devam etme. Bootstrap başarısız olursa tam hata çıktısını sakla; dağıtım paketlerini rastgele kurma.
 
+## İçerik engelleme ve SponsorBlock
+
+Firefox'un yerleşik ExtensionSettings politikası ilk açılışta uBlock Origin ve SponsorBlock'u AMO üzerinden normal kurulumla yükler. Kullanıcı bu eklentileri devre dışı bırakabilir veya kaldırabilir. uBlock Origin reklam/izleyici filtrelemesini, SponsorBlock ise YouTube videolarındaki topluluk bildirimli sponsor bölümlerini atlamayı sağlar. İlk kurulumda internet bağlantısı gerekir. SponsorBlock'un diğer video siteleri veya Kuytu'ya özel GestureFly/Web Archive/Rein entegrasyonları bu aşamada doğrulanmış değildir.
+
+Lisanslar: uBlock Origin GPL-3.0-only; SponsorBlock LGPL-3.0-only. Eklentiler kendi upstream yayınlarından indirilir; Kuytu kaynak koduna gömülmez.
+
 ## Arama motorları
 
 `gecko/distribution/policies.json` Firefox'un yerel arama motoru altyapısına Google'ı varsayılan olarak tanımlar; DuckDuckGo'nun AI'sız HTML aramasını, Brave Search ve Startpage'i ekler. Arama önerileri kapalıdır. Kullanıcı adres çubuğundaki yerleşik arama motoru seçiminden tek arama için farklı motor kullanabilir; arama motoru kurma engellenmez.
