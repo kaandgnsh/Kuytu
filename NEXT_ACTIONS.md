@@ -66,6 +66,7 @@
 
 - [x] Gecko araçlar menüsüne “Başka tarayıcıdan veri aktar…” girişi eklendi; native MigrationUtils sihirbazını açar. Derleme hazırlığı kilitli ESR commit'ini doğrular ve modülü browser chrome'a bağlar; gerçek ESR build/runtime testi bekliyor.
 - [ ] `docs/BROWSER_MIGRATION.md` şartnamesine göre ayrıcalıklı Gecko migration UI'si: veri türü bazında seçim, açık onay ve aktarım raporu; Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Edge standart profil keşfi eklendi.
+- [x] Linux'ta Firefox/Brave/Chrome/Chromium/Vivaldi/Opera/Edge standart profil keşfi; çoklu profilde seçim, Chromium oturum/çerez/parola dosyalarını otomatik bulma ve Firefox Places/çerez/oturum yedeklerini tek akışta bulma.
 - [x] Firefox `cookies.sqlite` salt-okunur çerez aktarımı; private browsing ve farklı konteyner çerezleri atlanır.
 - [x] Firefox yer imleri/klasörleri ve geçmişini `places.sqlite` salt-okunur kaynağından içe aktar; içe alınan yer imleri ayrı klasörde gruplanır.
 - [x] Firefox ve diğer tarayıcıların resmi parola CSV dışa aktarımlarını `LoginCSVImport` ile içe aktar; düz metin CSV uyarısı ve sonuç raporu göster.
@@ -76,7 +77,7 @@
 - [x] Chromium ailesi SNSS v1/v3 ve Linux v5/v11 oturum dosyalarından sekmeleri/grup metadata'sını aktar; grup oluşturulamazsa sekmeleri açık bırak ve raporla.
 - [x] Chromium ailesi SNSS v5/v11 OS-şifreli oturum dosyaları için güvenli Linux OS anahtarlığı entegrasyonu.
 - [x] Linux Chromium ailesi v11 parola aktarımı: OS anahtarlığı, read-only Login Data SQLite, yerel Firefox Login Manager; çerez/parola eylemleri ayrı onaylı ve değerler loglanmıyor.
-- [ ] Firefox, Brave ve Chromium'un kopya profilleriyle runtime aktarım/çoklu pencere/bozuk oturum/şifreli SNSS testleri.
+- [ ] Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Edge'in kopya profilleriyle runtime aktarım/çoklu pencere/bozuk oturum/şifreli SNSS testleri.
 - [ ] Aktarım tamamlanma raporu ve yinelenen kayıt davranışı.
 
 ## Aşama 3 — Kullanıcı deneyimi
