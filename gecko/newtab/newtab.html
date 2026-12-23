@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Yeni Sekme — Kuytu</title>
+  <link rel="search" type="application/opensearchdescription+xml" title="Wikipedia (Türkçe)" href="wikipedia-opensearch.xml">
   <link rel="stylesheet" href="newtab.css">
   <script src="newtab.js" defer></script>
 </head>
 <body>
+  <div id="artwork-backdrop" class="artwork-backdrop" aria-hidden="true"></div>
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="about:home" aria-label="Kuytu ana sayfa">
@@ -26,6 +28,8 @@
         <label class="sr-only" for="query">Web'de ara</label>
         <span class="search-icon" aria-hidden="true">⌕</span>
         <input id="query" name="q" type="search" placeholder="Web'de ara veya adres yaz…" autocomplete="off" spellcheck="false">
+        <label class="sr-only" for="search-engine">Arama motoru</label>
+        <select id="search-engine" class="search-engine" aria-label="Arama motoru"><option value="default">Varsayılan</option><option value="wikipedia">Wikipedia</option></select>
         <kbd>/</kbd>
         <button type="submit" aria-label="Ara">↵</button>
       </form>
@@ -47,7 +51,7 @@
           <input id="artwork-enabled" type="checkbox">
           <span><strong>Her yeni sekmede Wikipedia tablosu göster</strong><small>Wikimedia Commons üzerinden yüksek çözünürlüklü, lisansı belirtilmiş farklı bir tablo getirir.</small></span>
         </label>
-        <p id="artwork-status" class="muted" role="status" aria-live="polite">Kapalı. Etkinleştirince Wikimedia erişim izni istenir.</p>
+        <p id="artwork-status" class="muted" role="status" aria-live="polite">Açık. Her yeni sekmede farklı bir tablo seçilir.</p>
       </div>
       <div class="section-heading">
         <div>
