@@ -31,6 +31,11 @@ jobs:
           node --check extension/routing.js
           node --check extension/background.js
 
+      - name: Validate extension with Mozilla web-ext
+        run: |
+          npm install --global web-ext@10
+          web-ext lint --source-dir extension
+
       - name: Run routing regression tests
         run: node --test tests/*.test.js
 
