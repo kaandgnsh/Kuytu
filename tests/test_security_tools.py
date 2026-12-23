@@ -101,6 +101,9 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertIn("StrictHostKeyChecking=yes", run.call_args.args[0])
         self.assertIn("ProxyCommand=none", run.call_args.args[0])
         self.assertIn("ForwardAgent=no", run.call_args.args[0])
+        self.assertIn("ProxyJump=none", run.call_args.args[0])
+        self.assertIn("ControlMaster=no", run.call_args.args[0])
+        self.assertIs(run.call_args.kwargs["stdin"], __import__("subprocess").DEVNULL)
         self.assertIn("inventory-only", result["execution"])
 
     def test_ssh_probe_rejects_shell_injection_in_alias(self):
