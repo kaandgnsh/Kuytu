@@ -12,6 +12,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("createNullPrincipal({})", module)
         self.assertNotIn("getSystemPrincipal()", module)
         self.assertIn('const MENU_ID = "kuytu-import-browser-data"', module)
+        self.assertIn('const MENU_CONTAINER_ID = "kuytu-migration-menu"', module)
         self.assertNotIn("fetch(", module)
         self.assertNotIn("XMLHttpRequest", module)
         self.assertIn("kuytu-import-chromium-session", module)
