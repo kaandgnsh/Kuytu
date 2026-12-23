@@ -50,6 +50,9 @@
 - [x] Konteyner başına proxy/DNS ayrımı ve sızıntı testleri.
 - [x] Site bazlı kalıcı/geçici/tek kullanımlık izin merkezi.
 - [x] Standart/sıkı/özel parmak izi koruma ayarları. Normal profilde FPP, Sıkı profilde RFP.
+- [x] Yapıştırma koruması: sayfanın panoya koyduğu komut motor içinde, yazılmadan önce denetlenir.
+- [x] Eklenti bekçisi: sahibi değişen veya sessizce güçlü yetki isteyen güncelleme bekletilir.
+- [x] Sayfa adını göstermeyen pencere başlığı; gizli pencerelerde ve Sıkı profilde varsayılan.
 - [ ] HTTPS-Only, sertifika ve TLS ayar ekranı/testleri.
 - [x] Otomatik çerez reddi ve site istisnaları.
 - [ ] Reklam/izleyici filtre listesi yönetimi ve uyumluluk testleri.
@@ -68,6 +71,7 @@
 - [x] Loopback sınırı, protokol/port doğrulaması, bilinmeyen araç reddi, araç yardımcısı ve paket sürümü okuma için Python regresyon testleri eklendi; CI sonucu doğrulanmadı.
 - [x] Content script mesaj sınırı sıkılaştırıldı: web içeriği daemon komutlarına ve güvenlik modu değişikliklerine erişemez; Node regresyon testi CI'a eklendi.
 - [x] Scan Center hedef/kanıt dizinleri kullanıcıya özel 0700 izinle saklanıyor.
+- [x] Yakalanan isteği gönderen konteynerin kaydı ve rollerle yetki testi.
 - [ ] Kali ve BlackArch gerçek sistemlerinde dağıtım algılama ve paket adlarını doğrula.
 - [ ] Gerçek binary sürümü/uyumluluğu, GUI araçlarını güvenli başlatma ve servis yaşam döngüsü.
 - [x] Docker üzerinde Kuytu etiketli, `--internal` internet çıkışı olmayan laboratuvar ağı oluşturma/durum/kaldırma; yalnızca boş ve doğrulanmış Kuytu ağı kaldırılır.
@@ -99,6 +103,7 @@
 - [x] Kuytu eklentileri tarayıcıyla birlikte derlenir; ayrı XPI imzası gerekmez. Diğer eklentilerde imza zorunluluğu açık kalır.
 - [x] Yeni sekme ESR binary üzerinde yerleşik eklenti olarak denendi.
 - [x] Klasik/görsel yer imi görünümleri.
+- [x] Sekme notları (Firefox'un hazır özelliği, Kuytu'da açık).
 
 ### 4. Entegre araçlar
 
@@ -139,6 +144,8 @@
 
 **Gerçek tarayıcıda denenenler (ESR 153.9.0, 2026-12-23):** yeni sekme, çalışma alanları, konteynerler, Tor sekmesi ve konteyneri, gizli pencere, site izinleri, sayfa kaydetme, çeviri, fare hareketleri, bölünmüş ekran, güç tasarrufu, uyuyan sekmeler, dikey sekmeler, SponsorBlock, arşiv bildirimi, indirme, Prism devri, oturum geri yükleme, Firefox ve Chromium'dan veri aktarımı, Sıkı ve Pentest profilleri, trafik yakalama, Repeater, Scan Center, bulgular ve dışa aktarma, laboratuvar ağı, güncelleme ve geri alma. Veri aktarımı uydurma profillerle denendi.
 
-**Paketler:** Kullanıcı kurulumu, Arch paketi ve Flatpak normal ve sıkı kipte açıldı. AppImage açılıyor ve yerel hizmete bağlanıyor; dış ağ bağlantısı, deneme makinesindeki güvenlik duvarı yüzünden denenemedi.
+**0.4.0 ile denenenler (2026-12-23):** yapıştırma koruması (elle kopyalama, `copy` olayı, `writeText`, `write`, aynı kökenli ve kum havuzlu çerçeve, izin hatırlama, kapatma), eklenti bekçisi (yerel deneme eklentisiyle sahip değişimi, sessiz yetki, onaylama, kaldırma), yetki testi (yerel sunucuda iki rolle HTTP ve HTTPS, gzip, veri değiştiren istek), sekme notu ve pencere başlığı. Eklenti bekçisi, gerçekten el değiştirmiş bir Mozilla eklentisiyle denenmedi.
+
+**Paketler:** 0.3.0 ile denendi, 0.4.0 paketleri henüz üretilmedi. Kullanıcı kurulumu, Arch paketi ve Flatpak normal ve sıkı kipte açıldı. AppImage açılıyor ve yerel hizmete bağlanıyor; dış ağ bağlantısı, deneme makinesindeki güvenlik duvarı yüzünden denenemedi.
 
 **Denenmeyenler:** gerçek Kali/BlackArch makineleri, gerçek tarayıcı profillerinden aktarım, GPU ile video çözme, DRM ve kapsamlı gizlilik sızıntısı testleri. Bağımsız güvenlik denetimi yoktur.

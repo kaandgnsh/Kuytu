@@ -46,6 +46,26 @@ Scan Center runs the official Nuclei image in Docker. It needs pentest mode, an 
 
 A tool that stops idle containers can end a scan early. Exclude containers whose name starts with `kuytu-` in such a tool.
 
+## Access test
+
+The access test looks for missing access checks (broken access control). Sign in to each role in its own container and browse through the capture proxy. The traffic list names the container of each request. Open a request that succeeded, choose the roles and start the test.
+
+Kuytu repeats the request once for each role and once without a session, then compares each answer with the original one:
+
+| Result | Meaning |
+|---|---|
+| Got the same answer | 95% or more of the words match. An access check may be missing; Kuytu adds a finding. |
+| Got a similar answer | 60–95% match. Compare it by hand. |
+| Got a different answer | Less than 60% match. |
+| Access denied | Any answer other than 2xx, such as a redirect to the sign-in page. |
+| Server error | 5xx. The result is unclear. |
+
+The cookies of a role come from its container. Token headers (`Authorization`, `X-Api-Key`, `X-Auth-Token`) come from the latest captured request of that container to the same host. Anti-CSRF tokens in a request body are sent unchanged, so a role can be refused for that reason alone.
+
+The limits are those of Repeater: pentest mode, an enabled scope list and a valid engagement record. A method other than GET, HEAD or OPTIONS needs a confirmation each time, because it runs on the target once for each role.
+
+Only the proxy of Kuytu learns the container name. The browser sends it in `Proxy-Authorization`, and the proxy removes it before the request leaves the computer. Burp, ZAP, Caido and other proxies never get it.
+
 ## Hydra Lab Helper
 
 The current helper is deliberately a **command preview only**. It accepts loopback addresses only (`127.0.0.1`, `::1`, `localhost`), a bounded service allowlist and a valid port. It inserts placeholders for the lab username and wordlist; the HTTP POST form option also includes an editable sample login path, form fields and failure marker. It never executes Hydra. It is intended for an isolated local training target, not real accounts or external hosts.

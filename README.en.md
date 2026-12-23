@@ -95,9 +95,20 @@ Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary 
 
 Kuytu ships workspaces, per-container proxy or Tor routes, disposable containers, a site permission page, single-file page saving, the bundled Prism download manager, signed updates with rollback, import from Firefox and Chromium-based browsers, and Tor for a tab, a container or all private windows.
 
+Tools > Protections controls four more features:
+
+- **Clipboard check.** A page that puts a harmful command on the clipboard is stopped, and Kuytu asks you. The text never leaves the computer.
+- **Add-on update check.** An update waits when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.
+- **Tab notes.** Right-click a tab to add a note to its page.
+- **Generic window titles.** Private windows and the strict profile show no page name in the window title.
+
+![The clipboard check stops a command](docs/images/kuytu-yapistirma-korumasi.png)
+
+In the pentest profile, the **access test** repeats a captured request as other containers and without a session, and reports each role that gets the same answer. See [Security Tools](docs/SECURITY_TOOLS.md#access-test).
+
 ![Kuytu new tab page](docs/images/kuytu-yeni-sekme.png)
 
-Gecko has no per-container DNS without a proxy and no per-container download folder. See the main [README](README.md) and [Development Roadmap](docs/ROADMAP.md) for the detailed status.
+The clipboard check knows common attack patterns, not every harmful command. The add-on check cannot see new code that keeps the same owner and permissions. Gecko has no per-container DNS without a proxy and no per-container download folder. See the main [README](README.md) and [Development Roadmap](docs/ROADMAP.md) for the detailed status.
 
 ## Documentation check
 

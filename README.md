@@ -41,6 +41,11 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Tor:** Bir sekmeyi, bir konteyneri veya bütün gizli pencereleri Tor üzerinden açar. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve kapanırken durdurur; Tor'a ulaşamazsa sayfa açılmaz.
 - **Site izinleri:** Ana menü > Site izinleri, bütün kayıtlı izinleri gösterir, değiştirir ve kaldırır.
 - **Fare hareketleri ve bölünmüş ekran:** Hareketler paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma. Bölünmüş ekran dört panele kadar destekler.
+- **Yapıştırma koruması:** Bir sayfa panoya zararlı bir komut koymak isterse kopyalama durur ve Kuytu nedenini söyleyip sorar. Elle kopyalama, betikler ve çerçeveler denetlenir; metin bilgisayardan çıkmaz.
+- **Eklenti bekçisi:** Eklentinin sahibi değişmişse ya da eklenti Firefox'un sormadan verdiği güçlü bir yetki istiyorsa güncelleme bekletilir, eski sürüm çalışır.
+- **Sekme notları:** Sekmeye sağ tık > Not ekle.
+- **Genel pencere başlığı:** Gizli pencerelerde ve Sıkı profilde başlıkta sayfa adı yazmaz; Normal profilde açılabilir.
+- **Korumalar penceresi:** Ana menü > Korumalar, bu dört özelliği açıp kapatır ve bekletilen eklenti güncellemelerini gösterir.
 - **Güç tasarrufu:** Pilde veya düşük şarjda sayfa hareketlerini azaltır; bir saat bakılmayan sekmeleri uyutur.
 - **Sağ tık menüsü:** Sekme grubunda aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
 - **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı profil HTTPS-Only kullanır ve uBlock Origin'de daha çok filtre listesi açar.
@@ -52,13 +57,20 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapatabilir veya kaldırabilirsin. İmza denetimi açık kalır. İlk açılışta internet bağlantısı gerekir. Kuytu bu eklentilerin geliştiricisi değildir.
 
+![Yapıştırma koruması bir komutu durduruyor](docs/images/kuytu-yapistirma-korumasi.png)
+
 ### Yerel Siber Güvenlik Araçları
+
+**Yetki testi:** Her rol için ayrı bir konteynerde oturum aç. Trafik listesi isteği hangi konteynerin gönderdiğini gösterir; bir isteği aç, rolleri seç ve dene. Kuytu isteği her rolle ve oturumsuz yineler, aynı yanıtı alan rolü bulgu olarak yazar. Yalnızca kapsam ve yetki kaydı içindeki hedeflerde çalışır.
+
+![Yetki testi sonucu](docs/images/kuytu-yetki-testi.png)
 
 Security Tools paneli Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Yerel paket veritabanından sürüm bilgisi gösterebilir; eksik araçlar için APT/Pacman komutunu yalnızca önizler. Araç Yardımcısı seçili araç için kısa rehber ve güvenli başlangıç komutu üretir; aktif ağ örnekleri loopback ile sınırlıdır ve hiçbir komut çalıştırılmaz. Hydra için ayrıca loopback laboratuvar yardımcısı bulunur. Kali/BlackArch SSH envanter denetimi, kullanıcının SSH config takma adı ve strict host-key doğrulamasıyla kullanılabilir; bu bir VM yöneticisi veya uzak araç çalıştırma sistemi değildir. Kali/BlackArch gerçek sistem testi, VM yaşam döngüsü ve araçları güvenli çalıştırma henüz tamamlanmamıştır. Ayrıntılar: [Security Tools mimarisi](docs/SECURITY_TOOLS.md).
 
 ### Sınırlar
 
 - Gecko'da konteynere özel DNS yoktur: proxy veya Tor seçilen konteyner adresleri proxy'de çözer, doğrudan bağlananlar ortak DNS'i kullanır. Konteyner başına indirme klasörü de yoktur.
+- Yapıştırma koruması bilinen saldırı kalıplarını tanır, her zararlı komutu yakalayamaz. Eklenti bekçisi, sahibi ve yetkileri aynı kalan bir kod değişikliğini göremez.
 - DRM/codec, GPU ile video çözme ve gizlilik sızıntısı testleri yapılmadı. Bağımsız güvenlik denetimi yoktur.
 
 Aşağıdaki eski Qt prototipinin özellik listesi Gecko sürümünün özelliği olarak değerlendirilmemelidir.

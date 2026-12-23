@@ -24,6 +24,10 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 | Command injection through tool helpers | The tool helpers only build argument arrays and show them; the daemon never runs them. The Nuclei container runs as the current user with `--rm`, limited resources and two private mounts (targets and templates). It uses the bridge network; only a loopback target switches it to the host network, because `127.0.0.1` inside a bridge container is the container itself. |
 | Sensitive data leaked in exported evidence | HAR, WARC and finding exports redact `Cookie`, `Set-Cookie`, `Authorization`, `Proxy-Authorization`, bearer tokens, API keys, and email addresses. |
 | Secrets exposed on disk | The capture database is **not encrypted**. It stays in the private state directory (mode 0700) of the current user. Treat it as sensitive, and use disk encryption if the device can be lost. Imported passwords go to the Firefox password store; a Primary Password protects them only if the user sets one. |
+| A page tricks the user into pasting a command | The engine reports every clipboard write of a page before it happens. Text that matches a known attack pattern is dropped, and the user sees the reason and the full text. The default answer keeps the clipboard unchanged. New or unusual commands can pass. |
+| An add-on is sold or taken over | An update waits if the owner account changed or if it asks for a powerful permission without a Firefox prompt. New code from the same account with the same permissions is not detected. |
+| Other programs read page names from window titles | Private windows and the strict profile show only the browser name. |
+| The access test acts as the wrong user | The session headers of the original request are removed before the headers of the chosen container are added. A test proves that no role carries the session of another. |
 | Stale/rogue daemon left running | The daemon exits automatically on stdin EOF when the browser closes, and terminates the `mitmdump` and `tor` processes it spawned. |
 
 ## Scan evidence storage

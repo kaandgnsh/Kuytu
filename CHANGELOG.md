@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 — Protections and role tests (not stable)
+
+### Added
+- Clipboard check: a page cannot put a harmful command on the clipboard ("ClickFix") without a question. It covers copying by hand, scripts and frames.
+- Add-on update check: an update waits for a decision when the owner of the add-on changed or when it asks for a powerful permission that Firefox grants silently.
+- Access test: repeat a captured request as other containers and without a session, and compare the answers.
+- The captured traffic shows which container sent each request.
+- Tab notes, and window titles without the page name (always in private windows and in the strict profile).
+- Tools > Protections, with a switch for each of these.
+
+### Fixed
+- Compressed responses were stored compressed, so the passive checks and the detail view could not read them.
+
+### Known limitations
+- The clipboard check knows common attack patterns; it cannot recognise every harmful command.
+- The add-on check cannot see a change of code that keeps the same owner and permissions.
+- The access test compares words. Verify each result by hand.
+
 ## 0.3.0 — Gecko browser (not stable)
 
 Kuytu is now its own Firefox ESR 153.9.0 build. The Qt shell below is legacy code.
