@@ -80,6 +80,20 @@ export async function getLinuxChromiumSafeStorageSecret(browserKey) {
       applications: ["chromium"],
       wallets: [["Chromium Keys", "Chromium Safe Storage"]],
     },
+    vivaldi: {
+      // Vivaldi on Linux has been observed using Chromium's Chrome keyring item.
+      applications: ["chrome"],
+      wallets: [["Chrome Keys", "Chrome Safe Storage"]],
+    },
+    opera: {
+      // Opera's Linux OSCrypt identity uses the Chromium Safe Storage entry.
+      applications: ["chromium"],
+      wallets: [["Chromium Keys", "Chromium Safe Storage"]],
+    },
+    edge: {
+      applications: ["msedge"],
+      wallets: [],
+    },
   };
   const identity = identities[browserKey];
   if (!identity) throw new Error("Unsupported Chromium keyring identity.");
