@@ -150,8 +150,12 @@
 
   async function refreshForCurrentPage() {
     const videoId = videoIdFromLocation();
-    if (!videoId || videoId === loadedVideoId) {
-      if (!videoId && requestController) requestController.abort();
+    if (!videoId) {
+      if (requestController) requestController.abort();
+      return;
+    }
+    if (videoId === loadedVideoId) {
+      if (!currentVideo || !currentVideo.isConnected) attachVideo(videoId);
       return;
     }
     currentVideoId = videoId;
