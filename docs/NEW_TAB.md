@@ -39,4 +39,4 @@ Arka plan varsayılan olarak açıktır; Düzenle > Yeni sekme görünümü böl
 
 ## Wikipedia arama motoru
 
-Yeni sekme arama alanındaki seçim listesinden Wikipedia (Türkçe) seçilebilir. Kurulu Firefox arama motorları da listelenir; Varsayılan seçeneği tarayıcının o anki varsayılan arama motorunu kullanır. Wikipedia seçimi Türkçe Wikipedia'nın arama sonuçlarına gider. wikipedia-opensearch.xml dosyası, Firefox'un OpenSearch keşif mekanizmasına Wikipedia'yı ayrıca sunar. Yeni sekme uzantısı tarayıcının varsayılan arama motorunu sessizce değiştirmez.
+Yeni sekme arama alanındaki seçim listesinden Wikipedia (Türkçe) seçilebilir. Bu seçenek yeni sekme içinde doğrudan Türkçe Wikipedia araması yapar; tarayıcının varsayılan motorunu değiştirmez. Kurulu Firefox arama motorları da listelenir; Varsayılan seçeneği tarayıcının o anki varsayılan arama motorunu kullanır. Wikipedia seçimi Türkçe Wikipedia'nın arama sonuçlarına gider. wikipedia-opensearch.xml dosyası, Firefox'un OpenSearch keşif mekanizmasına Wikipedia'yı ayrıca sunar. Yeni sekme uzantısı tarayıcının varsayılan arama motorunu sessizce değiştirmez.
