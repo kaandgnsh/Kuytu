@@ -60,10 +60,13 @@
 - [x] Nmap, Masscan, Wireshark, Burp Suite, OWASP ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei, Nikto, WhatWeb, TLS/DNS/OSINT, Greenbone, ClamAV ve Docker ikili keşfi.
 - [x] Eksik araçlar için APT/Pacman kurulum komutu önizlemesi; otomatik sudo/paket kurulumu yok.
 - [x] Hydra için yalnızca loopback hedefli, placeholder kullanan, çalıştırılmayan laboratuvar komut yardımcısı.
-- [x] Dağıtım/araç kataloğu ve Hydra Lab Helper için Security Tools paneli.
-- [x] Loopback sınırı, protokol/port doğrulaması ve bilinmeyen araç reddi için Python regresyon testleri eklendi; CI sonucu bekleniyor.
+- [x] Dağıtım/araç kataloğu, Hydra Lab Helper ve genel Araç Yardımcısı için Security Tools paneli.
+- [x] Araçlara özel rehber ve güvenli başlangıç komutu önizlemeleri; aktif ağ örnekleri loopback ile sınırlı, hiçbir komut çalıştırılmaz.
+- [x] Debian/Arch paket adı eşlemeleri ve BlackArch deposu etkin değilse uyarı.
+- [x] Yerel dpkg/pacman veritabanından kurulu paket sürümünü gösterme.
+- [x] Loopback sınırı, protokol/port doğrulaması, bilinmeyen araç reddi, araç yardımcısı ve paket sürümü okuma için Python regresyon testleri eklendi; CI sonucu doğrulanmadı.
 - [ ] Kali ve BlackArch gerçek sistemlerinde dağıtım algılama ve paket adlarını doğrula.
-- [ ] GUI araçlarını güvenli başlatma, servis yaşam döngüsü ve sürüm uyumluluğu.
+- [ ] Gerçek binary sürümü/uyumluluğu, GUI araçlarını güvenli başlatma ve servis yaşam döngüsü.
 - [ ] İzole VM/container laboratuvar profilleri ve ağ izolasyonu.
 - [ ] Her aktif aracın ayrı yetki/kapsam politikası, iş kuyruğu, durdurma ve denetim günlüğü.
 - [ ] Native Messaging üzerinden gerçek çalışma zamanı kabul testleri.
