@@ -105,10 +105,10 @@ bash scripts/install-legacy-qt.sh
 
 Bu eski Qt prototip kurulumunu `~/.local/share/kuytu/venv` içine yapar; Gecko tarayıcısını kurmaz. Uygulama menüsünde şu başlatıcıları oluşturur:
 
-- Kuytu — son kullanılan mod
-- Kuytu — Normal
-- Kuytu — Sıkı
-- Kuytu — Pentest
+- Kuytu (Qt prototipi)
+- Kuytu Qt — Normal
+- Kuytu Qt — Sıkı
+- Kuytu Qt — Pentest
 
 Komut satırından:
 
