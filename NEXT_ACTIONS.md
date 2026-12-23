@@ -66,8 +66,9 @@
 
 - [x] Gecko araçlar menüsüne “Başka tarayıcıdan veri aktar…” girişi eklendi; native MigrationUtils sihirbazını açar. Derleme hazırlığı kilitli ESR commit'ini doğrular ve modülü browser chrome'a bağlar; gerçek ESR build/runtime testi bekliyor.
 - [ ] `docs/BROWSER_MIGRATION.md` şartnamesine göre ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil algılama, veri türü bazında seçim, açık onay ve aktarım raporu.
-- [ ] Firefox kaynak profillerinden yer imleri, geçmiş, parolalar, çerezler ve açık sekmeleri Gecko'nun yerleşik migrator altyapısıyla aktar; ESR sürümünde her veri türünü doğrula.
-- [ ] Brave ve Chromium profil keşfi ile standart veri aktarımını bağla; çerez/parola çözümünü yalnızca işletim sistemi anahtarlığı izin veriyorsa yap, aksi durumda güvenli biçimde atla.
+- [ ] Firefox kaynak profillerinden yer imleri, geçmiş, parolalar, çerezler ve açık sekmeleri ayrı ayrı doğrula; yerleşik migrator'ın gerçekten sunduğu kaynaklarla sınırlı kalma.
+- [x] Kilitli ESR 153.9.0 kaynağında Linux BraveProfileMigrator kaydı, Brave profil yolu ve anahtarlık tanımları doğrulandı; her derleme öncesi gecko-verify-migrators.py ile yeniden kontrol edilir. Bu migrator çerez/açık sekme aktarımı sağlamaz.
+- [ ] Brave/Chromium çerez aktarımını OS anahtarlığına bağlı yerel ve fail-closed uygulama.
 - [ ] Brave oturum verisinden sekme gruplarını (ad, renk, sıra) ve her grubun sekmelerini ayrı aktar; grup eşleşmesi başarısızsa sekmeleri kaybetmeden grup dışı aç.
 - [ ] Çerez ve parola aktarımını ayrı, varsayılan kapalı onaylara bağla; hiçbir hassas veriyi loglama veya ağa gönderme.
 - [ ] Firefox, Brave ve Chromium'un kopya profilleriyle aktarım/çakışma/bozuk oturum/anahtarlık kilitli testleri.
