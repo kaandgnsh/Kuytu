@@ -120,7 +120,7 @@ if [[ "$MODE" == "uninstall" ]]; then
   done
   rm -f -- "$DAEMON_DIR/kuytu_daemon.py" "$DAEMON_DIR/proxy_addon.py" "$DAEMON_DIR/scope.py"
   rmdir -- "$DAEMON_DIR" 2>/dev/null || true
-  rm -f -- "$BIN_DIR/kuytu-profile" "$BIN_DIR/kuytu_profiles.py" "$BIN_DIR/m0-selfcheck.py" "$BIN_DIR/m0_selfcheck.py"
+  rm -f -- "$BIN_DIR/kuytu-profile" "$BIN_DIR/kuytu_profiles.py" "$BIN_DIR/m0-selfcheck.py" "$BIN_DIR/m0_selfcheck.py" "$BIN_DIR/verify-xpi.py" "$BIN_DIR/verify-signed-xpi.py"
   rmdir -- "$BIN_DIR" 2>/dev/null || true
   rm -f -- "$XPI_PATH"
   rmdir -- "$INSTALL_ROOT/extensions" 2>/dev/null || true
@@ -149,6 +149,7 @@ install -m 0755 "$ROOT/scripts/kuytu-profile" "$BIN_DIR/kuytu-profile"
 install -m 0644 "$ROOT/scripts/kuytu_profiles.py" "$BIN_DIR/kuytu_profiles.py"
 install -m 0755 "$ROOT/scripts/m0-selfcheck.py" "$BIN_DIR/m0-selfcheck.py"
 install -m 0644 "$ROOT/scripts/m0_selfcheck.py" "$BIN_DIR/m0_selfcheck.py"
+install -m 0644 "$ROOT/scripts/verify-xpi.py" "$BIN_DIR/verify-xpi.py"
 "$PYTHON" "$ROOT/scripts/build-xpi.py" --out "$XPI_PATH"
 "$PYTHON" "$ROOT/scripts/verify-xpi.py" "$XPI_PATH"
 
