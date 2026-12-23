@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import quote, urlparse
 
 from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QUrl, QSettings
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtGui import QAction, QKeySequence, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDialog, QDialogButtonBox, QInputDialog, QLabel,
     QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
@@ -83,6 +83,9 @@ class BrowserPage(QWebEnginePage):
         scheme = url.scheme().lower()
         if scheme in ALLOWED_SCHEMES:
             return True
+        if scheme in {"mailto", "tel"}:
+            QDesktopServices.openUrl(url)
+            return False
         if scheme == "about" and url.toString().lower() == "about:blank":
             return True
         # Do not let web content navigate the browser to file:, data:, javascript:,
@@ -179,9 +182,10 @@ class DownloadsDialog(QDialog):
 
 
 class KuytuWindow(QMainWindow):
-    def __init__(self, private: bool = False):
+    def __init__(self, private: bool = False, initial_urls: list[str] | None = None):
         super().__init__()
         self.private = private
+        self.initial_urls = initial_urls or []
         self.setWindowTitle("Kuytu — Gizli pencere" if private else "Kuytu")
         self.resize(1280, 840)
         self.settings = QSettings("Kuytu", "KuytuBrowser")
@@ -300,6 +304,7 @@ class KuytuWindow(QMainWindow):
         edit_menu = bar.addMenu("Düzen")
         self._menu_action(edit_menu, "Bul…", self.find_in_page, "Ctrl+F")
         self._menu_action(edit_menu, "Adres çubuğuna git", lambda: self.address.setFocus(), "Ctrl+L")
+        self._menu_action(edit_menu, "Sayfayı PDF olarak kaydet…", self.save_page_as_pdf, "Ctrl+Shift+S")
 
         view_menu = bar.addMenu("Görünüm")
         self._menu_action(view_menu, "Yakınlaştır", lambda: self.change_zoom(0.1), "Ctrl++")
@@ -331,8 +336,11 @@ class KuytuWindow(QMainWindow):
         if self.private:
             self.new_tab()
             return
-        urls = self.settings.value("session/urls", [], type=list)
-        restored = [u for u in urls if isinstance(u, str) and u.startswith(("http://", "https://"))]
+        urls = self.initial_urls or self.settings.value("session/urls", [], type=list)
+        restored = [
+            u for u in urls
+            if isinstance(u, str) and u.startswith(("http://", "https://"))
+        ]
         if restored:
             for url in restored[:20]:
                 self.new_tab(QUrl(url))
@@ -565,6 +573,17 @@ class KuytuWindow(QMainWindow):
         else:
             permission.deny()
 
+    def save_page_as_pdf(self):
+        path, _selected = QFileDialog.getSaveFileName(
+            self, "PDF olarak kaydet", str(Path.home() / "sayfa.pdf"),
+            "PDF dosyası (*.pdf)",
+        )
+        if path:
+            if not path.lower().endswith(".pdf"):
+                path += ".pdf"
+            self.current_view().page().printToPdf(path)
+            self.statusBar().showMessage("PDF oluşturma işlemi başlatıldı.", 3000)
+
     def find_in_page(self):
         text, ok = QInputDialog.getText(self, "Sayfada bul", "Aranacak metin:")
         if ok and text:
@@ -619,11 +638,16 @@ class KuytuWindow(QMainWindow):
 
 
 def main() -> int:
-    app = QApplication(sys.argv)
+    app = QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME)
     app.setOrganizationName("Kuytu")
     app.setOrganizationDomain("kuytu.local")
-    window = KuytuWindow()
+    initial_urls = [
+        resolve_input(argument).toString()
+        for argument in sys.argv[1:]
+        if argument.strip()
+    ]
+    window = KuytuWindow(initial_urls=initial_urls)
     geometry = window.settings.value("window/geometry")
     if geometry:
         window.restoreGeometry(geometry)
