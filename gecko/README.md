@@ -15,6 +15,10 @@ Bu klasör Mozilla kaynak kodunu içermez. Kaynak, Kuytu deposunun dışında ay
 
 Mozilla Linux kılavuzu 64-bit Linux, en az 4 GB RAM (8 GB+ önerilir) ve en az 30 GB boş alan belirtir. Kuytu betikleri güvenli pay bırakmak için checkout'ta 45 GiB, build aşamasında 20 GiB ek boş alan ister. CachyOS/Arch, Mozilla'nın birinci sınıf bootstrap hedeflerinden biri değildir; bootstrap eksik paketleri bildirebilir. [Resmî Linux build guide](https://source.firefox.dev/docs/setup/linux_build.html).
 
+## Tek komutla ilk kurulum
+
+Depo kökünden `bash scripts/gecko-setup.sh` çalıştır. Betik kilitli kaynağı kontrol eder/indirir, eksikse `librsvg` kurulumunu sorar, Mozilla bootstrap'i başlatır ve ardından derleme, smoke test ve masaüstü başlatıcısını tamamlar. Bootstrap sırasında Firefox for Desktop seçmelisin. İndirme, paket kurma ve derleme işlemleri yerel bilgisayarında yapılır.
+
 ## Checkout
 
 Depo kökünden:
