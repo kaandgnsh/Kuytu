@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
-from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QUrl, QSettings, QTimer
+from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QUrl, QSettings, QTimer, QLockFile
 from PySide6.QtGui import QAction, QKeySequence, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QDialog, QDialogButtonBox, QInputDialog, QFileDialog,
@@ -148,7 +148,6 @@ class HistoryDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         self.search.textChanged.connect(self.refresh)
-        self.items.itemDoubleClicked.connect(self.accept)
         self.refresh()
 
     def refresh(self):
@@ -678,9 +677,14 @@ class KuytuWindow(QMainWindow):
             self.statusBar().showMessage("Gizli pencerede geçmiş tutulmaz.", 3000)
             return
         dialog = HistoryDialog(self.store, self)
-        dialog.items.itemDoubleClicked.connect(
-            lambda _item: self.new_tab(QUrl(dialog.selected_url())) if dialog.selected_url() else None
-        )
+
+        def open_history_item(_item):
+            url = dialog.selected_url()
+            if url:
+                self.new_tab(QUrl(url))
+                dialog.accept()
+
+        dialog.items.itemDoubleClicked.connect(open_history_item)
         dialog.exec()
 
     def show_downloads(self):
@@ -887,6 +891,7 @@ class KuytuWindow(QMainWindow):
             if url.startswith(("http://", "https://")):
                 urls.append(url)
         window = KuytuWindow(mode=mode, initial_urls=urls)
+        window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         key = id(window)
         _MODE_WINDOWS[key] = window
         window.destroyed.connect(
@@ -950,6 +955,23 @@ def main() -> int:
     mode = args.mode or settings.value("mode/last", "normal", type=str)
     if mode not in MODES:
         mode = "normal"
+
+    # A persistent Chromium profile must not be opened by two independent
+    # processes at once. Private and Strict contexts are memory-only.
+    profile_lock = None
+    if not args.private and mode in {"normal", "pentest"}:
+        lock_dir = data_directory() / "locks"
+        lock_dir.mkdir(parents=True, exist_ok=True)
+        profile_lock = QLockFile(str(lock_dir / f"{mode}.lock"))
+        profile_lock.setStaleLockTime(30000)
+        if not profile_lock.tryLock(0):
+            QMessageBox.warning(
+                None, "Kuytu zaten açık",
+                f"{MODE_LABELS[mode]} profili başka bir Kuytu sürecinde açık. "
+                "Mevcut pencereyi kullan veya önce onu kapat.",
+            )
+            return 2
+
     initial_urls = [resolve_input(value).toString() for value in args.urls if value.strip()]
     window = KuytuWindow(mode=mode, private=args.private, initial_urls=initial_urls)
     geometry = window.settings.value("window/geometry")
