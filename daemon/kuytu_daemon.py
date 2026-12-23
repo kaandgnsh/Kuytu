@@ -1708,7 +1708,7 @@ class KuytuDaemon:
             "for name in nmap masscan wireshark tcpdump burpsuite zaproxy ffuf gobuster "
             "sqlmap hydra john hashcat msfconsole nuclei nikto whatweb sslscan "
             "testssl.sh whois dig amass subfinder gvm-cli clamscan docker; do "
-            "found=$(command -v \"$name\" 2>/dev/null) && printf '%s=%s\\n' \"$name\" \"$found\"; "
+            "if found=$(command -v \"$name\" 2>/dev/null); then printf '%s=%s\\n' \"$name\" \"$found\"; fi; "
             "done"
         )
         remote_command = "sh -c " + "'" + remote_script.replace("'", "'\\''") + "'"
