@@ -379,8 +379,14 @@ const archivePromptCooldown = new Map();
 const ARCHIVE_PROMPT_COOLDOWN_MS = 30000;
 
 async function offerArchivedCopy(details, reason) {
+  let requestHost = '';
+  try {
+    requestHost = new URL(String(details && details.url || '')).hostname.toLowerCase();
+  } catch (_error) {
+    return;
+  }
   if (!details || details.type !== 'main_frame' || !Number.isInteger(details.tabId)
-    || !isHttpUrl(details.url) || /(^|\.)web\.archive\.org\//i.test(details.url)) {
+    || !isHttpUrl(details.url) || requestHost === 'web.archive.org' || requestHost.endsWith('.web.archive.org')) {
     return;
   }
   const key = details.tabId + ':' + details.url;
