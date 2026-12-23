@@ -11,6 +11,7 @@ let shortcuts = [];
 let artworkRequestId = 0;
 let artworkItems = [];
 let artworkIndex = -1;
+let customArtworkObjectUrl = null;
 let suggestionTimer = null;
 let suggestionController = null;
 let suggestionItems = [];
@@ -18,6 +19,13 @@ let suggestionActiveIndex = -1;
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const DEFAULT_ARTWORK_ENABLED = true;
 const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
+const ARTWORK_CATEGORIES = {
+  paintings: "Category:Quality images of paintings",
+  landscapes: "Category:Quality images of landscapes",
+  architecture: "Category:Quality images of architecture",
+  nature: "Category:Quality images of nature"
+};
+const CUSTOM_ARTWORK_DB = "kuytu-newtab-artwork";
 
 function safeUrl(value) {
   try {
@@ -55,8 +63,8 @@ function randomIndex(length) {
   return value[0] % length;
 }
 
-async function fetchFeaturedPaintings(lastTitle) {
-  const params = new URLSearchParams({ action: "query", generator: "categorymembers", gcmtitle: "Category:Quality images of paintings", gcmtype: "file", gcmnamespace: "6", gcmlimit: "50", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "2560", format: "json", formatversion: "2", origin: "*" });
+async function fetchFeaturedPaintings(lastTitle, category) {
+  const params = new URLSearchParams({ action: "query", generator: "categorymembers", gcmtitle: ARTWORK_CATEGORIES[category] || ARTWORK_CATEGORIES.paintings, gcmtype: "file", gcmnamespace: "6", gcmlimit: "50", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "2560", format: "json", formatversion: "2", origin: "*" });
   const response = await fetch(COMMONS_API + "?" + params.toString(), { method: "GET", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Wikimedia yanıt vermedi (" + response.status + ").");
   const payload = await response.json();
@@ -91,27 +99,105 @@ function renderArtwork(index) {
   image.src = artwork.imageUrl;
   document.body.classList.add("has-artwork");
   const credit = $("artwork-credit");
-  credit.href = artwork.sourceUrl;
-  credit.textContent = "Görselin Wiki sayfası · " + artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license;
-  credit.title = credit.textContent;
-  credit.hidden = false;
+  if (artwork.isLocal) {
+    credit.removeAttribute("href");
+    credit.textContent = "Kişisel görsel · Bu cihazda saklanıyor";
+    credit.title = credit.textContent;
+    credit.hidden = false;
+  } else {
+    credit.href = artwork.sourceUrl;
+    credit.textContent = "Görselin Wiki sayfası · " + artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license;
+    credit.title = credit.textContent;
+    credit.hidden = false;
+  }
   $("artwork-status").textContent = "Açık. " + (artworkIndex + 1) + " / " + artworkItems.length + " · Kaynak ve lisans bilgisi bağlantıda.";
   $("artwork-prev").disabled = artworkItems.length < 2;
   $("artwork-next").disabled = artworkItems.length < 2;
   void browser.storage.local.set({ kuytu_artwork_last_title: artwork.title });
 }
 
+
+function openCustomArtworkDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(CUSTOM_ARTWORK_DB, 1);
+    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains("artwork")) request.result.createObjectStore("artwork"); };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Kişisel görsel deposu açılamadı."));
+  });
+}
+
+async function customArtworkTransaction(mode, operation) {
+  const db = await openCustomArtworkDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("artwork", mode);
+    const request = operation(transaction.objectStore("artwork"));
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Kişisel görsel işlemi başarısız."));
+    transaction.oncomplete = () => db.close();
+    transaction.onerror = () => { db.close(); reject(transaction.error || new Error("Kişisel görsel işlemi başarısız.")); };
+  });
+}
+
+async function getCustomArtwork() {
+  return customArtworkTransaction("readonly", store => store.get("background"));
+}
+
+async function setCustomArtwork(blob) {
+  return customArtworkTransaction("readwrite", store => store.put(blob, "background"));
+}
+
+async function deleteCustomArtwork() {
+  return customArtworkTransaction("readwrite", store => store.delete("background"));
+}
+
+async function loadCustomArtwork() {
+  const blob = await getCustomArtwork();
+  if (!blob) return false;
+  if (customArtworkObjectUrl) URL.revokeObjectURL(customArtworkObjectUrl);
+  customArtworkObjectUrl = URL.createObjectURL(blob);
+  artworkItems = [{ title: "Kişisel görsel", imageUrl: customArtworkObjectUrl, artist: "Kullanıcı görseli", license: "Yerel dosya", isLocal: true }];
+  renderArtwork(0);
+  $("artwork-clear-custom").disabled = false;
+  return true;
+}
+
+async function handleCustomArtwork(file) {
+  if (!file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Yalnızca JPEG, PNG veya WebP görselleri desteklenir.");
+  if (file.size > 8 * 1024 * 1024) throw new Error("Görsel en fazla 8 MB olabilir.");
+  const bitmap = await createImageBitmap(file);
+  const validDimensions = bitmap.width >= 1000 && bitmap.height >= 600 && bitmap.width * bitmap.height <= 40000000;
+  bitmap.close();
+  if (!validDimensions) throw new Error("Görsel en az 1000×600 piksel ve en fazla 40 megapiksel olmalı.");
+  await setCustomArtwork(file);
+  await browser.storage.local.set({ kuytu_artwork_custom_enabled: true });
+  await loadCustomArtwork();
+  $("artwork-status").textContent = "Kişisel görsel kullanılıyor. Dosya bu profilin yerel deposunda saklanır.";
+}
+
 async function loadRandomArtwork() {
   const requestId = ++artworkRequestId;
   $("artwork-status").textContent = "Yüksek çözünürlüklü tablo aranıyor…";
   try {
-    const stored = await browser.storage.local.get({ kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED, kuytu_artwork_last_title: "" });
+    const stored = await browser.storage.local.get({
+      kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED,
+      kuytu_artwork_last_title: "",
+      kuytu_artwork_category: "paintings",
+      kuytu_artwork_refresh: "tab",
+      kuytu_artwork_cache: [],
+      kuytu_artwork_cache_at: 0,
+      kuytu_artwork_custom_enabled: false
+    });
     if (stored.kuytu_artwork_enabled !== true) return;
-    const items = await fetchFeaturedPaintings(stored.kuytu_artwork_last_title);
-    const latest = await browser.storage.local.get("kuytu_artwork_enabled");
-    if (requestId !== artworkRequestId || latest.kuytu_artwork_enabled === false) return;
+    if (stored.kuytu_artwork_custom_enabled && await loadCustomArtwork()) return;
+    const refreshMs = stored.kuytu_artwork_refresh === "hourly" ? 3600000 : stored.kuytu_artwork_refresh === "daily" ? 86400000 : 0;
+    const cacheValid = refreshMs > 0 && Array.isArray(stored.kuytu_artwork_cache) && stored.kuytu_artwork_cache.length > 0 && Date.now() - stored.kuytu_artwork_cache_at < refreshMs;
+    const items = cacheValid ? stored.kuytu_artwork_cache : await fetchFeaturedPaintings(stored.kuytu_artwork_last_title, stored.kuytu_artwork_category);
+    const latest = await browser.storage.local.get({ kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED, kuytu_artwork_category: "paintings", kuytu_artwork_custom_enabled: false });
+    if (requestId !== artworkRequestId || latest.kuytu_artwork_enabled === false || latest.kuytu_artwork_custom_enabled || latest.kuytu_artwork_category !== stored.kuytu_artwork_category) return;
     artworkItems = items;
     renderArtwork(0);
+    if (!cacheValid && refreshMs > 0) await browser.storage.local.set({ kuytu_artwork_cache: items, kuytu_artwork_cache_at: Date.now() });
   } catch (error) { if (requestId === artworkRequestId) clearArtwork("Tablo yüklenemedi; sade arka plan korunuyor. " + (error.message || String(error))); }
 }
 
@@ -283,6 +369,28 @@ async function init() {
   if (!Array.isArray(stored.shortcuts)) await browser.storage.local.set({ shortcuts });
   renderShortcuts();
   $("artwork-enabled").addEventListener("change", () => { void setArtworkEnabled($("artwork-enabled").checked); });
+  const artworkPrefs = await browser.storage.local.get({ kuytu_artwork_category: "paintings", kuytu_artwork_refresh: "tab", kuytu_artwork_custom_enabled: false });
+  $("artwork-category").value = ARTWORK_CATEGORIES[artworkPrefs.kuytu_artwork_category] ? artworkPrefs.kuytu_artwork_category : "paintings";
+  $("artwork-refresh").value = ["tab", "hourly", "daily"].includes(artworkPrefs.kuytu_artwork_refresh) ? artworkPrefs.kuytu_artwork_refresh : "tab";
+  $("artwork-category").addEventListener("change", async () => {
+    await browser.storage.local.set({ kuytu_artwork_category: $("artwork-category").value, kuytu_artwork_cache: [], kuytu_artwork_cache_at: 0, kuytu_artwork_custom_enabled: false });
+    void loadRandomArtwork();
+  });
+  $("artwork-refresh").addEventListener("change", async () => {
+    await browser.storage.local.set({ kuytu_artwork_refresh: $("artwork-refresh").value, kuytu_artwork_cache: [], kuytu_artwork_cache_at: 0 });
+    void loadRandomArtwork();
+  });
+  $("artwork-file").addEventListener("change", async () => {
+    try { await handleCustomArtwork($("artwork-file").files[0]); }
+    catch (error) { $("artwork-status").textContent = error.message || String(error); }
+    finally { $("artwork-file").value = ""; }
+  });
+  $("artwork-clear-custom").addEventListener("click", async () => {
+    await deleteCustomArtwork();
+    await browser.storage.local.set({ kuytu_artwork_custom_enabled: false });
+    if (customArtworkObjectUrl) { URL.revokeObjectURL(customArtworkObjectUrl); customArtworkObjectUrl = null; }
+    void loadRandomArtwork();
+  });
   $("artwork-prev").addEventListener("click", () => renderArtwork(artworkIndex - 1));
   $("artwork-next").addEventListener("click", () => renderArtwork(artworkIndex + 1));
   void loadArtworkSettings();
