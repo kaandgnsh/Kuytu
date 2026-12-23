@@ -87,7 +87,7 @@ Launch a dedicated profile in a separate LibreWolf process:
 
 Defaults live in each profile's own `user.js` and are reapplied at startup. The command refuses to overwrite non-empty profiles or launch profiles whose generated configuration has changed. Strict mode enables Resist Fingerprinting, letterboxing and disables WebRTC, which can affect site compatibility and calls. Pentest mode does not set a static proxy: Kuytu's extension controls routing and requires the scope guard before capture. Launch the Pentest profile once before importing its CA so LibreWolf creates `prefs.js`.
 
-Desktop launchers can be installed or removed under the user's XDG applications directory:
+After all three profiles have been created, desktop launchers can be installed or removed under the user's XDG applications directory:
 
     python scripts/kuytu-profile desktop install
     python scripts/kuytu-profile desktop remove

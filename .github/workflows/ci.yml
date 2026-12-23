@@ -56,4 +56,7 @@ jobs:
         run: python scripts/m0-selfcheck.py --help
 
       - name: Check profile CLI
-        run: python scripts/kuytu-profile --help
+        run: |
+          python scripts/kuytu-profile --help
+          python scripts/kuytu-profile desktop --help
+          python scripts/kuytu-profile adopt --help

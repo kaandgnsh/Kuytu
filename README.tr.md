@@ -87,7 +87,7 @@ Profilleri ayrı LibreWolf süreçlerinde başlat:
 
 Ayarlar her profilin kendi `user.js` dosyasına yazılır ve her başlangıçta yeniden uygulanır. Komut dolu profilleri ezmez; üretilen yapılandırması değiştirilmiş profili başlatmayı reddeder. Strict modu RFP ve letterboxing'i açar, WebRTC'yi kapatır; bazı siteleri ve görüntülü görüşmeleri etkileyebilir. Pentest modu sabit proxy tanımlamaz; yönlendirmeyi Kuytu uzantısı yapar ve yakalama öncesi kapsam koruması gerektirir. CA yüklemeden önce Pentest profilini bir kez açarak `prefs.js` dosyasını oluşturt.
 
-Masaüstü başlatıcılarını kullanıcı uygulamaları dizinine kurup kaldırabilirsin:
+Üç profili de oluşturduktan sonra masaüstü başlatıcılarını kullanıcı uygulamaları dizinine kurup kaldırabilirsin:
 
     python scripts/kuytu-profile desktop install
     python scripts/kuytu-profile desktop remove

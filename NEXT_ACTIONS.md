@@ -5,8 +5,8 @@
 - [x] M0-setup: User-scoped Native Messaging installer, XPI build, safe --geri uninstall and private host-manifest rendering.
 - [x] M0-panel: Local traffic/findings sidebar, redacted request details, finding-status updates and bounded HAR/WARC downloads.
 - [ ] M0: Capture pipeline (companion daemon + mitmdump addon + fail-closed cookieStoreId routing + unsigned XPI + SysConfD/Prism verification) -> `docs/m0-verify.md`
-- [x] M1-P: Isolated Normal / Strict / Pentest profile templates, no-overwrite creation, profile validation and separate-process CLI launcher (`kuytu-profile`).
-- [ ] M1: Preference layering, desktop launchers, `/etc` policies + pacman update-survival hook and LibreWolf update-survival verification.
+- [x] M1-P: Isolated Normal / Strict / Pentest profile templates, no-overwrite creation, profile validation, separate-process launch, managed user desktop entries and intentional `user.js` adoption (`kuytu-profile`).
+- [ ] M1: Global preference layering, `/etc` policies + pacman update-survival hook and LibreWolf update-survival verification.
 - [ ] M2: Look & desktop integration (`userChrome.css`, translucent tab strip with adjustable slider, `vurgu-senkron` accent integration, KDE Plasma integration, XDG portal dialogs, VA-API iGPU config, Akhal-Teke SVG/PNG icons, custom New Tab page)
 - [ ] M3: Tor subsystem (per-tab/container/private-window routing, fail-closed kill switch, stream isolation, New Identity, automatic + manual bridges, `.onion` & Onion-Location, WebRTC/DNS/IPv6 leak protection + leak self-test)
 - [ ] M4: Automatic dark mode engine (OKLCH accent-derived palette, prefers-color-scheme respect, per-site toggle)

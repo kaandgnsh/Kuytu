@@ -259,6 +259,8 @@ def install_desktop_launchers(
     script = (cli_path or pathlib.Path(__file__).with_name("kuytu-profile")).expanduser().resolve()
     interpreter = python_executable or sys.executable
     root = profiles_dir.expanduser().resolve()
+    for mode in PROFILE_DIRECTORY_NAMES:
+        validate_profile(profile_path(root, mode), expected_mode=mode)
     destination.mkdir(parents=True, exist_ok=True, mode=0o700)
     written: list[str] = []
 
