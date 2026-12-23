@@ -27,6 +27,7 @@ const TXT = {
     authoriserLabel:'Yetkilendiren kişi / kurum',
     authorityConfirm:'Bu sistemleri test etme yetkim olduğunu onaylıyorum',
     authorityConfirmHint:'Bu, yerel bir operatör beyanıdır; dijital imza veya bağımsız hukuki doğrulama değildir.',
+    attestationRefreshRequired:'Önceki beyan: {when}. Yeni kapsam/tarih kaydı için kutuyu yeniden işaretle.',
     dateFromLabel:'Başlangıç tarihi',
     dateToLabel:'Bitiş tarihi',
     saveEngagement:'Yetkilendirmeyi kaydet',
@@ -61,6 +62,7 @@ const TXT = {
     authoriserLabel:'Authorising person / organisation',
     authorityConfirm:'I confirm that I am authorised to test these systems',
     authorityConfirmHint:'This is a local operator attestation, not a digital signature or independent legal verification.',
+    attestationRefreshRequired:'Previous attestation: {when}. Tick the box again to save a new scope/date record.',
     dateFromLabel:'Start date',
     dateToLabel:'End date',
     saveEngagement:'Save authorization',
@@ -130,7 +132,13 @@ async function loadScopeAndEngagement() {
       if (engagement) {
         $('engagement-name').value = engagement.name || '';
         $('engagement-authoriser').value = engagement.authoriser || '';
-        $('confirm-authority').checked = engagement.operator_confirmed === true;
+        $('confirm-authority').checked = false;
+        if (engagement.operator_confirmed === true) {
+          $('engagement-message').textContent = t('attestationRefreshRequired', {
+            when: engagement.operator_confirmed_at || '—'
+          });
+          $('engagement-message').classList.remove('error');
+        }
         $('engagement-from').value = engagement.date_from || localDateISO(today);
         $('engagement-to').value = engagement.date_to || localDateISO(nextWeek);
         if (!stored.active) {
@@ -241,6 +249,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         confirm_authority: $('confirm-authority').checked
       });
       if (!result || !result.id) throw new Error('The daemon did not return an engagement record');
+      $('confirm-authority').checked = false;
       $('engagement-message').textContent = t('engSaved');
       $('engagement-message').classList.remove('error');
     } catch (error) {
