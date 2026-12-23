@@ -88,7 +88,7 @@ class KuytuProfileTests(unittest.TestCase):
         normal = (applications / "kuytu-normal.desktop").read_text(encoding="utf-8")
         self.assertIn("X-Kuytu-Managed=true", normal)
         self.assertNotIn("--no-remote", normal)  # the CLI applies this when launching
-        self.assertIn("Kuytu Profiles", normal)
+        self.assertIn("--profiles-dir", normal)
         self.assertIn("launch", normal)
         removed = remove_desktop_launchers(applications_dir=applications)
         self.assertEqual(len(removed), 3)

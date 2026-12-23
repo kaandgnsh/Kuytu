@@ -242,7 +242,7 @@ def adopt_profile_user_js(profiles_dir: pathlib.Path, mode: str) -> dict[str, An
 
 def _desktop_escape(argument: str) -> str:
     # Desktop Entry Exec fields are tokenized by the desktop launcher, not a shell.
-    escaped = argument.replace("\\\\", "\\\\\\\\").replace('"', '\\\\"').replace("%", "%%")
+    escaped = argument.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%")
     return '"' + escaped + '"'
 
 
