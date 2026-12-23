@@ -390,6 +390,11 @@ export function parseFirefoxSessionState(state) {
   let ignoredUnsafeOrEmptyTabs = 0;
   state.windows.forEach((win, windowIndex) => {
     if (!win || !Array.isArray(win.tabs)) return;
+    // Firefox marks private windows in SessionStore state; never migrate them.
+    if (win.isPrivate === true) {
+      ignoredUnsafeOrEmptyTabs += win.tabs.length;
+      return;
+    }
     const groupMap = new Map();
     for (const group of Array.isArray(win.groups) ? win.groups : []) {
       if (!group || typeof group.id !== "string") continue;
