@@ -358,9 +358,10 @@ class KuytuWindow(QMainWindow):
         self.lifecycle_timer = QTimer(self)
         self.lifecycle_timer.setInterval(15000)
         self.lifecycle_timer.timeout.connect(self.manage_tab_lifecycle)
-        self.download_directory = Path(
-            QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
+        download_path = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.DownloadLocation
         )
+        self.download_directory = Path(download_path) if download_path else Path.home() / "Downloads"
         self.download_directory.mkdir(parents=True, exist_ok=True)
 
         if self.ephemeral:
