@@ -27,6 +27,7 @@ from PySide6.QtWebEngineCore import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from .storage import BrowserStore
+from .theme import KUYTU_STYLESHEET, new_tab_html
 
 
 APP_NAME = "Kuytu"
@@ -676,7 +677,10 @@ class KuytuWindow(QMainWindow):
         self.tab_last_active[view] = time.monotonic()
         index = self.tabs.addTab(view, "Yeni sekme")
         self.tabs.setCurrentIndex(index)
-        view.setUrl(url or QUrl("about:blank"))
+        if url is None or url.toString() == "about:blank":
+            view.setHtml(new_tab_html(self.search_template()))
+        else:
+            view.setUrl(url)
         view.setFocus()
         return view
 
@@ -1218,6 +1222,7 @@ def main() -> int:
     app.setApplicationName(APP_NAME)
     app.setOrganizationName("Kuytu")
     app.setOrganizationDomain("kuytu.local")
+    app.setStyleSheet(KUYTU_STYLESHEET)
     settings = QSettings("Kuytu", "KuytuBrowser")
     mode = args.mode or settings.value("mode/last", "normal", type=str)
     if mode not in MODES:
