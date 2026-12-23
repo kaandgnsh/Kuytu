@@ -758,7 +758,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   const accepted = Services.prompt.confirm(
     window,
     `${browserLabel} profilini aktar`,
-    `Profil: ${profile.name}\n\nBulunan veriler:\n• Yer imleri: ${hasBookmarks ? "var" : "yok"}\n• Geçmiş: ${hasHistory ? "var" : "yok"}\n• Oturum ve sekme grupları: ${sessionPath ? "var" : "yok"}\n• Çerezler: ${cookiePath ? "var" : "yok"}\n• Parolalar: ${hasLogins ? "veritabanı var" : "yok"}\n\nKaynak tarayıcı tamamen kapalı olmalı. Desteklenen şifreleme biçimleri ve OS anahtarlığı erişimi gereklidir. Yer imleri tekrar aktarılırsa yinelenen kayıtlar oluşabilir.\n\nDevam edilsin mi?`
+    `Profil: ${profile.name}\n\nBulunan veriler:\n• Yer imleri: ${hasBookmarks ? "var" : "yok"}\n• Geçmiş: ${hasHistory ? "var" : "yok"}\n• Oturum ve sekme grupları: ${sessionPath ? "var" : "yok"}\n• Çerezler: ${cookiePath ? "var" : "yok"}\n• Parolalar: ${hasLogins ? "veritabanı var" : "yok"}\n\nKaynak tarayıcı tamamen kapalı olmalı. Desteklenen şifreleme biçimleri ve OS anahtarlığı erişimi gereklidir. Yer imleri ve geçmiş tekrar aktarılırsa yinelenen kayıt/ziyaretler oluşabilir.\n\nDevam edilsin mi?`
   );
   if (!accepted) return;
 
