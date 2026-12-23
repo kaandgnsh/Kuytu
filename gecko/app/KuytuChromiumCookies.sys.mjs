@@ -28,6 +28,7 @@ async function runCommand(commandName, args) {
     command,
     arguments: args,
     environmentAppend: true,
+    stdout: "pipe",
     stderr: "stdout",
   });
   let output = "";
