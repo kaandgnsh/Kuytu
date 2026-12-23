@@ -102,6 +102,8 @@ class BrowserPage(QWebEnginePage):
         scheme = url.scheme().lower()
         if scheme in ALLOWED_SCHEMES:
             return True
+        if scheme == "file" and url.toString() in self.window.allowed_local_files:
+            return True
         if scheme in {"mailto", "tel"}:
             if navigation_type == QWebEnginePage.NavigationType.NavigationTypeLinkClicked:
                 QDesktopServices.openUrl(url)
@@ -319,6 +321,7 @@ class KuytuWindow(QMainWindow):
             if not self.profile_lock.tryLock(0):
                 raise RuntimeError(f"The Kuytu {mode} profile is already open in another process.")
         self.initial_urls = initial_urls or []
+        self.allowed_local_files: set[str] = set()
         self.setWindowTitle(self._window_title("Kuytu"))
         self.resize(1280, 840)
         self.settings = QSettings("Kuytu", "KuytuBrowser")
@@ -468,6 +471,7 @@ class KuytuWindow(QMainWindow):
         bar = self.menuBar()
         file_menu = bar.addMenu("Dosya")
         self._menu_action(file_menu, "Yeni sekme", lambda: self.new_tab(), "Ctrl+T")
+        self._menu_action(file_menu, "Dosya aç…", self.open_local_file, "Ctrl+O")
         self._menu_action(file_menu, "Yeni gizli pencere", self.open_private_window, "Ctrl+Shift+N")
         self._menu_action(file_menu, "Kapat", self.close, "Alt+F4")
 
@@ -570,6 +574,13 @@ class KuytuWindow(QMainWindow):
         view.setUrl(url or QUrl("about:blank"))
         view.setFocus()
         return view
+
+    def open_local_file(self):
+        path, _selected = QFileDialog.getOpenFileName(self, "Yerel dosya aç", str(Path.home()))
+        if path:
+            url = QUrl.fromLocalFile(path)
+            self.allowed_local_files.add(url.toString())
+            self.current_view().setUrl(url)
 
     def navigate(self):
         self.current_view().setUrl(resolve_input(self.address.text(), self.search_template()))
