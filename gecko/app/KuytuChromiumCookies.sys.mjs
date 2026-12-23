@@ -267,7 +267,8 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
     const partitionColumn = columns.has("top_frame_site_key")
       ? "top_frame_site_key"
       : "'' AS top_frame_site_key";
-    const crossAncestorColumn = columns.has("has_cross_site_ancestor")
+    const hasCrossAncestorColumn = columns.has("has_cross_site_ancestor");
+    const crossAncestorColumn = hasCrossAncestorColumn
       ? "has_cross_site_ancestor"
       : "0 AS has_cross_site_ancestor";
     const cookieColumns = new Set(schema.map(row => row.getResultByName("name")));
@@ -300,7 +301,7 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
           )
         : "";
       if (isPartitioned) partitioned++;
-      if (isPartitioned && !partitionKey) {
+      if (isPartitioned && (!hasCrossAncestorColumn || !partitionKey)) {
         skip();
         continue;
       }
