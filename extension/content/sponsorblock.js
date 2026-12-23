@@ -10,6 +10,25 @@
   if (window.top !== window || !globalThis.browser || !browser.storage) return;
 
   const API = 'https://sponsor.ajay.app/api/skipSegments/';
+  const TEXT = {
+    tr: {
+      found: (count) => count + ' SponsorBlock bölümü bulundu',
+      skipped: (category, seconds) => 'SponsorBlock · ' + category + ' · ' + seconds + ' sn atlandı'
+    },
+    en: {
+      found: (count) => count + ' SponsorBlock segments found',
+      skipped: (category, seconds) => 'SponsorBlock · ' + category + ' · ' + seconds + 's skipped'
+    }
+  };
+  let language = 'tr';
+  const CATEGORY_LABELS = {
+    tr: { sponsor: 'sponsor', selfpromo: 'kendi tanıtımı', intro: 'giriş', outro: 'çıkış',
+      interaction: 'etkileşim', preview: 'ön izleme', music_offtopic: 'konu dışı müzik',
+      filler: 'dolgu', hook: 'hook', poi_highlight: 'öne çıkan an', exclusive_access: 'özel erişim' },
+    en: { sponsor: 'sponsor', selfpromo: 'self promotion', intro: 'intro', outro: 'outro',
+      interaction: 'interaction', preview: 'preview', music_offtopic: 'off-topic music',
+      filler: 'filler', hook: 'hook', poi_highlight: 'highlight', exclusive_access: 'exclusive access' }
+  };
   let settings = {
     enabled: false,
     categories: ['sponsor', 'selfpromo', 'interaction']
@@ -158,7 +177,8 @@
     const key = found.uuid || (found.start + ':' + found.end);
     skipped.add(key);
     currentVideo.currentTime = Math.min(found.end + 0.05, Number.isFinite(duration) ? duration : found.end);
-    showToast('SponsorBlock · ' + found.category + '  ·  ' + (found.end - found.start).toFixed(1) + 's');
+    const category = (CATEGORY_LABELS[language] || CATEGORY_LABELS.tr)[found.category] || found.category;
+    showToast(TEXT[language].skipped(category, (found.end - found.start).toFixed(1)));
   }
 
   async function refreshForCurrentPage() {
@@ -196,7 +216,7 @@
       currentSegments = segments;
       attachVideo(videoId);
       if (segments.length) {
-        showToast('SponsorBlock · ' + segments.length + ' bölüm bulundu');
+        showToast(TEXT[language].found(segments.length));
       }
     } catch (error) {
       if (error && error.name !== 'AbortError') {
@@ -219,8 +239,10 @@
     try {
       const stored = await browser.storage.local.get({
         kuytu_sponsorblock_enabled: false,
-        kuytu_sponsorblock_categories: ['sponsor', 'selfpromo', 'interaction']
+        kuytu_sponsorblock_categories: ['sponsor', 'selfpromo', 'interaction'],
+        kuytu_ui_lang: 'tr'
       });
+      language = stored.kuytu_ui_lang === 'en' ? 'en' : 'tr';
       settings.enabled = Boolean(stored.kuytu_sponsorblock_enabled);
       settings.categories = Array.isArray(stored.kuytu_sponsorblock_categories)
         ? stored.kuytu_sponsorblock_categories.filter((item) => typeof item === 'string')
@@ -237,7 +259,7 @@
 
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (changes.kuytu_sponsorblock_enabled || changes.kuytu_sponsorblock_categories) {
+    if (changes.kuytu_sponsorblock_enabled || changes.kuytu_sponsorblock_categories || changes.kuytu_ui_lang) {
       void loadSettings();
     }
   });
