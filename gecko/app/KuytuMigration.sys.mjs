@@ -66,6 +66,18 @@ function openKuytuMigrationWizard() {
   return MigrationUtils.showMigrationWizard(window);
 }
 
+function chooseMigrationDataTypes({ title, profile, warning, items }) {
+  const result = {};
+  window.openDialog(
+    "chrome://browser/content/kuytu-migration-dialog.xhtml",
+    "kuytu-migration-dialog",
+    "chrome,modal,centerscreen,resizable",
+    { title, heading: "Aktarılacak veri türleri", profile, warning, items },
+    result
+  );
+  return result.accepted ? new Set(result.selected || []) : null;
+}
+
 function chooseFile(title, filterName, filterPattern) {
   return new Promise(resolve => {
     const picker = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
