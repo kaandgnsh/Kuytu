@@ -73,3 +73,8 @@ This is a network foundation only. It does not pull images, create containers, m
 ## Container laboratory security boundary
 
 The current `kuytu-lab` feature manages an empty Docker internal network only. It does not yet create or run Kali/BlackArch containers and must not be described as a complete sandbox. Docker's `--internal` network option blocks ordinary external routing, but it is not by itself proof that a container cannot reach host services through bridge/gateway paths. Host firewall enforcement, hardened container settings, immutable image verification, resource quotas, lifecycle supervision and Scope/engagement integration are still required before launching any lab image. The full implementation contract is in [LAB_SECURITY_MODEL.md](LAB_SECURITY_MODEL.md).
+
+
+## Docker environment preflight
+
+The Security Tools panel can run a read-only `docker info --format` inspection and display the daemon/server version, kernel, storage driver, cgroup configuration, and whether Docker reports rootless, seccomp and AppArmor security options. It does not change daemon settings, pull images, or create/start containers. Missing indicators are shown as review warnings, not as proof that the host is insecure: distributions may enforce other controls, and Docker's reported options are not a complete security audit. A successful preflight does not certify container isolation or make the current lab network a sandbox.
