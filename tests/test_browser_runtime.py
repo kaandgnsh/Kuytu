@@ -2,6 +2,8 @@
 import os
 import tempfile
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 
 os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu")
 os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
@@ -42,11 +44,31 @@ class BrowserRuntimeTests(unittest.TestCase):
         view = window.current_view()
         loop = QEventLoop()
         view.loadFinished.connect(lambda _ok: loop.quit())
-        view.setHtml("<html><head><title>Kuytu smoke</title></head><body>rendered</body></html>")
-        QTimer.singleShot(8000, loop.quit)
-        loop.exec()
-        self.assertEqual(view.title(), "Kuytu smoke")
-        window.close()
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b"<html><head><title>Kuytu smoke</title></head><body>rendered</body></html>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            view.loadFinished.connect(lambda _ok: loop.quit())
+            view.setUrl(QUrl(f"http://127.0.0.1:{server.server_port}/"))
+            QTimer.singleShot(8000, loop.quit)
+            loop.exec()
+            self.assertEqual(view.title(), "Kuytu smoke")
+        finally:
+            server.shutdown()
+            server.server_close()
+            window.close()
 
     def test_normal_profile_is_persistent_and_uses_its_own_storage(self):
         window = KuytuWindow(private=False)
