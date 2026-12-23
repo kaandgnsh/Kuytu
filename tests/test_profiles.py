@@ -101,7 +101,7 @@ class KuytuProfileTests(unittest.TestCase):
 
     def test_adopt_accepts_intentional_user_js_changes(self):
         path = pathlib.Path(create_profile(self.root, "normal")["path"])
-        (path / "user.js").write_text("user_pref('custom', true);\\n", encoding="utf-8")
+        (path / "user.js").write_text("user_pref('custom', true);\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             validate_profile(path)
         result = adopt_profile_user_js(self.root, "normal")
@@ -124,9 +124,11 @@ class KuytuProfileTests(unittest.TestCase):
         self.assertEqual(len(written), 3)
         normal = (applications / "kuytu-normal.desktop").read_text(encoding="utf-8")
         self.assertIn("X-Kuytu-Managed=true", normal)
-        self.assertEqual(normal.splitlines()[0], "[Desktop Entry]")
-        self.assertIn("Name=Kuytu Normal", normal)
-        self.assertEqual(normal.splitlines()[-1], "X-Kuytu-Profile=normal")
+        for mode in ("normal", "strict", "pentest"):
+            entry = (applications / f"kuytu-{mode}.desktop").read_text(encoding="utf-8")
+            self.assertEqual(entry.splitlines()[0], "[Desktop Entry]")
+            self.assertIn(f"Name=Kuytu {mode.capitalize()}", entry)
+            self.assertEqual(entry.splitlines()[-1], f"X-Kuytu-Profile={mode}")
         self.assertNotIn("--no-remote", normal)  # the CLI applies this when launching
         self.assertIn("--profiles-dir", normal)
         self.assertIn("Profiles With Spaces", normal)
@@ -140,7 +142,7 @@ class KuytuProfileTests(unittest.TestCase):
         applications = self.root / "applications"
         applications.mkdir()
         foreign = applications / "kuytu-normal.desktop"
-        foreign.write_text("[Desktop Entry]\\nName=Personal launcher\\n", encoding="utf-8")
+        foreign.write_text("[Desktop Entry]\nName=Personal launcher\n", encoding="utf-8")
         with self.assertRaisesRegex(FileExistsError, "unowned"):
             install_desktop_launchers(self.root, applications_dir=applications)
         self.assertIn("Personal launcher", foreign.read_text(encoding="utf-8"))
