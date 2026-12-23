@@ -121,6 +121,10 @@ bash uninstall.sh
 
 Kaldırma Kuytu profillerini ve uygulama ayarlarını siler; indirilen dosyaları silmez.
 
+## Otomatik doğrulama
+
+GitHub Actions, eski Qt prototipinin Python testlerini ve Gecko yardımcı betiklerinin ShellCheck/sözdizimi kontrollerini çalıştırır. `tests/test_gecko_launcher.sh` kurulu bir Firefox ikilisi yerine izole sahte ikili kullanarak profil seçimi, URL aktarımı, gizli pencere argümanı ve geçici profil temizleme akışını sınar. Bu test gerçek Gecko derlemesi, web gezinme, gizlilik sızıntısı veya eklenti uyumluluğu testi değildir. CI sonucu GitHub Actions sayfasından doğrulanmalıdır.
+
 ## Geliştirme
 
 ```bash
