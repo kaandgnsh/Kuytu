@@ -16,6 +16,9 @@ const {
 const {
   importLinuxChromiumCookies,
   importLinuxChromiumLogins,
+  getLinuxChromiumSafeStorageSecret,
+  deriveLinuxCookieKey,
+  decryptLinuxChromiumSessionCommand,
 } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-chromium-cookies.sys.mjs"
 );
@@ -30,7 +33,9 @@ const {
 );
 
 const MENU_ID = "kuytu-import-browser-data";
-const CHROMIUM_MENU_ID = "kuytu-import-chromium-session";
+const BRAVE_SESSION_MENU_ID = "kuytu-import-brave-session";
+const CHROME_SESSION_MENU_ID = "kuytu-import-chrome-session";
+const CHROMIUM_SESSION_MENU_ID = "kuytu-import-chromium-session";
 const FIREFOX_MENU_ID = "kuytu-import-firefox-session";
 const BRAVE_COOKIES_MENU_ID = "kuytu-import-brave-cookies";
 const CHROME_COOKIES_MENU_ID = "kuytu-import-chrome-cookies";
@@ -151,9 +156,9 @@ async function openImportedTabs(parsed, sourceLabel) {
   );
 }
 
-async function importChromiumSession() {
+async function importChromiumSession(browserKey, browserLabel) {
   const file = await chooseFile(
-    "Brave / Chromium oturum dosyasını seç",
+    `${browserLabel} oturum dosyasını seç`,
     "Chromium session files",
     "Session_*"
   );
@@ -166,8 +171,19 @@ async function importChromiumSession() {
     const info = await IOUtils.stat(file.path);
     if (info.size > 64 * 1024 * 1024) throw new Error("Session file exceeds the 64 MiB safety limit.");
     const bytes = await IOUtils.read(file.path);
-    const parsed = parseChromiumSession(bytes);
-    await openImportedTabs(parsed, "Brave / Chromium");
+    let keyPromise;
+    const decryptCommand = async encrypted => {
+      if (!keyPromise) {
+        keyPromise = (async () => {
+          const secret = await getLinuxChromiumSafeStorageSecret(browserKey);
+          return deriveLinuxCookieKey(secret);
+        })();
+      }
+      const key = await keyPromise;
+      return decryptLinuxChromiumSessionCommand(encrypted, key);
+    };
+    const parsed = await parseChromiumSession(bytes, decryptCommand);
+    await openImportedTabs(parsed, browserLabel);
   } catch (error) {
     Services.prompt.alert(
       window,
@@ -387,9 +403,21 @@ function installMenuItems() {
   );
   addToolsMenuItem(
     toolsPopup,
-    CHROMIUM_MENU_ID,
-    "Brave / Chromium açık sekmelerini ve gruplarını aktar…",
-    importChromiumSession
+    BRAVE_SESSION_MENU_ID,
+    "Brave açık sekmelerini ve gruplarını aktar…",
+    () => importChromiumSession("brave", "Brave")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    CHROME_SESSION_MENU_ID,
+    "Google Chrome açık sekmelerini ve gruplarını aktar…",
+    () => importChromiumSession("chrome", "Google Chrome")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    CHROMIUM_SESSION_MENU_ID,
+    "Chromium açık sekmelerini ve gruplarını aktar…",
+    () => importChromiumSession("chromium", "Chromium")
   );
   addToolsMenuItem(
     toolsPopup,
