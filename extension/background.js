@@ -298,14 +298,9 @@ async function createRoutedTab(sourceTab, url) {
   if (sourceTab && Number.isInteger(sourceTab.windowId)) options.windowId = sourceTab.windowId;
   if (sourceTab && sourceTab.cookieStoreId) options.cookieStoreId = sourceTab.cookieStoreId;
 
-  let created;
-  try {
-    created = await browser.tabs.create(options);
-  } catch (error) {
-    if (!options.cookieStoreId) throw error;
-    delete options.cookieStoreId;
-    created = await browser.tabs.create(options);
-  }
+  // Never silently fall back to another cookie store: that could change the
+  // source tab's container or privacy routing context.
+  const created = await browser.tabs.create(options);
 
   const overrides = routingState.tabTorOverrides || {};
   if (sourceTab && Object.prototype.hasOwnProperty.call(overrides, sourceTab.id)) {
