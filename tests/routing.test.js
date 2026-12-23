@@ -168,7 +168,7 @@ test('New Identity advances private-window and cookie-store Tor keys', () => {
 });
 
 test('New Identity changes the active tab SOCKS authentication epoch', () => {
-  const state = defaultRoutingState();
+  const state = Object.assign(defaultRoutingState(), { torAlive: true });
   state.tabTorOverrides[17] = true;
   const details = { url: 'https://example.com', cookieStoreId: 'firefox-default', tabId: 17, windowId: 3 };
   const before = decideRoute(details, state);

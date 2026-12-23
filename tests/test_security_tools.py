@@ -119,7 +119,7 @@ class SecurityToolsTests(unittest.TestCase):
             "nmap=/usr/bin/nmap\n"
         )
         completed = mock.Mock(returncode=0, stdout=fake_output, stderr="")
-        with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/ssh"), \\
+        with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/ssh"), \
              mock.patch("kuytu_daemon.subprocess.run", return_value=completed) as run:
             result = self.daemon.ssh_environment_probe({"alias": "blackarch-lab"})
             remote_command = run.call_args.args[0][-1]
@@ -167,7 +167,7 @@ class SecurityToolsTests(unittest.TestCase):
             self.assertTrue(result["command"])
 
     def test_tool_preview_helpers_never_spawn_processes(self):
-        with mock.patch("kuytu_daemon.subprocess.run", side_effect=AssertionError("must not execute")), \\
+        with mock.patch("kuytu_daemon.subprocess.run", side_effect=AssertionError("must not execute")), \
              mock.patch("kuytu_daemon.subprocess.Popen", side_effect=AssertionError("must not execute")):
             self.daemon.tool_assist({"tool": "nmap"})
             self.daemon.hydra_lab_helper({"host": "127.0.0.1", "service": "ssh"})

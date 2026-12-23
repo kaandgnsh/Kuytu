@@ -34,7 +34,7 @@ def verify() -> list[str]:
     doc = ROOT / "docs/PRISM_INTEGRATION.md"
     if not doc.is_file():
         errors.append("Prism integration documentation is missing.")
-    elif "cookies" not in doc.read_text(encoding="utf-8").lower():
+    elif "çerez" not in doc.read_text(encoding="utf-8").lower():
         errors.append("Prism data-flow and cookie handling must be documented.")
     return errors
 

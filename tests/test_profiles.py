@@ -52,7 +52,7 @@ class KuytuProfileTests(unittest.TestCase):
         self.assertIn('"media.peerconnection.enabled", false', strict)
         self.assertIn('"dom.security.https_only_mode", false', pentest)
         self.assertNotIn("network.proxy.", pentest)
-        self.assertNotIn('"privacy.resistFingerprinting"', pentest)
+        self.assertIn('"privacy.resistFingerprinting", false', pentest)
 
     def test_refuses_to_overwrite_nonempty_profile(self):
         target = self.root / PROFILE_DIRECTORY_NAMES["normal"]

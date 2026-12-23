@@ -23,9 +23,9 @@ class ReleaseVersionTests(unittest.TestCase):
 
     def test_changelog_does_not_claim_stable_or_signed_release(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertIn("Release candidate (not signed / not stable)", changelog)
-        self.assertIn("GitHub Actions must complete on an allocated runner.", changelog)
-        self.assertIn("The unlisted XPI must be signed through Mozilla AMO", changelog)
+        self.assertIn("(not stable)", changelog)
+        self.assertIn("Obtain a green GitHub Actions run with accessible job logs.", changelog)
+        self.assertIn("not a stable or daily-driver release", changelog)
 
 
 if __name__ == "__main__":

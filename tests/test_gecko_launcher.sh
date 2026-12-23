@@ -8,7 +8,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 test_home="$tmp/home"
 data_home="$tmp/data"
 config_home="$tmp/config"
-mkdir -p "$test_home" "$data_home/kuytu/app/distribution" "$data_home/kuytu/runtime/scripts" "$data_home/kuytu/runtime/gecko/profile/chrome" "$config_home"
+mkdir -p "$test_home" "$data_home/kuytu/app/distribution" "$data_home/kuytu/runtime/scripts" "$data_home/kuytu/runtime/gecko/profile/chrome" "$data_home/kuytu/runtime/gecko/distribution" "$config_home"
 cp "$repo_root/scripts/gecko-run.sh" "$data_home/kuytu/runtime/scripts/gecko-run.sh"
 cp "$repo_root/gecko/profile/user.js" "$data_home/kuytu/runtime/gecko/profile/user.js"
 cp "$repo_root/gecko/profile/strict.js" "$data_home/kuytu/runtime/gecko/profile/strict.js"

@@ -22,10 +22,10 @@ class StandaloneBrowserContractTests(unittest.TestCase):
 
     def test_uses_embedded_webengine_not_external_browser_launcher(self):
         imports = {
-            alias.name
+            name
             for node in ast.walk(self.tree)
             if isinstance(node, (ast.Import, ast.ImportFrom))
-            for alias in (node.names if isinstance(node, ast.Import) else [node])
+            for name in ([alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module])
         }
         self.assertIn("PySide6.QtWebEngineWidgets", imports)
         self.assertIn("PySide6.QtWebEngineCore", imports)

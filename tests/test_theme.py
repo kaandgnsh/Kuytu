@@ -9,7 +9,7 @@ from browser.theme import KUYTU_STYLESHEET, new_tab_html
 class NewTabThemeTests(unittest.TestCase):
     def test_stylesheet_contains_dark_kuytu_palette(self):
         self.assertIn("#101311", KUYTU_STYLESHEET)
-        self.assertIn("#3e704a", KUYTU_STYLESHEET)
+        self.assertIn("#477b58", KUYTU_STYLESHEET)
 
     def test_new_tab_embeds_selected_search_template(self):
         page = new_tab_html("https://www.google.com/search?q={query}")

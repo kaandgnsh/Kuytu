@@ -31,7 +31,7 @@ class DataCollectionConsentTests(unittest.TestCase):
     def test_revoking_consent_stops_capture_proxy(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
         listener = source.index("browser.permissions.onRemoved.addListener")
-        revoke = source.index("(removed.data_collection.includes('websiteActivity') || removed.data_collection.includes('websiteContent'))", listener)
+        revoke = source.index("removedCollections.includes('websiteActivity') || removedCollections.includes('websiteContent')", listener)
         stop = source.index("callDaemon('proxy_stop')", revoke)
         self.assertLess(revoke, stop)
 
