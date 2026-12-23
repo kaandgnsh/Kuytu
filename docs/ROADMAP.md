@@ -54,6 +54,20 @@
 - [ ] Otomatik çerez reddi ve site istisnaları.
 - [ ] Reklam/izleyici filtre listesi yönetimi ve uyumluluk testleri.
 
+### 2A. Yerel siber güvenlik araçları (Kali / BlackArch)
+
+- [x] Yerel daemon üzerinden Kali/Debian ve BlackArch/Arch ailesi algılama.
+- [x] Nmap, Masscan, Wireshark, Burp Suite, OWASP ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei, Nikto, WhatWeb, TLS/DNS/OSINT, Greenbone, ClamAV ve Docker ikili keşfi.
+- [x] Eksik araçlar için APT/Pacman kurulum komutu önizlemesi; otomatik sudo/paket kurulumu yok.
+- [x] Hydra için yalnızca loopback hedefli, placeholder kullanan, çalıştırılmayan laboratuvar komut yardımcısı.
+- [x] Dağıtım/araç kataloğu ve Hydra Lab Helper için Security Tools paneli.
+- [x] Loopback sınırı, protokol/port doğrulaması ve bilinmeyen araç reddi için Python regresyon testleri eklendi; CI sonucu bekleniyor.
+- [ ] Kali ve BlackArch gerçek sistemlerinde dağıtım algılama ve paket adlarını doğrula.
+- [ ] GUI araçlarını güvenli başlatma, servis yaşam döngüsü ve sürüm uyumluluğu.
+- [ ] İzole VM/container laboratuvar profilleri ve ağ izolasyonu.
+- [ ] Her aktif aracın ayrı yetki/kapsam politikası, iş kuyruğu, durdurma ve denetim günlüğü.
+- [ ] Native Messaging üzerinden gerçek çalışma zamanı kabul testleri.
+
 ### 3. Sekmeler, arayüz ve çalışma alanları
 
 - [x] Çalışma alanı kalıcı veri şeması v1, örnek kayıt ve saf JS durum çekirdeği eklendi; CRUD/sıralama/sekme kaydı, URL sır filtreleme ve gelecek şemayı ezmeme davranışları için Node testleri CI'a bağlandı. Gecko runtime entegrasyonu henüz yok.
@@ -111,6 +125,8 @@
 - [ ] Daha sonraki aşama: Windows ve macOS.
 
 ## Şu anki gerçek durum
+
+**Siber güvenlik araçları:** Security Tools paneli, Kali/BlackArch aile algılama, PATH tabanlı araç keşfi, APT/Pacman komut önizlemesi ve loopback-only Hydra laboratuvar yardımcısı depoda. Bunlar gerçek Kali/BlackArch makinelerinde doğrulanmış değil; araçları çalıştırma/kurma özelliği değildir.
 
 **Kod tarafında:** İlk Gecko kaynak kilidi, derleme/kurulum betikleri, Kuytu markalama overlay'i, profil ayrımı, arama motorları, yerel sekme grupları/konteyner tercihleri ve temel eklenti politikaları depoda mevcut.
 
