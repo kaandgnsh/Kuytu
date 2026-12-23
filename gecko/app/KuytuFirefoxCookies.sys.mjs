@@ -4,9 +4,11 @@
 
 const MAX_COOKIE_ROWS = 100000;
 
-export function firefoxCookieExpiryToUnixMilliseconds(expirySeconds) {
-  const value = Number(expirySeconds);
-  return Number.isFinite(value) && value > 0 ? Math.floor(value) * 1000 : 0;
+export function firefoxCookieExpiryToUnixMilliseconds(storedExpiry) {
+  const value = Number(storedExpiry);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  // Firefox schema 15+ stores expiry in milliseconds; older profiles used seconds.
+  return Math.floor(value < 100_000_000_000 ? value * 1000 : value);
 }
 
 export function parseOriginAttributes(raw) {
@@ -90,8 +92,8 @@ export async function importFirefoxCookies(databasePath) {
       const name = row.getResultByName("name");
       const value = row.getResultByName("value");
       const path = row.getResultByName("path") || "/";
-      const expirySeconds = Number(row.getResultByName("expiry") || 0);
-      const expiry = firefoxCookieExpiryToUnixMilliseconds(expirySeconds);
+      const storedExpiry = row.getResultByName("expiry") || 0;
+      const expiry = firefoxCookieExpiryToUnixMilliseconds(storedExpiry);
       const isSession = expiry === 0;
       if (!isSession && expiry <= Date.now()) {
         skipped++;
