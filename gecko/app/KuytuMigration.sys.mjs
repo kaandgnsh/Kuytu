@@ -858,7 +858,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
     report.push("Çerez aktarımı ayrı çerez raporunda ayrıntılandırıldı.");
   }
   if (selected.has("passwords")) {
-    await importLinuxChromiumLogins(loginPath, browserKey);
+    await importChromiumLogins(browserKey, browserLabel, loginPath);
     report.push("Parola aktarımı ayrı parola raporunda ayrıntılandırıldı.");
   }
   if (!report.length) report.push("Seçilen veri türlerinden hiçbiri aktarılmadı.");
