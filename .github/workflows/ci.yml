@@ -31,7 +31,7 @@ jobs:
       - name: Install display server
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb
+          sudo apt-get install -y xvfb libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 libxcb-randr0 libxcb-shape0 libxcb-xfixes0 libegl1 libgl1
 
       - name: Install Kuytu and runtime dependencies
         run: |
