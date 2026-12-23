@@ -1,29 +1,32 @@
 # Changelog
 
-## 0.2.0 — Release candidate (not signed / not stable)
+## 0.2.0 — Standalone browser development milestone (not stable)
 
 ### Added
-- Original Gesturefy-inspired gesture engine with selectable left/middle/right activation, wheel and rocker gestures, custom command mappings and tab/zoom actions.
-- Wayback history and Save Page Now context-menu actions, plus opt-in notifications for missing/unreachable pages.
-- YouTube SponsorBlock integration with explicit opt-in, category controls, four-character SHA-256 prefix queries and skip-only segments.
-- Linux sysfs battery/AC detection with automatic Energy Saver, low-motion styling and cautious idle-tab discard.
-- Two-, three- and four-pane sandboxed workspace with open-in-new-tab fallback.
+- Separate Qt 6 WebEngine desktop browser shell; does not require LibreWolf/Firefox or reuse their profiles.
+- Normal and Pentest persistent profiles, plus off-the-record Strict and Private profiles.
+- Last-used mode restore and dedicated desktop launchers for each mode.
+- Tabs, address/search bar, history, bookmarks, downloads, permission prompts and PDF viewing/printing.
+- Background tab freezing based on QtWebEngine lifecycle recommendations; automatic discard remains opt-in.
+- CachyOS/Arch local installer, XDG-aware data paths, desktop entries and uninstaller.
+- Runtime and data-layer tests for the standalone browser.
 
 ### Changed
-- Signed production installation is separated from source development setup: `install-release.sh` validates the signed 0.2.0 XPI and installs the native daemon without Node.js.
-- UI strings for the new settings and workspace support Turkish and English.
-- Archive/workspace tabs preserve the source container and per-tab Tor route; creation fails closed instead of silently changing containers.
-- Release tooling checks the tests, Mozilla extension lint, XPI build and presence of Mozilla signing metadata before reporting a signed package.
+- The earlier LibreWolf WebExtension/XPI implementation is now legacy prototype code, not the standalone browser runtime.
+- The browser engine target is QtWebEngine. Kuytu does not fork Chromium and does not depend on an external browser executable.
+- The main CI workflow now installs PySide6/QtWebEngine and is intended to run browser tests under Xvfb.
 
-### Build and CI
-- CI no longer cancels same-branch validation runs during rapid pushes.
-- Every extension JavaScript file is syntax-checked; Python and JavaScript regression suites run before packaging.
-- CI builds and validates an unsigned XPI, then publishes it as a short-lived validation artifact.
+### Known limitations
+- Pentest mode currently isolates its profile only; interception proxy, capture and scope guard are not connected.
+- Tor routing, fail-closed kill-switch, per-context isolation, ad/tracker blocking, SponsorBlock, archives, mouse gestures and advanced workspaces are not implemented in the Qt runtime.
+- Strict mode is ephemeral and denies site permission requests, but it does not provide Gecko RFP/Tor Browser-level fingerprint resistance.
+- GPU/VA-API, DRM/Widevine, codecs, sandbox, memory and compatibility have not been verified on the target CachyOS machine.
+- The current SVG icon is a placeholder; the original Akhal-Teke Kuytu mark remains to be designed.
 
-### Verification still required before a stable release
-- GitHub Actions must complete on an allocated runner with a green result.
-- Native LibreWolf 140+ integration, browser startup, permission prompts, routing, cookies/containers, YouTube SponsorBlock live behavior, real TLS capture and CA isolation must be exercised on the target Linux desktop.
-- The unlisted XPI must be signed through Mozilla AMO and the resulting artifact independently inspected.
-- Performance, energy consumption and memory claims need measurements on a repeatable workload.
+### Verification required before a stable release
+- Obtain a green GitHub Actions run with accessible job logs.
+- Launch on CachyOS and verify normal/strict/pentest/private profile isolation, cookies, session restore, downloads, permissions, PDF and tab lifecycle behavior.
+- Run security and network-leak tests; do not advertise Tor or Pentest routing before their fail-closed tests pass.
+- Verify QtWebEngine security update delivery and real-world site compatibility.
 
-This candidate is not a production/stable release. A zero exit code from local build checks is not a substitute for the browser and signing checks above.
+This is a development milestone, not a stable or daily-driver release.
