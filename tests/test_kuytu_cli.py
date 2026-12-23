@@ -7,7 +7,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from kuytu_cli import build_web_ext_command, resolve_browser  # noqa: E402
+from kuytu_cli import build_sign_command, build_web_ext_command, resolve_browser  # noqa: E402
 
 
 class KuytuLauncherTests(unittest.TestCase):
@@ -25,6 +25,17 @@ class KuytuLauncherTests(unittest.TestCase):
         self.assertIn("--no-reload", command)
         self.assertIn("--devtools", command)
         self.assertIn("--browser-console", command)
+
+    def test_sign_command_uses_unlisted_channel_without_credentials_in_argv(self):
+        command = build_sign_command(
+            ["/usr/bin/web-ext"],
+            pathlib.Path("/repo/extension"),
+            pathlib.Path("/repo/dist"),
+        )
+        self.assertEqual(command[:2], ["/usr/bin/web-ext", "sign"])
+        self.assertIn("--channel", command)
+        self.assertIn("unlisted", command)
+        self.assertNotIn("WEB_EXT_API_SECRET", " ".join(command))
 
     def test_explicit_browser_path_must_be_executable(self):
         with tempfile.TemporaryDirectory() as directory:
