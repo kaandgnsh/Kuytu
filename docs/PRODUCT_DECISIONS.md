@@ -297,7 +297,7 @@ Her aşama test, güvenlik incelemesi ve kullanıcı onayıyla tamamlanmalıdır
 
 ## 19. Açık kalan sorular
 
-Güncel upstream araştırması (23.12.2026): Mozilla'nın son ESR sürüm notlarında Firefox ESR 153.9.0 (08.12.2026) yer alıyor; ESR 153 başlangıç adayı olarak teknik geçiş planına işlendi, ancak kesin taban/branch seçimi açık karar olarak bırakıldı. Mozilla Linux build dokümanı 30 GB boş disk alanını asgari, 8 GB+ RAM'i önerilen seviye olarak belirtiyor. Tam derleme için daha fazla alan ve kontrollü paralellik gerekebilir. Kaynak: [ESR 153.9.0](https://www.firefox.com/en-US/firefox/153.9.0/releasenotes/), [Linux build guide](https://source.firefox.dev/docs/setup/linux_build.html).
+Güncel upstream araştırması (23.12.2026): Mozilla'nın son ESR sürüm notlarında Firefox ESR 153.9.0 (08.12.2026) yer alıyor. Mozilla'nın resmi GitHub aynasında esr153 dalı ve 7449844e030b0ccc15f06f4e708043eb1eceb073 dal başı commit'i doğrulandı; [gecko/UPSTREAM.candidate](../gecko/UPSTREAM.candidate) içinde aday olarak kaydedildi. Bu, kalıcı base pin değildir; 153.9.0 release tag ilişkisi kaynak checkout'unda doğrulanmalı ve kesin kilit öncesi ayrıca onaylanmalıdır. Mozilla Linux build dokümanı 30 GB boş disk alanını asgari, 8 GB+ RAM'i önerilen seviye olarak belirtiyor. Tam derleme için daha fazla alan ve kontrollü paralellik gerekebilir. Kaynak: [ESR 153.9.0](https://www.firefox.com/en-US/firefox/153.9.0/releasenotes/), [Linux build guide](https://source.firefox.dev/docs/setup/linux_build.html).
 
 
 Aşağıdakiler bu görüşmede karara bağlanmadı; varsayım yapılmamalı:
