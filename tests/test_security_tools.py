@@ -201,5 +201,66 @@ class SecurityToolsTests(unittest.TestCase):
             self.daemon.tools_install_plan({"tools": ["not-a-real-tool"]})
 
 
+    def test_docker_lab_preflight_is_read_only_and_reports_security_options(self):
+        payload = {
+            "ServerVersion": "28.0.1",
+            "OperatingSystem": "CachyOS",
+            "Architecture": "x86_64",
+            "KernelVersion": "6.12.1",
+            "Driver": "overlay2",
+            "CgroupDriver": "systemd",
+            "CgroupVersion": "2",
+            "SecurityOptions": ["name=seccomp,profile=builtin", "name=apparmor", "name=rootless"],
+        }
+        completed = subprocess.CompletedProcess(
+            args=["docker", "info"], returncode=0,
+            stdout=__import__("json").dumps(payload), stderr="",
+        )
+        with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/docker"), \
+             mock.patch("kuytu_daemon.subprocess.run", return_value=completed) as run:
+            result = self.daemon.lab_environment_status()
+        self.assertTrue(result["available"])
+        self.assertTrue(result["rootless"])
+        self.assertTrue(result["seccomp_reported"])
+        self.assertTrue(result["apparmor_reported"])
+        self.assertEqual(result["cgroup_version"], "2")
+        self.assertEqual(result["warnings"], [])
+        self.assertTrue(result["read_only"])
+        self.assertEqual(run.call_args.args[0], [
+            "/usr/bin/docker", "info", "--format", "{{json .}}",
+        ])
+
+    def test_docker_lab_preflight_warns_when_hardening_is_not_reported(self):
+        payload = {"ServerVersion": "28.0.1", "SecurityOptions": [], "CgroupVersion": "1"}
+        completed = subprocess.CompletedProcess(
+            args=["docker", "info"], returncode=0,
+            stdout=__import__("json").dumps(payload), stderr="",
+        )
+        with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/docker"), \
+             mock.patch("kuytu_daemon.subprocess.run", return_value=completed):
+            result = self.daemon.lab_environment_status()
+        self.assertTrue(result["available"])
+        self.assertGreaterEqual(len(result["warnings"]), 3)
+        self.assertFalse(result["rootless"])
+
+    def test_docker_lab_preflight_reports_missing_cli_without_running_commands(self):
+        with mock.patch("kuytu_daemon.shutil.which", return_value=None), \
+             mock.patch("kuytu_daemon.subprocess.run") as run:
+            result = self.daemon.lab_environment_status()
+        self.assertFalse(result["available"])
+        self.assertFalse(result["ready"])
+        run.assert_not_called()
+
+    def test_docker_lab_preflight_is_exposed_and_wired_in_security_tools_panel(self):
+        response = self.daemon.handle({"id": 77, "cmd": "lab_environment_status"})
+        self.assertTrue(response["ok"])
+        html = (ROOT / "extension" / "ui" / "sidebar.html").read_text(encoding="utf-8")
+        js = (ROOT / "extension" / "ui" / "sidebar.js").read_text(encoding="utf-8")
+        self.assertIn('id="lab-environment-refresh"', html)
+        self.assertIn('id="lab-environment-warnings"', html)
+        self.assertIn("daemon('lab_environment_status')", js)
+        self.assertIn("refreshLabEnvironment", js)
+
+
 if __name__ == "__main__":
     unittest.main()
