@@ -150,6 +150,63 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         headers = redacted["data"]["request_headers"]
         self.assertEqual(headers[0][1], "[REDACTED]")
 
+    def test_new_findings_redact_urls_titles_and_details_before_storage(self):
+        secret = "ghp_" + "A" * 36
+        url = "https://example.com/check?access_token=" + secret
+        addon = proxy_addon.KuytuProxyAddon.__new__(proxy_addon.KuytuProxyAddon)
+        addon.conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            addon._add_finding(
+                "flow-redaction-001",
+                "example.com",
+                url,
+                "X11-SECRET",
+                "high",
+                "Possible API token " + secret,
+                "Potential secret pattern: " + secret,
+            )
+            addon.conn.commit()
+        finally:
+            addon.conn.close()
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            row = conn.execute(
+                "SELECT url, title, detail FROM findings WHERE flow_id = ?",
+                ("flow-redaction-001",),
+            ).fetchone()
+        finally:
+            conn.close()
+        self.assertIsNotNone(row)
+        stored = " ".join(row)
+        self.assertNotIn(secret, stored)
+        self.assertIn("[REDACTED_SECRET]", stored)
+
+    def test_legacy_findings_are_redacted_when_listed(self):
+        secret = "super-secret-access-token-123456789"
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            conn.execute(
+                """
+                INSERT INTO findings (
+                    id, ts, flow_id, host, url, rule_id, severity, title, detail, status, source, fingerprint
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "finding-legacy-secret-001", 1700000100.0, self.flow_id, "example.com",
+                    "https://example.com/?access_token=" + secret, "LEGACY-SECRET", "high",
+                    "Found token " + secret, "access_token=" + secret, "new", "passive",
+                    "legacy-secret-fingerprint",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        result = self.daemon.list_findings(host="example.com")
+        item = next(row for row in result["findings"] if row["id"] == "finding-legacy-secret-001")
+        self.assertNotIn(secret, json.dumps(item))
+        self.assertIn("[REDACTED_SECRET]", item["url"])
+        self.assertIn("[REDACTED_SECRET]", item["detail"])
+
     def test_findings_update_accepts_uuid_text_id(self):
         result = self.daemon.handle({
             "id": 8,

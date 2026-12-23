@@ -593,7 +593,16 @@ class KuytuDaemon:
             total = conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0]
         finally:
             conn.close()
-        return {"total": total, "findings": [dict(r) for r in rows]}
+
+        # Defence in depth: redact old findings created before storage-time
+        # redaction was introduced, as well as any legacy imported records.
+        findings = []
+        for row in rows:
+            item = dict(row)
+            for field in ("url", "title", "detail"):
+                item[field] = proxy_addon.redact_text(str(item.get(field) or ""))
+            findings.append(item)
+        return {"total": total, "findings": findings}
 
     def update_finding_status(self, finding_id: str, status: str) -> dict[str, Any]:
         finding_key = str(finding_id).strip()

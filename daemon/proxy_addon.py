@@ -486,13 +486,20 @@ class KuytuProxyAddon:
     def _add_finding(
         self, flow_id: str, host: str, url: str, rule_id: str, severity: str, title: str, detail: str
     ) -> None:
-        fp = hashlib.sha256(f"{host}|{rule_id}|{title}|{detail[:120]}".encode()).hexdigest()[:32]
+        # Findings are visible in a summary list, so never persist raw URLs or
+        # evidence snippets that may contain credentials, tokens or PII.
+        safe_url = redact_text(str(url))[:8192]
+        safe_title = redact_text(str(title))[:300]
+        safe_detail = redact_text(str(detail))[:1000]
+        fp = hashlib.sha256(
+            f"{host}|{rule_id}|{safe_title}|{safe_detail[:120]}".encode()
+        ).hexdigest()[:32]
         self.conn.execute(
             """
             INSERT OR IGNORE INTO findings (id, ts, flow_id, host, url, rule_id, severity, title, detail, source, fingerprint)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'passive', ?)
             """,
-            (str(uuid.uuid4()), time.time(), flow_id, host, url, rule_id, severity, title, detail[:1000], fp),
+            (str(uuid.uuid4()), time.time(), flow_id, host, safe_url, rule_id, severity, safe_title, safe_detail, fp),
         )
 
     def request(self, flow: http.HTTPFlow) -> None:
@@ -691,9 +698,16 @@ class KuytuProxyAddon:
 
         # X11 / X12: Secrets & source maps
         for label, pat in SECRET_PATTERNS:
-            m = pat.search(text)
-            if m:
-                self._add_finding(flow_id, host, url, "X11-SECRET", "high", f"Possible secret in response ({label})", m.group(0)[:40] + "...")
+            if pat.search(text):
+                self._add_finding(
+                    flow_id,
+                    host,
+                    url,
+                    "X11-SECRET",
+                    "high",
+                    f"Possible secret in response ({label})",
+                    "Potential secret pattern detected; the matched value is intentionally omitted.",
+                )
         sm = SOURCEMAP_RE.search(text)
         if sm:
             self._add_finding(flow_id, host, url, "X12-SOURCEMAP", "info", "JavaScript source map referenced", sm.group(1))
@@ -704,7 +718,13 @@ class KuytuProxyAddon:
         for key, val in qs:
             if len(val) >= 4 and val in text:
                 self._add_finding(
-                    flow_id, host, url, "SC2-REFLECTION", "medium", f"Parameter '{key}' reflected in response", f"param={key} value={val[:40]}"
+                    flow_id,
+                    host,
+                    url,
+                    "SC2-REFLECTION",
+                    "medium",
+                    f"Parameter '{key}' reflected in response",
+                    f"Parameter '{key}' appears in the response; the reflected value is omitted.",
                 )
 
         # SC3: Interesting endpoint discovery
