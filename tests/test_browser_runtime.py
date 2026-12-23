@@ -40,6 +40,33 @@ class BrowserRuntimeTests(unittest.TestCase):
         self.assertEqual(resolve_input("javascript:alert(1)").host(), "html.duckduckgo.com")
         self.assertEqual(resolve_input("file:///etc/passwd").host(), "html.duckduckgo.com")
 
+    def test_normal_strict_and_pentest_profiles_are_separate(self):
+        normal = KuytuWindow(mode="normal")
+        strict = KuytuWindow(mode="strict")
+        pentest = KuytuWindow(mode="pentest")
+        try:
+            self.assertFalse(normal.profile.isOffTheRecord())
+            self.assertTrue(strict.profile.isOffTheRecord())
+            self.assertFalse(pentest.profile.isOffTheRecord())
+            self.assertIsNone(strict.store)
+            self.assertNotEqual(normal.store.path, pentest.store.path)
+        finally:
+            normal.close()
+            strict.close()
+            pentest.close()
+
+    def test_tab_lifecycle_api_is_available(self):
+        window = KuytuWindow(private=True)
+        try:
+            page = window.current_view().page()
+            self.assertTrue(hasattr(page, "recommendedState"))
+            self.assertTrue(hasattr(page, "setLifecycleState"))
+            self.assertEqual(
+                page.lifecycleState(), page.LifecycleState.Active
+            )
+        finally:
+            window.close()
+
     def test_private_profile_is_off_the_record_and_has_a_tab(self):
         window = KuytuWindow(private=True)
         self.assertTrue(window.profile.isOffTheRecord())
