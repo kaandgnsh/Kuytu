@@ -18,8 +18,7 @@ let suggestionActiveIndex = -1;
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const DEFAULT_ARTWORK_ENABLED = true;
 const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
-const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 3500000;
-const MAX_LOCAL_IMAGE_DIMENSION = 2560;
+const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 21 * 1024 * 1024;
 const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
 const ARTWORK_CATEGORIES = {
   paintings: "Category:Quality images of paintings",
@@ -201,7 +200,7 @@ function renderLocalArtwork(dataUrl) {
   $("artwork-status").textContent = "Kişisel görsel kullanılıyor. Orijinal dosya değiştirilmeden saklanır.";
 }
 async function chooseLocalArtwork(file) {
-  $("artwork-status").textContent = "Görsel güvenli boyuta küçültülüyor…";
+  $("artwork-status").textContent = "Orijinal görsel kalite kaybı olmadan kaydediliyor…";
   try {
     const dataUrl = await readAndCompressLocalImage(file);
     await browser.storage.local.set({ kuytu_artwork_custom_image: dataUrl, kuytu_artwork_enabled: true });
