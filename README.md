@@ -1,120 +1,135 @@
 # Kuytu
 
-Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware routing and security-professional workflows. It is not a browser fork; it is designed to run on top of an upstream LibreWolf installation.
+Kuytu, gizlilik odaklı yönlendirme ve güvenlik iş akışları için geliştirilen erken aşama bir LibreWolf/Gecko tarayıcı katmanıdır. Tarayıcı çatallaması değildir; mevcut LibreWolf kurulumunun üzerine eklenir. Varsayılan uygulama dili Türkçedir; popup, ayarlar, güvenlik paneli, çoklu çalışma alanı ve bildirimlerdeki dil seçimi İngilizceye geçirilebilir.
 
-**Version:** 0.2.0 release candidate (unsigned, not stable). Do not treat it as a stable daily-use release until native LibreWolf integration, Mozilla signing and Linux desktop verification are complete. Changes: [CHANGELOG.md](CHANGELOG.md).
+**Sürüm:** 0.2.0 yayın adayı (imzasız, kararlı sürüm değil). Gerçek LibreWolf entegrasyonu, Mozilla imzası ve Linux masaüstü doğrulaması bitmeden kararlı sürüm olarak kullanılmamalıdır. Değişiklikler: [CHANGELOG.md](CHANGELOG.md).
 
-## Implemented foundation
+## Uygulanan temel
 
-- WebExtension core with Normal, Strict and Pentest routing modes.
-- Per-tab and per-container routing decisions, private-window Tor defaults, .onion routing, fail-closed defaults until an on-demand SOCKS5 handshake probe succeeds, and fail-closed handling when cookieStoreId is absent.
-- Local companion daemon using Native Messaging over stdio; it does not expose a network control listener.
-- Optional mitmproxy/mitmdump capture pipeline bound to loopback.
-- Pentest scope guard with allow/deny rules, empty-allowlist fail-closed behavior, IPv4/IPv6 CIDR matching, domain/subdomain matching and IDN normalization.
-- Capture proxy startup requires scope enforcement plus at least one allowlist entry; enforcement cannot be disabled or emptied while the proxy is running. Host overrides must keep both the requested host and upstream destination in scope.
-- Local popup, scope settings and a traffic/findings sidebar (Turkish by default, English toggle); the sidebar opens captured requests with redacted details, updates passive-finding status, downloads HAR plus size-bounded WARC exports, and exports findings as SARIF 2.1.0, JSON, Markdown or a self-contained HTML report.
-- HAR/WARC export with text redaction and base64 preservation for binary bodies.
-- User-scoped installer and safe uninstall command.
-- Gesturefy-inspired built-in mouse, rocker and wheel gestures: left/middle/right activation, navigation, zoom, pin/mute tabs, archive and four-pane workspace commands. Gestures stay out of editable fields and media players; activation button, wheel handling and up-to-four-direction mappings can be customised in Settings.
-- YouTube SponsorBlock integration with explicit opt-in, category selection and automatic skipping of community-marked `skip` segments. The full video ID is not sent; the recommended four-character SHA-256 prefix is used. It covers `www.youtube.com` and `m.youtube.com` and is designed to coexist with Rein (Remove YouTube Suggestions) without changing Rein's settings or data.
-- Linux Energy Saver polls battery/AC state once per minute from `/sys/class/power_supply`. Automatic mode enables low-motion styling while on battery and discards tabs idle for 30+ minutes, except active, pinned, audible or tabs with any previously edited form field. Dirty-form protection is persisted across background restarts.
-- A 2-, 3- or 4-pane workspace. HTTP(S) pages are shown in sandboxed iframes; some sites block embedding through CSP or X-Frame-Options. Those pages can be opened in a new tab instead.
-- Web Archives: context-menu access to Wayback history and Save Page Now, plus notifications for 404/410, DNS and selected connection failures. Archive tabs inherit the source tab's container and per-tab Tor/direct override. SponsorBlock's API request uses the Firefox MV2 content-script fetch context; its Tor/proxy route still needs live LibreWolf verification.
+- Normal, Katı ve Pentest yönlendirme modlarına sahip WebExtension çekirdeği.
+- Sekme ve konteyner bazlı yönlendirme, gizli pencerelerde varsayılan Tor, .onion yönlendirmesi, gerçek SOCKS5 el sıkışma denetimi başarılı olana kadar fail-closed başlangıç ve cookieStoreId eksikliğinde fail-closed koruması.
+- Native Messaging üzerinden stdio ile haberleşen yerel yardımcı daemon; ağ üzerinde kontrol portu açmaz.
+- Yalnızca loopback adresine bağlanan isteğe bağlı mitmproxy/mitmdump yakalama hattı.
+- İzin/engelleme listeli Pentest kapsam koruması; boş izin listesinde kapalı kalma, IPv4/IPv6 CIDR, alan adı/alt alan adı ve IDN normalizasyonu.
+- Yakalama proxy’sini başlatmak için kapsam denetimi ve en az bir izin kuralı zorunludur; proxy çalışırken koruma kapatılamaz veya liste boşaltılamaz. Host override işleminde hem istenen alan adı hem gerçek upstream hedefi kapsamda olmalıdır.
+- Yerel popup, kapsam ayarları ve trafik/bulgu paneli (varsayılan Türkçe, İngilizce dil seçeneği); panel maskelenmiş istek ayrıntılarını açar, pasif bulgu durumlarını günceller ve HAR ile boyut sınırına bağlı WARC çıktısı indirir.
+- Metin gövdelerinde hassas veri maskeleme ve binary gövdelerde base64/byte koruması ile HAR/WARC dışa aktarma.
+- Kullanıcı dizinine kurulum ve güvenli kaldırma betiği.
+- Gesturefy-benzeri yerleşik fare/rocker/tekerlek hareketleri: sol/orta/sağ tuş seçimi, geri/ileri, yakınlaştırma, sekme sabitleme/sessize alma, arşiv ve dört bölmeli çalışma alanı komutları. Metin alanları ve medya oynatıcılarında hareketler devre dışı kalır; Ayarlar'dan `L back`, `DR close-tab` biçiminde en çok dört yönlü kombinasyonlar kişiselleştirilebilir.
+- YouTube SponsorBlock: isteğe bağlı etkinleştirme, kategori seçimi ve toplulukça işaretlenmiş `skip` segmentlerini otomatik atlama. Tam video kimliği gönderilmez; SponsorBlock'un önerdiği dört karakterlik SHA-256 öneki kullanılır. Rein (Remove YouTube Suggestions) ile aynı YouTube sayfasında birlikte çalışacak şekilde `www.youtube.com` ve `m.youtube.com` alanlarını kapsar; Rein'in ayarlarına veya verilerine müdahale etmez.
+- Linux Energy Saver her dakika `/sys/class/power_supply` üzerinden pil/AC durumunu okur. Otomatik modda pildeyken hareket/animasyon yükü azaltılır; 30 dakikayı aşan boşta sekmeler uyutulur. Aktif, sabitlenmiş, ses çalan veya kullanıcı form alanına yazmış sekmeler korunur.
+- 2, 3 veya 4 panelli çalışma alanı. Paneller HTTP(S) sayfalarını sandbox'lı iframe'lerde açar; bazı sitelerin CSP/X-Frame-Options kuralları gömmeyi engeller. Böyle sayfalar tek tıkla yeni sekmede açılır.
+- Web Archives: sağ tık menüsünden Wayback geçmişini açma ve Save Page Now; 404/410, DNS ve seçili bağlantı hatalarında arşiv bildirimi. Arşiv sekmesi kaynak sekmenin konteynerini ve sekme-özel Tor/direct kuralını devralır. SponsorBlock API isteğinin Tor/proxy eşleşmesi gerçek LibreWolf testinde ayrıca doğrulanmalıdır.
 
-## Requirements
+## Hızlı başlangıç
 
-- Linux desktop with LibreWolf 140 or newer (Manifest V2 extension).
-- Python 3.10 or newer.
-- Node.js 18 or newer for installation-time regression checks.
-- Current `web-ext` 10.x requires Node.js 22 or newer; the launcher checks this before `run`, `sign` and `release`.
-- `web-ext` (installable with npm) to launch the extension in a temporary development session; persistent distribution requires Mozilla signing credentials from AMO.
-- mitmdump from mitmproxy is required only for interception capture. The installer does not install it.
-- NSS certutil is required only to install the interception CA into a dedicated Pentest profile.
-- Starting the capture proxy requests optional `websiteActivity` and `websiteContent` consent; without consent the proxy does not start. Captured traffic is sent only to the local Kuytu daemon and stored locally.
+CachyOS/Arch Linux üzerinde depoyu indirip uygulamayı geçici geliştirme oturumunda başlatmak için:
 
-The installer does not change system packages, browser signature policy, existing profiles or browser preferences.
+```bash
+git clone https://github.com/kaandgnsh/Kuytu.git
+cd Kuytu
+sudo pacman -S --needed nodejs npm
+./install.sh --dry-run
+./install.sh
+./kuytu run --npx
+```
 
-For Arch Linux/CachyOS, install the development and optional capture tools, then install the current `web-ext` CLI:
+`./kuytu run --npx` Kuytu uzantısını geçici bir LibreWolf geliştirme profiline yükler. Tarayıcıyı kapattığında bu geçici uzantı kurulumu sona erer. Kalıcı kullanım için Mozilla tarafından imzalanmış XPI gerekir; aşağıdaki imzalama bölümüne bak. Trafik yakalama ve Pentest CA kurulumu isteğe bağlıdır; bunlar için ayrıca `mitmproxy` ve `nss` paketleri gerekir.
+
+## Gereksinimler
+
+- LibreWolf 140 veya üzeri kurulu Linux masaüstü (uzantı Manifest V2 kullanır).
+- Python 3.10 veya üzeri.
+- Kurulum/regresyon testleri için Node.js 18 veya üzeri.
+- Geliştirme oturumu ve Mozilla imzalama için güncel `web-ext` (npm ile kurulabilir); `web-ext` 10.x, Node.js 22 veya üzerini gerektirir. Kurulumdaki JS testleri Node.js 18+ ile çalışır; `./kuytu run`, `./kuytu sign` ve `./kuytu release` Node.js 22+ denetler.
+- Yalnızca trafik yakalama için mitmproxy paketinden mitmdump gerekir. Kurulum betiği bunu otomatik yüklemez.
+- Yalnızca yakalama CA sertifikasını ayrı Pentest profiline eklemek için NSS certutil gerekir.
+
+Kurulum betiği sistem paketlerini, tarayıcı imza politikasını, mevcut profilleri veya tarayıcı tercihlerini değiştirmez.
+
+Arch/CachyOS için gerekli geliştirme ve yakalama araçları:
 
     sudo pacman -S --needed nodejs npm mitmproxy nss
     npm install --global web-ext@10
 
-`nodejs`/`npm` are used for development and tests, `mitmproxy` provides HTTP capture, and `nss` provides `certutil` for installing the interception CA into the Pentest profile. The Kuytu installer does not install system packages.
-Kuytu currently targets a native Linux LibreWolf package. Flatpak LibreWolf is not supported by the current installer because its sandboxed Native Messaging daemon bridge has not been implemented.
+`nodejs`/`npm` geliştirme oturumu ve testler, `mitmproxy` HTTP yakalama, `nss` ise `certutil` ile yalnızca Pentest profiline CA yüklemek içindir. Kuytu kurucusu bu sistem paketlerini kendisi yüklemez.
+Kuytu şu an yerel Linux LibreWolf paketiyle çalışmayı hedefler. Flatpak LibreWolf sandbox'ında Native Messaging daemon köprüsü henüz desteklenmediğinden Flatpak sürümünde çalıştırma desteklenmez.
 
-## Install
+Yakalama proxy’si başlatılırken Firefox isteğe bağlı `websiteActivity` ve `websiteContent` izinleri ister. İzin verilmezse proxy başlamaz; izin sonradan kaldırılırsa proxy durdurulur. İstek ve yanıt verileri bu cihazdaki Kuytu daemon’una aktarılır ve yerel olarak saklanır.
 
-Run from the repository directory:
+## Kurulum
+
+Depo dizininde çalıştır:
 
     ./install.sh --dry-run
     ./install.sh
 
-The installer copies the daemon into the user data directory, registers the Native Messaging host for LibreWolf and Firefox, and builds the XPI. It never uses sudo.
+Betik daemon dosyalarını kullanıcı veri dizinine kopyalar, LibreWolf ve Firefox için Native Messaging kaydı oluşturur ve XPI paketini üretir. sudo kullanmaz.
 
-### One-command Linux developer session
+### Tek komutla Linux geliştirme oturumu
 
-After installation, run from the repository root:
+Kurulumdan sonra, depo kök dizininde:
 
     ./kuytu doctor
     npm install --global web-ext@10
     ./kuytu run
 
-The launcher starts LibreWolf with the extension temporarily installed in a disposable development profile. Use `./kuytu run --npx` to download `web-ext@10` through npm on first use, or pass `--browser /absolute/path/to/librewolf` to select a browser binary.
+`./kuytu run`, uzantıyı LibreWolf'un geçici geliştirme profiline yükleyip tarayıcıyı başlatır. `web-ext` kurmak istemiyorsan `./kuytu run --npx` komutu npm üzerinden `web-ext@10` indirerek çalıştırır. `--browser /mutlak/yol/librewolf` ile tarayıcı yolunu açıkça belirtebilirsin.
 
-For Pentest testing, create and launch an isolated profile once to generate its `prefs.js`:
+Pentest testi için ayrı profili oluşturup bir kez başlatarak `prefs.js` dosyasını üret:
 
     ./kuytu profile create pentest
     ./kuytu profile launch pentest
 
-Close LibreWolf, then start a disposable development session copied from that profile:
+LibreWolf'u kapattıktan sonra profili geliştirme oturumuna kopyalayarak aç:
 
     ./kuytu run --firefox-profile "$HOME/.librewolf/Kuytu Profiles/Kuytu Pentest"
 
-`web-ext` copies the source profile into a temporary profile; changes from the development session are not written back. `web-ext` copies profile data, including cookies and site storage, into the temporary profile. Never point this option at your everyday browser profile; use only a separate profile created by Kuytu. In Kuytu settings, install the interception CA into the source `Kuytu Pentest` profile path. After the CA is created and imported, close the browser and run the same command again so the new temporary profile inherits the trusted CA.
+`web-ext`, kaynak profili geçici bir profile kopyalar; geliştirme oturumu kaynak profile değişiklik yazmaz. `web-ext`, verilen profilin çerezlerini ve site verilerini geçici profile kopyalayabilir. Günlük kullandığın profili kesinlikle verme; yalnızca Kuytu'nun oluşturduğu ayrı Normal/Strict/Pentest profillerini kullan. TLS CA kurulumunu Kuytu ayarlarında kaynak `Kuytu Pentest` profil yoluna yap; CA oluşturulduktan sonra tarayıcıyı kapatıp aynı komutla yeniden aç. Böylece yeni geçici profil CA'yı kaynak profilden devralır.
 
-This is a development session: the temporary extension installation ends when that browser session closes. Persistent daily use requires a Mozilla-signed XPI, which requires an AMO account and API credentials. Kuytu does not disable extension-signature enforcement or weaken browser policy.
+Bu geliştirme oturumudur: tarayıcı kapanınca geçici uzantı kurulumu da biter. Kalıcı günlük kullanım için Mozilla tarafından imzalanmış XPI gerekir; imza, AMO hesabı ve API kimlik bilgileri gerektirir. İmza doğrulamasını kapatan veya tarayıcı güvenlik politikasını değiştiren bir kestirme kullanılmaz.
 
-After you have a signed XPI in `dist/`, install the production runtime without Node.js:
+İmzalı XPI üretildikten ve `dist/` altında bulunduğunda Node.js gerektirmeyen üretim kurulumunu çalıştır:
 
     ./install-release.sh dist/kuytu-signed.xpi
 
-This validates the package and Mozilla signature metadata, installs the companion daemon and user-scoped Native Messaging manifests, then asks you to install the XPI from LibreWolf's **about:addons → gear → Install Add-on From File** menu. LibreWolf verifies the signature trust chain at installation. Uninstall the companion payload with `./install.sh --geri`.
+Bu komut, imza metaverisini ve paket içeriğini doğrular; yerel daemon ve Native Messaging kaydını kullanıcı dizinine kurar. Ardından XPI'yi LibreWolf içinde **about:addons → dişli menüsü → Install Add-on From File** ile seç. Firefox/LibreWolf imzanın güven zincirini kurulum anında ayrıca doğrular. Kaldırma: `./install.sh --geri`.
 
-To request a Mozilla-signed unlisted XPI for self-distribution, set the AMO API credentials in the current shell only (never commit or store them in the repository):
+Kalıcı, kendi dağıtımın için Mozilla imzası isteyebilirsin. AMO geliştirici hesabından aldığın API bilgilerini yalnızca oturum ortam değişkeni olarak tanımla; repoya veya dosyaya yazma:
 
     export WEB_EXT_API_KEY='AMO_JWT_ISSUER'
     export WEB_EXT_API_SECRET='AMO_JWT_SECRET'
     ./kuytu sign
 
-For the full release gate (Python/JavaScript tests, Mozilla lint, XPI build and then signing), run:
+Tam yayın ön kontrolü, Mozilla lint, testler, XPI oluşturma ve ardından imzalama için:
 
     ./kuytu release
 
-The release command does not attempt signing until every local check passes. Without AMO credentials it stops after validation and reports the missing credentials.
+Komut tüm yerel kontroller geçmeden imzaya geçmez. AMO kimlik bilgileri tanımlı değilse kontrolleri tamamladıktan sonra imzayı atlar ve eksik kimlik bilgileri için ayrı çıkış kodu verir.
 
-The command requests signing and writes artifacts under `dist/`. Do not treat an artifact as installable until Mozilla reports successful signing. Then install the signed `.xpi` through LibreWolf's `about:addons` gear menu → “Install Add-on From File”.
+Komut `dist/` altında imzalı, listelenmeyen XPI üretmeyi ister. Mozilla inceleme/imza sonucunu onaylamadan dosyanın imzalı veya kurulabilir olduğunu varsayma. İmzalama başarılı olduktan sonra LibreWolf'ta `about:addons` → dişli menüsü → “Install Add-on From File” yoluyla üretilen `.xpi` dosyasını seç.
 
-`./kuytu build` creates a local unsigned XPI and does not make it persistently installable.
+`./kuytu build` yerel, imzasız XPI üretir; tek başına kalıcı kurulum anlamına gelmez.
 
-Undo the installation:
+Kurulumu geri almak için:
 
     ./install.sh --geri
 
-Uninstall removes only Kuytu program files and host registrations that point to the installed Kuytu daemon. It preserves browser profiles and the local state/capture database.
+Kaldırma işlemi yalnızca Kuytu program dosyalarını ve kurulu Kuytu daemon'ına işaret eden host kayıtlarını siler. Tarayıcı profilleri ile yerel durum/yakalama verileri korunur.
 
-## M0 installation preflight
+## M0 kurulum ön kontrolü
 
-After installing, run `python scripts/m0-selfcheck.py` from the repository. It validates the installed Native Messaging manifests, daemon handshake, XPI resources and optional capture dependencies without changing browser profiles or certificates.
+Kurulumdan sonra depo dizininde `python scripts/m0-selfcheck.py` komutunu çalıştır. Native Messaging kayıtlarını, daemon el sıkışmasını, XPI kaynaklarını ve isteğe bağlı yakalama bağımlılıklarını kontrol eder; tarayıcı profillerini veya sertifikaları değiştirmez. İlk çalıştırmada daemon özel durum dizinini ve SQLite şemasını oluşturabilir.
 
-## Browser feature limitations
+## Tarayıcı özelliklerinin sınırları
 
-- SponsorBlock is off by default. Enabling it requests optional `websiteActivity` consent; revoking that permission disables it. Playback is not interrupted when no segment is available. Segments whose reported source-video duration materially differs from the current video are ignored to reduce wrong-version skips.
-- Wayback pages open only after a user action or an unavailable-page notification, and inherit the source tab's container/Tor context. SponsorBlock's request path must also be confirmed against a live LibreWolf proxy route. A native local single-file HTML archive and a calendar UI are not implemented yet. WARC output from the capture proxy is a separate feature.
-- The four-pane workspace does not access the embedded pages' DOM. Pages run in sandboxed iframes; CSP or X-Frame-Options may refuse embedding. Kuytu does not attempt to bypass those restrictions.
-- Automatic Energy Saver depends on Linux sysfs battery data. If power status is unavailable, automatic mode does not guess that saving is needed. Tab discard is limited to HTTP(S) tabs idle for 30+ minutes that are unpinned, inaudible and have no previously edited form fields.
-- Mouse gesture mappings are editable in Settings; only supported commands and up to four direction steps are accepted.
+- SponsorBlock varsayılan olarak kapalıdır. Ayarlardan açılırken isteğe bağlı `websiteActivity` izni istenir; izin geri alınırsa SponsorBlock kapanır. Segment bulunamazsa oynatım etkilenmez. API yanıtındaki video süresi ile oynatılan videonun süresi uyuşmuyorsa segmentin yanlış sürüme ait olma riskini azaltmak için segment uygulanmaz.
+- Wayback bağlantıları kullanıcı eylemi veya erişilememe bildirimi sonrası açılır; arşiv sekmesi kaynak sekmenin konteyner/Tor bağlamını devralır. SponsorBlock API isteğinin Tor/proxy eşleşmesi gerçek LibreWolf testinde ayrıca doğrulanmalıdır. Yerel tek-dosya HTML arşiv ve arşiv takvimi henüz uygulanmadı. Yakalama proxy'sinin WARC çıktısı ayrı bir özelliktir.
+- Dört panelli görünüm gerçek tarayıcı sekmelerinin DOM'una erişmez; sayfalar iframe içinde çalışır. CSP veya X-Frame-Options gömmeyi engelleyebilir; bu kısıtlamayı aşmaya çalışmaz.
+- Energy Saver otomatik pil tespiti Linux sysfs'e bağlıdır. Pil bilgisi alınamazsa otomatik mod tasarrufu açık varsaymaz. Sekme uyutma yalnızca 30 dakikadan uzun boşta kalan, sabitlenmemiş, ses çalmayan ve form alanına daha önce yazılmamış HTTP(S) sekmelerine uygulanır; yazılmış sekmelerin koruması arka plan yeniden başlatmalarında da saklanır.
+- Fare hareketleri Ayarlar sayfasından tuş ve tekerlek seçimiyle kişiselleştirilebilir; yalnızca izin verilen komutlar ve en fazla dört yönlü kombinasyon kaydedilir.
 
-## Development checks
+## Geliştirme kontrolleri
 
     python scripts/verify-extension.py
     python scripts/verify-xpi.py dist/kuytu-unsigned.xpi
@@ -123,66 +138,66 @@ After installing, run `python scripts/m0-selfcheck.py` from the repository. It v
     python -m compileall -q daemon scripts tests
     bash -n install.sh
 
-GitHub Actions runs syntax and regression checks on pushes and pull requests. The local installer also runs Python tests plus Node.js syntax and routing regression checks.
+GitHub Actions, push ve pull request işlemlerinde sözdizimi ve regresyon kontrollerini çalıştırır. Yerel kurulum betiği de Python testleriyle birlikte Node.js sözdizimi ve yönlendirme testlerini çalıştırır.
 
-## Passive HTTP security analysis
+## Pasif HTTP güvenlik analizi
 
-The findings panel can export the newest 200 filtered findings as SARIF 2.1.0 (rule catalogue, severity mapping, fingerprints and redacted locations), JSON, Markdown or a self-contained HTML report. HTML output escapes untrusted fields and only turns HTTP(S) URLs into links. The capture addon evaluates HTML response security headers and applies CORS/referrer checks to API responses too. It checks CSP directives (unsafe-inline/eval and object-source wildcards), HSTS max-age/subdomain coverage, frame embedding restrictions, X-Content-Type-Options, CORS wildcard/credentials combinations, reflected credentialed origins, Vary: Origin and Referrer-Policy, and Set-Cookie Secure/HttpOnly/SameSite plus __Host-/__Secure- prefix constraints. Findings are heuristic and require manual validation; CSP nonce/hash-aware handling reduces common false positives. Finding URLs and details are redacted before storage and again before display.
+Bulgu paneli filtrelenmiş en yeni 200 bulguyu SARIF 2.1.0 (kural kataloğu, severity eşlemesi, parmak izleri ve redakte konumlar), JSON, Markdown veya tek dosyalık HTML raporu olarak dışa aktarabilir. HTML çıktısı güvenilmeyen alanları kaçışlar ve yalnızca HTTP(S) adreslerini bağlantıya dönüştürür. Yakalama eklentisi HTML yanıtlarının güvenlik başlıklarını değerlendirir; CORS/Referrer kontrollerini API yanıtlarına da uygular: CSP direktifleri (unsafe-inline/eval ve object kaynak wildcard'ları), HSTS max-age/alt alan adı kapsamı, çerçeve gömme kısıtları, X-Content-Type-Options, CORS wildcard/credentials birleşimi, credentials ile yansıtılan Origin, Vary: Origin, Referrer-Policy ve Set-Cookie Secure/HttpOnly/SameSite ile __Host-/__Secure- prefix kuralları. Bulgular sezgiseldir ve manuel doğrulama gerektirir; CSP nonce/hash farkındalığı yaygın yanlış pozitifleri azaltır. Bulgu URL ve ayrıntıları hem kaydedilirken hem görüntülenirken redakte edilir.
 
-## Security boundaries and open verification
+## Güvenlik sınırları ve açık doğrulamalar
 
-- Unit tests cannot prove that LibreWolf supplies cookieStoreId on every request. This requires isolated desktop verification.
-- The sidebar export actions use the daemon's bounded Native Messaging responses; very large HAR/WARC exports need narrower capture filters or a future file-handoff path.
-- Unsigned XPI loading, Native Messaging registration, real TLS interception, response-body capture and CA isolation still require verification on a real LibreWolf installation.
-- Tor in a mixed daily-use browser is not an anonymity guarantee. For high-stakes anonymity, use the dedicated Tor Browser.
-- Active scanning must be limited to explicitly authorized targets. Never route active scans through Tor.
+- Birim testleri, LibreWolf'un her istekte cookieStoreId verdiğini kanıtlamaz. Bu, izole bir masaüstünde doğrulanmalıdır.
+- Yan panel dışa aktarma işlemleri Native Messaging yanıt sınırına tabidir; çok büyük HAR/WARC çıktıları için daha dar yakalama filtresi veya ileride ayrı dosya aktarım hattı gerekir.
+- İmzasız XPI yükleme yolu, Native Messaging kaydı, gerçek TLS müdahalesi, yanıt gövdesi yakalama ve CA izolasyonu gerçek LibreWolf kurulumunda doğrulanmayı bekliyor.
+- Günlük kullanım tarayıcısında Tor kullanmak anonimlik garantisi değildir. Yüksek riskli anonimlik için bağımsız Tor Browser kullanılmalıdır.
+- Aktif tarama yalnızca açıkça yetkilendirilmiş hedeflerle sınırlandırılmalı; Tor üzerinden aktif tarama yapılmamalıdır.
 
-See SPEC.md, docs/threat-model.md, docs/m0-automated-checks.md, docs/m0-verify.md and NEXT_ACTIONS.md.
+Teknik ayrıntılar: SPEC.md, docs/threat-model.md, docs/m0-automated-checks.md, docs/m0-verify.md ve NEXT_ACTIONS.md.
 
-## License
+## Lisans
 
-MPL-2.0. See LICENSE.
+MPL-2.0. Ayrıntılar için LICENSE dosyasına bak.
 
-## Isolated profiles
+## Ayrı LibreWolf profilleri
 
-Create fresh Normal, Strict and Pentest profiles without touching an existing LibreWolf profile:
+Mevcut profillerine dokunmadan Normal, Strict ve Pentest profillerini oluştur:
 
     python scripts/kuytu-profile create normal
     python scripts/kuytu-profile create strict
     python scripts/kuytu-profile create pentest
     python scripts/kuytu-profile list
 
-Launch a dedicated profile in a separate LibreWolf process:
+Profilleri ayrı LibreWolf süreçlerinde başlat:
 
     python scripts/kuytu-profile launch normal
     python scripts/kuytu-profile launch strict
     python scripts/kuytu-profile launch pentest
 
-Defaults live in each profile's own `user.js` and are reapplied at startup. The command refuses to overwrite non-empty profiles or launch profiles whose generated configuration has changed. Strict mode enables Resist Fingerprinting, letterboxing and disables WebRTC, which can affect site compatibility and calls. Pentest mode does not set a static proxy: Kuytu's extension controls routing and requires the scope guard before capture. Launch the Pentest profile once before importing its CA so LibreWolf creates `prefs.js`.
+Ayarlar her profilin kendi `user.js` dosyasına yazılır ve her başlangıçta yeniden uygulanır. Komut dolu profilleri ezmez; üretilen yapılandırması değiştirilmiş profili başlatmayı reddeder. Strict modu RFP ve letterboxing'i açar, WebRTC'yi kapatır; bazı siteleri ve görüntülü görüşmeleri etkileyebilir. Pentest modu sabit proxy tanımlamaz; yönlendirmeyi Kuytu uzantısı yapar ve yakalama öncesi kapsam koruması gerektirir. CA yüklemeden önce Pentest profilini bir kez açarak `prefs.js` dosyasını oluşturt.
 
-An optional shared defaults layer can be installed into an explicit LibreWolf configuration path. It uses `defaultPref`, so per-profile `user.js` values remain user-level overrides. Existing user content is preserved:
+Ortak varsayılan katmanı, LibreWolf yapılandırma dosyasına açıkça verdiğin yola kurabilirsin. İşaretli blok yalnızca `defaultPref` kullanır; profil bazlı `user.js` tercihleri mod ayarlarını geçersiz kılabilir. Var olan kullanıcı içeriği korunur:
 
     python scripts/kuytu-profile overrides install --path ~/.librewolf/librewolf.overrides.cfg
     python scripts/kuytu-profile overrides status --path ~/.librewolf/librewolf.overrides.cfg
     python scripts/kuytu-profile overrides remove --path ~/.librewolf/librewolf.overrides.cfg
 
-For LibreWolf's newer XDG layout, pass `$XDG_CONFIG_HOME/librewolf/librewolf/librewolf.overrides.cfg` instead. The command requires an explicit path and refuses symlinked or malformed files. The installer’s `--geri` removes managed blocks from the two standard LibreWolf paths; a custom path should be cleaned with the `overrides remove` command before uninstalling.
+LibreWolf'un yeni XDG yerleşiminde `$XDG_CONFIG_HOME/librewolf/librewolf/librewolf.overrides.cfg` yolunu kullan. Komut açık dosya yolu ister; sembolik bağlantılara veya bozuk işaret bloklarına dokunmaz. Kurulum betiğinin `--geri` seçeneği iki standart LibreWolf yolundaki Kuytu bloklarını kaldırır; özel bir yol kullandıysan kaldırmadan önce `overrides remove` komutunu o yola karşı çalıştır.
 
-After all three profiles have been created, desktop launchers can be installed or removed under the user's XDG applications directory:
+Üç profili de oluşturduktan sonra masaüstü başlatıcılarını kullanıcı uygulamaları dizinine kurup kaldırabilirsin:
 
     python scripts/kuytu-profile desktop install
     python scripts/kuytu-profile desktop remove
 
-If you intentionally edit a generated `user.js`, record that change before launching again:
+Üretilmiş `user.js` dosyasını bilerek düzenlersen, tekrar başlatmadan önce değişikliği kabul ettir:
 
     python scripts/kuytu-profile adopt strict
 
-After installation, the profile and preflight tools are also available under `$XDG_DATA_HOME/kuytu/bin` (or `~/.local/share/kuytu/bin` when XDG_DATA_HOME is unset):
+Kurulumdan sonra profil ve ön kontrol araçları `$XDG_DATA_HOME/kuytu/bin` altında da bulunur (XDG_DATA_HOME tanımlı değilse `~/.local/share/kuytu/bin`):
 
     ~/.local/share/kuytu/bin/kuytu-profile create normal
     ~/.local/share/kuytu/bin/kuytu-profile desktop install
     ~/.local/share/kuytu/bin/m0-selfcheck.py
 
-### Scoped HTTP Repeater
+### Kapsam korumalı HTTP Repeater
 
-The sidebar includes a Repeater for manually crafted HTTP requests. It is available only in Pentest mode with an enabled allowlist and a current engagement record containing an authoriser, start/end dates and an explicit operator attestation. The attestation is not a digital signature or independent verification of legal permission. The daemon checks the date window and both the allowlist and engagement scope before opening a connection. Request headers are validated, hop-by-hop/Host/Content-Length overrides are rejected, request bodies are limited to 256 KiB, and TLS verification stays enabled in the UI. Responses are redacted by default; binary response bodies are omitted from the redacted view. DNS results are checked and the socket is pinned to the checked IP; private/reserved destinations require explicit IP/CIDR authorization in both active scope and the dated engagement record.
+Yan panelde manuel HTTP isteği oluşturabileceğin bir Repeater bulunur. Yalnızca Pentest modunda, etkin izin listesi, yetkilendiren kişi, başlangıç/bitiş tarihleri ve açık operatör beyanı içeren geçerli bir yetkilendirme kaydı bulunduğunda etkinleşir. Daemon bağlantı kurmadan önce tarih aralığını, izin listesini ve yetkilendirme kapsamını birlikte doğrular. Başlıklar doğrulanır; Host/Content-Length ve hop-by-hop başlıklarına izin verilmez. İstek gövdesi 256 KiB ile sınırlıdır, arayüz TLS doğrulamasını açık tutar. Yanıt varsayılan olarak redakte edilir; binary yanıt gövdeleri redakte görünümde gösterilmez. Operatör beyanı dijital imza veya bağımsız hukuki izin doğrulaması değildir. DNS yanıtları denetlenir ve soket denetlenen IP'ye sabitlenir; özel/rezerve hedefler hem aktif kapsamda hem tarihli yetki kaydında açık IP/CIDR izni gerektirir.
