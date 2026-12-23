@@ -1,99 +1,108 @@
 # Kuytu
 
-**Kuytu bağımsız bir masaüstü web tarayıcısıdır. Firefox/LibreWolf uzantısı değildir ve bu programların kurulu olmasını gerektirmez.**
+**Kuytu, Mozilla Firefox ESR kaynak kodu üzerine kurulan, Gecko motorlu bağımsız Linux masaüstü tarayıcısıdır.** Firefox/LibreWolf eklentisi veya QtWebEngine sarmalayıcısı değildir.
 
-Kuytu, Mozilla Firefox kaynak kodunu çatallayarak geliştirilecek, Gecko motorlu bağımsız bir masaüstü tarayıcısıdır. Temel sürüm Firefox ESR olacak; Kuytu kendi markasına, arayüzüne ve sürüm takvimine sahip olacaktır. [Ürün Kararları](docs/PRODUCT_DECISIONS.md) ve [Gecko Geçiş Planı](docs/GECKO_MIGRATION_PLAN.md) belgelerine bakın.
+[English README](README.en.md) · [Ayrıntılı ana README](README.md) · [Gecko derleme notları](gecko/README.md)
 
-## Profiller
+## Sabitlenmiş Gecko sürümü
 
-- **Normal:** Kalıcı çerez, site verisi, geçmiş ve yer imleri. Günlük gezinme için.
-- **Sıkı:** Bellekte çalışan geçici profil. Oturum kapanınca profil verisi diskte tutulmaz; site izinleri varsayılan olarak reddedilir.
-- **Pentest:** Normal moddan ayrı kalıcı profil. Şu an yalnızca profil ayrımı vardır; trafik yakalama/proxy/scope bağlantısı henüz etkin değildir.
-- **Gizli pencere:** Seçili moddan bağımsız geçici/off-the-record profil.
+- Firefox ESR: `153.9.0`
+- Release tag: `FIREFOX_153_9_0esr_RELEASE`
+- Commit: `ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1`
+- Yetkili kaynak: `gecko/UPSTREAM.lock`
 
-Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsünden veya araç çubuğundaki Mod menüsünden değiştirilebilir.
+Kaynak kodu bu depoya gömülmez; ayrı olarak `~/src/kuytu-firefox-esr153` konumuna alınır. Hareketli ESR dalı otomatik takip edilmez. Yeni ESR güvenlik/sürüm güncellemeleri ayrıca incelenip kilitlenmelidir.
 
-## Eski prototip özellikleri (Gecko sürümünde henüz doğrulanmadı)
+## İlk kurulum ve otomatik derleme
 
-> Aşağıdaki işaretler eski QtWebEngine/Chromium prototipini anlatır. Onaylanmış Firefox ESR/Gecko hedefinde tamamlanmış özellikler değildir; taşınıp test edilmeden tamamlandı sayılmaz.
-
-- [x] Sekmeler, sekme sıralama, geri/ileri/yenile/durdur ve sekme sağ-tık menüsü.
-- [x] Adres/arama çubuğu; DuckDuckGo, Brave Search ve Google seçimi.
-- [x] Normal ve Pentest için birbirinden ayrı kalıcı profiller.
-- [x] Sıkı ve gizli mod için diske yazmayan geçici profiller.
-- [x] Oturum sekmelerini moda göre geri yükleme.
-- [x] SQLite gezinme geçmişi, yer imleri yöneticisi (düzenle/sil), menüsü/çubuğu ve JSON içe/dışa aktarma.
-- [x] İndirme onayı, dosya adı/symlink/çakışma koruması, kalıcı indirme geçmişi, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
-- [x] Site izin istemleri ve Araçlar menüsünden kayıtlı izinleri görüntüleme/sıfırlama; HTTPS ve localhost dışındaki izin istekleri reddedilir. Sıkı mod tüm site izinlerini reddeder.
-- [x] DNT/GPC başlıkları, mixed-content engeli, WebRTC public-interface kısıtı, DNS prefetch ve hyperlink auditing kapalı.
-- [x] Dahili PDF görüntüleme ve sayfayı PDF olarak kaydetme.
-- [x] Yerel dosya açma, kullanıcı etkileşimli tam ekran video, klavye kısayolları, sayfada bulma ve yakınlaştırma.
-- [x] Arka plan sekmelerini 5 dakika sonra otomatik dondurma; motorun `recommendedState` önerisine uyulur.
-- [x] Otomatik bellek boşaltma (Discarded) isteğe bağlı ve varsayılan olarak kapalı.
-- [x] CachyOS/Arch yerel kurulum, dört masaüstü başlatıcısı ve kaldırma.
-
-## Eski Qt prototipini çalıştırma (Gecko hedefi değildir)
-
-> Aşağıdaki kurulum yönergeleri yalnızca eski QtWebEngine prototipine aittir. Gelecekteki Firefox ESR/Gecko sürümünün kurulum yöntemi değildir.
-
-## CachyOS / Arch kurulumu
-
-Python 3.10+ ve venv desteği gerekir. Depo dizininde:
+CachyOS/Arch Linux x86_64 sisteminde:
 
 ```bash
-bash install.sh
+git clone https://github.com/kaandgnsh/Kuytu.git
+cd Kuytu
+bash scripts/gecko-setup.sh
 ```
 
-Kurulum Kuytu'yu `~/.local/share/kuytu/venv` içine kurar. Uygulama menüsünde şu başlatıcıları oluşturur:
+Bu tek komut; ön kontrolü yapar, sabitlenmiş Firefox kaynak kodunu indirir, eksikse `librsvg` kurulumunu sorar, Mozilla bootstrap sihirbazını açar, Kuytu markalama ve özellik overlay'lerini uygular, Firefox'u derler, ilk açılış denemesini yapar, kullanıcı kurulumunu tamamlar ve kurulumu doğrular.
 
-- Kuytu — son kullanılan mod
-- Kuytu — Normal
-- Kuytu — Sıkı
-- Kuytu — Pentest
+Mozilla bootstrap ekranında **Firefox for Desktop** seç. İstenen sistem paketlerini ve lisans koşullarını okuyup kendin onayla. Bootstrap ilk kurulumda etkileşimlidir. `bash install.sh` aynı Gecko kurulum sihirbazına yönlendiren kısa uyumluluk girişidir; eski Qt prototipini kurmaz.
 
-Komut satırından:
+## Sonraki derlemeler
+
+Mozilla bootstrap tamamlandıktan ve kilitli kaynak checkout mevcut olduktan sonra:
 
 ```bash
-~/.local/bin/kuytu-browser
-~/.local/bin/kuytu-browser --mode normal
-~/.local/bin/kuytu-browser --mode strict
-~/.local/bin/kuytu-browser --mode pentest
-~/.local/bin/kuytu-browser --private https://example.com
+bash scripts/gecko-build.sh
 ```
 
-Kaldırmak için:
+Bu komut derler, geçici profille ilk açılış denemesini yapar, tarayıcıyı kullanıcı dizinine kurar ve doğrular. Pencereyi kapatınca kurulum tamamlanır.
+
+Yalnızca derleyip smoke test/kurulum adımlarını atlamak için:
 
 ```bash
-bash uninstall.sh
+bash scripts/gecko-build.sh --build-only
 ```
 
-Kaldırma Kuytu profillerini ve uygulama ayarlarını siler; indirilen dosyaları silmez.
-
-## Geliştirme
+Kaynak ve ortam tanılaması:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e .
-./kuytu-browser
+bash scripts/gecko-doctor.sh
+bash scripts/gecko-preflight.sh
 ```
 
-## Motor ve güvenlik sınırları
+Kurulum doğrulaması ve taşınabilir arşiv oluşturma:
 
-- Onaylanmış hedef: Firefox ESR kaynak kodu fork'u + Gecko.
-- Mevcut QtWebEngine/Chromium kabuğu eski prototiptir; hedef çalışma zamanı değildir.
-- Güncel ürün gereksinimleri: [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md).
-- Geçiş adımları: [docs/GECKO_MIGRATION_PLAN.md](docs/GECKO_MIGRATION_PLAN.md).
+```bash
+bash scripts/gecko-verify-install.sh
+bash scripts/gecko-package.sh
+```
 
-**Öncelikli bloklayıcı işler:** Firefox ESR upstream kaynak revizyonunu doğrulayıp sabitlemek, Gecko'yu Arch/CachyOS üzerinde bootstrap edip derlemek ve ardından Kuytu uygulama kimliğini ve tarayıcı kabuğunu oluşturmak. Onaylanmış özelliklerin tamamı Ürün Kararları belgesinde izlenir.
+Paketleme mevcut kurulu uygulamayı arşivler; Firefox'u yeniden derlemez. Arşiv ile birlikte SHA-256 kontrol dosyası üretilir.
 
-**Eski prototip güvenlik notu:** Qt prototipindeki DNT/GPC ve WebRTC kısıtları tam sızıntı koruması veya Tor kill-switch değildir. Sıkı modu Gecko RFP eşdeğeri parmak izi koruması sağlamaz. Pentest modu test trafiğini yönlendirmez.
+## GitHub Actions ile tam derleme
 
-## Eski prototipler
+İsteğe bağlı tam derleme workflow'u: `.github/workflows/gecko-build.yml`.
 
-`extension/`, XPI, `web-ext`, Firefox Native Messaging ve `scripts/kuytu_profiles.py` içindeki LibreWolf profil yardımcıları eski Gecko prototipine aittir. QtWebEngine tabanlı Kuytu çalışma zamanında kullanılmaz. Taşınabilecek algoritmalar native modüllere aktarılacaktır.
+1. Depoda **Settings → Actions → Runners → New self-hosted runner** yoluyla Arch/CachyOS x86_64 makinen için runner kaydet.
+2. Runner'ı Mozilla bootstrap işlemini yaptığın aynı Linux hesabıyla çalıştır ve ek etiket olarak `kuytu-gecko-builder` ver. `linux` ve `x64` varsayılan etiketleri de kalmalı.
+3. Runner hesabında bir kez aşağıdaki hazırlığı yap:
+
+```bash
+bash scripts/gecko-checkout.sh --yes
+cd "$HOME/src/kuytu-firefox-esr153"
+./mach bootstrap
+```
+
+Bootstrap seçiminde **Firefox for Desktop** seç; gösterilen paket/lisans işlemlerini inceleyip onayla. `librsvg` kurulu ve build için en az 20 GiB boş alan olmalı.
+
+4. GitHub deposunda **Actions → Gecko Build → Run workflow** seç.
+
+Workflow sabitlenmiş commit'i doğrular, gerçek Gecko derlemesini çalıştırır, kurulumu doğrular ve `.tar.gz`, `.sha256` ve `gecko-build-manifest.txt` dosyalarını Actions artifact olarak sunar. Bu iş standart GitHub-hosted runner kullanmaz; kayıtlı self-hosted makinenin açık ve çevrimiçi olması gerekir. Normal CI yardımcı betik ve sözdizimi kontrolleridir, tam Firefox derlemesi değildir.
+
+## Kaynak ve derleme alanı
+
+- İşletim sistemi: ilk hedef CachyOS/Arch Linux.
+- Mimari: x86_64.
+- RAM: en az 8 GiB; daha fazlası önerilir.
+- İlk checkout: en az 45 GiB boş alan.
+- Derleme aşaması: ayrıca en az 20 GiB boş alan.
+- Rahat ilk kurulum için toplam yaklaşık 65 GiB veya daha fazla boş alan ayır.
+- İnternet: Mozilla kaynak kodu ve bootstrap bağımlılıkları için gereklidir.
+
+## Özellik ve güvenlik durumu
+
+Kuytu; ayrı Normal, Sıkı ve Pentest profilleri, geçici Gizli oturum, Kuytu markalaması ve Gecko tabanlı tarayıcı kabuğu üzerine kuruludur. Bununla birlikte gerçek gezinme, GPU/video hızlandırma, DRM/codec, eklenti uyumluluğu, TLS/CA, sandbox ve gizlilik sızıntısı testleri tamamlanmış kabul edilmemelidir. Kuytu henüz kararlı veya bağımsız güvenlik denetiminden geçmiş bir tarayıcı olarak sunulmaz.
+
+Prism indirme yöneticisi uygulama fork'u/native host entegrasyonu, konteyner başına ağ ayrımı ve özel imzalı güncelleme akışı tamamlanmış özellikler değildir. Ayrıntılı özellik durumu için ana [README](README.md) ve [Geliştirme Yol Haritası](docs/ROADMAP.md) dosyalarına bak.
+
+## Dokümantasyon kontrolü
+
+README'lerin kilitli upstream sürümü ve mevcut derleme betikleriyle eşleştiğini kontrol et:
+
+```bash
+python3 scripts/check-gecko-docs.py
+```
 
 ## Lisans
 
-Mozilla Public License 2.0. Ayrıntılar için [LICENSE](LICENSE).
+Kuytu MPL-2.0 lisanslıdır. Firefox kaynak kodu ve tüm üçüncü taraf bileşenler kendi lisanslarına tabidir; lisans bildirimlerini koru.
