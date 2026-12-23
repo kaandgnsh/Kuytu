@@ -346,7 +346,7 @@ From a review of Zen, Floorp, Vivaldi and Firefox power-user features (2026-12-2
 | N1 | **Split view**: 2-4 tabs side by side in one window, no window-manager tiling | Partial | Built-in 2/3/4-pane workspace uses isolated iframes and opens the source URL in a new tab when frame embedding is refused. Some sites block framing through CSP or X-Frame-Options; these cannot be forced into a pane. |
 | N2 | **Workspaces**: named sets of tabs (and containers) switched in one window | Pair each workspace with a container and an accent tint. |
 | N3 | **Tree-style / vertical tabs** with collapsible parent-child nesting | `sidebar.verticalTabs` exists; nesting needs our sidebar. |
-| N4 | **Mouse gestures** and **rocker gestures** | Partial | Native right-button path and rocker gestures are implemented; per-user mapping editor and browser-chrome actions remain future work. |
+| N4 | **Mouse gestures** and **rocker gestures** | Partial | Native right-button path and rocker gestures with per-user mapping editor are implemented; browser-chrome actions remain future work. |
 | N5 | **Tab search / command palette** (quick-switch, run actions by typing) | Vivaldi "quick commands" style. |
 | N6 | **Sleep idle tabs** on a timer, not only on low memory | Partial | When Energy Saver is active, tabs idle for 30+ minutes are discarded unless active, pinned, audible or marked as having unsaved form edits. |
 | N7 | **Session manager**: name, save and restore window/tab sets; crash recovery | |
