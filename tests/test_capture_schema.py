@@ -8,6 +8,8 @@ import os
 import pathlib
 import sqlite3
 import sys
+from types import SimpleNamespace
+from unittest.mock import patch
 import tempfile
 import unittest
 
@@ -73,6 +75,34 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
     def tearDown(self):
         self.daemon.shutdown()
         self.temp.cleanup()
+
+    def test_proxy_host_override_cannot_escape_the_scope_guard(self):
+        addon = proxy_addon.KuytuProxyAddon.__new__(proxy_addon.KuytuProxyAddon)
+        addon._state = {
+            "scope": ["example.com"],
+            "scope_denylist": [],
+            "scope_enforce": True,
+            "host_overrides": {"example.com": "192.0.2.44"},
+            "passive_scan": True,
+            "cert_watch": True,
+            "recording": True,
+        }
+        addon._load_state = lambda: None
+        request = SimpleNamespace(
+            pretty_host="example.com",
+            host="192.0.2.44",
+            port=443,
+            headers={"Host": "example.com"},
+        )
+        flow = SimpleNamespace(request=request, metadata={}, response=None)
+        response = SimpleNamespace(status_code=403)
+        fake_http = SimpleNamespace(Response=SimpleNamespace(make=lambda *args, **kwargs: response))
+        with patch.object(proxy_addon, "http", fake_http):
+            addon.request(flow)
+        self.assertTrue(flow.metadata["kuytu_blocked"])
+        self.assertEqual(flow.metadata["kuytu_block_reason"], "out_of_scope")
+        self.assertEqual(flow.response.status_code, 403)
+        self.assertEqual(request.headers["Host"], "example.com")
 
     def test_daemon_initializes_the_proxy_addon_schema(self):
         self.assertTrue(proxy_addon.SCHEMA_SQL.strip().startswith("CREATE TABLE"))

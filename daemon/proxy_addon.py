@@ -520,7 +520,10 @@ class KuytuProxyAddon:
             deny_rules = self._state.get("scope_denylist") or []
             # Validate both the URL host and the effective upstream host after
             # a host override; checking only the original URL can escape scope.
-            effective_host = flow.request.pretty_host
+            # request.host is mitmproxy's actual upstream destination. The
+            # pretty_host/Host header intentionally remains the original virtual
+            # host after an override and is not sufficient for scope enforcement.
+            effective_host = str(flow.request.host or host)
             in_scope = all_hosts_in_scope([host, effective_host], scope_rules, deny_rules)
         else:
             in_scope = True
