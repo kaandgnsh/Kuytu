@@ -332,7 +332,9 @@ export async function parseChromiumSession(input, decryptCommand = null) {
       const tab = tabs.get(association.tabId) || { id: association.tabId, navigations: [] };
       tab.groupId = association.groupId;
       tabs.set(association.tabId, tab);
-    } else if (command === 27) {
+    } else if (command === 26 || command === 27) {
+      // Command 26 is the legacy SkColor format (no collapsed flag);
+      // command 27 stores the current TabGroupColor enum and collapsed state.
       const group = readGroupMetadata(payloadView, 0, payloadLength);
       groups.set(group.id, group);
     }
