@@ -316,6 +316,8 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('id="artwork-reset"', html)
         self.assertIn("function readAndCompressLocalImage(file)", script)
         self.assertIn("function chooseLocalArtwork(file)", script)
+        self.assertIn("function renderLocalArtwork(dataUrl)", script)
+        self.assertIn("if (stored.kuytu_artwork_custom_image)", script)
         self.assertIn("kuytu_artwork_custom_image", script)
         self.assertIn("MAX_LOCAL_IMAGE_BYTES", script)
         self.assertIn("MAX_LOCAL_IMAGE_DATA_URL_LENGTH", script)
