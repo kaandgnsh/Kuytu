@@ -24,7 +24,8 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 - Current `web-ext` 10.x requires Node.js 22 or newer; the launcher checks this before `run` and `sign`.
 - `web-ext` (installable with npm) to launch the extension in a temporary development session; persistent distribution requires Mozilla signing credentials from AMO.
 - mitmdump from mitmproxy is required only for interception capture. The installer does not install it.
-- NSS certutil is required only to install the interception CA into a dedicated Pentest profile.\n- Starting the capture proxy requests optional `websiteActivity` consent; without consent the proxy does not start. Captured traffic is sent only to the local Kuytu daemon and stored locally.
+- NSS certutil is required only to install the interception CA into a dedicated Pentest profile.
+- Starting the capture proxy requests optional `websiteActivity` and `websiteContent` consent; without consent the proxy does not start. Captured traffic is sent only to the local Kuytu daemon and stored locally.
 
 The installer does not change system packages, browser signature policy, existing profiles or browser preferences.
 
