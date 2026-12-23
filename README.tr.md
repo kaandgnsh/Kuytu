@@ -17,7 +17,7 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 - Kullanıcı dizinine kurulum ve güvenli kaldırma betiği.
 - Yerleşik fare/rocker hareketleri: geri/ileri, kaydırma, yeniden yükleme, sekme yönetimi. Metin alanları ve medya oynatıcılarında hareketler devre dışı kalır; Ayarlar sayfasından `L back`, `DR close-tab` biçiminde en çok dört yönlü kombinasyonlar kişiselleştirilebilir.
 - YouTube SponsorBlock: isteğe bağlı etkinleştirme, kategori seçimi ve toplulukça işaretlenmiş `skip` segmentlerini otomatik atlama. Tam video kimliği gönderilmez; SponsorBlock'un önerdiği dört karakterlik SHA-256 öneki kullanılır.
-- Linux Energy Saver her dakika `/sys/class/power_supply` üzerinden pil/AC durumunu okur. Otomatik modda pildeyken hareket/animasyon yükü azaltılır; 30 dakikayı aşan boşta sekmeler uyutulur. Aktif, sabitlenmiş, ses çalan veya değişmiş form içeren sekmeler korunur.
+- Linux Energy Saver her dakika `/sys/class/power_supply` üzerinden pil/AC durumunu okur. Otomatik modda pildeyken hareket/animasyon yükü azaltılır; 30 dakikayı aşan boşta sekmeler uyutulur. Aktif, sabitlenmiş, ses çalan veya kullanıcı form alanına yazmış sekmeler korunur.
 - 2, 3 veya 4 panelli çalışma alanı. Paneller HTTP(S) sayfalarını sandbox'lı iframe'lerde açar; bazı sitelerin CSP/X-Frame-Options kuralları gömmeyi engeller. Böyle sayfalar tek tıkla yeni sekmede açılır.
 - Web Archives: sağ tık menüsünden Wayback geçmişini açma ve Save Page Now; 404/410, DNS ve seçili bağlantı hatalarında arşiv bildirimi. Kaynak sekmenin konteyneri ve Tor yönlendirmesi korunur.
 
@@ -105,7 +105,7 @@ Kurulumdan sonra depo dizininde `python scripts/m0-selfcheck.py` komutunu çalı
 - SponsorBlock varsayılan olarak kapalıdır. Ayarlardan açılırken isteğe bağlı `websiteActivity` izni istenir; izin geri alınırsa SponsorBlock kapanır. Segment bulunamazsa oynatım etkilenmez. API yanıtındaki video süresi ile oynatılan videonun süresi uyuşmuyorsa segmentin yanlış sürüme ait olma riskini azaltmak için segment uygulanmaz.
 - Wayback bağlantıları kullanıcı eylemi veya erişilememe bildirimi sonrası açılır; arşiv sorgusu kaynak sekmenin konteyner/Tor bağlamında açılır. Yerel tek-dosya HTML arşiv ve arşiv takvimi henüz uygulanmadı. Yakalama proxy'sinin WARC çıktısı ayrı bir özelliktir.
 - Dört panelli görünüm gerçek tarayıcı sekmelerinin DOM'una erişmez; sayfalar iframe içinde çalışır. CSP veya X-Frame-Options gömmeyi engelleyebilir; bu kısıtlamayı aşmaya çalışmaz.
-- Energy Saver otomatik pil tespiti Linux sysfs'e bağlıdır. Pil bilgisi alınamazsa otomatik mod tasarrufu açık varsaymaz. Sekme uyutma yalnızca 30 dakikadan uzun boşta kalan, sabitlenmemiş, ses çalmayan ve form değişikliği tespit edilmemiş HTTP(S) sekmelerine uygulanır.
+- Energy Saver otomatik pil tespiti Linux sysfs'e bağlıdır. Pil bilgisi alınamazsa otomatik mod tasarrufu açık varsaymaz. Sekme uyutma yalnızca 30 dakikadan uzun boşta kalan, sabitlenmemiş, ses çalmayan ve form alanına daha önce yazılmamış HTTP(S) sekmelerine uygulanır; yazılmış sekmelerin koruması arka plan yeniden başlatmalarında da saklanır.
 - Fare hareketleri Ayarlar sayfasından kişiselleştirilebilir; yalnızca izin verilen komutlar ve en fazla dört yönlü kombinasyon kaydedilir.
 
 ## Geliştirme kontrolleri
