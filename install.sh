@@ -5,6 +5,10 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP_DIR="$DATA_HOME/kuytu"
 BIN_DIR="$HOME/.local/bin"
+case "$DATA_HOME" in
+  /*) ;;
+  *) echo "XDG_DATA_HOME mutlak bir yol olmalı: $DATA_HOME" >&2; exit 1 ;;
+esac
 DESKTOP_DIR="$DATA_HOME/applications"
 ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
 VENV="$APP_DIR/venv"
