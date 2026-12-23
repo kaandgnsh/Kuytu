@@ -64,6 +64,13 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("secret-tool", cookie_module)
         self.assertIn("readOnly: true", cookie_module)
         self.assertNotIn("peanuts", cookie_module)
+        self.assertIn("chromiumCookieExpiryToUnixMilliseconds", cookie_module)
+        self.assertIn("chromiumSameSiteToGecko", cookie_module)
+        self.assertIn("validation?.result !== 0", cookie_module)
+        self.assertIn("firefoxCookieExpiryToUnixMilliseconds", firefox_cookie_module)
+        self.assertIn("validation?.result !== 0", firefox_cookie_module)
+        self.assertIn("expiry <= Date.now()", cookie_module)
+        self.assertIn("expiry <= Date.now()", firefox_cookie_module)
 
     def test_build_overlay_is_applied_before_gecko_compilation(self):
         build = (ROOT / "scripts" / "gecko-build.sh").read_text(encoding="utf-8")
