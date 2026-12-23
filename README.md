@@ -133,7 +133,7 @@ Varsayılan çıktı `release/Kuytu-Linux-x86_64-Firefox-ESR-153.9.0.tar.gz` ve 
 
 ## Otomatik doğrulama
 
-GitHub Actions, eski Qt prototipinin Python testlerini ve Gecko yardımcı betiklerinin ShellCheck/sözdizimi kontrollerini çalıştırır. `tests/test_gecko_launcher.sh` kurulu bir Firefox ikilisi yerine izole sahte ikili kullanarak normal/sıkı/pentest profillerinin birbirinden ayrılmasını, sıkı mod tercihlerinin doğru eklenmesini, URL aktarımını, gizli pencerenin geçici profil kullanmasını ve geçici profilin işlem bitince temizlenmesini sınar; geçersiz mod seçiminin reddini de kontrol eder. Bu test gerçek Gecko derlemesi, web gezinme, gizlilik sızıntısı veya eklenti uyumluluğu testi değildir. CI sonucu GitHub Actions sayfasından doğrulanmalıdır.
+GitHub Actions, eski Qt prototipinin Python testlerini ve Gecko yardımcı betiklerinin ShellCheck/sözdizimi kontrollerini çalıştırır. `tests/test_gecko_launcher.sh` kurulu bir Firefox ikilisi yerine izole sahte ikili kullanarak normal/sıkı/pentest profillerinin birbirinden ayrılmasını, sıkı mod tercihlerinin doğru eklenmesini, URL aktarımını, gizli pencerenin geçici profil kullanmasını ve geçici profilin işlem bitince temizlenmesini sınar; geçersiz mod seçiminin reddini de kontrol eder. `tests/test_gecko_package.sh` ise sahte yerel ikiliyle release arşivi, SHA-256 dosyası, arşivden kurulum, masaüstü girdileri ve üç profilin başlatıcıya aktarılmasını uçtan uca kontrol eder. Bu test gerçek Gecko derlemesi, web gezinme, gizlilik sızıntısı veya eklenti uyumluluğu testi değildir. CI sonucu GitHub Actions sayfasından doğrulanmalıdır.
 
 ## Geliştirme
 
