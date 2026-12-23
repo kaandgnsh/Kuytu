@@ -20,12 +20,12 @@ Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsü
 - [x] Normal ve Pentest için birbirinden ayrı kalıcı profiller.
 - [x] Sıkı ve gizli mod için diske yazmayan geçici profiller.
 - [x] Oturum sekmelerini moda göre geri yükleme.
-- [x] SQLite gezinme geçmişi, yer imleri menüsü ve yer imleri çubuğu.
-- [x] İndirme onayı, dosya adı/symlink/çakışma koruması, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
+- [x] SQLite gezinme geçmişi, yer imleri menüsü/çubuğu ve JSON içe/dışa aktarma.
+- [x] İndirme onayı, dosya adı/symlink/çakışma koruması, kalıcı indirme geçmişi, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
 - [x] Site izin istemleri ve Araçlar menüsünden kayıtlı izinleri görüntüleme/sıfırlama; HTTPS ve localhost dışındaki izin istekleri reddedilir. Sıkı mod tüm site izinlerini reddeder.
 - [x] DNT/GPC başlıkları, mixed-content engeli, WebRTC public-interface kısıtı, DNS prefetch ve hyperlink auditing kapalı.
 - [x] Dahili PDF görüntüleme ve sayfayı PDF olarak kaydetme.
-- [x] Klavye kısayolları, sayfada bulma ve yakınlaştırma.
+- [x] Yerel dosya açma, klavye kısayolları, sayfada bulma ve yakınlaştırma.
 - [x] Arka plan sekmelerini 5 dakika sonra otomatik dondurma; motorun `recommendedState` önerisine uyulur.
 - [x] Otomatik bellek boşaltma (Discarded) isteğe bağlı ve varsayılan olarak kapalı.
 - [x] CachyOS/Arch yerel kurulum, dört masaüstü başlatıcısı ve kaldırma.
