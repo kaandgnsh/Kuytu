@@ -179,7 +179,7 @@ function callDaemon(cmd, params = {}, timeoutMs = 15000) {
 
 browser.permissions.onRemoved.addListener((removed) => {
   const revoked = removed && Array.isArray(removed.data_collection)
-    && removed.data_collection.includes('websiteActivity');
+    && (removed.data_collection.includes('websiteActivity') || removed.data_collection.includes('websiteContent'));
   if (revoked && nativePort) {
     // Stop collecting immediately when the user revokes the optional consent.
     void callDaemon('proxy_stop').catch(() => {});
@@ -364,7 +364,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         const params = Object.assign({}, msg.params || {});
         if (msg.cmd === 'engagement_set') params.scope = allowlist;
         const permissionCheck = msg.cmd === 'proxy_start'
-          ? browser.permissions.contains({ data_collection: ['websiteActivity'] })
+          ? browser.permissions.contains({ data_collection: ['websiteActivity', 'websiteContent'] })
           : Promise.resolve(true);
         return permissionCheck.then((permitted) => {
           if (!permitted) {
