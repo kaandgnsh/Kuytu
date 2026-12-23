@@ -503,7 +503,10 @@ class KuytuWindow(QMainWindow):
     def on_download_requested(self, download):
         raw_name = download.downloadFileName()
         filename = Path(raw_name.replace("\\", "/")).name.strip()
-        filename = re.sub(r"[\\x00-\\x1f/\\\\]", "_", filename)
+        filename = "".join(
+            character if character.isprintable() and character not in "/\\\\"
+            else "_" for character in filename
+        )
         if not filename or filename in {".", ".."}:
             filename = "indirilen-dosya"
         stem, suffix = Path(filename).stem, Path(filename).suffix
@@ -526,9 +529,12 @@ class KuytuWindow(QMainWindow):
         download.accept()
         self.downloads_dialog.add_download(download)
         if self.store and not self.private:
+            download_id = self.store.record_download(
+                download.url().toString(), str(target), "İndiriliyor"
+            )
             download.stateChanged.connect(
-                lambda state, d=download: self.store.record_download(
-                    d.url().toString(), str(target), getattr(state, "name", str(state))
+                lambda state, row_id=download_id: self.store.update_download(
+                    row_id, getattr(state, "name", str(state))
                 ) if self.store else None
             )
 
