@@ -54,7 +54,14 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertFalse(policy["SearchSuggestEnabled"])
         extensions = policy["ExtensionSettings"]
         self.assertEqual(extensions["uBlock0@raymondhill.net"]["installation_mode"], "normal_installed")
-        self.assertEqual(extensions["sponsorBlocker@ajay.app"]["installation_mode"], "normal_installed")\n        for addon_id in (\n            "{506e023c-7f2b-40a3-8066-bc5deb40aebe}",  # Gesturefy\n            "{d07ccf11-c0cd-4938-a265-2a4d6ad01189}",  # Web Archives\n            "{21f1ba12-47e1-4a9b-ad4e-3a0260bbeb26}",  # Rein\n        ):\n            self.assertEqual(extensions[addon_id]["installation_mode"], "normal_installed")\n            self.assertIn("addons.mozilla.org/firefox/downloads/latest/", extensions[addon_id]["install_url"])
+        self.assertEqual(extensions["sponsorBlocker@ajay.app"]["installation_mode"], "normal_installed")
+        for addon_id in (
+            "{506e023c-7f2b-40a3-8066-bc5deb40aebe}",  # Gesturefy
+            "{d07ccf11-c0cd-4938-a265-2a4d6ad01189}",  # Web Archives
+            "{21f1ba12-47e1-4a9b-ad4e-3a0260bbeb26}",  # Rein
+        ):
+            self.assertEqual(extensions[addon_id]["installation_mode"], "normal_installed")
+            self.assertIn("addons.mozilla.org/firefox/downloads/latest/", extensions[addon_id]["install_url"])
 
     def test_launcher_refreshes_kuytu_distribution_policy(self):
         launcher = self.read("scripts/gecko-run.sh")
