@@ -8,13 +8,15 @@ trap 'rm -rf -- "$tmp"' EXIT
 test_home="$tmp/home"
 data_home="$tmp/data"
 config_home="$tmp/config"
-mkdir -p "$test_home" "$data_home/kuytu/app" "$data_home/kuytu/runtime/scripts" "$data_home/kuytu/runtime/gecko/profile/chrome" "$config_home"
+mkdir -p "$test_home" "$data_home/kuytu/app/distribution" "$data_home/kuytu/runtime/scripts" "$data_home/kuytu/runtime/gecko/profile/chrome" "$config_home"
 cp "$repo_root/scripts/gecko-run.sh" "$data_home/kuytu/runtime/scripts/gecko-run.sh"
 cp "$repo_root/gecko/profile/user.js" "$data_home/kuytu/runtime/gecko/profile/user.js"
 cp "$repo_root/gecko/profile/strict.js" "$data_home/kuytu/runtime/gecko/profile/strict.js"
 cp "$repo_root/gecko/profile/chrome/userChrome.css" "$data_home/kuytu/runtime/gecko/profile/chrome/userChrome.css"
 cp "$repo_root/gecko/profile/chrome/userContent.css" "$data_home/kuytu/runtime/gecko/profile/chrome/userContent.css"
 cp "$repo_root/gecko/UPSTREAM.lock" "$data_home/kuytu/runtime/gecko/UPSTREAM.lock"
+cp "$repo_root/gecko/distribution/policies.json" "$data_home/kuytu/runtime/gecko/distribution/policies.json"
+printf '%s\n' '{"policies":{"DisableAppUpdate":true}}' > "$data_home/kuytu/app/distribution/policies.json"
 
 expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$repo_root/gecko/UPSTREAM.lock")"
 printf '%s\n' "$expected" > "$data_home/kuytu/app/.kuytu-upstream-commit"
@@ -32,6 +34,7 @@ run_kuytu() {
 }
 
 run_kuytu --mode normal https://example.org
+cmp -s "$repo_root/gecko/distribution/policies.json" "$data_home/kuytu/app/distribution/policies.json"
 normal_profile="$config_home/kuytu/profiles/default"
 grep -q -- '--profile' "$tmp/args"
 grep -q "$normal_profile" "$tmp/args"
