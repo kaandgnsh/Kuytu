@@ -6,6 +6,7 @@ async function main() {
     buildFirefoxHistoryPageInfos,
     filterNewFirefoxBookmarkTree,
     filterNewFirefoxHistoryPageInfos,
+    mergeFirefoxBookmarkNodes,
   } = await import("../gecko/app/KuytuFirefoxPlaces.sys.mjs");
 
   const bookmarkRows = [
@@ -42,6 +43,62 @@ async function main() {
     duplicateKey,
     JSON.stringify(["https://example.com/", 1700000000001, 9]),
   ])).length, 0);
+
+  const insertedTrees = [];
+  const insertedFolders = [];
+  let folderSequence = 0;
+  const mockPlaces = {
+    bookmarks: {
+      TYPE_FOLDER: 2,
+      async insert(info) {
+        const guid = `created-folder-${++folderSequence}`;
+        insertedFolders.push({ ...info, guid });
+        return { ...info, guid };
+      },
+      async insertTree(tree) {
+        insertedTrees.push(tree);
+        return tree.children;
+      },
+    },
+  };
+  const existingFolders = new Map([
+    [JSON.stringify(["wrapper", "Folder A"]), "folder-a"],
+    [JSON.stringify(["folder-a", "Nested"]), "nested-a"],
+  ]);
+  const existingURLs = new Set(["https://old.example/"]);
+  const merged = await mergeFirefoxBookmarkNodes(
+    mockPlaces,
+    "wrapper",
+    [
+      {
+        type: 2,
+        title: "Folder A",
+        children: [
+          { type: 1, title: "Old", url: "https://old.example/" },
+          {
+            type: 2,
+            title: "Nested",
+            children: [{ type: 1, title: "New", url: "https://new.example/" }],
+          },
+        ],
+      },
+      {
+        type: 2,
+        title: "New Folder",
+        children: [{ type: 1, title: "Second", url: "https://second.example/" }],
+      },
+    ],
+    existingFolders,
+    existingURLs
+  );
+  assert.equal(insertedFolders.length, 1);
+  assert.equal(insertedFolders[0].title, "New Folder");
+  assert.equal(merged.importedURLs, 2);
+  assert.equal(merged.imported, 3);
+  assert.equal(insertedTrees.length, 2);
+  assert.equal(insertedTrees[0].guid, "nested-a");
+  assert.equal(insertedTrees[1].guid, "created-folder-1");
+  assert.equal(existingURLs.has("https://old.example/"), true);
 
   console.log("Firefox bookmarks and history deduplication tests passed.");
 }
