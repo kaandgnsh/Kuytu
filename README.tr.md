@@ -20,6 +20,8 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 
 - LibreWolf 140 veya üzeri kurulu Linux masaüstü (uzantı Manifest V2 kullanır).
 - Python 3.10 veya üzeri.
+- Kurulum/regresyon testleri için Node.js 18 veya üzeri.
+- Geliştirme oturumu başlatmak için `web-ext` (npm ile kurulabilir); kalıcı imzalı dağıtım için Mozilla AMO imza API kimlik bilgileri gerekir.
 - Yalnızca trafik yakalama için mitmproxy paketinden mitmdump gerekir. Kurulum betiği bunu otomatik yüklemez.
 - Yalnızca yakalama CA sertifikasını ayrı Pentest profiline eklemek için NSS certutil gerekir.
 
@@ -34,7 +36,19 @@ Depo dizininde çalıştır:
 
 Betik daemon dosyalarını kullanıcı veri dizinine kopyalar, LibreWolf ve Firefox için Native Messaging kaydı oluşturur ve XPI paketini üretir. sudo kullanmaz.
 
-XPI dosyasını about:debugging#/runtime/this-firefox sayfasında “Load Temporary Add-on” seçeneğiyle yükle. Bu geliştirme amaçlı geçici yükleme yöntemidir; kalıcı yükleme/imza politikası otomatikleştirilmemiştir.
+### Tek komutla Linux geliştirme oturumu
+
+Kurulumdan sonra, depo kök dizininde:
+
+    ./kuytu doctor
+    npm install --global web-ext
+    ./kuytu run
+
+`./kuytu run`, uzantıyı LibreWolf'un geçici geliştirme profiline yükleyip tarayıcıyı başlatır. `web-ext` kurmak istemiyorsan `./kuytu run --npx` komutu npm üzerinden aracı indirerek çalıştırır. `--browser /mutlak/yol/librewolf` ile tarayıcı yolunu açıkça belirtebilirsin.
+
+Bu geliştirme oturumudur: tarayıcı kapanınca geçici uzantı kurulumu da biter. Kalıcı günlük kullanım için Mozilla tarafından imzalanmış XPI gerekir; imza, AMO hesabı ve API kimlik bilgileri gerektirir. İmza doğrulamasını kapatan veya tarayıcı güvenlik politikasını değiştiren bir kestirme kullanılmaz.
+
+`./kuytu build` yerel, imzasız XPI üretir; tek başına kalıcı kurulum anlamına gelmez.
 
 Kurulumu geri almak için:
 
@@ -54,7 +68,7 @@ Kurulumdan sonra depo dizininde `python scripts/m0-selfcheck.py` komutunu çalı
     python -m compileall -q daemon scripts tests
     bash -n install.sh
 
-GitHub Actions, push ve pull request işlemlerinde sözdizimi ve regresyon kontrollerini çalıştırır.
+GitHub Actions, push ve pull request işlemlerinde sözdizimi ve regresyon kontrollerini çalıştırır. Yerel kurulum betiği de Python testleriyle birlikte Node.js sözdizimi ve yönlendirme testlerini çalıştırır.
 
 ## Pasif HTTP güvenlik analizi
 
