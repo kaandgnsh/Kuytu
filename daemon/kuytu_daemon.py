@@ -130,6 +130,44 @@ def read_linux_power_status(
     }
 
 
+def read_installed_package_version(
+    package: str,
+    family: str,
+    dpkg_status_path: pathlib.Path = pathlib.Path("/var/lib/dpkg/status"),
+    pacman_local_dir: pathlib.Path = pathlib.Path("/var/lib/pacman/local"),
+) -> str | None:
+    """Read installed package versions from local package databases only."""
+    if not isinstance(package, str) or not re.fullmatch(r"[A-Za-z0-9+_.-]{1,128}", package):
+        return None
+    if family == "debian":
+        try:
+            for paragraph in dpkg_status_path.read_text(encoding="utf-8", errors="replace").split("\n\n"):
+                fields = {}
+                for line in paragraph.splitlines():
+                    if line and not line[0].isspace() and ":" in line:
+                        key, value = line.split(":", 1)
+                        fields[key] = value.strip()
+                if fields.get("Package") == package and fields.get("Status") == "install ok installed":
+                    return fields.get("Version")
+        except OSError:
+            return None
+    elif family == "arch":
+        try:
+            for desc in pacman_local_dir.glob(f"{package}-*/desc"):
+                try:
+                    lines = desc.read_text(encoding="utf-8", errors="replace").splitlines()
+                except OSError:
+                    continue
+                for index, line in enumerate(lines[:-1]):
+                    if line == "%NAME%" and lines[index + 1] == package:
+                        for version_index, version_line in enumerate(lines[:-1]):
+                            if version_line == "%VERSION%":
+                                return lines[version_index + 1]
+        except OSError:
+            return None
+    return None
+
+
 def utc_now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -1569,8 +1607,11 @@ class KuytuDaemon:
         for key, category, binary, package in catalog:
             path = shutil.which(binary)
             package = package_overrides.get(family, {}).get(key, package)
+            package_version = read_installed_package_version(package, family)
             items.append({"id": key, "category": category, "binary": binary,
-                          "package": package, "installed": bool(path), "path": path})
+                          "package": package, "installed": bool(path), "path": path,
+                          "version": package_version,
+                          "version_source": "system-package-database" if package_version else None})
 
         blackarch_repo_configured = False
         if family == "arch":
