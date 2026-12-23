@@ -45,7 +45,7 @@ if str(DAEMON_DIR) not in sys.path:
 
 import proxy_addon  # noqa: E402
 
-DAEMON_VERSION = "0.1.0"
+DAEMON_VERSION = "0.2.0"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
 SAFE_REPLY_BYTES = 920 * 1024
 
