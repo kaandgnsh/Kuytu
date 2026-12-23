@@ -26,7 +26,7 @@ h2{font-size:13px;margin:0 0 4px;overflow-wrap:anywhere}
 h3{font-size:11px;margin:12px 0 5px;color:#b7c5d1}
 p{color:#9aa4b2;line-height:1.45;margin:4px 0}
 .section-head p{font-size:11px}
-.export-actions{display:flex;gap:5px;flex:none}
+.export-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:100%;flex:none}
 .secondary{background:#202833}
 .entry-list{display:flex;flex-direction:column;gap:6px}
 .entry{display:block;width:100%;padding:10px;border:1px solid #2a323d;border-radius:9px;background:#171c23;text-align:left}

@@ -492,6 +492,53 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertEqual(document["includedFindings"], 1)
         self.assertEqual(document["findings"][0]["rule_id"], "TEST-001")
 
+    def test_findings_export_markdown_escapes_html_in_untrusted_fields(self):
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            conn.execute(
+                """
+                INSERT INTO findings (
+                    id, ts, flow_id, host, url, rule_id, severity, title, detail, status, source, fingerprint
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "finding-markdown-html-001", 1700000400.0, self.flow_id, "example.com",
+                    "https://example.com/path", "MD-HTML-001", "medium",
+                    "<img src=x onerror=alert(1)>", "<script>alert(2)</script>",
+                    "new", "passive", "fingerprint-md-html-001",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        report = self.daemon.export_findings_report("markdown")["report"]
+        self.assertIn("&lt;img src=x onerror=alert(1)&gt;", report)
+        self.assertIn("&lt;script&gt;alert(2)&lt;/script&gt;", report)
+        self.assertNotIn("<script>alert(2)</script>", report)
+
+    def test_findings_export_html_handles_malformed_url_without_crashing(self):
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            conn.execute(
+                """
+                INSERT INTO findings (
+                    id, ts, flow_id, host, url, rule_id, severity, title, detail, status, source, fingerprint
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "finding-invalid-url-001", 1700000500.0, self.flow_id, "example.com",
+                    "https://[invalid-url", "INVALID-URL-001", "low", "Malformed URL",
+                    "URL parser must not crash report generation", "new", "passive",
+                    "fingerprint-invalid-url-001",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        report = self.daemon.export_findings_report("html")["report"]
+        self.assertIn("https://[invalid-url", report)
+        self.assertNotIn('href="https://[invalid-url"', report)
+
     def test_findings_export_html_escapes_untrusted_fields_and_rejects_script_urls(self):
         conn = sqlite3.connect(str(self.daemon.capture_db))
         try:

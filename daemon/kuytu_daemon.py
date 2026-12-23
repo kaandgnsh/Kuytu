@@ -616,7 +616,7 @@ class KuytuDaemon:
         host: str | None = None,
         severity: str | None = None,
     ) -> dict[str, Any]:
-        """Export redacted passive findings as SARIF 2.1.0 or Markdown."""
+        """Export redacted passive findings as SARIF, JSON, Markdown or HTML."""
         fmt = str(report_format).strip().lower()
         if fmt not in {"sarif", "markdown", "json", "html"}:
             raise ValueError("Finding report format must be 'sarif', 'markdown', 'json' or 'html'")
@@ -716,15 +716,21 @@ class KuytuDaemon:
             ]
             for index, finding in enumerate(findings, start=1):
                 level = str(finding.get("severity") or "info").upper()
+                title = html_escape(str(finding.get("title") or finding.get("rule_id") or "Finding")).replace("\\n", " ")
+                rule_id = html_escape(str(finding.get("rule_id") or "KUYTU-UNKNOWN"))
+                host_value = html_escape(str(finding.get("host") or "—"))
+                url_value = html_escape(str(finding.get("url") or "—"))
+                status = html_escape(str(finding.get("status") or "new"))
+                detail = html_escape(str(finding.get("detail") or "No additional detail."))
                 lines.extend([
-                    f"### {index}. [{level}] {finding.get('title') or finding.get('rule_id')}",
+                    f"### {index}. [{level}] {title}",
                     "",
-                    f"- Rule: {finding.get('rule_id') or 'KUYTU-UNKNOWN'}",
-                    f"- Host: {finding.get('host') or '—'}",
-                    f"- URL: {finding.get('url') or '—'}",
-                    f"- Status: {finding.get('status') or 'new'}",
+                    f"- Rule: {rule_id}",
+                    f"- Host: {host_value}",
+                    f"- URL: {url_value}",
+                    f"- Status: {status}",
                     "",
-                    str(finding.get("detail") or "No additional detail."),
+                    detail,
                     "",
                 ])
             if total > len(findings):
@@ -773,8 +779,11 @@ class KuytuDaemon:
                 status = html_escape(str(item.get("status") or "new"))
                 detail = html_escape(str(item.get("detail") or "No additional detail."))
                 url = str(item.get("url") or "")
-                parsed_url = urllib.parse.urlsplit(url)
-                if parsed_url.scheme in {"http", "https"} and parsed_url.netloc:
+                try:
+                    parsed_url = urllib.parse.urlsplit(url)
+                except ValueError:
+                    parsed_url = None
+                if parsed_url is not None and parsed_url.scheme in {"http", "https"} and parsed_url.netloc:
                     escaped_url = html_escape(url, quote=True)
                     url_view = f'<a href="{escaped_url}" rel="noreferrer noopener">{html_escape(url)}</a>'
                 else:
