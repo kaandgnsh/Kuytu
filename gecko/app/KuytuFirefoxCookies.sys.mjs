@@ -4,7 +4,7 @@
 
 const MAX_COOKIE_ROWS = 100000;
 
-function parseOriginAttributes(raw) {
+export function parseOriginAttributes(raw) {
   if (!raw) return {};
   if (typeof raw !== "string") throw new Error("Invalid Firefox origin attributes.");
   const suffix = raw.startsWith("^") ? raw.slice(1) : raw;
