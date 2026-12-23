@@ -51,7 +51,22 @@ print(reply["data"])
 PY
 ```
 
-Then load the XPI temporarily from `about:debugging#/runtime/this-firefox`. The popup should show a connected daemon after **Check**.
+For a reproducible development session, prefer the repository launcher. It uses Mozilla `web-ext` to load the extension temporarily into LibreWolf. To test TLS interception in a dedicated profile:
+
+```sh
+./kuytu profile create pentest
+./kuytu profile launch pentest
+```
+
+Close that LibreWolf window after it has created `prefs.js`, then run:
+
+```sh
+./kuytu run --firefox-profile "$HOME/.librewolf/Kuytu Profiles/Kuytu Pentest"
+```
+
+`web-ext` copies the source profile to a temporary profile. Kuytu's extension is loaded only in that temporary session; source profile changes are not saved. Start the proxy once, install its generated CA into the source `Kuytu Pentest` profile using the settings page, close the browser, then launch the same command again so the new temporary copy inherits the CA. The popup should show a connected daemon after **Check**.
+
+The manual `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** path remains available when you intentionally use a separate disposable profile.
 
 ## 2. Loopback capture proxy
 
