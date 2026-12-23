@@ -156,7 +156,8 @@ export async function importChromiumHistory(historyPath) {
       sharedMemoryCache: false,
     });
     const rows = await database.execute(
-      `SELECT urls.url, urls.title, visits.visit_time, visits.transition
+      `SELECT urls.url, urls.title,
+              CAST(visits.visit_time AS TEXT) AS visit_time, visits.transition
          FROM visits
          JOIN urls ON urls.id = visits.url
         WHERE urls.hidden = 0 AND visits.visit_time > 0
