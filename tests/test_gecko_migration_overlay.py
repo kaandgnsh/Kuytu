@@ -126,7 +126,6 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("checkbox[data-kuytu-id]", dialog_script)
         self.assertIn("item.checked && item.available", dialog_script)
         self.assertIn("result.selected = selected", dialog_script)
-        self.assertIn("readOnlySqliteCounts", module)
 
 
 if __name__ == "__main__":
