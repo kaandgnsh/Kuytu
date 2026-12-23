@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -498,6 +499,8 @@ class KuytuWindow(QMainWindow):
         tools_menu = bar.addMenu("Araçlar")
         self._menu_action(tools_menu, "İndirmeler", self.show_downloads, "Ctrl+J")
         self._menu_action(tools_menu, "Site izinlerini yönet…", self.show_permissions)
+        self._menu_action(tools_menu, "Yer imlerini içe aktar…", self.import_bookmarks)
+        self._menu_action(tools_menu, "Yer imlerini dışa aktar…", self.export_bookmarks)
         self.freeze_action = QAction("Arka plan sekmelerini otomatik dondur", self)
         self.freeze_action.setCheckable(True)
         self.freeze_action.setChecked(self.auto_freeze_enabled)
@@ -773,6 +776,59 @@ class KuytuWindow(QMainWindow):
                 self.bookmarks_menu, title[:70],
                 lambda url=row["url"]: self.new_tab(QUrl(url))
             )
+
+    def export_bookmarks(self):
+        if self.ephemeral or not self.store:
+            self.statusBar().showMessage("Bu profilde kalıcı yer imi bulunmuyor.", 3000)
+            return
+        path, _selected = QFileDialog.getSaveFileName(
+            self, "Yer imlerini dışa aktar", str(Path.home() / "kuytu-bookmarks.json"),
+            "JSON dosyası (*.json)",
+        )
+        if not path:
+            return
+        payload = [
+            {"url": row["url"], "title": row["title"]}
+            for row in self.store.bookmarks()
+        ]
+        try:
+            Path(path).write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            self.statusBar().showMessage(f"{len(payload)} yer imi dışa aktarıldı.", 4000)
+        except OSError as error:
+            QMessageBox.critical(self, "Dışa aktarma hatası", str(error))
+
+    def import_bookmarks(self):
+        if self.ephemeral or not self.store:
+            self.statusBar().showMessage("Bu profilde kalıcı yer imi bulunmuyor.", 3000)
+            return
+        path, _selected = QFileDialog.getOpenFileName(
+            self, "Yer imlerini içe aktar", str(Path.home()),
+            "JSON dosyası (*.json)",
+        )
+        if not path:
+            return
+        try:
+            source = Path(path)
+            if source.stat().st_size > 2 * 1024 * 1024:
+                raise ValueError("Yer imi dosyası 2 MiB sınırını aşıyor.")
+            payload = json.loads(source.read_text(encoding="utf-8"))
+            if not isinstance(payload, list):
+                raise ValueError("JSON kök değeri bir liste olmalı.")
+            imported = 0
+            for item in payload[:10000]:
+                if not isinstance(item, dict):
+                    continue
+                url = item.get("url")
+                title = item.get("title", "")
+                if isinstance(url, str) and isinstance(title, str) and url.startswith(("http://", "https://")):
+                    self.store.add_bookmark(url, title)
+                    imported += 1
+            self.refresh_bookmarks_toolbar()
+            self.statusBar().showMessage(f"{imported} yer imi içe aktarıldı.", 4000)
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
+            QMessageBox.critical(self, "İçe aktarma hatası", str(error))
 
     def show_history(self):
         if self.private or not self.store:
