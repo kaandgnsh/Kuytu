@@ -260,14 +260,12 @@ export async function parseChromiumSession(input, decryptCommand = null) {
       tabs.set(id, tab);
     } else if (command === 6) {
       const nav = readNavigation(payloadView, 0, payloadLength);
-      if (nav.url) {
-        const tab = tabs.get(nav.tabId) || { id: nav.tabId, navigations: [] };
-        const existing = tab.navigations.findIndex(item => item.index === nav.navigationIndex);
-        const record = { index: nav.navigationIndex, url: nav.url, title: nav.title };
-        if (existing >= 0) tab.navigations[existing] = record;
-        else tab.navigations.push(record);
-        tabs.set(nav.tabId, tab);
-      }
+      const tab = tabs.get(nav.tabId) || { id: nav.tabId, navigations: [] };
+      const existing = tab.navigations.findIndex(item => item.index === nav.navigationIndex);
+      const record = { index: nav.navigationIndex, url: nav.url, title: nav.title };
+      if (existing >= 0) tab.navigations[existing] = record;
+      else tab.navigations.push(record);
+      tabs.set(nav.tabId, tab);
     } else if (command === 5) {
       if (payloadLength < 8) fail("invalid navigation prune record.");
       const tabId = payloadView.getInt32(0, true);
