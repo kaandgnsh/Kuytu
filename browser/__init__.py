@@ -1,0 +1,1 @@
+"""Kuytu standalone browser package."""
