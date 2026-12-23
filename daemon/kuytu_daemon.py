@@ -44,6 +44,7 @@ if str(DAEMON_DIR) not in sys.path:
     sys.path.insert(0, str(DAEMON_DIR))
 
 import proxy_addon  # noqa: E402
+import lab_images  # noqa: E402
 
 DAEMON_VERSION = "0.2.0"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
@@ -1622,6 +1623,30 @@ class KuytuDaemon:
             )
         return docker, context
 
+    def lab_image_catalog_status(self) -> dict[str, Any]:
+        """Read the reviewed image catalogue; never pulls, inspects or starts images."""
+        catalog_path = DAEMON_DIR / "lab_image_catalog.json"
+        try:
+            document = json.loads(catalog_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise RuntimeError(f"Could not read Kuytu lab image catalogue: {exc}") from exc
+        entries = lab_images.validate_catalog_document(document)
+        return {
+            "available": True,
+            "schema_version": document["schema_version"],
+            "approved_count": len(entries),
+            "images": entries,
+            "pull_enabled": False,
+            "run_enabled": False,
+            "read_only": True,
+            "message": (
+                "Henüz digest ve yayıncı kökeni doğrulanmış imaj yok. "
+                "Katalog boş; hiçbir imaj indirilemez veya başlatılamaz."
+                if not entries else
+                "Katalog kayıtları doğrulandı; indirme ve çalıştırma bu aşamada kapalı."
+            ),
+        }
+
     def lab_network_status(self) -> dict[str, Any]:
         """Inspect the dedicated internal-only Docker network; never starts containers."""
         try:
@@ -2170,6 +2195,8 @@ class KuytuDaemon:
                 data = self.quarantine_scan(str(params.get("filename", "")))
             elif cmd == "integrity_check":
                 data = self.integrity_check(params.get("manifest_path"))
+            elif cmd == "lab_image_catalog_status":
+                data = self.lab_image_catalog_status()
             elif cmd == "lab_environment_status":
                 data = self.lab_environment_status()
             elif cmd == "lab_network_status":
