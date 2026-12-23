@@ -119,12 +119,13 @@ class BrowserStore:
         ).fetchone()
         return int(row["policy"]) if row else None
 
-    def record_download(self, url: str, path: str, state: str) -> None:
+    def record_download(self, url: str, path: str, state: str) -> int:
         with self.connection:
-            self.connection.execute(
+            cursor = self.connection.execute(
                 "INSERT INTO downloads(url, path, state) VALUES (?, ?, ?)",
                 (url, path, state[:80]),
             )
+        return int(cursor.lastrowid)
 
     def update_download(self, download_id: int, state: str) -> None:
         with self.connection:
