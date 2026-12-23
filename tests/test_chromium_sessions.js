@@ -151,6 +151,7 @@ const firefox = parseFirefoxSessionState({
     tabs: [
       { entries: [{ url: "https://example.org/", title: "Firefox tab" }], index: 1, groupId: "g1" },
       { entries: [{ url: "javascript:alert(1)" }], index: 1 },
+      { entries: [{ url: "https://user:pass@example.com/" }], index: 1 },
       { entries: [{ url: "https://pinned.example/" }], index: 1, pinned: true },
     ],
   }],
@@ -161,7 +162,7 @@ assert.equal(firefox.groups[0].label, "Work");
 assert.equal(firefox.groups[0].color, "purple");
 assert.equal(firefox.groups[0].collapsed, true);
 assert.equal(firefox.tabs[1].pinned, true);
-assert.equal(firefox.ignoredUnsafeOrEmptyTabs, 1);
+assert.equal(firefox.ignoredUnsafeOrEmptyTabs, 2);
 
 
 
