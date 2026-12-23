@@ -395,7 +395,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("name: Upload validated new-tab XPI", workflow)
         self.assertIn("name: kuytu-newtab-xpi", workflow)
-        for job in ("python-syntax:", "javascript-syntax:", "profile:", "package:", "contract-tests:"):
+        for job in ("package-script-syntax:", "profile-script-syntax:", "test-script-syntax:", "javascript-syntax:", "profile:", "package:", "contract-tests:"):
             self.assertIn(job, workflow)
         self.assertIn("path: dist/kuytu-newtab.xpi", workflow)
         self.assertIn("if-no-files-found: error", workflow)
