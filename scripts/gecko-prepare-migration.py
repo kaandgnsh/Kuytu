@@ -52,7 +52,7 @@ def main() -> int:
         raise RuntimeError(f"Expected browser jar manifest is missing: {jar_manifest}")
 
     original = browser_xhtml.read_text(encoding="utf-8")
-    script_tag = '<script type="module" src="chrome://browser/base/content/kuytu-migration.js"></script>'
+    script_tag = '<script type="module" src="chrome://browser/content/kuytu-migration.js"></script>'
     if MARKER in original:
         if script_tag not in original:
             raise RuntimeError("A migration marker exists but the module script is missing; refusing to guess.")
@@ -82,20 +82,20 @@ def main() -> int:
             raise RuntimeError("Kuytu jar manifest marker exists but one or more module entries are missing.")
     else:
         browser_entry = re.search(
-            r"^\\*?\\s*content/browser/browser\\.xhtml\\s+\\(content/browser/browser\\.xhtml\\)\\s*$",
+            r"^\*?\s*content/browser/browser\.xhtml\s+\(content/browser/browser\.xhtml\)\s*$",
             jar_original,
             re.M,
         )
         if not browser_entry:
             raise RuntimeError("Could not locate browser.xhtml in browser/base/jar.mn")
         jar_insertion = (
-            f"# {MARKER}: local Kuytu migration modules\\n"
-            + "\\n".join(jar_entries)
-            + "\\n"
+            f"# {MARKER}: local Kuytu migration modules\n"
+            + "\n".join(jar_entries)
+            + "\n"
         )
         jar_updated = (
             jar_original[:browser_entry.end()]
-            + "\\n"
+            + "\n"
             + jar_insertion
             + jar_original[browser_entry.end():]
         )
