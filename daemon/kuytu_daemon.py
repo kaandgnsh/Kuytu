@@ -45,6 +45,7 @@ if str(DAEMON_DIR) not in sys.path:
 
 import proxy_addon  # noqa: E402
 import lab_images  # noqa: E402
+from scope import host_in_scope  # noqa: E402
 
 DAEMON_VERSION = "0.2.0"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
@@ -322,10 +323,10 @@ def resolve_repeater_addresses(
         seen.add(key)
 
         explicitly_allowed = (
-            proxy_addon.host_in_scope(ip_text, allowlist, denylist)
-            and proxy_addon.host_in_scope(ip_text, engagement_scope)
+            host_in_scope(ip_text, allowlist, denylist)
+            and host_in_scope(ip_text, engagement_scope)
         )
-        public_and_not_denied = address.is_global and proxy_addon.host_in_scope(
+        public_and_not_denied = address.is_global and host_in_scope(
             ip_text, public_networks, denylist
         )
         if explicitly_allowed or public_and_not_denied:
@@ -385,6 +386,14 @@ def open_scoped_connection(
     if last_error is not None:
         raise OSError(f"Could not connect to an authorized address for {host}: {last_error}") from last_error
     raise OSError(f"No usable address was found for {host}")
+
+
+def is_utf8_text(body: bytes) -> bool:
+    """Recognise text in captured bodies that carry no Content-Type."""
+    try:
+        return "\x00" not in body.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
 
 
 class KuytuDaemon:
@@ -500,9 +509,9 @@ class KuytuDaemon:
             port = port if port is not None else (443 if parsed.scheme.lower() == "https" else 80)
             if not 1 <= port <= 65535:
                 raise ValueError("Scan target port must be between 1 and 65535")
-            if not proxy_addon.host_in_scope(hostname, allowlist, denylist):
+            if not host_in_scope(hostname, allowlist, denylist):
                 raise PermissionError(f"Target {hostname} is outside the active scope guard")
-            if not proxy_addon.host_in_scope(hostname, engagement_scope):
+            if not host_in_scope(hostname, engagement_scope):
                 raise PermissionError(f"Target {hostname} is outside the active engagement authorization")
             resolved = resolve_repeater_addresses(hostname, port, allowlist, denylist, engagement_scope)
             try:
@@ -932,8 +941,8 @@ class KuytuDaemon:
 
         req_mime = proxy_addon.get_header(req_headers, "content-type")
         resp_mime = record.get("content_type") or proxy_addon.get_header(resp_headers, "content-type")
-        req_textual = proxy_addon.is_textual_content_type(req_mime)
-        resp_textual = proxy_addon.is_textual_content_type(resp_mime)
+        req_textual = proxy_addon.is_textual_content_type(req_mime) or (not req_mime and is_utf8_text(req_body))
+        resp_textual = proxy_addon.is_textual_content_type(resp_mime) or (not resp_mime and is_utf8_text(resp_body))
 
         if redact:
             req_headers = proxy_addon.redact_headers(req_headers)
@@ -1290,7 +1299,7 @@ class KuytuDaemon:
             raise PermissionError(
                 "Repeater requires an enabled scope guard and at least one authorized allowlist rule"
             )
-        if not proxy_addon.host_in_scope(
+        if not host_in_scope(
             parsed.hostname,
             allowlist,
             pstate.get("scope_denylist", []),
@@ -1302,7 +1311,7 @@ class KuytuDaemon:
             raise PermissionError(engagement.get("reason") or "An active engagement authorization is required")
         engagement_record = engagement.get("engagement") or {}
         engagement_scope = engagement_record.get("scope", [])
-        if not proxy_addon.host_in_scope(parsed.hostname, engagement_scope):
+        if not host_in_scope(parsed.hostname, engagement_scope):
             raise PermissionError(f"Host {parsed.hostname} is outside the active engagement scope")
 
         headers = params.get("headers", {})

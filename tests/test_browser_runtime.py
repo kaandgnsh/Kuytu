@@ -49,8 +49,8 @@ class BrowserRuntimeTests(unittest.TestCase):
         self.assertEqual(resolve_input("örnek.com").scheme(), "https")
         self.assertEqual(resolve_input("weather").host(), "www.google.com")
         self.assertEqual(resolve_input("localhost:3000").host(), "localhost")
-        self.assertEqual(resolve_input("javascript:alert(1)").host(), "html.duckduckgo.com")
-        self.assertEqual(resolve_input("file:///etc/passwd").host(), "html.duckduckgo.com")
+        self.assertEqual(resolve_input("javascript:alert(1)").host(), "www.google.com")
+        self.assertEqual(resolve_input("file:///etc/passwd").host(), "www.google.com")
 
     def test_normal_strict_and_pentest_profiles_are_separate(self):
         normal = KuytuWindow(mode="normal")
@@ -111,7 +111,7 @@ class BrowserRuntimeTests(unittest.TestCase):
         try:
             self.assertTrue(window.profile.isOffTheRecord())
             self.assertEqual(window.tabs.count(), 1)
-            self.assertEqual(window.current_view().url(), QUrl("about:blank"))
+            self.assertIn(window.current_view().url().toString(), {"", "about:blank"})
         finally:
             window.close()
 

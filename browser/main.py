@@ -125,23 +125,6 @@ class BrowserPage(QWebEnginePage):
         self.window.statusBar().showMessage("Güvenlik nedeniyle bu adres engellendi.", 4000)
         return False
 
-    def handle_fullscreen_request(self, request):
-        if request.toggleOn():
-            self.menuBar().hide()
-            self.navigation_toolbar.hide()
-            self.bookmarks_toolbar.hide()
-            self.tabs.tabBar().hide()
-            self.statusBar().hide()
-            self.showFullScreen()
-        else:
-            self.showNormal()
-            self.menuBar().show()
-            self.navigation_toolbar.show()
-            self.bookmarks_toolbar.show()
-            self.tabs.tabBar().show()
-            self.statusBar().show()
-        request.accept()
-
 
 class BrowserView(QWebEngineView):
     def __init__(self, profile: QWebEngineProfile, window: "KuytuWindow", parent=None):
@@ -484,6 +467,23 @@ class KuytuWindow(QMainWindow):
             self.statusBar().showMessage("Kuytu hazır")
         self._restore_session()
         self.lifecycle_timer.start()
+
+    def handle_fullscreen_request(self, request):
+        if request.toggleOn():
+            self.menuBar().hide()
+            self.navigation_toolbar.hide()
+            self.bookmarks_toolbar.hide()
+            self.tabs.tabBar().hide()
+            self.statusBar().hide()
+            self.showFullScreen()
+        else:
+            self.showNormal()
+            self.menuBar().show()
+            self.navigation_toolbar.show()
+            self.bookmarks_toolbar.show()
+            self.tabs.tabBar().show()
+            self.statusBar().show()
+        request.accept()
 
     def _build_navigation(self):
         toolbar = QToolBar("Gezinme")

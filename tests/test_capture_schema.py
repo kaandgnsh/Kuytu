@@ -567,7 +567,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
 
     def test_findings_export_rejects_unknown_formats(self):
         with self.assertRaisesRegex(ValueError, "must be 'sarif', 'markdown', 'json' or 'html'"):
-            self.daemon.export_findings_report("html")
+            self.daemon.export_findings_report("pdf")
 
     def test_findings_list_total_respects_active_filters(self):
         result = self.daemon.list_findings(host="example.com", severity="high")
@@ -1027,7 +1027,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         with patch("kuytu_daemon.socket.getaddrinfo", return_value=records), patch(
             "kuytu_daemon.socket.socket", return_value=fake_socket
         ), patch("ssl.create_default_context", return_value=context), patch(
-            "kuytu_daemon.http.client.HTTPConnection"
+            "kuytu_daemon.http.client.HTTPSConnection"
         ) as connection_cls:
             connection, peer = kuytu_daemon.open_scoped_connection(
                 "example.com", 443, "https", 5.0, True,
