@@ -340,7 +340,8 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
         skipped++;
         continue;
       }
-      if (parsedOrigin.protocol !== "http:" && parsedOrigin.protocol !== "https:") {
+      if ((parsedOrigin.protocol !== "http:" && parsedOrigin.protocol !== "https:") ||
+          !parsedOrigin.hostname || parsedOrigin.username || parsedOrigin.password) {
         skipped++;
         continue;
       }
@@ -354,11 +355,19 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
       const actionUrl = row.getResultByName("action_url") || null;
       let formActionOrigin = null;
       if (!httpRealm && actionUrl) {
-        try { formActionOrigin = new URL(actionUrl).origin; } catch { formActionOrigin = null; }
+        try {
+          const parsedAction = new URL(actionUrl);
+          if ((parsedAction.protocol === "http:" || parsedAction.protocol === "https:") &&
+              parsedAction.hostname && !parsedAction.username && !parsedAction.password) {
+            formActionOrigin = parsedAction.origin;
+          }
+        } catch {
+          formActionOrigin = null;
+        }
       }
       try {
         const login = Services.logins.createLoginInfo(
-          origin,
+          parsedOrigin.origin,
           formActionOrigin,
           httpRealm,
           username,
