@@ -52,6 +52,11 @@ jobs:
       - name: Run Python regression tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
 
+      - name: Check Kuytu launcher CLI
+        run: |
+          python kuytu --help
+          python scripts/kuytu_cli.py --help
+
       - name: Check M0 preflight CLI
         run: python scripts/m0-selfcheck.py --help
 
