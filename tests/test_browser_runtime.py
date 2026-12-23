@@ -74,6 +74,14 @@ class BrowserRuntimeTests(unittest.TestCase):
         finally:
             window.close()
 
+    def test_profile_permission_management_api_is_available(self):
+        window = KuytuWindow(mode="normal")
+        try:
+            self.assertTrue(hasattr(window.profile, "listAllPermissions"))
+            self.assertTrue(hasattr(window.profile, "setPersistentPermissionsPolicy"))
+        finally:
+            window.close()
+
     def test_tab_lifecycle_api_is_available(self):
         window = KuytuWindow(private=True)
         try:
