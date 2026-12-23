@@ -847,7 +847,7 @@ class KuytuWindow(QMainWindow):
             QMessageBox.critical(self, "İçe aktarma hatası", str(error))
 
     def show_history(self):
-        if self.private or not self.store:
+        if self.ephemeral or not self.store:
             self.statusBar().showMessage("Gizli pencerede geçmiş tutulmaz.", 3000)
             return
         dialog = HistoryDialog(self.store, self)
