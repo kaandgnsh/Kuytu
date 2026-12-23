@@ -22,7 +22,7 @@ python3 scripts/verify-gecko-profile.py
 python3 scripts/package-newtab.py
 ```
 
-XPI çıktısı `dist/kuytu-newtab.xpi` olur. Paketleyici dosya listesini ve ZIP bütünlüğünü denetler.
+XPI çıktısı `dist/kuytu-newtab.xpi` olur. Paketleyici dosya listesini ve ZIP bütünlüğünü denetler; manifest izinlerini allowlist ile karşılaştırır, CSP'nin yerel script sınırını, HTML'de yinelenen ID ve uzaktaki script bulunmadığını, yerel kaynakların pakete dahil edildiğini ve kritik kontrol dinleyicisinin tekil olduğunu doğrular.
 
 ## İmza ve etkinleştirme
 
