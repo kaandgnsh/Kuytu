@@ -87,7 +87,7 @@ function renderArtwork(index) {
   const image = $("artwork-image");
   document.body.classList.remove("artwork-ready");
   image.onload = () => { if (artworkItems[artworkIndex] === artwork) document.body.classList.add("artwork-ready"); };
-  image.onerror = () => { if (artworkItems[artworkIndex] === artwork) $("artwork-status").textContent = "Bu görsel yüklenemedi; diğer tabloya geçebilirsin."; };
+  image.onerror = () => { if (artworkItems[artworkIndex] === artwork) { document.body.classList.remove("has-artwork", "artwork-ready"); $("artwork-status").textContent = "Bu görsel yüklenemedi; diğer tabloya geçebilirsin."; } };
   image.src = artwork.imageUrl;
   document.body.classList.add("has-artwork");
   const credit = $("artwork-credit");
