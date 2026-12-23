@@ -98,6 +98,15 @@ jobs:
           bash scripts/gecko-checkout.sh --help
           bash scripts/gecko-build.sh --help
 
+      - name: Verify locked upstream release tag
+        run: |
+          tmpdir="$(mktemp -d)"
+          git init --bare "$tmpdir/upstream.git"
+          git --git-dir="$tmpdir/upstream.git" fetch --quiet --depth=1 https://github.com/mozilla-firefox/firefox.git refs/tags/FIREFOX_153_9_0esr_RELEASE
+          actual="$(git --git-dir="$tmpdir/upstream.git" rev-parse 'FETCH_HEAD^{commit}')"
+          expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' gecko/UPSTREAM.lock)"
+          test "$actual" = "$expected"
+
       - name: Validate candidate metadata
         run: |
           candidate_sha="$(awk -F': ' '/^Candidate branch commit: / { print $2; exit }' gecko/UPSTREAM.candidate)"
