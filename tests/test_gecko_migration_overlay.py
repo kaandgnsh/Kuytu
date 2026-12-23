@@ -18,6 +18,8 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("kuytu-import-chromium-session", module)
         self.assertIn("parseChromiumSession(bytes, decryptCommand)", module)
         self.assertIn("parseFirefoxSessionState(JSON.parse(raw))", module)
+        sessions = (ROOT / "gecko" / "app" / "KuytuChromiumSessions.sys.mjs").read_text(encoding="utf-8")
+        self.assertIn("if (win.isPrivate === true)", sessions)
         self.assertIn("discoverFirefoxProfiles", module)
         self.assertIn("importFirefoxProfileAutomatically", module)
         self.assertIn("discoverChromiumProfiles", module)
