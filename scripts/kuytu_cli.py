@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import Sequence
 
@@ -316,6 +317,23 @@ def resolve_web_ext_command(use_npx: bool = False) -> list[str] | None:
     return None
 
 
+def verify_mozilla_signed_xpi(path: Path) -> tuple[bool, str]:
+    try:
+        with zipfile.ZipFile(path) as archive:
+            names = [name.lower() for name in archive.namelist()]
+            signatures = [
+                name for name in names
+                if name.startswith("meta-inf/") and name.endswith((".rsa", ".sf"))
+            ]
+            if not signatures:
+                return False, "Mozilla META-INF signature files are missing"
+            if "meta-inf/manifest.mf" not in names:
+                return False, "Mozilla signature manifest is missing"
+            return True, ", ".join(signatures)
+    except (OSError, zipfile.BadZipFile) as exc:
+        return False, str(exc)
+
+
 def run_sign(args: argparse.Namespace) -> int:
     if not require_web_ext_node():
         return 1
@@ -352,8 +370,16 @@ def run_sign(args: argparse.Namespace) -> int:
     if not generated:
         print("Mozilla signing returned success but no new XPI was found in dist/. Inspect the web-ext output.", file=sys.stderr)
         return 1
+    invalid = []
     for path in generated:
-        print(f"Signed XPI candidate: {path}")
+        signed, detail = verify_mozilla_signed_xpi(path)
+        if not signed:
+            invalid.append(f"{path.name}: {detail}")
+        else:
+            print(f"Mozilla-signed XPI: {path} ({detail})")
+    if invalid:
+        print("Signing artifacts failed structural verification: " + "; ".join(invalid), file=sys.stderr)
+        return 1
     return 0
 
 
