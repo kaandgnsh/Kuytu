@@ -19,6 +19,9 @@ const {
 } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-chromium-cookies.sys.mjs"
 );
+const { importFirefoxCookies } = ChromeUtils.importESModule(
+  "chrome://browser/content/kuytu-firefox-cookies.sys.mjs"
+);
 
 const MENU_ID = "kuytu-import-browser-data";
 const CHROMIUM_MENU_ID = "kuytu-import-chromium-session";
@@ -29,6 +32,7 @@ const CHROMIUM_COOKIES_MENU_ID = "kuytu-import-chromium-cookies";
 const BRAVE_LOGINS_MENU_ID = "kuytu-import-brave-logins";
 const CHROME_LOGINS_MENU_ID = "kuytu-import-chrome-logins";
 const CHROMIUM_LOGINS_MENU_ID = "kuytu-import-chromium-logins";
+const FIREFOX_COOKIES_MENU_ID = "kuytu-import-firefox-cookies";
 const MENU_MARKER = "kuytu-migration-entrypoint";
 const MAX_IMPORTED_TABS = 500;
 
@@ -231,6 +235,40 @@ async function importChromiumCookies(browserKey, browserLabel) {
 }
 
 
+
+async function importFirefoxCookieDatabase() {
+  const file = await chooseFile(
+    "Firefox cookies.sqlite veritabanını seç",
+    "Firefox cookie database",
+    "cookies.sqlite"
+  );
+  if (!file) return;
+  if (file.leafName !== "cookies.sqlite") {
+    Services.prompt.alert(window, "Kuytu", "Yalnızca Firefox cookies.sqlite veritabanı seçilebilir.");
+    return;
+  }
+  const accepted = Services.prompt.confirm(
+    window,
+    "Firefox çerezlerini aktar",
+    "Kaynak Firefox profilindeki cookies.sqlite veritabanı salt okunur açılacak. Özel gezinme ve farklı konteynerlere ait çerezler aktarılmayacak. Partition bilgileri korunmaya çalışılacak.\n\nÇerezler web oturumlarını açabilir. Aktarım yerel yapılır; çerez değerleri loglanmaz.\n\nDevam edilsin mi?"
+  );
+  if (!accepted) return;
+  try {
+    const info = await IOUtils.stat(file.path);
+    if (info.size > 512 * 1024 * 1024) {
+      throw new Error("Firefox cookies.sqlite exceeds the 512 MiB safety limit.");
+    }
+    const result = await importFirefoxCookies(file.path);
+    Services.prompt.alert(
+      window,
+      "Firefox çerez aktarımı tamamlandı",
+      `Aktarılan çerez: ${result.imported}\nAtlanan kayıt: ${result.skipped}\nÖzel gezinme/konteyner nedeniyle atlanan: ${result.privateOrContainer}`
+    );
+  } catch (error) {
+    Services.prompt.alert(window, "Firefox çerez aktarımı başarısız", error.message);
+  }
+}
+
 async function importChromiumLogins(browserKey, browserLabel) {
   const file = await chooseFile(
     `${browserLabel} parola veritabanını seç`,
@@ -346,6 +384,12 @@ function installMenuItems() {
     CHROMIUM_LOGINS_MENU_ID,
     "Chromium parolalarını aktar…",
     () => importChromiumLogins("chromium", "Chromium")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    FIREFOX_COOKIES_MENU_ID,
+    "Firefox çerezlerini aktar…",
+    importFirefoxCookieDatabase
   );
 }
 
