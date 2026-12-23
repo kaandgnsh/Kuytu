@@ -769,7 +769,11 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   );
   if (!accepted) return;
 
-  if (hasBookmarks) {
+  if (hasBookmarks && Services.prompt.confirm(
+    window,
+    `${browserLabel} yer imlerini aktar`,
+    "Yer imi klasörleri ve URL'ler Kuytu'ya eklenecek. Mevcut yer imleri silinmez; tekrar aktarım yinelenen kayıt oluşturabilir. Devam edilsin mi?"
+  )) {
     try {
       const info = await IOUtils.stat(bookmarksPath);
       if (info.size > 64 * 1024 * 1024) throw new Error("Chromium Bookmarks exceeds the 64 MiB safety limit.");
@@ -779,7 +783,11 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
       Services.prompt.alert(window, "Yer imi aktarımı başarısız", error.message);
     }
   }
-  if (hasHistory) {
+  if (hasHistory && Services.prompt.confirm(
+    window,
+    `${browserLabel} geçmişini aktar`,
+    "Ziyaret zamanları ve sayfa adresleri Kuytu geçmişine eklenecek. Tekrar aktarım yinelenen ziyaret kaydı oluşturabilir. Devam edilsin mi?"
+  )) {
     try {
       const info = await IOUtils.stat(historyPath);
       if (info.size > 1024 * 1024 * 1024) throw new Error("Chromium History exceeds the 1 GiB safety limit.");
