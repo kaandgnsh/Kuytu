@@ -1,0 +1,45 @@
+name: Documentation Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "README.tr.md"
+      - "README.en.md"
+      - "gecko/README.md"
+      - "gecko/UPSTREAM.lock"
+      - "scripts/check-gecko-docs.py"
+      - ".github/workflows/docs-check.yml"
+  pull_request:
+    paths:
+      - "README.md"
+      - "README.tr.md"
+      - "README.en.md"
+      - "gecko/README.md"
+      - "gecko/UPSTREAM.lock"
+      - "scripts/check-gecko-docs.py"
+      - ".github/workflows/docs-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: Verify build documentation and commands
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate README synchronization
+        run: |
+          python -m py_compile scripts/check-gecko-docs.py
+          python scripts/check-gecko-docs.py
