@@ -10,18 +10,28 @@
 const MAX_COOKIE_ROWS = 100000;
 const PBKDF2_SALT = new TextEncoder().encode("saltysalt");
 const AES_IV = new Uint8Array(16).fill(0x20);
-const WINDOWS_EPOCH_MICROSECONDS = 11644473600000000;
+const WINDOWS_EPOCH_MICROSECONDS = 11644473600000000n;
 
 export function chromiumCookieExpiryToUnixSeconds(expiresUtc) {
-  const value = Number(expiresUtc);
-  if (!Number.isFinite(value) || value <= 0) return 0;
-  return Math.floor((value - WINDOWS_EPOCH_MICROSECONDS) / 1000000);
+  let value;
+  try {
+    value = BigInt(expiresUtc);
+  } catch {
+    return 0;
+  }
+  if (value === 0n) return 0;
+  return Number((value - WINDOWS_EPOCH_MICROSECONDS) / 1000000n);
 }
 
 export function chromiumTimestampToUnixMilliseconds(timestamp) {
-  const value = Number(timestamp);
-  if (!Number.isFinite(value) || value <= 0) return 0;
-  return Math.max(0, Math.floor((value - WINDOWS_EPOCH_MICROSECONDS) / 1000));
+  let value;
+  try {
+    value = BigInt(timestamp);
+  } catch {
+    return 0;
+  }
+  if (value <= 0n) return 0;
+  return Math.max(0, Number((value - WINDOWS_EPOCH_MICROSECONDS) / 1000n));
 }
 
 function bytesFromBlob(blob) {
@@ -222,7 +232,8 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
     const cookieColumns = new Set(schema.map(row => row.getResultByName("name")));
     const sameSiteColumn = cookieColumns.has("samesite") ? "samesite" : "-1 AS samesite";
     const rows = await database.execute(
-      `SELECT host_key, name, path, value, encrypted_value, expires_utc,
+      `SELECT host_key, name, path, value, encrypted_value,
+              CAST(expires_utc AS TEXT) AS expires_utc,
               is_secure, is_httponly, ${sameSiteColumn}, ${partitionColumn}
          FROM cookies
         ORDER BY creation_utc ASC
@@ -258,8 +269,8 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
         continue;
       }
 
-      const expiresUtc = Number(row.getResultByName("expires_utc") || 0);
-      const isSession = !Number.isFinite(expiresUtc) || expiresUtc === 0;
+      const expiresUtc = row.getResultByName("expires_utc") || "0";
+      const isSession = String(expiresUtc) === "0";
       const expiry = isSession ? 0 : chromiumCookieExpiryToUnixSeconds(expiresUtc);
       if (!isSession && expiry <= Math.floor(Date.now() / 1000)) {
         skipped++;
@@ -322,10 +333,14 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
     const schema = await database.execute("PRAGMA table_info(logins)");
     const columns = new Set(schema.map(row => row.getResultByName("name")));
     const optional = name => columns.has(name) ? name : `0 AS ${name}`;
+    const optionalTimestamp = name => columns.has(name)
+      ? `CAST(${name} AS TEXT) AS ${name}`
+      : `0 AS ${name}`;
     const rows = await database.execute(
       `SELECT origin_url, action_url, username_element, username_value,
-              password_element, password_value, date_created,
-              ${optional("date_last_used")}, ${optional("times_used")},
+              password_element, password_value,
+              CAST(date_created AS TEXT) AS date_created,
+              ${optionalTimestamp("date_last_used")}, ${optional("times_used")},
               ${optional("blacklisted_by_user")}, ${optional("http_realm")}
          FROM logins
         ORDER BY date_created ASC
@@ -390,12 +405,12 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
           row.getResultByName("username_element") || "",
           row.getResultByName("password_element") || ""
         );
-        const created = Number(row.getResultByName("date_created") || 0);
-        const lastUsed = Number(row.getResultByName("date_last_used") || 0);
-        if (created > 0) {
+        const created = row.getResultByName("date_created") || "0";
+        const lastUsed = row.getResultByName("date_last_used") || "0";
+        if (String(created) !== "0") {
           login.timeCreated = chromiumTimestampToUnixMilliseconds(created);
         }
-        if (lastUsed > 0) {
+        if (String(lastUsed) !== "0") {
           login.timeLastUsed = chromiumTimestampToUnixMilliseconds(lastUsed);
         }
         login.timesUsed = Math.max(1, Number(row.getResultByName("times_used") || 1));
