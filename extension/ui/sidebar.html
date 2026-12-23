@@ -158,6 +158,27 @@
         <pre id="tools-install-command" hidden></pre>
       </div>
       <div class="panel scan-panel">
+        <h2>Araç Yardımcısı</h2>
+        <p class="privacy-note">Araçlara özel kısa açıklama ve güvenli başlangıç örneği üretir. Komutlar yalnızca önizlenir; otomatik çalıştırma yoktur.</p>
+        <label class="field-label" for="tool-assist-select">Araç</label>
+        <select id="tool-assist-select">
+          <option value="nmap">Nmap</option><option value="masscan">Masscan</option>
+          <option value="ffuf">FFUF</option><option value="gobuster">Gobuster</option>
+          <option value="sqlmap">SQLmap</option><option value="nuclei">Nuclei</option>
+          <option value="nikto">Nikto</option><option value="whatweb">WhatWeb</option>
+          <option value="sslscan">SSLScan</option><option value="testssl">testssl.sh</option>
+          <option value="john">John the Ripper</option><option value="hashcat">Hashcat</option>
+          <option value="dig">dig</option><option value="whois">WHOIS</option>
+          <option value="clamav">ClamAV</option><option value="tcpdump">tcpdump</option>
+          <option value="hydra">Hydra</option>
+        </select>
+        <button id="tool-assist-preview" class="secondary full" type="button">Kullanım rehberi ve örnek oluştur</button>
+        <h3 id="tool-assist-title" hidden></h3>
+        <p id="tool-assist-description" class="privacy-note" hidden></p>
+        <pre id="tool-assist-command" hidden></pre>
+        <p id="tool-assist-warning" class="privacy-note" hidden></p>
+      </div>
+      <div class="panel scan-panel">
         <h2>Hydra Lab Helper</h2>
         <p class="privacy-note">Yalnızca localhost / loopback laboratuvarları için komut önizlemesi üretir. Komut çalıştırılmaz; gerçek hesaplara veya harici hedeflere yönelik kullanım yoktur.</p>
         <label class="field-label" for="hydra-service">Protokol</label>
