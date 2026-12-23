@@ -66,6 +66,14 @@ class BrowserRuntimeTests(unittest.TestCase):
             strict.close()
             pentest.close()
 
+    def test_persistent_profile_lock_prevents_second_process_instance(self):
+        window = KuytuWindow(mode="normal")
+        try:
+            with self.assertRaises(RuntimeError):
+                KuytuWindow(mode="normal")
+        finally:
+            window.close()
+
     def test_tab_lifecycle_api_is_available(self):
         window = KuytuWindow(private=True)
         try:
