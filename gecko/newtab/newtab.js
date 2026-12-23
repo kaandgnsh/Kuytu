@@ -218,7 +218,9 @@ function scheduleSuggestions() {
 
 function moveSuggestionSelection(direction) {
   if (!suggestionItems.length) return false;
-  suggestionActiveIndex = (suggestionActiveIndex + direction + suggestionItems.length) % suggestionItems.length;
+  suggestionActiveIndex = suggestionActiveIndex < 0
+    ? (direction > 0 ? 0 : suggestionItems.length - 1)
+    : (suggestionActiveIndex + direction + suggestionItems.length) % suggestionItems.length;
   const options = $("search-suggestions").querySelectorAll("button");
   options.forEach((option, index) => {
     const active = index === suggestionActiveIndex;
