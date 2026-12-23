@@ -505,6 +505,7 @@ class KuytuWindow(QMainWindow):
             self.store.add_bookmark(url, view.title())
             self.statusBar().showMessage("Yer imi eklendi.", 2500)
         self._update_bookmark_button()
+        self.refresh_bookmarks_toolbar()
 
     def _update_bookmark_button(self):
         if self.private or not self.store:
@@ -514,6 +515,42 @@ class KuytuWindow(QMainWindow):
         saved = self.store.is_bookmarked(url)
         self.bookmark_action.setText("★" if saved else "☆")
         self.bookmark_action.setToolTip("Yer imlerinden kaldır" if saved else "Yer imlerine ekle")
+
+    def refresh_bookmarks_toolbar(self):
+        self.bookmarks_toolbar.clear()
+        if self.private or not self.store:
+            self.bookmarks_toolbar.addAction("Gizli pencere — yer imleri kapalı")
+            return
+        rows = self.store.bookmarks()
+        if not rows:
+            self.bookmarks_toolbar.addAction("Yer imleri burada görünür")
+            return
+        for row in rows[:14]:
+            label = (row["title"] or row["url"]).strip()[:24]
+            action = self.bookmarks_toolbar.addAction(label)
+            action.setToolTip(row["url"])
+            action.triggered.connect(
+                lambda _checked=False, url=row["url"]: self.current_view().setUrl(QUrl(url))
+            )
+
+    def show_tab_context_menu(self, position):
+        tab_bar = self.tabs.tabBar()
+        index = tab_bar.tabAt(position)
+        if index < 0:
+            return
+        menu = QMenu(self)
+        self._menu_action(menu, "Yenile", lambda: self.tabs.widget(index).reload())
+        self._menu_action(
+            menu, "Sekmeyi çoğalt",
+            lambda: self.new_tab(QUrl(self.tabs.widget(index).url().toString()))
+        )
+        menu.addSeparator()
+        self._menu_action(menu, "Sekmeyi kapat", lambda: self.close_tab(index))
+        self._menu_action(
+            menu, "Diğer sekmeleri kapat",
+            lambda: [self.close_tab(i) for i in reversed(range(self.tabs.count())) if i != index]
+        )
+        menu.exec(tab_bar.mapToGlobal(position))
 
     def refresh_bookmarks_menu(self):
         self.bookmarks_menu.clear()
