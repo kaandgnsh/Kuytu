@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const {
   defaultRoutingState,
   decideRoute,
+  advanceCircuitEpochs,
   FAIL_CLOSED_BLACKHOLE,
 } = require('../extension/routing.js');
 
@@ -152,4 +153,18 @@ test('New Identity advances private-window and cookie-store Tor keys', () => {
   assert.equal(result.circuitEpoch['firefox-private'], 1);
   assert.equal(result.circuitEpoch['priv_42'], 1);
   assert.deepEqual(result.keys.sort(), ['firefox-private', 'priv_42']);
+});
+
+test('New Identity changes the active tab SOCKS authentication epoch', () => {
+  const state = defaultRoutingState();
+  state.tabTorOverrides[17] = true;
+  const details = { url: 'https://example.com', cookieStoreId: 'firefox-default', tabId: 17, windowId: 3 };
+  const before = decideRoute(details, state);
+  const updated = advanceCircuitEpochs(state, { ...details, incognito: false });
+  state.circuitEpoch = updated.circuitEpoch;
+  const after = decideRoute(details, state);
+  assert.equal(before.proxy.type, 'socks');
+  assert.equal(after.proxy.type, 'socks');
+  assert.notEqual(after.proxy.password, before.proxy.password);
+  assert.equal(after.reason.includes('ep1'), true);
 });

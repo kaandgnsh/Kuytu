@@ -62,7 +62,7 @@ function defaultRoutingState() {
       denylist: [],
     },
     directPinDomains: [...DEFAULT_DIRECT_PIN_DOMAINS], // Z2
-    circuitEpoch: {}, // cookieStoreId or private key -> integer for New Identity (T7)
+    circuitEpoch: {}, // container, tab, or private-window isolation key -> integer for New Identity (T7)
     disposableContainers: {}, // cookieStoreId -> { tor: boolean, jsOff: boolean, createdAt: number }
   };
 }
