@@ -45,6 +45,25 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertNotIn(".mozilla/firefox", launcher)
         self.assertNotIn(".librewolf", launcher)
 
+    def test_mode_specific_profiles_are_isolated_and_strict_is_applied(self):
+        launcher = self.read("scripts/gecko-run.sh")
+        installer = self.read("scripts/gecko-install.sh")
+        self.assertIn('normal) profile_dir="$config_root/profiles/default"', launcher)
+        self.assertIn('strict) profile_dir="$config_root/profiles/strict"', launcher)
+        self.assertIn('pentest) profile_dir="$config_root/profiles/pentest"', launcher)
+        self.assertIn('cat "$repo_root/gecko/profile/strict.js" >> "$profile_dir/user.js"', launcher)
+        self.assertIn('profiles/default/chrome', installer)
+        self.assertIn('profiles/strict/chrome', installer)
+        self.assertIn('profiles/pentest/chrome', installer)
+
+    def test_static_profile_validator_checks_runtime_staging_contract(self):
+        validator = self.read("scripts/verify-gecko-profile.py")
+        self.assertIn("css_braces_are_balanced", validator)
+        self.assertIn("SearchSuggestEnabled", validator)
+        self.assertIn("installation_mode", validator)
+        self.assertIn("development launcher stages", validator)
+        self.assertIn("installer stages", validator)
+
     def test_native_search_engines_are_declared_without_suggestions(self):
         policy = json.loads(self.read("gecko/distribution/policies.json"))["policies"]
         engines = policy["SearchEngines"]
