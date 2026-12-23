@@ -535,10 +535,20 @@ class KuytuWindow(QMainWindow):
             u for u in urls
             if isinstance(u, str) and u.startswith(("http://", "https://"))
         ]
-        if restored:
-            for url in restored[:20]:
-                self.new_tab(QUrl(url))
-        else:
+        opened = False
+        for url in restored[:20]:
+            self.new_tab(QUrl(url))
+            opened = True
+        if self.initial_urls:
+            for url in self.initial_urls:
+                parsed = urlparse(url)
+                if parsed.scheme == "file":
+                    local_url = QUrl(url)
+                    if local_url.isLocalFile():
+                        self.allowed_local_files.add(local_url.toString())
+                        self.new_tab(local_url)
+                        opened = True
+        if not opened:
             self.new_tab()
 
     def _save_session(self):
@@ -1045,7 +1055,15 @@ def main() -> int:
     if mode not in MODES:
         mode = "normal"
 
-    initial_urls = [resolve_input(value).toString() for value in args.urls if value.strip()]
+    initial_urls = []
+    for value in args.urls:
+        if not value.strip():
+            continue
+        candidate = QUrl(value)
+        if candidate.isLocalFile():
+            initial_urls.append(candidate.toString())
+        else:
+            initial_urls.append(resolve_input(value).toString())
     try:
         window = KuytuWindow(mode=mode, private=args.private, initial_urls=initial_urls)
     except RuntimeError as error:
