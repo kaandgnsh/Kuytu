@@ -981,14 +981,16 @@ class KuytuWindow(QMainWindow):
             self.statusBar().showMessage(f"Arama motoru: {name}", 3000)
 
     def choose_mode(self):
-        choices = list(MODES)
-        current = choices.index(self.mode)
+        choices = [MODE_LABELS[mode] for mode in MODES]
+        current = MODES.index(self.mode)
         selected, ok = QInputDialog.getItem(
             self, "Kuytu modu", "Yeni pencere hangi modda açılsın?",
             choices, current, False,
         )
-        if ok and selected and selected != self.mode:
-            self.open_mode_window(selected)
+        if ok and selected:
+            selected_mode = MODES[choices.index(selected)]
+            if selected_mode != self.mode:
+                self.open_mode_window(selected_mode)
 
     def open_mode_window(self, mode: str):
         urls = []
