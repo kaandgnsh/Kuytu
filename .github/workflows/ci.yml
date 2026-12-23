@@ -65,6 +65,7 @@ jobs:
           node --check gecko/app/workspaces.js
           node --check gecko/app/KuytuMigration.sys.mjs
           node --check gecko/app/KuytuChromiumSessions.sys.mjs
+          node --check tests/test_chromium_sessions.js
           node tests/test_chromium_sessions.js
           node --check extension/message_guard.js
           node --check extension/background.js
