@@ -54,3 +54,7 @@ Tablo kontrollerindeki önceki/sonraki düğmeleri aynı sekmede alınan kalite 
 Düzenle > Yeni sekme görünümü altında tablolar, manzaralar, mimari ve doğa kategorileri seçilebilir. Yenileme sıklığı her yeni sekme, saatte bir veya günde bir olarak ayarlanabilir. Saatlik/günlük seçeneklerde kategoriye ait sonuç listesi profil deposunda önbelleğe alınır.
 
 Kullanıcı JPEG, PNG veya WebP dosyasını kişisel arka plan olarak seçebilir. Dosya 8 MB ile sınırlandırılır; en az 1000×600 piksel ve en fazla 40 megapiksel olmalıdır. Görsel, uzantı origin'ine ait IndexedDB içinde yerel olarak saklanır; başka bir servise yüklenmez. Kişisel görsel seçmek, arka plan ana ayarını otomatik olarak açar. Kişisel görsel seçildiğinde Commons görseli yerine o gösterilir. “Kişisel görseli kaldır” ile silinip seçili Commons kategorisine dönülür.
+
+### Kendi arka plan görselin
+
+Görünüm ayarlarından JPEG, PNG veya WebP dosyası seçilebilir. Kaynak dosya 15 MB ve çözünürlük 40 megapiksel sınırıyla doğrulanır; görsel en fazla 2560 piksel uzun kenara küçültülüp WebP olarak sıkıştırılır. Sıkıştırılmış veri 3,5 milyon karakteri aşarsa kayıt reddedilir. Görsel yalnızca geçerli Firefox profilinin yerel depolamasında tutulur; uzak sunucuya gönderilmez. “Wikipedia görsellerine dön” seçeneği yerel görseli kaldırır. Arka planı kapatmak yerel görseli silmez; yeniden açıldığında tekrar kullanılır.
