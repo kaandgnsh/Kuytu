@@ -62,6 +62,8 @@ jobs:
           node --check gecko/newtab/newtab.js
           node --check gecko/app/workspaces.js
           node --check extension/message_guard.js
+          node --check extension/background.js
+          node --check extension/ui/sidebar.js
           node tests/test_message_guard.js
           node tests/test_workspaces.js
           python3 scripts/verify-gecko-profile.py
