@@ -3,13 +3,14 @@
 ## 0.2.0 — Release candidate (not signed / not stable)
 
 ### Added
-- Original, user-configurable mouse and rocker gesture engine.
+- Original Gesturefy-inspired gesture engine with selectable left/middle/right activation, wheel and rocker gestures, custom command mappings and tab/zoom actions.
 - Wayback history and Save Page Now context-menu actions, plus opt-in notifications for missing/unreachable pages.
 - YouTube SponsorBlock integration with explicit opt-in, category controls, four-character SHA-256 prefix queries and skip-only segments.
 - Linux sysfs battery/AC detection with automatic Energy Saver, low-motion styling and cautious idle-tab discard.
 - Two-, three- and four-pane sandboxed workspace with open-in-new-tab fallback.
 
 ### Changed
+- Signed production installation is separated from source development setup: `install-release.sh` validates the signed 0.2.0 XPI and installs the native daemon without Node.js.
 - UI strings for the new settings and workspace support Turkish and English.
 - Archive/workspace tabs preserve the source container and per-tab Tor route; creation fails closed instead of silently changing containers.
 - Release tooling checks the tests, Mozilla extension lint, XPI build and presence of Mozilla signing metadata before reporting a signed package.
