@@ -1,9 +1,5 @@
-#!/usr/bin/env python3
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
-# file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""CLI entry point for Kuytu's profile manager."""
-from kuytu_profiles import main
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "Bu komut eski LibreWolf profil prototipine aitti ve artık kullanılmıyor." >&2
+printf '%s\n' "Yeni Kuytu profilleri uygulama içinden ve --mode normal|strict|pentest ile yönetilir." >&2
+exit 2
