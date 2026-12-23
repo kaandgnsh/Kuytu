@@ -14,7 +14,7 @@ This is detection and command planning, not a promise that every package name ex
 
 The panel discovers installed binaries for network discovery (Nmap, Masscan), packet analysis (Wireshark, tcpdump), web testing (Burp Suite, OWASP ZAP, FFUF, Gobuster, SQLmap, Nikto, WhatWeb), authentication and offline hash auditing (Hydra, John the Ripper, Hashcat), validation and vulnerability checks (Metasploit, Nuclei, Greenbone), TLS/DNS/OSINT (sslscan, testssl.sh, dig, whois, Amass, Subfinder), malware scanning (ClamAV), and isolated runtime support (Docker).
 
-Availability is based on executable discovery in PATH. A missing binary does not imply the package is available in the configured repositories. GUI launch, service lifecycle and per-tool version compatibility remain future work.
+Availability is based on executable discovery in PATH. Where the local dpkg or pacman database has a matching installed package, Kuytu also displays that package's installed version; manually installed binaries without package metadata are shown without a version. A missing binary does not imply the package is available in the configured repositories. Actual binary self-reported version compatibility, GUI launch and service lifecycle remain future work.
 
 ## Tool Assistant
 
@@ -33,7 +33,7 @@ The helper is not a credential testing engine. For approved engagement work, use
 - [x] Add distro-specific package overrides for known Debian/Arch package-name differences.
 - [x] Detect a configured BlackArch repository and warn when it is absent.
 - [ ] Validate the full catalogue against live Kali and BlackArch repositories.
-- [ ] Add installed package version reporting.
+- [x] Read installed package versions from local dpkg/pacman databases without invoking external commands.
 - [ ] Add safe GUI launch adapters and lifecycle supervision for supported tools.
 - [ ] Add VM/container lab profiles with explicit network isolation.
 - [ ] Add structured job output, cancellation and audit logs.
