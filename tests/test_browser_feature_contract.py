@@ -30,6 +30,27 @@ class BrowserFeatureContractTests(unittest.TestCase):
         for relative in scripts | css:
             self.assertTrue((EXT / relative).is_file(), relative)
 
+    def test_extension_identity_and_popup_are_turkish_by_default(self):
+        manifest = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["name"], "Kuytu")
+        self.assertIn("Gizlilik odaklı", manifest["description"])
+        self.assertEqual(manifest["browser_action"]["default_title"], "Kuytu Denetimleri")
+        self.assertEqual(manifest["sidebar_action"]["default_title"], "Kuytu Paneli")
+
+        popup = (EXT / "ui" / "popup.js").read_text(encoding="utf-8")
+        self.assertIn("energyBattery:'Pil: {percent}'", popup)
+        self.assertIn("energyExternal:'Harici güç: {percent}'", popup)
+        self.assertNotIn("%{percent}", popup)
+
+    def test_settings_and_sidebar_runtime_errors_are_localized(self):
+        settings = (EXT / "ui" / "options.js").read_text(encoding="utf-8")
+        sidebar = (EXT / "ui" / "sidebar.js").read_text(encoding="utf-8")
+        self.assertIn("confirmAuthorityRequired:", settings)
+        self.assertIn("engagementFieldsRequired:", settings)
+        self.assertIn("t('scopeUpdateFailed')", settings)
+        self.assertIn("t('daemonFailed')", sidebar)
+
+
     def test_sponsorblock_is_opt_in_and_uses_prefix_hash_api(self):
         source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
         self.assertIn("enabled: false", source)
