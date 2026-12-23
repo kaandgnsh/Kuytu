@@ -15,6 +15,7 @@ SOURCE_MODULES = {
     pathlib.Path("browser/content/kuytu-migration.js"): ROOT / "gecko" / "app" / "KuytuMigration.sys.mjs",
     pathlib.Path("browser/content/kuytu-chromium-sessions.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumSessions.sys.mjs",
     pathlib.Path("browser/content/kuytu-chromium-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs",
+    pathlib.Path("browser/content/kuytu-firefox-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxCookies.sys.mjs",
 }
 MARKER = "kuytu-migration-entrypoint"
 
