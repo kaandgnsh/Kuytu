@@ -1,0 +1,19 @@
+{
+  "manifest_version": 2,
+  "name": "Kuytu Yeni Sekme",
+  "version": "1.0.0",
+  "description": "Kuytu için yerel, gizlilik odaklı yeni sekme ve hızlı erişim ekranı.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "newtab@kuytu-browser.local",
+      "strict_min_version": "115.0"
+    }
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "permissions": ["storage"],
+  "browser_action": {
+    "default_title": "Kuytu Yeni Sekme"
+  }
+}
