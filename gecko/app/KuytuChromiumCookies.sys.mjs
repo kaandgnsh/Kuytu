@@ -202,6 +202,35 @@ export function chromiumSameSiteToGecko(value) {
   }
 }
 
+export function chromiumPartitionKeyToGecko(topFrameSiteKey, hasCrossSiteAncestor = false, getBaseDomain = host => host) {
+  if (!topFrameSiteKey) return "";
+  try {
+    const site = new URL(topFrameSiteKey);
+    if (
+      !["http:", "https:"].includes(site.protocol) ||
+      !site.hostname ||
+      site.username ||
+      site.password ||
+      site.port ||
+      (site.pathname && site.pathname !== "/") ||
+      site.search ||
+      site.hash
+    ) {
+      return null;
+    }
+    let baseDomain = site.hostname.toLowerCase();
+    try {
+      baseDomain = getBaseDomain(baseDomain) || baseDomain;
+    } catch {
+      // IP literals and single-label hosts have no registrable eTLD+1.
+    }
+    if (!baseDomain || /[,()\\s]/.test(baseDomain)) return null;
+    return `(${site.protocol.slice(0, -1)},${baseDomain}${hasCrossSiteAncestor ? ",f" : ""})`;
+  } catch {
+    return null;
+  }
+}
+
 function cookieSameSite(value) {
   return chromiumSameSiteToGecko(value);
 }
@@ -224,6 +253,8 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
   let imported = 0;
   let skipped = 0;
   let partitioned = 0;
+  let partitionedImported = 0;
+  let partitionedSkipped = 0;
 
   try {
     database = await Sqlite.openConnection({
@@ -236,12 +267,15 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
     const partitionColumn = columns.has("top_frame_site_key")
       ? "top_frame_site_key"
       : "'' AS top_frame_site_key";
+    const crossAncestorColumn = columns.has("has_cross_site_ancestor")
+      ? "has_cross_site_ancestor"
+      : "0 AS has_cross_site_ancestor";
     const cookieColumns = new Set(schema.map(row => row.getResultByName("name")));
     const sameSiteColumn = cookieColumns.has("samesite") ? "samesite" : "-1 AS samesite";
     const rows = await database.execute(
       `SELECT host_key, name, path, value, encrypted_value,
               CAST(expires_utc AS TEXT) AS expires_utc,
-              is_secure, is_httponly, ${sameSiteColumn}, ${partitionColumn}
+              is_secure, is_httponly, ${sameSiteColumn}, ${partitionColumn}, ${crossAncestorColumn}
          FROM cookies
         ORDER BY creation_utc ASC
         LIMIT ${MAX_COOKIE_ROWS + 1}`
@@ -253,8 +287,17 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
         break;
       }
       const topFrameSiteKey = row.getResultByName("top_frame_site_key");
-      if (topFrameSiteKey) {
-        partitioned++;
+      const isPartitioned = Boolean(topFrameSiteKey);
+      const partitionKey = isPartitioned
+        ? chromiumPartitionKeyToGecko(
+            topFrameSiteKey,
+            Boolean(row.getResultByName("has_cross_site_ancestor")),
+            host => Services.eTLD.getBaseDomainFromHost(host)
+          )
+        : "";
+      if (isPartitioned) partitioned++;
+      if (isPartitioned && !partitionKey) {
+        partitionedSkipped++;
         skipped++;
         continue;
       }
@@ -299,25 +342,27 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
           httpOnly,
           isSession,
           expiry,
-          {},
+          partitionKey ? { partitionKey } : {},
           cookieSameSite(row.getResultByName("samesite")),
           schemeMap,
-          false
+          isPartitioned
         );
         if (validation?.result !== 0) {
           skipped++;
           continue;
         }
         imported++;
+        if (isPartitioned) partitionedImported++;
       } catch {
         skipped++;
+        if (isPartitioned) partitionedSkipped++;
       }
     }
   } finally {
     if (database) await database.close();
   }
 
-  return { imported, skipped, partitioned };
+  return { imported, skipped, partitioned, partitionedImported, partitionedSkipped };
 }
 
 
