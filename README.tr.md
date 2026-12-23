@@ -26,7 +26,7 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 - LibreWolf 140 veya üzeri kurulu Linux masaüstü (uzantı Manifest V2 kullanır).
 - Python 3.10 veya üzeri.
 - Kurulum/regresyon testleri için Node.js 18 veya üzeri.
-- Geliştirme oturumu ve Mozilla imzalama için güncel `web-ext` (npm ile kurulabilir); `web-ext` 10.x, Node.js 22 veya üzerini gerektirir. Kurulumdaki JS testleri Node.js 18+ ile çalışır; `./kuytu run` ve `./kuytu sign` Node.js 22+ denetler.
+- Geliştirme oturumu ve Mozilla imzalama için güncel `web-ext` (npm ile kurulabilir); `web-ext` 10.x, Node.js 22 veya üzerini gerektirir. Kurulumdaki JS testleri Node.js 18+ ile çalışır; `./kuytu run`, `./kuytu sign` ve `./kuytu release` Node.js 22+ denetler.
 - Yalnızca trafik yakalama için mitmproxy paketinden mitmdump gerekir. Kurulum betiği bunu otomatik yüklemez.
 - Yalnızca yakalama CA sertifikasını ayrı Pentest profiline eklemek için NSS certutil gerekir.
 
@@ -79,6 +79,12 @@ Kalıcı, kendi dağıtımın için Mozilla imzası isteyebilirsin. AMO gelişti
     export WEB_EXT_API_KEY='AMO_JWT_ISSUER'
     export WEB_EXT_API_SECRET='AMO_JWT_SECRET'
     ./kuytu sign
+
+Tam yayın ön kontrolü, Mozilla lint, testler, XPI oluşturma ve ardından imzalama için:
+
+    ./kuytu release
+
+Komut tüm yerel kontroller geçmeden imzaya geçmez. AMO kimlik bilgileri tanımlı değilse kontrolleri tamamladıktan sonra imzayı atlar ve eksik kimlik bilgileri için ayrı çıkış kodu verir.
 
 Komut `dist/` altında imzalı, listelenmeyen XPI üretmeyi ister. Mozilla inceleme/imza sonucunu onaylamadan dosyanın imzalı veya kurulabilir olduğunu varsayma. İmzalama başarılı olduktan sonra LibreWolf'ta `about:addons` → dişli menüsü → “Install Add-on From File” yoluyla üretilen `.xpi` dosyasını seç.
 
