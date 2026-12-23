@@ -44,6 +44,8 @@ mkdir -p "$config/kuytu/profiles/default/chrome"
 printf '/* user customization */\n' > "$config/kuytu/profiles/default/chrome/userChrome.css"
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$bundle/install.sh"
 grep -q 'user customization' "$config/kuytu/profiles/default/chrome/userChrome.css"
+grep -q 'privacy.resistFingerprinting", true' "$config/kuytu/profiles/strict/user.js"
+[[ -x "$data/kuytu/app/firefox" && -f "$data/kuytu/runtime/gecko/UPSTREAM.lock" && -f "$data/icons/hicolor/scalable/apps/kuytu.svg" ]]
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode normal https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode strict https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode pentest https://example.org
