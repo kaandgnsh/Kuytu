@@ -47,7 +47,7 @@ Eklentiler Firefox'un resmi Add-ons sitesi üzerinden normal kurulum yöntemiyle
 
 ### Yerel Siber Güvenlik Araçları
 
-Security Tools paneli Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Eksik araçlar için APT/Pacman komutunu yalnızca önizler. Hydra yardımcısı yalnızca loopback laboratuvarı için komut metni üretir; komutu çalıştırmaz. Ayrıntılar: [Security Tools mimarisi](docs/SECURITY_TOOLS.md).
+Security Tools paneli Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Yerel paket veritabanından sürüm bilgisi gösterebilir; eksik araçlar için APT/Pacman komutunu yalnızca önizler. Araç Yardımcısı seçili araç için kısa rehber ve güvenli başlangıç komutu üretir; aktif ağ örnekleri loopback ile sınırlıdır ve hiçbir komut çalıştırılmaz. Hydra için ayrıca loopback laboratuvar yardımcısı bulunur. Kali/BlackArch gerçek sistem testi, VM bağlantısı ve araçları güvenli çalıştırma henüz tamamlanmamıştır. Ayrıntılar: [Security Tools mimarisi](docs/SECURITY_TOOLS.md).
 
 ### Henüz tamamlanmamış veya doğrulanmamış olanlar
 
