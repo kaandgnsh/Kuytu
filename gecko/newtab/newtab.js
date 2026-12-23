@@ -162,7 +162,7 @@ async function setArtworkEnabled(enabled) {
   if (enabled) void loadRandomArtwork(); else clearArtwork("Kapalı. Sade arka plan kullanılıyor.");
 }
 
-function readAndCompressLocalImage(file) {
+function readOriginalLocalImage(file) {
   return new Promise((resolve, reject) => {
     if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) { reject(new Error("Yalnızca JPEG, PNG veya WebP görsel seçebilirsin.")); return; }
     if (file.size <= 0 || file.size > MAX_LOCAL_IMAGE_BYTES) { reject(new Error("Görsel boş veya 15 MB sınırını aşıyor.")); return; }
@@ -202,7 +202,7 @@ function renderLocalArtwork(dataUrl) {
 async function chooseLocalArtwork(file) {
   $("artwork-status").textContent = "Orijinal görsel kalite kaybı olmadan kaydediliyor…";
   try {
-    const dataUrl = await readAndCompressLocalImage(file);
+    const dataUrl = await readOriginalLocalImage(file);
     await browser.storage.local.set({ kuytu_artwork_custom_image: dataUrl, kuytu_artwork_enabled: true });
     $("artwork-enabled").checked = true;
     artworkRequestId += 1;
