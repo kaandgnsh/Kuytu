@@ -71,7 +71,7 @@ function fixture() {
   return Buffer.concat([Buffer.from("SNSS"), u32(1), ...commands]);
 }
 
-const parsed = parseChromiumSession(new Uint8Array(fixture()));
+const parsed = await parseChromiumSession(new Uint8Array(fixture()));
 assert.equal(parsed.tabs.length, 2);
 assert.deepEqual(parsed.tabs.map(tab => tab.url), [
   "https://example.com/",
@@ -89,13 +89,56 @@ const unsafe = Buffer.concat([
   command(2, Buffer.concat([i32(5), i32(0)])),
   command(6, navigation(5, 0, "javascript:alert(1)", "Unsafe")),
 ]);
-assert.equal(parseChromiumSession(new Uint8Array(unsafe)).tabs.length, 0);
+assert.equal((await parseChromiumSession(new Uint8Array(unsafe))).tabs.length, 0);
 
-assert.throws(() => parseChromiumSession(new Uint8Array(
-  Buffer.concat([Buffer.from("SNSS"), u32(5)])
-)), /unsupported or encrypted/);
-assert.throws(() => parseChromiumSession(new Uint8Array(Buffer.from("not snss"))), /not a Chromium SNSS/);
+await assert.rejects(() => parseChromiumSession(new Uint8Array(
+  Buffer.concat([Buffer.from("SNSS"), u32(2)])
+)), /unsupported/);
+await assert.rejects(() => parseChromiumSession(new Uint8Array(Buffer.from("not snss"))), /not a Chromium SNSS/);
 
+
+
+const v5Secret = "fixture-v5-safe-storage";
+const v5RawKey = await deriveLinuxCookieKey(v5Secret);
+const v5AesKey = await webcrypto.subtle.importKey(
+  "raw",
+  v5RawKey,
+  { name: "AES-CBC" },
+  false,
+  ["encrypt"]
+);
+async function encryptedV5Command(id, payload) {
+  const plain = Buffer.concat([Buffer.from([id]), payload]);
+  const cipher = await webcrypto.subtle.encrypt(
+    { name: "AES-CBC", iv: Buffer.alloc(16, 0x20) },
+    v5AesKey,
+    plain
+  );
+  const encrypted = Buffer.concat([Buffer.from("v11"), Buffer.from(cipher)]);
+  const size = Buffer.alloc(4);
+  size.writeUInt32LE(encrypted.length);
+  return Buffer.concat([size, encrypted]);
+}
+const v5Commands = [
+  await encryptedV5Command(0, Buffer.concat([i32(2), i32(20)])),
+  await encryptedV5Command(2, Buffer.concat([i32(20), i32(0)])),
+  await encryptedV5Command(6, navigation(20, 0, "https://v5.example/", "Encrypted session")),
+  await encryptedV5Command(25, groupAssociation(20, 0x1111, 0x2222)),
+  await encryptedV5Command(27, groupMetadata(0x1111, 0x2222, "V5 Group", 4, false)),
+];
+const v5File = Buffer.concat([Buffer.from("SNSS"), u32(5), ...v5Commands]);
+const v5Parsed = await parseChromiumSession(
+  new Uint8Array(v5File),
+  encrypted => decryptLinuxChromiumSessionCommand(encrypted, v5RawKey)
+);
+assert.equal(v5Parsed.version, 5);
+assert.equal(v5Parsed.tabs.length, 1);
+assert.equal(v5Parsed.tabs[0].url, "https://v5.example/");
+assert.equal(v5Parsed.groups[0].label, "V5 Group");
+await assert.rejects(
+  () => parseChromiumSession(new Uint8Array(v5File)),
+  /requires the source browser's OS keyring/
+);
 
 const firefox = parseFirefoxSessionState({
   windows: [{
