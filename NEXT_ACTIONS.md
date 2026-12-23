@@ -76,6 +76,8 @@
 - [x] Yeni sekme arama alanına Wikipedia (Türkçe) arama seçeneği ve OpenSearch keşif tanımı.
 - [x] Wikipedia seçiliyken klavyeyle kullanılabilen otomatik tamamlama önerileri; iptal edilebilir istekler.
 - [x] Tablo görseli için önceki/sonraki düğmeleri ve bulanık yükleme geçişi.
+- [x] Kişisel JPEG/PNG/WebP arka planı; dosya boyutu/çözünürlük sınırı ve IndexedDB yerel saklama.
+- [x] Görsel kategorisi (tablo/manzara/mimari/doğa) ve her sekme/saatlik/günlük yenileme tercihi.
 - [x] `scripts/package-newtab.py` ile XPI paketleme ve statik manifest/varlık kontrolleri.
 - [ ] Mozilla imzalama ve imzalı XPI'nin dağıtım paketine entegrasyonu (imza kontrolü kapatılmayacak).
 - [ ] ESR binary üzerinde gerçek yeni sekme kabul testi.
