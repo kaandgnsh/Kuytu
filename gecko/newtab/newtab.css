@@ -136,6 +136,7 @@ body.has-artwork .local-artwork-controls .quiet-button { color: #f2f5f2; border-
 .custom-engines { margin: 22px 0; padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg); }
 .custom-engines .section-heading { margin-bottom: 12px; }
 .custom-engine-form { display: grid; grid-template-columns: 1fr 2fr auto; align-items: end; gap: 10px; }
+.custom-engine-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .custom-engine-form label { display: grid; gap: 7px; color: var(--muted); font-size: 12px; }
 .custom-engine-form input { width: 100%; min-width: 0; height: 39px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; }
 @media (max-width: 700px) { .custom-engine-form { grid-template-columns: 1fr; } }
