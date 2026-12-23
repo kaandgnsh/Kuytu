@@ -288,6 +288,10 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
       }
       const topFrameSiteKey = row.getResultByName("top_frame_site_key");
       const isPartitioned = Boolean(topFrameSiteKey);
+      const skip = () => {
+        skipped++;
+        if (isPartitioned) partitionedSkipped++;
+      };
       const partitionKey = isPartitioned
         ? chromiumPartitionKeyToGecko(
             topFrameSiteKey,
@@ -297,8 +301,7 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
         : "";
       if (isPartitioned) partitioned++;
       if (isPartitioned && !partitionKey) {
-        partitionedSkipped++;
-        skipped++;
+        skip();
         continue;
       }
 
@@ -310,12 +313,12 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
       if (encrypted.length) {
         value = await decryptLinuxChromiumValue(encrypted, aesKey);
         if (value === null) {
-          skipped++;
+          skip();
           continue;
         }
       }
       if (typeof host !== "string" || !host || typeof name !== "string") {
-        skipped++;
+        skip();
         continue;
       }
 
@@ -323,7 +326,7 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
       const isSession = String(expiresUtc) === "0";
       const expiry = isSession ? 0 : chromiumCookieExpiryToUnixMilliseconds(expiresUtc);
       if (!isSession && expiry <= Date.now()) {
-        skipped++;
+        skip();
         continue;
       }
       const secure = Boolean(row.getResultByName("is_secure"));
@@ -348,14 +351,13 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
           isPartitioned
         );
         if (validation?.result !== 0) {
-          skipped++;
+          skip();
           continue;
         }
         imported++;
         if (isPartitioned) partitionedImported++;
       } catch {
-        skipped++;
-        if (isPartitioned) partitionedSkipped++;
+        skip();
       }
     }
   } finally {
