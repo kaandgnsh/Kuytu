@@ -216,16 +216,20 @@
           // Incognito/private windows and transient container identities are never persisted.
           const eligibleTabs = browserTabs
             .filter((tab) => tab && tab.incognito !== true && tab.cookieStoreId !== 'firefox-private');
-          workspace.tabs = eligibleTabs
-            .map((tab) => normalizeTab({
-              url: tab.url,
-              title: tab.title,
-              containerId: Number.isInteger(tab.kuytuContainerId) ? tab.kuytuContainerId : undefined,
-              pinned: tab.pinned === true
+          const normalizedTabs = eligibleTabs
+            .map((tab) => ({
+              source: tab,
+              snapshot: normalizeTab({
+                url: tab.url,
+                title: tab.title,
+                containerId: Number.isInteger(tab.kuytuContainerId) ? tab.kuytuContainerId : undefined,
+                pinned: tab.pinned === true
+              })
             }))
-            .filter(Boolean)
+            .filter((entry) => entry.snapshot)
             .slice(0, MAX_TABS);
-          const selected = eligibleTabs.findIndex((tab) => tab && tab.active === true);
+          workspace.tabs = normalizedTabs.map((entry) => entry.snapshot);
+          const selected = normalizedTabs.findIndex((entry) => entry.source.active === true);
           workspace.selectedTabIndex = workspace.tabs.length
             ? Math.max(0, Math.min(selected, workspace.tabs.length - 1)) : 0;
           workspace.lastUsedAt = clock();
