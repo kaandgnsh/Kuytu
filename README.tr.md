@@ -93,7 +93,7 @@ Ortak varsayılan katmanı, LibreWolf yapılandırma dosyasına açıkça verdi�
     python scripts/kuytu-profile overrides status --path ~/.librewolf/librewolf.overrides.cfg
     python scripts/kuytu-profile overrides remove --path ~/.librewolf/librewolf.overrides.cfg
 
-LibreWolf'un yeni XDG yerleşiminde `$XDG_CONFIG_HOME/librewolf/librewolf/librewolf.overrides.cfg` yolunu kullan. Komut açık dosya yolu ister; sembolik bağlantılara veya bozuk işaret bloklarına dokunmaz.
+LibreWolf'un yeni XDG yerleşiminde `$XDG_CONFIG_HOME/librewolf/librewolf/librewolf.overrides.cfg` yolunu kullan. Komut açık dosya yolu ister; sembolik bağlantılara veya bozuk işaret bloklarına dokunmaz. Kurulum betiğinin `--geri` seçeneği iki standart LibreWolf yolundaki Kuytu bloklarını kaldırır; özel bir yol kullandıysan kaldırmadan önce `overrides remove` komutunu o yola karşı çalıştır.
 
 Üç profili de oluşturduktan sonra masaüstü başlatıcılarını kullanıcı uygulamaları dizinine kurup kaldırabilirsin:
 

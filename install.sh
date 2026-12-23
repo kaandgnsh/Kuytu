@@ -44,6 +44,9 @@ DAEMON_PATH="$DAEMON_DIR/kuytu_daemon.py"
 XPI_PATH="$INSTALL_ROOT/extensions/kuytu@kuytu.local.xpi"
 HOST_FILE="org.kuytu.daemon.json"
 HOST_DIRS=("$HOME/.librewolf/native-messaging-hosts" "$HOME/.mozilla/native-messaging-hosts")
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+case "$CONFIG_HOME" in /*) ;; *) CONFIG_HOME="$HOME/.config" ;; esac
+OVERRIDE_FILES=("$HOME/.librewolf/librewolf.overrides.cfg" "$CONFIG_HOME/librewolf/librewolf/librewolf.overrides.cfg")
 
 is_owned_manifest() {
   local manifest="$1"
@@ -82,6 +85,11 @@ fi
 
 if [[ "$MODE" == "uninstall" ]]; then
   if [[ -x "$BIN_DIR/kuytu-profile" ]]; then
+    for config in "${OVERRIDE_FILES[@]}"; do
+      if [[ -f "$config" ]]; then
+        "$BIN_DIR/kuytu-profile" overrides remove --path "$config" || echo "Uyarı: Kuytu varsayılan bloğu kaldırılamadı: $config" >&2
+      fi
+    done
     "$BIN_DIR/kuytu-profile" desktop remove || echo "Uyarı: Kuytu masaüstü başlatıcıları otomatik kaldırılamadı." >&2
   fi
   for dir in "${HOST_DIRS[@]}"; do

@@ -93,7 +93,7 @@ An optional shared defaults layer can be installed into an explicit LibreWolf co
     python scripts/kuytu-profile overrides status --path ~/.librewolf/librewolf.overrides.cfg
     python scripts/kuytu-profile overrides remove --path ~/.librewolf/librewolf.overrides.cfg
 
-For LibreWolf's newer XDG layout, pass `$XDG_CONFIG_HOME/librewolf/librewolf/librewolf.overrides.cfg` instead. The command requires an explicit path and refuses symlinked or malformed files.
+For LibreWolf's newer XDG layout, pass `$XDG_CONFIG_HOME/librewolf/librewolf/librewolf.overrides.cfg` instead. The command requires an explicit path and refuses symlinked or malformed files. The installer’s `--geri` removes managed blocks from the two standard LibreWolf paths; a custom path should be cleaned with the `overrides remove` command before uninstalling.
 
 After all three profiles have been created, desktop launchers can be installed or removed under the user's XDG applications directory:
 
