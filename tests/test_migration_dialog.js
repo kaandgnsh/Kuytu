@@ -87,7 +87,7 @@ documentStub.createXULElement = name => {
 };
 
 dialog.init();
-assert.equal(documentStub.title, undefined);
+assert.equal(documentStub.title, "Brave profilini aktar");
 assert.equal(checkboxes.length, 3);
 assert.equal(checkboxes[0].checked, true);
 assert.equal(checkboxes[1].checked, false);
