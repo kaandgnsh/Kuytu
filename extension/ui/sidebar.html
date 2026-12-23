@@ -158,6 +158,15 @@
         <pre id="tools-install-command" hidden></pre>
       </div>
       <div class="panel scan-panel">
+        <h2>Kali / BlackArch SSH Bağlantısı</h2>
+        <p class="privacy-note">Yerel ~/.ssh/config içindeki host takma adını kullanır. Host anahtarı doğrulaması zorunludur; parola veya özel anahtar Kuytu'ya kaydedilmez. Bu işlem yalnızca dağıtım ve kurulu araç envanterini okur, araç çalıştırmaz.</p>
+        <label class="field-label" for="security-ssh-alias">SSH host takma adı</label>
+        <input id="security-ssh-alias" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="kali-lab veya blackarch-lab">
+        <button id="security-ssh-probe" class="secondary full" type="button">SSH ortamını denetle</button>
+        <p id="security-ssh-result" class="privacy-note" role="status" aria-live="polite" hidden></p>
+        <pre id="security-ssh-tools" hidden></pre>
+      </div>
+      <div class="panel scan-panel">
         <h2>Araç Yardımcısı</h2>
         <p class="privacy-note">Araçlara özel kısa açıklama ve güvenli başlangıç örneği üretir. Komutlar yalnızca önizlenir; otomatik çalıştırma yoktur.</p>
         <label class="field-label" for="tool-assist-select">Araç</label>
