@@ -882,16 +882,64 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
     return;
   }
 
+  let bookmarksPreview = "Bookmarks dosyası bulundu; kayıt sayısı okunamadı";
+  if (hasBookmarks) {
+    try {
+      bookmarksPreview = `${(await countChromiumBookmarkURLs(bookmarksPath)).toLocaleString()} yer imi`;
+    } catch (error) {
+      bookmarksPreview = `Bookmarks bulundu; önizleme alınamadı (${error.message})`;
+    }
+  }
+  let historyPreview = "History veritabanı bulundu; kayıt sayısı okunamadı";
+  if (hasHistory) {
+    try {
+      const info = await IOUtils.stat(historyPath);
+      if (info.size > 1024 * 1024 * 1024) throw new Error("1 GiB sınırı");
+      const [visits] = await readOnlySqliteCounts(historyPath, [
+        "SELECT COUNT(*) AS count FROM visits WHERE visit_time > 0",
+      ]);
+      historyPreview = `${visits.toLocaleString()} ziyaret`;
+    } catch (error) {
+      historyPreview = `History bulundu; önizleme alınamadı (${error.message})`;
+    }
+  }
+  let cookiesPreview = "Cookies veritabanı bulundu; kayıt sayısı okunamadı";
+  if (cookiePath) {
+    try {
+      const info = await IOUtils.stat(cookiePath);
+      if (info.size > 512 * 1024 * 1024) throw new Error("512 MiB sınırı");
+      const [cookies] = await readOnlySqliteCounts(cookiePath, [
+        "SELECT COUNT(*) AS count FROM cookies",
+      ]);
+      cookiesPreview = `${cookies.toLocaleString()} çerez`;
+    } catch (error) {
+      cookiesPreview = `Cookies bulundu; önizleme alınamadı (${error.message})`;
+    }
+  }
+  let passwordsPreview = "Login Data veritabanı bulundu; kayıt sayısı okunamadı";
+  if (hasLogins) {
+    try {
+      const info = await IOUtils.stat(loginPath);
+      if (info.size > 512 * 1024 * 1024) throw new Error("512 MiB sınırı");
+      const [logins] = await readOnlySqliteCounts(loginPath, [
+        "SELECT COUNT(*) AS count FROM logins",
+      ]);
+      passwordsPreview = `${logins.toLocaleString()} parola kaydı; desteklenen şifreleme ve OS anahtarlığı gerekir`;
+    } catch (error) {
+      passwordsPreview = `Login Data bulundu; önizleme alınamadı (${error.message})`;
+    }
+  }
+
   const selected = chooseMigrationDataTypes({
     title: `${browserLabel} profilini aktar`,
     profile: `Profil: ${profile.name}\n${profile.path}`,
     warning: "Kaynak tarayıcı tamamen kapalı olmalı. Kaynak veritabanları salt okunur açılır. Çerezler ve parolalar hassas veridir ve varsayılan olarak seçili değildir. Yalnızca Linux OS anahtarlığında bulunan desteklenen v11 kayıtları çözülebilir; v12/v20 kayıtları atlanır.",
     items: [
-      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: "Bookmarks JSON dosyası", available: hasBookmarks, checked: true },
-      { id: "history", label: "Gezinme geçmişi", detail: "History SQLite veritabanı", available: hasHistory, checked: true },
+      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: bookmarksPreview, available: hasBookmarks, checked: true },
+      { id: "history", label: "Gezinme geçmişi", detail: historyPreview, available: hasHistory, checked: true },
       { id: "session", label: "Açık sekmeler ve sekme grupları", detail: "En yeni bulunan SNSS Session dosyası", available: Boolean(sessionPath), checked: true },
-      { id: "cookies", label: "Çerezler", detail: "Cookies SQLite veritabanı; web oturumlarını açabilir", available: Boolean(cookiePath), checked: false },
-      { id: "passwords", label: "Kayıtlı parolalar", detail: "Login Data SQLite veritabanı; OS anahtarlığı gerekir", available: hasLogins, checked: false },
+      { id: "cookies", label: "Çerezler", detail: cookiesPreview, available: Boolean(cookiePath), checked: false },
+      { id: "passwords", label: "Kayıtlı parolalar", detail: passwordsPreview, available: hasLogins, checked: false },
     ],
   });
   if (!selected) return;
