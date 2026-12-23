@@ -40,11 +40,11 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn('gecko-verify-migrators.py" "$source_dir', build)
         self.assertIn('gecko-prepare-migration.py" "$source_dir"', build)
         self.assertIn('browser" / "base" / "content" / "browser.xhtml', prepare)
-        self.assertIn('browser/content/kuytu-migration.js', prepare)
-        self.assertIn('browser/content/kuytu-chromium-sessions.sys.mjs', prepare)
-        self.assertIn('browser/content/kuytu-chromium-cookies.sys.mjs', prepare)
-        self.assertIn('browser/content/kuytu-firefox-cookies.sys.mjs', prepare)
-        self.assertIn('browser/content/kuytu-firefox-places.sys.mjs', prepare)
+        self.assertIn('browser/base/content/kuytu-migration.js', prepare)
+        self.assertIn('browser/base/content/kuytu-chromium-sessions.sys.mjs', prepare)
+        self.assertIn('browser/base/content/kuytu-chromium-cookies.sys.mjs', prepare)
+        self.assertIn('browser/base/content/kuytu-firefox-cookies.sys.mjs', prepare)
+        self.assertIn('browser/base/content/kuytu-firefox-places.sys.mjs', prepare)
         self.assertIn("release_commit:", (ROOT / "gecko" / "UPSTREAM.lock").read_text(encoding="utf-8"))
 
     def test_pinned_migrator_verifier_checks_brave_and_documents_session_limit(self):
