@@ -1584,13 +1584,52 @@ class KuytuDaemon:
     KUYTU_LAB_NETWORK = "kuytu-lab"
     KUYTU_LAB_LABEL = "io.kuytu.managed"
 
-    def lab_network_status(self) -> dict[str, Any]:
-        """Inspect the dedicated internal-only Docker network; never starts containers."""
+    def _local_docker_context(self) -> tuple[str, str]:
+        """Return Docker CLI and a verified local Unix-socket context; reject remote contexts."""
         docker = shutil.which("docker")
         if not docker:
-            return {"available": False, "exists": False, "reason": "Docker CLI is not installed."}
+            raise RuntimeError("Docker CLI is not installed.")
         try:
-            result = subprocess.run([docker, "network", "inspect", self.KUYTU_LAB_NETWORK],
+            selected = subprocess.run(
+                [docker, "context", "show"], capture_output=True, text=True,
+                timeout=5, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise RuntimeError(f"Could not determine Docker context: {exc}") from exc
+        if selected.returncode != 0:
+            raise RuntimeError((selected.stderr or "Could not determine Docker context.")[:1000])
+        context = selected.stdout.strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", context):
+            raise RuntimeError("Docker returned an invalid context name; refusing lab operations.")
+        try:
+            inspected = subprocess.run(
+                [docker, "context", "inspect", "--format", "{{json .Endpoints.docker}}", context],
+                capture_output=True, text=True, timeout=5, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise RuntimeError(f"Could not inspect Docker context: {exc}") from exc
+        if inspected.returncode != 0:
+            raise RuntimeError((inspected.stderr or "Could not inspect Docker context.")[:1000])
+        try:
+            endpoint = json.loads(inspected.stdout)
+            host = endpoint.get("Host") if isinstance(endpoint, dict) else None
+        except (ValueError, TypeError):
+            host = None
+        if not isinstance(host, str) or not host.startswith("unix://"):
+            raise PermissionError(
+                "Kuytu lab operations require a local Docker Unix-socket context; "
+                "remote TCP/SSH/other contexts are refused."
+            )
+        return docker, context
+
+    def lab_network_status(self) -> dict[str, Any]:
+        """Inspect the dedicated internal-only Docker network; never starts containers."""
+        try:
+            docker, context = self._local_docker_context()
+        except (RuntimeError, PermissionError) as exc:
+            return {"available": False, "exists": False, "reason": str(exc)}
+        try:
+            result = subprocess.run([docker, "--context", context, "network", "inspect", self.KUYTU_LAB_NETWORK],
                                     capture_output=True, text=True, timeout=8, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             return {"available": False, "exists": False, "reason": str(exc)}
@@ -1617,12 +1656,13 @@ class KuytuDaemon:
 
     def lab_environment_status(self) -> dict[str, Any]:
         """Read-only Docker host preflight; reports controls without changing the host."""
-        docker = shutil.which("docker")
-        if not docker:
-            return {"available": False, "ready": False, "reason": "Docker CLI is not installed."}
+        try:
+            docker, context = self._local_docker_context()
+        except (RuntimeError, PermissionError) as exc:
+            return {"available": False, "ready": False, "reason": str(exc)}
         try:
             result = subprocess.run(
-                [docker, "info", "--format", "{{json .}}"],
+                [docker, "--context", context, "info", "--format", "{{json .}}"],
                 capture_output=True, text=True, timeout=12, check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -1672,15 +1712,13 @@ class KuytuDaemon:
 
     def lab_network_create(self) -> dict[str, Any]:
         """Create an internal-only bridge network; does not create or launch lab targets."""
-        docker = shutil.which("docker")
-        if not docker:
-            raise RuntimeError("Docker CLI is not installed.")
+        docker, context = self._local_docker_context()
         current = self.lab_network_status()
         if current.get("exists"):
             if not current.get("managed") or not current.get("internal"):
                 raise PermissionError("A network with this name exists but is not a Kuytu-managed internal network.")
             return {**current, "created": False}
-        command = [docker, "network", "create", "--driver", "bridge", "--internal",
+        command = [docker, "--context", context, "network", "create", "--driver", "bridge", "--internal",
                    "--label", f"{self.KUYTU_LAB_LABEL}=true", self.KUYTU_LAB_NETWORK]
         result = subprocess.run(command, capture_output=True, text=True, timeout=20, check=False)
         if result.returncode != 0:
@@ -1692,9 +1730,7 @@ class KuytuDaemon:
 
     def lab_network_remove(self) -> dict[str, Any]:
         """Remove only the Kuytu-labelled internal network; Docker refuses if containers remain."""
-        docker = shutil.which("docker")
-        if not docker:
-            raise RuntimeError("Docker CLI is not installed.")
+        docker, context = self._local_docker_context()
         current = self.lab_network_status()
         if not current.get("exists"):
             return {"removed": False, "exists": False, "name": self.KUYTU_LAB_NETWORK}
@@ -1702,7 +1738,7 @@ class KuytuDaemon:
             raise PermissionError("Refusing to remove a network not verified as Kuytu-managed and internal.")
         if current.get("container_count"):
             raise RuntimeError("Lab network still has attached containers. Stop and detach them first.")
-        result = subprocess.run([docker, "network", "rm", self.KUYTU_LAB_NETWORK],
+        result = subprocess.run([docker, "--context", context, "network", "rm", self.KUYTU_LAB_NETWORK],
                                 capture_output=True, text=True, timeout=15, check=False)
         if result.returncode != 0:
             raise RuntimeError((result.stderr or "Docker network removal failed.")[:1200])
