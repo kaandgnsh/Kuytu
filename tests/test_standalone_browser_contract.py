@@ -48,7 +48,8 @@ class StandaloneBrowserContractTests(unittest.TestCase):
         self.assertIn("self.lifecycle_timer.start()", self.source)
 
     def test_address_bar_does_not_allow_executable_schemes(self):
-        self.assertIn('parsed.scheme in {"http", "https"}', self.source)
+        self.assertIn("parsed.scheme in ALLOWED_SCHEMES", self.source)
+        self.assertIn('ALLOWED_SCHEMES = {"http", "https"}', self.source)
         self.assertIn('parsed.scheme == "about"', self.source)
         self.assertIn("javascript:", self.source) if "javascript:" in self.source else self.assertIn(
             "Do not permit", self.source
