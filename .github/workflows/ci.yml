@@ -9,13 +9,16 @@ on:
 permissions:
   contents: read
 
+# Do not cancel a validation run just because another commit lands quickly.
+# This is important while the project is being developed in small commits.
 concurrency:
-  group: kuytu-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: kuytu-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -30,10 +33,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Check JavaScript syntax
-        run: |
-          node --check extension/routing.js
-          node --check extension/background.js
+      - name: Check all JavaScript syntax
+        run: find extension -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
       - name: Validate extension with Mozilla web-ext
         run: |
@@ -42,24 +43,11 @@ jobs:
           web-ext run --help | grep -q -- '--firefox-profile'
           web-ext sign --help >/dev/null
 
-      - name: Run routing regression tests
+      - name: Run JavaScript regression tests
         run: node --test tests/*.test.js
 
       - name: Verify WebExtension manifest resources
         run: python scripts/verify-extension.py
-
-      - name: Check popup and settings JavaScript syntax
-        run: |
-          node --check extension/ui/popup.js
-          node --check extension/ui/options.js
-          node --check extension/ui/sidebar.js
-
-      - name: Check browser feature JavaScript syntax
-        run: |
-          node --check extension/content/gestures.js
-          node --check extension/content/energy-saver.js
-          node --check extension/content/sponsorblock.js
-          node --check extension/ui/split.js
 
       - name: Check installer syntax
         run: bash -n install.sh
@@ -70,20 +58,29 @@ jobs:
       - name: Run Python regression tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
 
-      - name: Check Kuytu launcher CLI
+      - name: Check Kuytu launcher and profile CLIs
         run: |
           python kuytu --help
           python scripts/kuytu_cli.py --help
           python scripts/verify-xpi.py --help
           python kuytu sign --help
           python kuytu release --help
-
-      - name: Check M0 preflight CLI
-        run: python scripts/m0-selfcheck.py --help
-
-      - name: Check profile CLI
-        run: |
+          python scripts/m0-selfcheck.py --help
           python scripts/kuytu-profile --help
           python scripts/kuytu-profile desktop --help
           python scripts/kuytu-profile adopt --help
           python scripts/kuytu-profile overrides --help
+
+      - name: Build unsigned XPI
+        run: python scripts/build-xpi.py --out dist/kuytu-unsigned.xpi --json
+
+      - name: Verify unsigned XPI archive
+        run: python scripts/verify-xpi.py dist/kuytu-unsigned.xpi --json
+
+      - name: Upload validated unsigned XPI
+        uses: actions/upload-artifact@v4
+        with:
+          name: kuytu-unsigned-xpi
+          path: dist/kuytu-unsigned.xpi
+          if-no-files-found: error
+          retention-days: 14
