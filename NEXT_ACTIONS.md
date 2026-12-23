@@ -3,6 +3,7 @@
 - [ ] M0-A: CI now queues same-ref validation runs instead of cancelling them, checks all extension JavaScript, runs Python/JavaScript regression suites, builds and verifies the unsigned XPI, and uploads the validated package as an artifact. A green completed run is still required.
 - [x] M0-CLI: Linux launcher added (`./kuytu doctor`, `build`, `run`, `install`, `uninstall`, `profile`); `run` uses Mozilla `web-ext` for a temporary extension-development session.
 - [x] M0-XPI: Add a post-build XPI archive integrity/manifest-content validator and run it from install and release gates.
+- [x] M0-RELEASE-INSTALLER: Add a Node-free signed-XPI installer that validates 0.2.0 identity/version and signature metadata before installing user-scoped Native Messaging support.
 - [x] M0-CONSENT: Optional Firefox `websiteActivity` + `websiteContent` permissions gate capture; revoking either permission stops the local capture proxy.
 - [x] M0-SCOPE: Scan Center `scan_start` now shares the same extension-side Pentest/allowlist guard as proxy and Repeater operations; regression tests added.
 - [x] M0-DEV-PROFILE: `./kuytu run --firefox-profile` launches a disposable copy of an isolated Kuytu profile; source profiles are preserved and the CLI warns against copying everyday browser data.
