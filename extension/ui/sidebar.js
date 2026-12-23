@@ -499,6 +499,20 @@ async function makeToolsInstallPlan() {
   } catch (error) { showMessage(error.message || String(error), true); }
 }
 
+async function previewToolAssist() {
+  try {
+    const result = await daemon('tool_assist', { tool: $('tool-assist-select').value });
+    $('tool-assist-title').textContent = result.title;
+    $('tool-assist-title').hidden = false;
+    $('tool-assist-description').textContent = result.description + ' · Mod: ' + result.mode;
+    $('tool-assist-description').hidden = false;
+    $('tool-assist-command').textContent = result.command.join(' ');
+    $('tool-assist-command').hidden = false;
+    $('tool-assist-warning').textContent = result.warning;
+    $('tool-assist-warning').hidden = false;
+  } catch (error) { showMessage(error.message || String(error), true); }
+}
+
 async function previewHydraLab() {
   try {
     const result = await daemon('hydra_lab_helper', {
@@ -534,6 +548,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); });
   $('refresh-tools').addEventListener('click', refreshTools);
   $('tools-install-plan').addEventListener('click', makeToolsInstallPlan);
+  $('tool-assist-preview').addEventListener('click', previewToolAssist);
   $('hydra-preview').addEventListener('click', previewHydraLab);
   $('refresh-scans').addEventListener('click', refreshScans);
   $('start-scan').addEventListener('click', startScan);
