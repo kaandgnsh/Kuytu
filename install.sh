@@ -34,6 +34,21 @@ import sys
 if sys.version_info < (3, 10):
     raise SystemExit("Hata: Python 3.10 veya üzeri gerekli.")
 PY
+
+command -v node >/dev/null 2>&1 || { echo "Hata: Node.js 18+ gerekli (JavaScript regresyon testleri için)." >&2; exit 1; }
+NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
+if [[ "$NODE_MAJOR" -lt 18 ]]; then
+  echo "Hata: Node.js 18 veya üzeri gerekli; bulunan: $(node --version)" >&2
+  exit 1
+fi
+run_js_checks() {
+  node --check "$ROOT/extension/routing.js"
+  node --check "$ROOT/extension/background.js"
+  node --check "$ROOT/extension/ui/popup.js"
+  node --check "$ROOT/extension/ui/options.js"
+  node --check "$ROOT/extension/ui/sidebar.js"
+  node --test "$ROOT"/tests/*.test.js
+}
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 case "$DATA_HOME" in /*) ;; *) echo "Hata: XDG_DATA_HOME mutlak yol olmalı." >&2; exit 1 ;; esac
 
@@ -67,6 +82,7 @@ if [[ "$MODE" == "dry-run" ]]; then
   "$PYTHON" "$ROOT/scripts/verify-extension.py"
   "$PYTHON" -m compileall -q "$ROOT/daemon" "$ROOT/scripts" "$ROOT/tests"
   "$PYTHON" -m unittest discover -s "$ROOT/tests" -p 'test_*.py' -v
+  run_js_checks
   bash -n "$ROOT/install.sh"
   for dir in "${HOST_DIRS[@]}"; do
     manifest="$dir/$HOST_FILE"
@@ -116,6 +132,7 @@ fi
 "$PYTHON" "$ROOT/scripts/verify-extension.py"
 "$PYTHON" -m compileall -q "$ROOT/daemon" "$ROOT/scripts" "$ROOT/tests"
 "$PYTHON" -m unittest discover -s "$ROOT/tests" -p 'test_*.py' -v
+run_js_checks
 for dir in "${HOST_DIRS[@]}"; do
   manifest="$dir/$HOST_FILE"
   if [[ -e "$manifest" ]] && ! is_owned_manifest "$manifest"; then
