@@ -1,0 +1,117 @@
+# Kuytu — Geliştirme Yol Haritası
+
+> Bu dosya kodun depoda bulunması ile gerçek tarayıcıda doğrulanmasını birbirinden ayırır. **[x] = depoda uygulanmış yapılandırma/kod**, **[ ] = henüz uygulanmamış veya doğrulanmamış iş**. Bir kutunun işaretli olması tek başına Gecko derlemesinin ya da çalışma zamanı testinin geçtiği anlamına gelmez.
+
+## Geliştirme sırası
+
+### 0. Gecko altyapısı ve tekrarlanabilir derleme
+
+- [x] Firefox ESR 153.9.0 sürüm etiketi ve commit'i sabitlendi.
+- [x] Kaynağı Kuytu deposundan ayrı bir dizine indiren checkout betiği eklendi.
+- [x] Kaynak commit'ini derleme öncesi doğrulayan kontrol eklendi.
+- [x] Arch/CachyOS için kaynak ve derleme alanı ön kontrolü eklendi.
+- [x] Mozilla bootstrap ve Kuytu derlemesini sırayla başlatan kurulum akışı eklendi.
+- [x] Kuytu marka overlay'ini upstream marka dosyalarını değiştirmeden hazırlayan betik eklendi.
+- [x] Derleme manifesti üretimi eklendi.
+- [x] Kurulum, doğrulama, paketleme, SHA256 ve kaldırma betikleri eklendi.
+- [x] Derleme öncesi eksikleri salt okunur biçimde raporlayan `scripts/gecko-doctor.sh` eklendi.
+- [ ] Mozilla bootstrap gerçek CachyOS makinesinde tamamlandı.
+- [ ] Temiz ESR kaynağında `./mach build` başarılı.
+- [ ] Derlenmiş Kuytu `./mach run` / geçici profil açılış testi başarılı.
+- [ ] Gerçek binary ile kurulum, açılış ve kaldırma doğrulandı.
+- [ ] Kaynak arşivi/etiket bütünlüğü ve lisans bildirim akışı release sürecine bağlandı.
+
+### 1. Kuytu kimliği ve temel tarayıcı
+
+- [x] Firefox'tan ayrı Kuytu marka varlıkları ve Gecko branding overlay'i.
+- [x] Ayrı Kuytu profil/cache yolu ve normal, sıkı, pentest profilleri.
+- [x] Gizli oturum için geçici profil başlatıcısı.
+- [x] Dört masaüstü başlatıcısı ve bağımsız `kuytu` komutu.
+- [x] İşletim sistemi temasını izleyen temel userChrome görünümü.
+- [x] Google varsayılanı ve ek arama motoru yapılandırmaları.
+- [ ] Kuytu'ya özgü pencere/araç çubuğu tasarımı.
+- [ ] Adres çubuğu, gezinme ve sekme davranışları gerçek binary üzerinde doğrulandı.
+- [ ] İndirme, izin ve sertifika olayları Kuytu akışına bağlandı.
+- [ ] Geçmiş, yer imleri ve oturum geri yükleme kabul testleri tamamlandı.
+
+### 2. Güvenlik ve gizlilik
+
+- [x] Normal, sıkı ve pentest profilleri birbirinden ayrıldı.
+- [x] Firefox konteyner sekmeleri için temel tercihler etkinleştirildi.
+- [x] uBlock Origin ve SponsorBlock kurulum politikası eklendi.
+- [x] DNT/GPC ve temel izleme koruması tercihleri eklendi.
+- [ ] Kuytu konteyner oluşturma/yönetim arayüzü ve konteyner bazlı veri temizliği.
+- [ ] Konteyner başına proxy/DNS ayrımı ve sızıntı testleri.
+- [ ] Site bazlı kalıcı/geçici/tek kullanımlık izin merkezi.
+- [ ] Standart/sıkı/özel parmak izi koruma ayarları.
+- [ ] HTTPS-Only, sertifika ve TLS ayar ekranı/testleri.
+- [ ] Otomatik çerez reddi ve site istisnaları.
+- [ ] Reklam/izleyici filtre listesi yönetimi ve uyumluluk testleri.
+
+### 3. Sekmeler, arayüz ve çalışma alanları
+
+- [x] Firefox yerel sekme grupları etkinleştirildi.
+- [x] Firefox yerel konteyner sekmeleri etkinleştirildi.
+- [ ] Klasik yatay sekme düzeni için Kuytu tasarımı.
+- [ ] İsteğe bağlı dikey sekme düzeni ve daraltılabilir panel.
+- [ ] Sekme grupları için özel renk/isim/yönetim akışı.
+- [ ] Sağ tık menüsünde “Sekme grubunda aç”.
+- [ ] Çalışma alanları: kaydetme, değiştirme, yeniden adlandırma ve silme.
+- [ ] Çalışma alanı başına oturum geri yükleme.
+- [ ] Uyuyan sekmeler ve bellek yönetimi.
+- [ ] Sekme arama ve komut paleti.
+- [ ] Özelleştirilebilir yeni sekme ve hızlı erişim.
+- [ ] Klasik/görsel yer imi görünümleri.
+
+### 4. Entegre araçlar
+
+- [x] SponsorBlock için kurulum politikası mevcut.
+- [ ] Prism Download Manager fork/lisans/Gecko uyumluluk incelemesi.
+- [ ] Prism indirmelerinin varsayılan indirme yöneticisine aktarılması.
+- [ ] Video üzerinde isteğe bağlı indirme kontrolü; yalnızca desteklenen kaynaklarda.
+- [ ] Ekran görüntüsü: görünen alan, tam sayfa ve bölge seçimi.
+- [ ] PDF, HTML, MHTML ve WARC sayfa arşivi.
+- [ ] Mozilla, harici ve çevrimdışı yerel çeviri sağlayıcıları.
+- [ ] Fare hareketleri, okuyucu modu ve sayfa notları.
+
+### 5. Performans ve güç yönetimi
+
+- [ ] Pil/priz durumuna göre otomatik güç profili.
+- [ ] İşletim sistemi enerji tasarrufu durumunu algılama.
+- [ ] Kullanılmayan sekmeleri uyutma ve bellek boşaltma.
+- [ ] GPU/video hızlandırma tanılama ekranı.
+- [ ] Sekme/site bazında ağ ve kaynak tüketimi görünümü.
+- [ ] Başlangıç ve oturum geri yükleme performans ölçümleri.
+
+### 6. Güncelleme, paketleme ve yayın
+
+- [x] Yerel kullanıcı kurulumu ve masaüstü başlatıcıları.
+- [x] Kurulu binary'nin kilitli ESR commit'iyle eşleşmesini doğrulama.
+- [x] Linux x86_64 tar.gz paketleme ve SHA256 üretimi.
+- [ ] Kuytu sürüm numarası ve yayın kanalları.
+- [ ] İmzalı güncelleme metadata/paket zinciri.
+- [ ] Otomatik indir-kur, onay iste, yalnızca bildir ve tamamen kapat seçenekleri.
+- [ ] Başarısız güncellemede güvenli rollback.
+- [ ] Arch paketi ve AUR.
+- [ ] AppImage.
+- [ ] Flatpak.
+- [ ] Yaygın Linux dağıtımları.
+- [ ] Daha sonraki aşama: Windows ve macOS.
+
+## Şu anki gerçek durum
+
+**Kod tarafında:** İlk Gecko kaynak kilidi, derleme/kurulum betikleri, Kuytu markalama overlay'i, profil ayrımı, arama motorları, yerel sekme grupları/konteyner tercihleri ve temel eklenti politikaları depoda mevcut.
+
+**Derleme tarafında:** Gerçek Firefox kaynak ağacı bootstrap edilip derlenmiş değil. Bu yüzden tarayıcı arayüzü ve Gecko çalışma zamanı özelliklerinin çalıştığı iddia edilemez. İlk gerçek derleme kapısı geçilmeden Gecko içindeki tarayıcı arayüzünü kapsamlı biçimde değiştirmek doğru değil.
+
+**Derlemeden yapılabilecekler:** Ürün tasarımı, yapılandırma, marka/tema dosyaları, build/CI betikleri, statik doğrulama, test senaryoları ve entegrasyon hazırlıkları.
+
+**Derleme gerektiren doğrulamalar:** Gecko XUL arayüzünün görünümü, sekme/menü davranışları, eklenti uyumluluğu, gerçek indirme/izin olayları, performans ve video/GPU davranışı.
+
+## Sıradaki adım
+
+1. Depoda: `bash scripts/gecko-doctor.sh` ile yerel derleme ortamı eksiklerini raporla.
+2. Ardından: `bash scripts/gecko-setup.sh` ile sabit ESR kaynağını indir, Mozilla bootstrap'i çalıştır ve Kuytu'yu derle.
+3. Derleme/açılış testi çıktısına göre ilk gerçek Gecko UI geliştirme turuna geç.
+
+Tanılama betiği salt okunurdur; kurulum veya derleme başlatmaz.
