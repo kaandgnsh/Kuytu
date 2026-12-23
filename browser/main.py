@@ -528,7 +528,20 @@ class KuytuWindow(QMainWindow):
 
     def _restore_session(self):
         if self.ephemeral:
-            self.new_tab()
+            opened = False
+            for url in self.initial_urls:
+                parsed = urlparse(url)
+                if parsed.scheme in ALLOWED_SCHEMES:
+                    self.new_tab(QUrl(url))
+                    opened = True
+                elif parsed.scheme == "file":
+                    local_url = QUrl(url)
+                    if local_url.isLocalFile():
+                        self.allowed_local_files.add(local_url.toString())
+                        self.new_tab(local_url)
+                        opened = True
+            if not opened:
+                self.new_tab()
             return
         urls = self.initial_urls or self.settings.value(f"session/{self.mode}/urls", [], type=list)
         restored = [
