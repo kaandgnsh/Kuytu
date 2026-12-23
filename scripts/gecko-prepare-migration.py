@@ -84,24 +84,40 @@ def main() -> int:
         "        content/browser/kuytu-migration-dialog.js (content/kuytu-migration-dialog.js)",
     ]
     if MARKER in jar_original:
-        if not all(entry in jar_original for entry in jar_entries):
-            raise RuntimeError("Kuytu jar manifest marker exists but one or more module entries are missing.")
+        marker_line = re.search(
+            rf"^# {re.escape(MARKER)}: local Kuytu migration modules\\s*$",
+            jar_original,
+            re.M,
+        )
+        if not marker_line:
+            raise RuntimeError("Kuytu jar manifest marker exists in an unexpected format.")
+        missing_entries = [entry for entry in jar_entries if entry not in jar_original]
+        if missing_entries:
+            insertion = "\\n".join(missing_entries) + "\\n"
+            jar_updated = (
+                jar_original[:marker_line.end()]
+                + "\\n"
+                + insertion
+                + jar_original[marker_line.end():]
+            )
+            jar_manifest.write_text(jar_updated, encoding="utf-8")
+            jar_original = jar_updated
     else:
         browser_entry = re.search(
-            r"^\*?\s*content/browser/browser\.xhtml\s+\(content/browser/browser\.xhtml\)\s*$",
+            r"^\\*?\\s*content/browser/browser\\.xhtml\\s+\\(content/browser/browser\\.xhtml\\)\\s*$",
             jar_original,
             re.M,
         )
         if not browser_entry:
             raise RuntimeError("Could not locate browser.xhtml in browser/base/jar.mn")
         jar_insertion = (
-            f"# {MARKER}: local Kuytu migration modules\n"
-            + "\n".join(jar_entries)
-            + "\n"
+            f"# {MARKER}: local Kuytu migration modules\\n"
+            + "\\n".join(jar_entries)
+            + "\\n"
         )
         jar_updated = (
             jar_original[:browser_entry.end()]
-            + "\n"
+            + "\\n"
             + jar_insertion
             + jar_original[browser_entry.end():]
         )
