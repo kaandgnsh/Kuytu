@@ -190,13 +190,19 @@ export async function decryptLinuxChromiumSessionCommand(encryptedValue, aesKey)
   return decryptLinuxChromiumBytes(encryptedValue, aesKey, "v11");
 }
 
-function cookieSameSite(value) {
+export function chromiumSameSiteToGecko(value) {
+  // Chromium: 0=unspecified, 1=None, 2=Lax, 3=Strict.
+  // Gecko nsICookie: 0=None, 1=Lax, 2=Strict, 256=Unset.
   switch (Number(value)) {
-    case 0: return Ci.nsICookie.SAMESITE_NONE;
-    case 1: return Ci.nsICookie.SAMESITE_LAX;
-    case 2: return Ci.nsICookie.SAMESITE_STRICT;
-    default: return Ci.nsICookie.SAMESITE_UNSET;
+    case 1: return 0;
+    case 2: return 1;
+    case 3: return 2;
+    default: return 256;
   }
+}
+
+function cookieSameSite(value) {
+  return chromiumSameSiteToGecko(value);
 }
 
 /**
