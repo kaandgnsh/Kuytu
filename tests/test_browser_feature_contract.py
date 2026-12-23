@@ -247,7 +247,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('id="artwork-credit"', html)
         self.assertIn('id="search-engine"', html)
         self.assertIn('rel="search"', html)
-        self.assertIn("Category:Featured pictures of paintings", script)
+        self.assertIn("Category:Quality images of paintings", script)
         self.assertIn("DEFAULT_ARTWORK_ENABLED = true", script)
         self.assertIn("browser.search.get()", script)
         self.assertIn("https://tr.wikipedia.org/w/index.php?search=", script)
