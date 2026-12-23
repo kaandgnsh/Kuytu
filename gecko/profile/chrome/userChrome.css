@@ -3,50 +3,61 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 :root {
-  --toolbar-bgcolor: #141916 !important;
-  --toolbar-color: #e7ece8 !important;
-  --lwt-accent-color: #101713 !important;
-  --lwt-text-color: #e7ece8 !important;
-  --tab-selected-bgcolor: #26382b !important;
-  --tab-selected-textcolor: #f1f7f2 !important;
-  --urlbar-box-bgcolor: #101713 !important;
-  --urlbar-box-focus-bgcolor: #18251c !important;
-  --urlbar-box-hover-bgcolor: #1d2a21 !important;
+  --kuytu-toolbar-bg: #f4f7f4;
+  --kuytu-toolbar-fg: #1c2b20;
+  --kuytu-border: #d4dfd6;
+  --kuytu-tab-active: #e2ece4;
+  --kuytu-urlbar-bg: #ffffff;
+  --kuytu-urlbar-focus: #f2f8f3;
+  --kuytu-urlbar-hover: #edf4ee;
+  --kuytu-accent: #3e704a;
+  --kuytu-status-bg: #e6eee7;
+  --toolbar-bgcolor: var(--kuytu-toolbar-bg) !important;
+  --toolbar-color: var(--kuytu-toolbar-fg) !important;
+  --lwt-accent-color: var(--kuytu-toolbar-bg) !important;
+  --lwt-text-color: var(--kuytu-toolbar-fg) !important;
+  --tab-selected-bgcolor: var(--kuytu-tab-active) !important;
+  --tab-selected-textcolor: var(--kuytu-toolbar-fg) !important;
+  --urlbar-box-bgcolor: var(--kuytu-urlbar-bg) !important;
+  --urlbar-box-focus-bgcolor: var(--kuytu-urlbar-focus) !important;
+  --urlbar-box-hover-bgcolor: var(--kuytu-urlbar-hover) !important;
 }
-#navigator-toolbox,
-#TabsToolbar,
-#nav-bar,
-#PersonalToolbar,
-#toolbar-menubar {
-  background-color: #141916 !important;
-  color: #e7ece8 !important;
-  border-color: #29352d !important;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --kuytu-toolbar-bg: #141916;
+    --kuytu-toolbar-fg: #e7ece8;
+    --kuytu-border: #29352d;
+    --kuytu-tab-active: #26382b;
+    --kuytu-urlbar-bg: #0d110e;
+    --kuytu-urlbar-focus: #18251c;
+    --kuytu-urlbar-hover: #1d2a21;
+    --kuytu-accent: #6caa7b;
+    --kuytu-status-bg: #202a23;
+  }
 }
-#nav-bar {
-  padding-block: 7px !important;
+#navigator-toolbox, #TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar {
+  background-color: var(--kuytu-toolbar-bg) !important;
+  color: var(--kuytu-toolbar-fg) !important;
+  border-color: var(--kuytu-border) !important;
 }
-#urlbar-background,
-#searchbar {
-  background: #0d110e !important;
-  border: 1px solid #344238 !important;
+#nav-bar { padding-block: 7px !important; }
+#urlbar-background, #searchbar {
+  background: var(--kuytu-urlbar-bg) !important;
+  border: 1px solid var(--kuytu-border) !important;
   border-radius: 12px !important;
   box-shadow: none !important;
 }
 #urlbar[focused="true"] > #urlbar-background {
-  border-color: #6caa7b !important;
-  outline: 2px solid color-mix(in srgb, #477b58 28%, transparent) !important;
+  border-color: var(--kuytu-accent) !important;
+  outline: 2px solid color-mix(in srgb, var(--kuytu-accent) 24%, transparent) !important;
 }
-.tabbrowser-tab .tab-background {
-  border-radius: 9px 9px 0 0 !important;
-}
+.tabbrowser-tab .tab-background { border-radius: 9px 9px 0 0 !important; }
 .tabbrowser-tab[selected="true"] .tab-background {
-  background: #26382b !important;
+  background: var(--kuytu-tab-active) !important;
 }
-#navigator-toolbox {
-  border-bottom: 1px solid #29352d !important;
-}
+#navigator-toolbox { border-bottom: 1px solid var(--kuytu-border) !important; }
 #statuspanel-label {
-  background: #202a23 !important;
-  color: #f1f5f2 !important;
-  border: 1px solid #45584a !important;
+  background: var(--kuytu-status-bg) !important;
+  color: var(--kuytu-toolbar-fg) !important;
+  border: 1px solid var(--kuytu-border) !important;
 }
