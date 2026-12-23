@@ -85,6 +85,8 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn('edge: {\n      // Edge uses its own Secret Service identity; KWallet may place the same\n      // browser-specific entry in either its own or Chromium\'s folder.\n      applications: ["msedge", "microsoft-edge"],\n      wallets: [\n        ["Microsoft Edge Keys", "Microsoft Edge Safe Storage"],\n        ["Chromium Keys", "Microsoft Edge Safe Storage"],\n      ],', cookie_module)
         self.assertIn('opera: {\n      applications: ["opera"],\n      wallets: [["Opera Keys", "Opera Safe Storage"]]', cookie_module)
         self.assertIn("secret-tool", cookie_module)
+        self.assertIn("secretServices", cookie_module)
+        self.assertIn('"lookup",\n        "service",', cookie_module)
         self.assertIn("readOnly: true", cookie_module)
         self.assertNotIn("peanuts", cookie_module)
         self.assertIn("chromiumCookieExpiryToUnixMilliseconds", cookie_module)
