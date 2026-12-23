@@ -54,6 +54,28 @@
           <input id="artwork-enabled" type="checkbox">
           <span><strong>Her yeni sekmede Wikipedia tablosu göster</strong><small>Wikimedia Commons üzerinden yüksek çözünürlüklü, lisansı belirtilmiş farklı bir tablo getirir.</small></span>
         </label>
+        <div class="artwork-preferences">
+          <label>Görsel kategorisi
+            <select id="artwork-category">
+              <option value="paintings">Tablolar</option>
+              <option value="landscapes">Manzaralar</option>
+              <option value="architecture">Mimari</option>
+              <option value="nature">Doğa</option>
+            </select>
+          </label>
+          <label>Görsel yenileme
+            <select id="artwork-refresh">
+              <option value="tab">Her yeni sekmede</option>
+              <option value="hourly">Saatte bir</option>
+              <option value="daily">Günde bir</option>
+            </select>
+          </label>
+        </div>
+        <div class="custom-artwork">
+          <label for="artwork-file">Kendi görselini kullan</label>
+          <input id="artwork-file" type="file" accept="image/jpeg,image/png,image/webp">
+          <button id="artwork-clear-custom" class="quiet-button" type="button" disabled>Kişisel görseli kaldır</button>
+        </div>
         <p id="artwork-status" class="muted" role="status" aria-live="polite">Açık. Her yeni sekmede farklı bir tablo seçilir.</p>
       </div>
       <div class="section-heading">
