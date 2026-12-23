@@ -48,6 +48,14 @@ Kurulumdan sonra, depo kök dizininde:
 
 Bu geliştirme oturumudur: tarayıcı kapanınca geçici uzantı kurulumu da biter. Kalıcı günlük kullanım için Mozilla tarafından imzalanmış XPI gerekir; imza, AMO hesabı ve API kimlik bilgileri gerektirir. İmza doğrulamasını kapatan veya tarayıcı güvenlik politikasını değiştiren bir kestirme kullanılmaz.
 
+Kalıcı, kendi dağıtımın için Mozilla imzası isteyebilirsin. AMO geliştirici hesabından aldığın API bilgilerini yalnızca oturum ortam değişkeni olarak tanımla; repoya veya dosyaya yazma:
+
+    export WEB_EXT_API_KEY='AMO_JWT_ISSUER'
+    export WEB_EXT_API_SECRET='AMO_JWT_SECRET'
+    ./kuytu sign
+
+Komut `dist/` altında imzalı, listelenmeyen XPI üretmeyi ister. Mozilla inceleme/imza sonucunu onaylamadan dosyanın imzalı veya kurulabilir olduğunu varsayma. İmzalama başarılı olduktan sonra LibreWolf'ta `about:addons` → dişli menüsü → “Install Add-on From File” yoluyla üretilen `.xpi` dosyasını seç.
+
 `./kuytu build` yerel, imzasız XPI üretir; tek başına kalıcı kurulum anlamına gelmez.
 
 Kurulumu geri almak için:
