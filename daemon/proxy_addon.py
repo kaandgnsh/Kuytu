@@ -40,7 +40,7 @@ _ADDON_DIR = str(Path(__file__).resolve().parent)
 if _ADDON_DIR not in sys.path:
     sys.path.insert(0, _ADDON_DIR)
 
-from scope import host_in_scope, normalize_proxy_state, request_hosts_in_scope
+from scope import normalize_proxy_state, request_hosts_in_scope
 
 
 MAX_BODY_BYTES = int(os.environ.get("KUYTU_MAX_BODY_BYTES", str(2 * 1024 * 1024)))
