@@ -101,8 +101,9 @@ export async function getLinuxChromiumSafeStorageSecret(browserKey) {
       wallets: [["Chromium Keys", "Chromium Safe Storage"]],
     },
     edge: {
-      applications: ["msedge"],
-      wallets: [],
+      // Linux Edge uses the Chromium Safe Storage keyring identity.
+      applications: ["chromium"],
+      wallets: [["Chromium Keys", "Chromium Safe Storage"]],
     },
   };
   const identity = identities[browserKey];
