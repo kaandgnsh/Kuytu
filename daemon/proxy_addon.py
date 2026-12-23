@@ -62,10 +62,10 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 JWT_RE = re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")
 BEARER_RE = re.compile(r"(Bearer\s+)[A-Za-z0-9._~+/=-]{12,}", re.I)
 PRIVATE_KEY_BLOCK_RE = re.compile(
-    r"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----[\\s\\S]*?-----END (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"
+    r"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"
 )
 SENSITIVE_VALUE_RE = re.compile(
-    r"""(?i)(\\b(?:api[_-]?key|x[_-]?api[_-]?key|client[_-]?secret|secret[_-]?key|access[_-]?token|refresh[_-]?token|token|password|passwd|secret|session(?:id)?|auth)\\b["'\\s:=]+)([^&\\s,;"']+)"""
+    r"""(?i)(\b(?:api[_-]?key|x[_-]?api[_-]?key|client[_-]?secret|secret[_-]?key|access[_-]?token|refresh[_-]?token|token|password|passwd|secret|session(?:id)?|auth)\b["'\s:=]+)([^&\s,;"']+)"""
 )
 
 SECRET_PATTERNS = [
@@ -183,9 +183,9 @@ def redact_text(text: str) -> str:
     for label, pattern in SECRET_PATTERNS:
         if label != "Private Key Block":
             text = pattern.sub("[REDACTED_SECRET]", text)
-    text = SENSITIVE_VALUE_RE.sub(r"\\1[REDACTED_SECRET]", text)
+    text = SENSITIVE_VALUE_RE.sub(r"\1[REDACTED_SECRET]", text)
     text = JWT_RE.sub("[REDACTED_JWT]", text)
-    text = BEARER_RE.sub(r"\\1[REDACTED_TOKEN]", text)
+    text = BEARER_RE.sub(r"\1[REDACTED_TOKEN]", text)
     text = EMAIL_RE.sub("[REDACTED_EMAIL]", text)
     return text
 
