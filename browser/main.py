@@ -182,7 +182,9 @@ class DownloadsDialog(QDialog):
         item = QListWidgetItem(f"Başlatılıyor: {download.downloadFileName()}")
         item.setData(Qt.ItemDataRole.UserRole, str(target))
         self.items.insertItem(0, item)
-        self.download_objects[id(item)] = download
+        download_id = download.id()
+        item.setData(Qt.ItemDataRole.UserRole + 1, download_id)
+        self.download_objects[download_id] = download
 
         def update():
             state = download.state()
@@ -209,7 +211,7 @@ class DownloadsDialog(QDialog):
         item = self.items.itemAt(position)
         if item is None:
             return
-        download = self.download_objects.get(id(item))
+        download = self.download_objects.get(item.data(Qt.ItemDataRole.UserRole + 1))
         if download is None:
             return
         menu = QMenu(self)
