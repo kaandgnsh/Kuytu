@@ -96,3 +96,22 @@ body.has-artwork .artwork-credit { color: #e3ece5; }
 .search-engine { max-width: 126px; min-width: 88px; padding: 0 5px; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 12px; }
 @media (max-width: 700px) { .artwork-credit { max-width: 100%; } .search-engine { max-width: 104px; min-width: 78px; } }
 @media (prefers-reduced-motion: reduce) { .artwork-backdrop { transition: none; } }
+
+
+/* Artwork loading transition and manual navigation. */
+.artwork-backdrop { filter: blur(16px); transform: scale(1.04); transition: opacity .35s ease, filter .65s ease, transform .65s ease; }
+body.has-artwork.artwork-ready .artwork-backdrop { filter: blur(0); transform: scale(1); }
+.artwork-footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; max-width: 100%; }
+.artwork-controls { display: flex; gap: 6px; }
+.artwork-controls button { width: 28px; height: 26px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 19px; line-height: 1; opacity: .82; }
+.artwork-controls button:hover { opacity: 1; border-color: var(--accent); }
+body.has-artwork .artwork-controls button { background: rgb(19 27 21 / 88%); color: #f2f5f2; border-color: rgb(226 239 228 / 22%); }
+.artwork-controls button:disabled { opacity: .35; cursor: wait; }
+.search-wrap { position: relative; }
+.search-suggestions { position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; right: 0; display: grid; gap: 3px; padding: 7px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow); text-align: left; }
+.search-suggestions[hidden] { display: none; }
+.search-suggestions button { width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; font-size: 13px; }
+.search-suggestions button:hover, .search-suggestions button[aria-selected="true"] { background: var(--surface-soft); }
+body.has-artwork .search-suggestions { background: rgb(19 27 21 / 96%); border-color: rgb(226 239 228 / 22%); }
+body.has-artwork .search-suggestions button { color: #f2f5f2; }
+@media (prefers-reduced-motion: reduce) { .artwork-backdrop { transition: opacity .01ms; } }
