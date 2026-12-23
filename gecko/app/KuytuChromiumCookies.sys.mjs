@@ -18,6 +18,12 @@ export function chromiumCookieExpiryToUnixSeconds(expiresUtc) {
   return Math.floor((value - WINDOWS_EPOCH_MICROSECONDS) / 1000000);
 }
 
+export function chromiumTimestampToUnixMilliseconds(timestamp) {
+  const value = Number(timestamp);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.max(0, Math.floor((value - WINDOWS_EPOCH_MICROSECONDS) / 1000));
+}
+
 function bytesFromBlob(blob) {
   if (!blob) return new Uint8Array();
   if (blob instanceof Uint8Array) return blob;
@@ -363,10 +369,10 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
         const created = Number(row.getResultByName("date_created") || 0);
         const lastUsed = Number(row.getResultByName("date_last_used") || 0);
         if (created > 0) {
-          login.timeCreated = Math.max(0, Math.floor((created - WINDOWS_EPOCH_MICROSECONDS) / 10));
+          login.timeCreated = chromiumTimestampToUnixMilliseconds(created);
         }
         if (lastUsed > 0) {
-          login.timeLastUsed = Math.max(0, Math.floor((lastUsed - WINDOWS_EPOCH_MICROSECONDS) / 10));
+          login.timeLastUsed = chromiumTimestampToUnixMilliseconds(lastUsed);
         }
         login.timesUsed = Math.max(1, Number(row.getResultByName("times_used") || 1));
         Services.logins.addLogin(login);
