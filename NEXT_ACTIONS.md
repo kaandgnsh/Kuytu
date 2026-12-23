@@ -64,6 +64,7 @@
 
 ## Aşama 2B — Tarayıcı verisi içe aktarma
 
+- [x] Gecko araçlar menüsüne “Başka tarayıcıdan veri aktar…” girişi eklendi; native MigrationUtils sihirbazını açar. Derleme hazırlığı kilitli ESR commit'ini doğrular ve modülü browser chrome'a bağlar; gerçek ESR build/runtime testi bekliyor.
 - [ ] `docs/BROWSER_MIGRATION.md` şartnamesine göre ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil algılama, veri türü bazında seçim, açık onay ve aktarım raporu.
 - [ ] Firefox kaynak profillerinden yer imleri, geçmiş, parolalar, çerezler ve açık sekmeleri Gecko'nun yerleşik migrator altyapısıyla aktar; ESR sürümünde her veri türünü doğrula.
 - [ ] Brave ve Chromium profil keşfi ile standart veri aktarımını bağla; çerez/parola çözümünü yalnızca işletim sistemi anahtarlığı izin veriyorsa yap, aksi durumda güvenli biçimde atla.
