@@ -26,6 +26,7 @@ from .storage import BrowserStore
 
 
 APP_NAME = "Kuytu"
+_PRIVATE_WINDOWS: dict[int, "KuytuWindow"] = {}
 DEFAULT_SEARCH = "https://html.duckduckgo.com/html/?q={query}"
 SEARCH_ENGINES = {
     "DuckDuckGo": "https://html.duckduckgo.com/html/?q={query}",
@@ -630,9 +631,11 @@ class KuytuWindow(QMainWindow):
 
     def open_private_window(self):
         window = KuytuWindow(private=True)
+        window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+        key = id(window)
+        _PRIVATE_WINDOWS[key] = window
+        window.destroyed.connect(lambda _object=None, window_key=key: _PRIVATE_WINDOWS.pop(window_key, None))
         window.show()
-        self._private_windows = getattr(self, "_private_windows", [])
-        self._private_windows.append(window)
 
     def about(self):
         QMessageBox.about(
