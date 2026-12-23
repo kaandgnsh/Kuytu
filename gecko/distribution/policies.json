@@ -45,6 +45,10 @@
       "{21f1ba12-47e1-4a9b-ad4e-3a0260bbeb26}": {
         "installation_mode": "normal_installed",
         "install_url": "https://addons.mozilla.org/firefox/downloads/latest/{21f1ba12-47e1-4a9b-ad4e-3a0260bbeb26}/latest.xpi"
+      },
+      "prism@prismdl.site": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/prism-download-manager/latest.xpi"
       }
     }
   }
