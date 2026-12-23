@@ -416,8 +416,8 @@ async function importFirefoxPlaces(kind) {
       window,
       "Firefox aktarımı tamamlandı",
       bookmarks
-        ? `İçe aktarılan yer imi/klasör öğesi: ${result.imported}`
-        : `İçe aktarılan sayfa: ${result.imported}\nZiyaret kaydı: ${result.visits}`
+        ? `İçe aktarılan yer imi/klasör öğesi: ${result.imported}\nYinelenen URL nedeniyle atlanan: ${result.skippedDuplicates || 0}`
+        : `İçe aktarılan sayfa: ${result.imported}\nZiyaret kaydı: ${result.visits}\nYinelenen ziyaret nedeniyle atlanan: ${result.skippedDuplicates || 0}`
     );
   } catch (error) {
     Services.prompt.alert(window, "Firefox aktarımı başarısız", error.message);
@@ -585,11 +585,11 @@ async function importFirefoxProfileAutomatically() {
       if (Services.prompt.confirm(
         window,
         "Firefox yer imlerini aktar",
-        "Yer imi klasörleri ve URL'ler Kuytu'ya eklenecek. Mevcut yer imleri silinmez; tekrar aktarım yinelenen kayıt oluşturabilir. Devam edilsin mi?"
+        "Yer imi klasörleri ve URL'ler Kuytu'ya eklenecek. Mevcut URL'ler atlanır; kaynak klasör yapısı korunur. Devam edilsin mi?"
       )) {
         try {
           const bookmarks = await importFirefoxBookmarks(placesPath);
-          report.push(`Yer imleri: ${bookmarks.imported}`);
+          report.push(`Yer imleri: ${bookmarks.imported}; yinelenen URL nedeniyle atlanan: ${bookmarks.skippedDuplicates || 0}`);
         } catch (error) {
           report.push(`Yer imi aktarımı başarısız: ${error.message}`);
         }
@@ -597,11 +597,11 @@ async function importFirefoxProfileAutomatically() {
       if (Services.prompt.confirm(
         window,
         "Firefox geçmişini aktar",
-        "Ziyaret zamanları ve sayfa adresleri Kuytu geçmişine eklenecek. Tekrar aktarım yinelenen ziyaret kaydı oluşturabilir. Devam edilsin mi?"
+        "Ziyaret zamanları ve sayfa adresleri Kuytu geçmişine eklenecek. Aynı URL, ziyaret zamanı ve geçiş türündeki mevcut ziyaretler atlanır. Devam edilsin mi?"
       )) {
         try {
           const history = await importFirefoxHistory(placesPath);
-          report.push(`Geçmiş sayfası: ${history.imported}; ziyaret: ${history.visits}`);
+          report.push(`Geçmiş sayfası: ${history.imported}; ziyaret: ${history.visits}; yinelenen ziyaret nedeniyle atlanan: ${history.skippedDuplicates || 0}`);
         } catch (error) {
           report.push(`Geçmiş aktarımı başarısız: ${error.message}`);
         }
@@ -817,7 +817,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
       const info = await IOUtils.stat(bookmarksPath);
       if (info.size > 64 * 1024 * 1024) throw new Error("Chromium Bookmarks exceeds the 64 MiB safety limit.");
       const result = await importChromiumBookmarks(bookmarksPath, browserLabel);
-      Services.prompt.alert(window, "Yer imi aktarımı", `İçe aktarılan yer imi/klasör öğesi: ${result.imported}`);
+      Services.prompt.alert(window, "Yer imi aktarımı", `İçe aktarılan yer imi/klasör öğesi: ${result.imported}\nYinelenen URL nedeniyle atlanan: ${result.skippedDuplicates || 0}`);
     } catch (error) {
       Services.prompt.alert(window, "Yer imi aktarımı başarısız", error.message);
     }
@@ -831,7 +831,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
       const info = await IOUtils.stat(historyPath);
       if (info.size > 1024 * 1024 * 1024) throw new Error("Chromium History exceeds the 1 GiB safety limit.");
       const result = await importChromiumHistory(historyPath);
-      Services.prompt.alert(window, "Geçmiş aktarımı", `İçe aktarılan sayfa: ${result.imported}\nZiyaret kaydı: ${result.visits}`);
+      Services.prompt.alert(window, "Geçmiş aktarımı", `İçe aktarılan sayfa: ${result.imported}\nZiyaret kaydı: ${result.visits}\nYinelenen ziyaret nedeniyle atlanan: ${result.skippedDuplicates || 0}`);
     } catch (error) {
       Services.prompt.alert(window, "Geçmiş aktarımı başarısız", error.message);
     }
