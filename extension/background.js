@@ -419,7 +419,9 @@ async function offerArchivedCopy(details, reason) {
       type: 'basic',
       iconUrl: browser.runtime.getURL('ui/kuytu-icon.svg'),
       title: 'Kuytu • Web Archives',
-      message: reason + ' Wayback Machine arşivini görmek için bildirime tıkla.',
+      message: (await browser.storage.local.get('kuytu_ui_lang')).kuytu_ui_lang === 'en'
+        ? reason.en + ' Click this notification to view the Wayback Machine archive.'
+        : reason.tr + ' Wayback Machine arşivini görmek için bildirime tıkla.',
     });
   } catch (_error) {
     archivePromptTargets.delete(notificationId);
@@ -433,14 +435,20 @@ async function offerArchivedCopy(details, reason) {
 
 browser.webRequest.onCompleted.addListener((details) => {
   if (details.statusCode === 404 || details.statusCode === 410) {
-    void offerArchivedCopy(details, 'Sayfa HTTP ' + details.statusCode + ' döndürdü.');
+    void offerArchivedCopy(details, {
+      tr: 'Sayfa HTTP ' + details.statusCode + ' döndürdü.',
+      en: 'The page returned HTTP ' + details.statusCode + '.',
+    });
   }
 }, { urls: ['<all_urls>'], types: ['main_frame'] });
 
 browser.webRequest.onErrorOccurred.addListener((details) => {
   const error = String(details.error || '');
   if (/UNKNOWN_HOST|NAME_NOT_RESOLVED|NET_TIMEOUT|CONNECTION_TIMED_OUT|CONNECTION_REFUSED|OFFLINE/i.test(error)) {
-    void offerArchivedCopy(details, 'Sayfaya ulaşılamadı.');
+    void offerArchivedCopy(details, {
+      tr: 'Sayfaya ulaşılamadı.',
+      en: 'The page could not be reached.',
+    });
   }
 }, { urls: ['http://*/*', 'https://*/*'], types: ['main_frame'] });
 
@@ -465,29 +473,37 @@ browser.notifications.onClosed.addListener((notificationId) => {
   archivePromptTargets.delete(notificationId);
 });
 
-function installArchiveContextMenus() {
+async function installArchiveContextMenus() {
   if (!browser.contextMenus) return;
-  void browser.contextMenus.removeAll().then(() => {
+  const stored = await browser.storage.local.get('kuytu_ui_lang').catch(() => ({}));
+  const english = stored.kuytu_ui_lang === 'en';
+  try {
+    await browser.contextMenus.removeAll();
     browser.contextMenus.create({
       id: 'kuytu-archive-versions',
-      title: 'Kuytu: Arşivlenmiş sürümleri gör',
+      title: english ? 'Kuytu: View archived versions' : 'Kuytu: Arşivlenmiş sürümleri gör',
       contexts: ['page', 'link']
     });
     browser.contextMenus.create({
       id: 'kuytu-archive-save',
-      title: 'Kuytu: Wayback arşivine kaydet',
+      title: english ? 'Kuytu: Save to Wayback Machine' : 'Kuytu: Wayback arşivine kaydet',
       contexts: ['page', 'link']
     });
     browser.contextMenus.create({
       id: 'kuytu-split-workspace',
-      title: 'Kuytu: 4 bölmeli çalışma alanını aç',
+      title: english ? 'Kuytu: Open four-pane workspace' : 'Kuytu: 4 bölmeli çalışma alanını aç',
       contexts: ['page']
     });
-  }).catch(() => {});
+  } catch (_error) {
+    // Menu updates are best-effort; archive commands are also in the popup.
+  }
 }
 
 browser.runtime.onInstalled.addListener(installArchiveContextMenus);
 browser.runtime.onStartup.addListener(installArchiveContextMenus);
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.kuytu_ui_lang) void installArchiveContextMenus();
+});
 browser.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'kuytu-archive-versions') {
     void openArchivePage('versions', info.linkUrl || info.pageUrl, tab).catch(() => {});
