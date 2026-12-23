@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+home="$tmp/home"
+data="$tmp/data"
+config="$tmp/config"
+source="$tmp/source"
+shim="$tmp/shim"
+mkdir -p "$home" "$source/obj/dist/bin/distribution" "$shim"
+expected="$(awk -F': ' '/^release_commit: / {print $2; exit}' "$repo_root/gecko/UPSTREAM.lock")"
+cat > "$shim/git" <<'MOCKGIT'
+#!/usr/bin/env bash
+if [[ "$1" == "-C" && "$3" == "rev-parse" && "$4" == "HEAD" ]]; then
+  cat "$KUYTU_TEST_EXPECTED_SHA"
+  exit 0
+fi
+exec /usr/bin/git "$@"
+MOCKGIT
+chmod 755 "$shim/git"
+printf '%s\n' "$expected" > "$tmp/expected"
+cat > "$source/obj/dist/bin/firefox" <<'MOCK'
+#!/usr/bin/env bash
+if [[ "$1" == "--version" ]]; then echo "Kuytu test browser"; exit 0; fi
+profile=""
+previous=""
+for arg in "$@"; do
+  [[ "$previous" != "--profile" ]] || profile="$arg"
+  previous="$arg"
+done
+[[ -f "$profile/user.js" ]] || { echo "Profile user.js missing: $profile" >&2; exit 10; }
+[[ -f "$(dirname "$0")/distribution/policies.json" ]] || { echo "Kuytu policies missing" >&2; exit 11; }
+exit 0
+MOCK
+chmod 755 "$source/obj/dist/bin/firefox"
+PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" KUYTU_TEST_EXPECTED_SHA="$tmp/expected" bash "$repo_root/scripts/gecko-install.sh" "$source"
+HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-verify-install.sh"
+HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode normal https://example.org
+HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode strict https://example.org
+HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode pentest https://example.org
+echo "Gecko install, verifier, desktop launchers, and profile runtime checks passed."
