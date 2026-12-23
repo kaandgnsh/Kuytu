@@ -369,7 +369,7 @@ async function importChromiumCookies(browserKey, browserLabel, sourcePath = null
   const accepted = Services.prompt.confirm(
     window,
     `${browserLabel} çerezlerini aktar`,
-    `${browserLabel} kapalı olmalı. Kuytu, seçtiğin Cookies veritabanını salt okunur açacak ve yalnızca bu tarayıcıya ait OS anahtarlığı girdisini kullanarak desteklenen çerezleri çözecek.\n\nÇerezler web oturumlarını açabilir ve aynı host/path/name değerindeki mevcut Kuytu çerezlerini güncelleyebilir. Aktarım yalnızca bu cihazda yapılır; anahtar veya çerez değerleri loglanmaz. Yalnızca anahtarlık tabanlı v11 kayıtları çözülür; v10 sabit anahtarı ve partition anahtarı desteklenmeyen kayıtlar atlanır.\n\nDevam edilsin mi?`
+    `${browserLabel} kapalı olmalı. Kuytu, seçtiğin Cookies veritabanını salt okunur açacak ve yalnızca bu tarayıcıya ait OS anahtarlığı girdisini kullanarak desteklenen çerezleri çözecek.\n\nÇerezler web oturumlarını açabilir ve aynı host/path/name değerindeki mevcut Kuytu çerezlerini güncelleyebilir. Aktarım yalnızca bu cihazda yapılır; anahtar veya çerez değerleri loglanmaz. Yalnızca anahtarlık tabanlı v11 kayıtları çözülür; v10 sabit anahtarı ve v12/v20 şifreleme biçimleri desteklenmez. Partitioned çerezler Gecko partitionKey bilgisi korunarak aktarılır; opaque/uyumsuz partition anahtarları atlanır.\n\nDevam edilsin mi?`
   );
   if (!accepted) return;
   try {
