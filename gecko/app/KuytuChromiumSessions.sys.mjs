@@ -295,3 +295,64 @@ export function parseChromiumSession(input) {
     ignoredUnsafeOrEmptyTabs: tabs.size - result.length,
   };
 }
+
+
+/**
+ * Convert Firefox SessionStore JSON into a safe tab/group-only import model.
+ * The caller may obtain the JSON from an uncompressed .js/.json file or
+ * IOUtils.readUTF8(path, { decompress: true }) for Mozilla JSONLZ4 files.
+ */
+export function parseFirefoxSessionState(state) {
+  if (!state || !Array.isArray(state.windows)) {
+    fail("Firefox session file has no windows array.");
+  }
+  const tabs = [];
+  const groups = [];
+  let order = 0;
+  state.windows.forEach((win, windowIndex) => {
+    if (!win || !Array.isArray(win.tabs)) return;
+    const groupMap = new Map();
+    for (const group of Array.isArray(win.groups) ? win.groups : []) {
+      if (!group || typeof group.id !== "string") continue;
+      const id = `firefox-${windowIndex}-${group.id}`;
+      groupMap.set(group.id, id);
+      groups.push({
+        id,
+        label: typeof group.name === "string" ? group.name.slice(0, 128) : "",
+        color: colorNameFromFirefox(group.color),
+        collapsed: Boolean(group.collapsed),
+      });
+    }
+    for (const tab of win.tabs) {
+      if (!tab || !Array.isArray(tab.entries) || !tab.entries.length) continue;
+      const selected = Number.isInteger(tab.index) && tab.index > 0
+        ? tab.index - 1
+        : tab.entries.length - 1;
+      const entry = tab.entries[selected] || tab.entries[tab.entries.length - 1];
+      const url = safeURL(entry?.url || "");
+      if (!url) continue;
+      const groupId = tab.groupId ? groupMap.get(tab.groupId) || null : null;
+      tabs.push({
+        url,
+        title: typeof entry.title === "string" && entry.title ? entry.title.slice(0, 512) : url,
+        order: order++,
+        groupId,
+        pinned: Boolean(tab.pinned),
+      });
+    }
+  });
+  const usedGroups = new Set(tabs.map(tab => tab.groupId).filter(Boolean));
+  return {
+    tabs,
+    groups: groups.filter(group => usedGroups.has(group.id)),
+    ignoredUnsafeOrEmptyTabs: 0,
+  };
+}
+
+function colorNameFromFirefox(value) {
+  const allowed = new Set([
+    "blue", "purple", "cyan", "orange", "yellow",
+    "pink", "green", "gray", "red",
+  ]);
+  return allowed.has(value) ? value : "gray";
+}
