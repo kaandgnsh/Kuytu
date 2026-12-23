@@ -8,13 +8,13 @@
 - [x] DuckDuckGo / Brave Search / Google arama motoru seçimi.
 - [x] Kuytu'ya özel kalıcı profil, çerez deposu ve HTTP önbelleği.
 - [x] Oturum sekmelerini kapatıp açınca geri yükleme.
-- [x] SQLite geçmiş ve yer imleri.
-- [x] İndirme onayı, dosya adı temizleme, çakışan dosya adlarına güvenli yeni ad ve indirme listesi.
+- [x] SQLite geçmiş, yer imleri menüsü ve yer imleri çubuğu.
+- [x] İndirme onayı, dosya adı temizleme, symlink/çakışma koruması, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
 - [x] Gizli pencere için ayrı geçici WebEngine profili; pencere kapanınca profilin yok edilmesi.
 - [x] HTTPS/localhost site izin istemleri; diğer origin'lerde izin reddi.
 - [x] DNT/GPC sinyalleri, mixed content engeli, WebRTC public-interface kısıtı, DNS prefetch kapalı.
 - [x] Dahili PDF görüntüleme ve PDF yazdırma.
-- [x] Sayfada bulma, zoom, temel klavye kısayolları ve URL ile uygulama açma.
+- [x] Sayfada bulma, zoom, sekme sağ-tık menüsü, temel klavye kısayolları ve URL ile uygulama açma.
 - [x] CachyOS/Arch kullanıcı kurulumu, masaüstü girdisi, ikon ve kaldırma betiği.
 - [x] Profil verisi ve kaldırma dizinleri eşleştirildi.
 
@@ -29,9 +29,9 @@
 
 ## Henüz geliştirilmesi gereken tarayıcı özellikleri
 
-- [ ] Yer imleri çubuğu, düzenleme/silme arayüzü ve içe/dışa aktarma.
+- [ ] Yer imi başlığı düzenleme ve yer imi içe/dışa aktarma.
 - [ ] Gelişmiş geçmiş filtreleri ve tarih bazlı gezinme.
-- [ ] İndirme listesinde duraklat/devam/iptal ve tamamlanan dosyayı açma.
+- [ ] İndirme geçmişinden tamamlanan dosyayı silme ve indirme klasörü ayarı.
 - [ ] Site izinleri yönetim ekranı ve izinleri sıfırlama.
 - [ ] Güvenli parola saklama / parola yöneticisi (sistem anahtarlığı entegrasyonu).
 - [ ] Sekme grupları ve yerel split view.
