@@ -61,3 +61,10 @@ The helper is not a credential testing engine. For approved engagement work, use
 - [ ] Runtime-test Native Messaging on CachyOS, Kali and BlackArch.
 
 No tool is considered runtime-integrated merely because it appears in the catalogue.
+
+
+## Kuytu-managed isolated lab network
+
+The Security Tools panel can create, inspect and remove a dedicated Docker bridge network named `kuytu-lab`. Creation uses Docker's `--internal` flag, so the network has no external network connectivity. Kuytu labels the network with `io.kuytu.managed=true` and verifies both that label and the Docker `Internal` property before allowing removal. A same-named network without both properties is never adopted or removed. Removal is refused while containers remain attached; the operator must stop and detach them explicitly.
+
+This is a network foundation only. It does not pull images, create containers, mount host paths, expose ports, or start vulnerable targets. Container lifecycle, lab templates, resource quotas and per-container audit logs remain future work. Docker daemon access is controlled by the host operating system; membership in the Docker group is effectively privileged and should be treated accordingly.
