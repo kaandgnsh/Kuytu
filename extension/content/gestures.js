@@ -29,8 +29,8 @@
     RL: 'toggle-pin',
     LD: 'mute-tab',
     LU: 'close-other-tabs',
-    LL: 'split-workspace',
-    RR: 'open-archive'
+    LUR: 'split-workspace',
+    RDL: 'open-archive'
   });
   const ALLOWED_COMMANDS = new Set([
     'back', 'forward', 'scroll-top', 'scroll-bottom', 'reload',
