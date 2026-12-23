@@ -76,6 +76,8 @@
 - [x] Yeni sekme arama alanına Wikipedia (Türkçe) arama seçeneği ve OpenSearch keşif tanımı.
 - [x] Wikipedia seçiliyken klavyeyle kullanılabilen otomatik tamamlama önerileri; iptal edilebilir istekler.
 - [x] Tablo görseli için önceki/sonraki düğmeleri ve bulanık yükleme geçişi.
+- [x] Kullanıcının JPEG/PNG/WebP kişisel arka planı; 8 MB ve çözünürlük sınırları, IndexedDB yerel saklama.
+- [x] Tablo/manzara/mimari/doğa görsel kategorileri ve sekme/saatlik/günlük yenileme seçenekleri.
 - [x] Kişisel JPEG/PNG/WebP arka planı; dosya boyutu/çözünürlük sınırı ve IndexedDB yerel saklama.
 - [x] Görsel kategorisi (tablo/manzara/mimari/doğa) ve her sekme/saatlik/günlük yenileme tercihi.
 - [x] `scripts/package-newtab.py` ile XPI paketleme ve statik manifest/varlık kontrolleri.
