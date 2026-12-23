@@ -5,12 +5,74 @@ from __future__ import annotations
 import json
 import sys
 import zipfile
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "gecko" / "newtab"
 OUTPUT = ROOT / "dist" / "kuytu-newtab.xpi"
 FILES = ("manifest.json", "newtab.html", "newtab.css", "newtab.js", "wikipedia-opensearch.xml")
+EXPECTED_PERMISSIONS = {
+    "storage", "search", "unlimitedStorage",
+    "https://commons.wikimedia.org/*",
+    "https://upload.wikimedia.org/*",
+    "https://tr.wikipedia.org/*",
+}
+
+
+class DocumentContract(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.ids: set[str] = set()
+        self.duplicates: set[str] = set()
+        self.remote_scripts: list[str] = []
+        self.references: set[str] = set()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        element_id = values.get("id")
+        if element_id:
+            if element_id in self.ids:
+                self.duplicates.add(element_id)
+            self.ids.add(element_id)
+        if tag == "script" and values.get("src"):
+            source = values["src"] or ""
+            if source.startswith(("https://", "http://", "//")):
+                self.remote_scripts.append(source)
+            else:
+                self.references.add(source)
+        for attribute in ("href", "src"):
+            value = values.get(attribute)
+            if value and not value.startswith(("#", "https://", "http://", "data:", "blob:", "mailto:", "about:")):
+                self.references.add(value.split("#", 1)[0].split("?", 1)[0])
+
+
+def validate_source(manifest: dict[str, object]) -> None:
+    if set(manifest.get("permissions", [])) != EXPECTED_PERMISSIONS:
+        raise SystemExit("Unexpected new-tab permissions; review the allowlist and manifest together.")
+    csp = manifest.get("content_security_policy", "")
+    if not isinstance(csp, str) or "script-src 'self'" not in csp or "object-src 'self'" not in csp:
+        raise SystemExit("New-tab CSP must keep scripts and objects local.")
+    if "https://commons.wikimedia.org" not in csp or "https://tr.wikipedia.org" not in csp:
+        raise SystemExit("CSP is missing a declared Wikimedia endpoint.")
+    document = DocumentContract()
+    document.feed((SOURCE / "newtab.html").read_text(encoding="utf-8"))
+    if document.duplicates:
+        raise SystemExit("Duplicate HTML IDs: " + ", ".join(sorted(document.duplicates)))
+    if document.remote_scripts:
+        raise SystemExit("Remote script sources are forbidden: " + ", ".join(document.remote_scripts))
+    allowed_references = set(FILES)
+    missing_references = sorted(
+        reference for reference in document.references
+        if reference and reference not in allowed_references and not reference.startswith(("mailto:", "about:"))
+    )
+    if missing_references:
+        raise SystemExit("Unpackaged local HTML references: " + ", ".join(missing_references))
+    source = (SOURCE / "newtab.js").read_text(encoding="utf-8")
+    if source.count('$("artwork-reset").addEventListener("click"') != 1:
+        raise SystemExit("Artwork reset control must have exactly one event listener.")
+    if "function validateCustomSearchEngine(name, template)" not in source:
+        raise SystemExit("Custom search engine validation is missing.")
 
 
 def main() -> int:
@@ -19,6 +81,7 @@ def main() -> int:
         raise SystemExit("Kuytu new-tab extension must remain compatible with the ESR baseline.")
     if manifest.get("browser_specific_settings", {}).get("gecko", {}).get("id") != "newtab@kuytu-browser.local":
         raise SystemExit("Unexpected extension ID.")
+    validate_source(manifest)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUTPUT, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name in FILES:
