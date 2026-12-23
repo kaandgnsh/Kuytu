@@ -91,7 +91,7 @@ async function getBrowserSafeStorageSecret(browserKey) {
   );
 }
 
-async function deriveLinuxCookieKey(secret) {
+export async function deriveLinuxCookieKey(secret) {
   const material = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
