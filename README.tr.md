@@ -42,6 +42,10 @@ Kurulumu geri almak için:
 
 Kaldırma işlemi yalnızca Kuytu program dosyalarını ve kurulu Kuytu daemon'ına işaret eden host kayıtlarını siler. Tarayıcı profilleri ile yerel durum/yakalama verileri korunur.
 
+## M0 kurulum ön kontrolü
+
+Kurulumdan sonra depo dizininde `python scripts/m0-selfcheck.py` komutunu çalıştır. Native Messaging kayıtlarını, daemon el sıkışmasını, XPI kaynaklarını ve isteğe bağlı yakalama bağımlılıklarını kontrol eder; tarayıcı profillerini veya sertifikaları değiştirmez. İlk çalıştırmada daemon özel durum dizinini ve SQLite şemasını oluşturabilir.
+
 ## Geliştirme kontrolleri
 
     python scripts/verify-extension.py

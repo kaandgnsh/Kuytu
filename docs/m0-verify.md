@@ -9,6 +9,13 @@ Use a disposable LibreWolf profile named **Kuytu Pentest**. Do not install the i
 From the repository root:
 
 ```sh
+python scripts/m0-selfcheck.py
+```
+
+The preflight validates the installed Native Messaging manifests, runs a framed daemon ping, checks the installed XPI resources, and reports optional mitmdump/NSS tooling. The ping may create Kuytu's private state directory and SQLite schema when this is the first launch; it does not alter browser profiles or certificates.
+
+
+```sh
 ./install.sh --dry-run
 ./install.sh
 ```

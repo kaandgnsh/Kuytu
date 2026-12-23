@@ -42,6 +42,10 @@ Undo the installation:
 
 Uninstall removes only Kuytu program files and host registrations that point to the installed Kuytu daemon. It preserves browser profiles and the local state/capture database.
 
+## M0 installation preflight
+
+After installing, run `python scripts/m0-selfcheck.py` from the repository. It validates the installed Native Messaging manifests, daemon handshake, XPI resources and optional capture dependencies without changing browser profiles or certificates.
+
 ## Development checks
 
     python scripts/verify-extension.py
