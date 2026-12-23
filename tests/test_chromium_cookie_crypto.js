@@ -8,6 +8,7 @@ async function main() {
     decryptLinuxChromiumValue,
     chromiumCookieExpiryToUnixMilliseconds,
     chromiumTimestampToUnixMilliseconds,
+    chromiumSameSiteToGecko,
   } = await import("../gecko/app/KuytuChromiumCookies.sys.mjs");
 
   const rawKey = await deriveLinuxCookieKey("fixture-safe-storage-secret");
@@ -25,6 +26,11 @@ async function main() {
     1700000000123
   );
   assert.equal(chromiumTimestampToUnixMilliseconds(0), 0);
+  assert.equal(chromiumSameSiteToGecko(0), 256); // Unspecified
+  assert.equal(chromiumSameSiteToGecko(1), 0); // None
+  assert.equal(chromiumSameSiteToGecko(2), 1); // Lax
+  assert.equal(chromiumSameSiteToGecko(3), 2); // Strict
+  assert.equal(chromiumSameSiteToGecko(99), 256);
   assert.deepEqual(Buffer.from(rawKey), pbkdf2Sync("fixture-safe-storage-secret", "saltysalt", 1, 16, "sha1"));
   const key = await webcrypto.subtle.importKey(
     "raw",
