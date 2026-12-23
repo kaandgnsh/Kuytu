@@ -25,7 +25,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("IOUtils.getChildren(root)", module)
         self.assertIn("CHROMIUM_AUTO_PROFILE_MENU_IDS", module)
         self.assertIn("const candidates = [root, PathUtils.join(root, \"Default\")]", module)
-        self.assertIn("Services.prompt.select(window, \"Firefox profili seç\", \"Aktarılacak Firefox profilini seç:", labels, selected)", module)
+        self.assertIn('Services.prompt.select(window, "Firefox profili seç", "Aktarılacak Firefox profilini seç:", labels, selected)', module)
         self.assertIn("openAdditionalBrowserWindow", module)
         self.assertIn("sourceWindowId", module)
         self.assertNotIn("labels.length, labels, selected", module)
