@@ -319,7 +319,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
 
     def test_repeater_requires_a_current_authorization_record(self):
         self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
-        with patch('kuytu_daemon.http.client.HTTPSConnection') as connection:
+        with patch('kuytu_daemon.open_scoped_connection') as connection:
             with self.assertRaisesRegex(PermissionError, 'No engagement authorization'):
                 self.daemon.repeater_send({'url': 'https://example.com/'})
             connection.assert_not_called()
@@ -328,7 +328,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         today = datetime.date.today()
         self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
         self.set_active_engagement(date_from=(today - datetime.timedelta(days=5)).isoformat(), date_to=(today - datetime.timedelta(days=1)).isoformat())
-        with patch('kuytu_daemon.http.client.HTTPSConnection') as connection:
+        with patch('kuytu_daemon.open_scoped_connection') as connection:
             with self.assertRaisesRegex(PermissionError, 'Engagement expired'):
                 self.daemon.repeater_send({'url': 'https://example.com/'})
             connection.assert_not_called()
@@ -342,7 +342,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
             self.daemon.set_engagement({**base, 'authoriser': 'Owner', 'date_from': (today + datetime.timedelta(days=2)).isoformat(), 'date_to': today.isoformat()})
 
     def test_repeater_fails_closed_when_scope_is_disabled(self):
-        with patch('kuytu_daemon.http.client.HTTPSConnection') as connection:
+        with patch('kuytu_daemon.open_scoped_connection') as connection:
             with self.assertRaisesRegex(PermissionError, 'requires an enabled scope guard'):
                 self.daemon.repeater_send({'url': 'https://example.com/'})
             connection.assert_not_called()
@@ -353,7 +353,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
             'scope_allowlist': ['example.com'],
             'scope_denylist': [],
         })
-        with patch('kuytu_daemon.http.client.HTTPSConnection') as connection:
+        with patch('kuytu_daemon.open_scoped_connection') as connection:
             with self.assertRaisesRegex(PermissionError, 'outside active scope guard'):
                 self.daemon.repeater_send({'url': 'https://not-example.com/'})
             connection.assert_not_called()
@@ -379,12 +379,102 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
             getheader=lambda name, default='': 'text/plain' if name.lower() == 'content-type' else default,
         )
         connection = SimpleNamespace(getresponse=lambda: response, request=Mock(), close=Mock())
-        with patch('kuytu_daemon.http.client.HTTPSConnection', return_value=connection):
+        with patch('kuytu_daemon.open_scoped_connection', return_value=(connection, '93.184.216.34')):
             result = self.daemon.repeater_send({'url': 'https://example.com/?access_token=super-secret-token-1234567890'})
         self.assertTrue(result['redacted'])
         self.assertNotIn('super-secret-token-1234567890', result['url'])
         self.assertNotIn('super-secret-token-1234567890', result['body'])
         self.assertEqual(result['headers'][0][1], '[REDACTED]')
+
+    def test_repeater_blocks_private_dns_rebinding_without_explicit_ip_scope(self):
+        records = [
+            (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("127.0.0.1", 443))
+        ]
+        with patch("kuytu_daemon.socket.getaddrinfo", return_value=records):
+            with self.assertRaisesRegex(PermissionError, "private, reserved"):
+                kuytu_daemon.resolve_repeater_addresses(
+                    "example.com", 443, ["example.com"], [], ["example.com"]
+                )
+
+    def test_repeater_allows_private_dns_only_when_ip_is_explicitly_scoped(self):
+        records = [
+            (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("127.0.0.1", 443))
+        ]
+        with patch("kuytu_daemon.socket.getaddrinfo", return_value=records):
+            result = kuytu_daemon.resolve_repeater_addresses(
+                "example.com", 443, ["example.com", "127.0.0.0/8"], [],
+                ["example.com", "127.0.0.0/8"]
+            )
+        self.assertEqual(result[0][4], "127.0.0.1")
+
+    def test_repeater_private_ip_must_be_in_both_scope_and_engagement(self):
+        records = [
+            (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("127.0.0.1", 443))
+        ]
+        with patch("kuytu_daemon.socket.getaddrinfo", return_value=records):
+            with self.assertRaisesRegex(PermissionError, "private, reserved"):
+                kuytu_daemon.resolve_repeater_addresses(
+                    "example.com", 443, ["example.com", "127.0.0.0/8"], [],
+                    ["example.com"]
+                )
+
+    def test_repeater_denylist_blocks_a_public_resolved_ip(self):
+        records = [
+            (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("93.184.216.34", 443))
+        ]
+        with patch("kuytu_daemon.socket.getaddrinfo", return_value=records):
+            with self.assertRaisesRegex(PermissionError, "private, reserved"):
+                kuytu_daemon.resolve_repeater_addresses(
+                    "example.com", 443, ["example.com"], ["93.184.216.0/24"],
+                    ["example.com"]
+                )
+
+    def test_repeater_rejects_dns_resolution_failures(self):
+        with patch("kuytu_daemon.socket.getaddrinfo", side_effect=OSError("resolver unavailable")):
+            with self.assertRaisesRegex(OSError, "Could not resolve Repeater target"):
+                kuytu_daemon.resolve_repeater_addresses(
+                    "example.com", 443, ["example.com"], [], ["example.com"]
+                )
+
+    def test_repeater_connects_to_the_checked_ip_not_the_hostname(self):
+        fake_socket = Mock()
+        records = [
+            (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("93.184.216.34", 80))
+        ]
+        with patch("kuytu_daemon.socket.getaddrinfo", return_value=records), patch(
+            "kuytu_daemon.socket.socket", return_value=fake_socket
+        ), patch("kuytu_daemon.http.client.HTTPConnection") as connection_cls:
+            connection, peer = kuytu_daemon.open_scoped_connection(
+                "example.com", 80, "http", 5.0, True,
+                ["example.com"], [], ["example.com"],
+            )
+        fake_socket.settimeout.assert_called_once_with(5.0)
+        fake_socket.connect.assert_called_once_with(("93.184.216.34", 80))
+        self.assertEqual(peer, "93.184.216.34")
+        self.assertIs(connection.sock, fake_socket)
+        connection_cls.assert_called_once_with("example.com", 80, timeout=5.0)
+
+    def test_repeater_tls_uses_original_hostname_for_sni(self):
+        fake_socket = Mock()
+        tls_socket = Mock()
+        context = Mock()
+        context.wrap_socket.return_value = tls_socket
+        records = [
+            (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("93.184.216.34", 443))
+        ]
+        with patch("kuytu_daemon.socket.getaddrinfo", return_value=records), patch(
+            "kuytu_daemon.socket.socket", return_value=fake_socket
+        ), patch("ssl.create_default_context", return_value=context), patch(
+            "kuytu_daemon.http.client.HTTPConnection"
+        ) as connection_cls:
+            connection, peer = kuytu_daemon.open_scoped_connection(
+                "example.com", 443, "https", 5.0, True,
+                ["example.com"], [], ["example.com"],
+            )
+        context.wrap_socket.assert_called_once_with(fake_socket, server_hostname="example.com")
+        self.assertIs(connection.sock, tls_socket)
+        self.assertEqual(peer, "93.184.216.34")
+        connection_cls.assert_called_once_with("example.com", 443, timeout=5.0)
 
     def test_repeater_allows_an_explicitly_allowlisted_host(self):
         self.daemon._save_proxy_state({
@@ -395,11 +485,12 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.set_active_engagement()
         response = SimpleNamespace(status=200, reason='OK', read=lambda _limit: b'ok', getheaders=lambda: [('Content-Type', 'text/plain')], getheader=lambda name, default='': 'text/plain' if name.lower() == 'content-type' else default)
         connection = SimpleNamespace(getresponse=lambda: response, request=Mock(), close=Mock())
-        with patch('kuytu_daemon.http.client.HTTPSConnection', return_value=connection) as connector:
+        with patch('kuytu_daemon.open_scoped_connection', return_value=(connection, '93.184.216.34')) as connector:
             result = self.daemon.repeater_send({'url': 'https://api.example.com/health', 'redact': False})
         connector.assert_called_once()
         self.assertEqual(result['status'], 200)
         self.assertEqual(result['body'], 'ok')
+        self.assertEqual(result['connected_ip'], '93.184.216.34')
 
     def test_proxy_start_requires_an_enabled_nonempty_scope(self):
         with self.assertRaisesRegex(ValueError, "enabled scope guard"):

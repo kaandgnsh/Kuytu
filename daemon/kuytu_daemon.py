@@ -20,6 +20,7 @@ import base64
 import datetime
 import hashlib
 import http.client
+import ipaddress
 import json
 import os
 import pathlib
@@ -148,6 +149,98 @@ def socks5_probe(host: str, port: int, timeout: float = 0.6) -> bool:
             return True
     except (OSError, ValueError):
         return False
+
+
+def resolve_repeater_addresses(
+    host: str,
+    port: int,
+    allowlist: list[str],
+    denylist: list[str],
+    engagement_scope: list[str],
+) -> list[tuple[int, int, int, tuple[Any, ...], str]]:
+    """Resolve a scoped hostname and reject private/reserved DNS escape targets."""
+    try:
+        records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise OSError(f"Could not resolve Repeater target {host}: {exc}") from exc
+
+    candidates: list[tuple[int, int, int, tuple[Any, ...], str]] = []
+    seen: set[tuple[int, str]] = set()
+    public_networks = ["0.0.0.0/0", "::/0"]
+
+    for family, socktype, proto, _canonname, sockaddr in records:
+        if family not in (socket.AF_INET, socket.AF_INET6) or not sockaddr:
+            continue
+        raw_ip = str(sockaddr[0]).split("%", 1)[0]
+        try:
+            address = ipaddress.ip_address(raw_ip)
+        except ValueError:
+            continue
+        ip_text = address.compressed
+        key = (family, ip_text)
+        if key in seen:
+            continue
+        seen.add(key)
+
+        explicitly_allowed = (
+            proxy_addon.host_in_scope(ip_text, allowlist, denylist)
+            and proxy_addon.host_in_scope(ip_text, engagement_scope)
+        )
+        public_and_not_denied = address.is_global and proxy_addon.host_in_scope(
+            ip_text, public_networks, denylist
+        )
+        if explicitly_allowed or public_and_not_denied:
+            candidates.append((family, socktype, proto, sockaddr, ip_text))
+
+    if not candidates:
+        raise PermissionError(
+            "DNS resolved only to private, reserved, or denylisted IP addresses; "
+            "add the exact IP or CIDR to the active scope and engagement authorization"
+        )
+    return candidates
+
+
+def open_scoped_connection(
+    host: str,
+    port: int,
+    scheme: str,
+    timeout: float,
+    verify_tls: bool,
+    allowlist: list[str],
+    denylist: list[str],
+    engagement_scope: list[str],
+) -> tuple[http.client.HTTPConnection, str]:
+    """Connect to a checked IP while preserving the original Host and TLS SNI."""
+    addresses = resolve_repeater_addresses(host, port, allowlist, denylist, engagement_scope)
+    last_error: OSError | None = None
+
+    for family, socktype, proto, sockaddr, ip_text in addresses:
+        raw_socket: socket.socket | None = None
+        active_socket: socket.socket | None = None
+        try:
+            raw_socket = socket.socket(family, socktype, proto)
+            raw_socket.settimeout(timeout)
+            raw_socket.connect(sockaddr)
+            active_socket = raw_socket
+
+            if scheme == "https":
+                import ssl
+                context = ssl.create_default_context() if verify_tls else ssl._create_unverified_context()
+                active_socket = context.wrap_socket(raw_socket, server_hostname=host)
+
+            connection = http.client.HTTPConnection(host, port, timeout=timeout)
+            connection.sock = active_socket
+            return connection, ip_text
+        except OSError as exc:
+            last_error = exc
+            if active_socket is not None:
+                active_socket.close()
+            elif raw_socket is not None:
+                raw_socket.close()
+
+    if last_error is not None:
+        raise OSError(f"Could not connect to an authorized address for {host}: {last_error}") from last_error
+    raise OSError(f"No usable address was found for {host}")
 
 
 class KuytuDaemon:
@@ -600,12 +693,17 @@ class KuytuDaemon:
         redact = bool(params.get("redact", True))
 
         t0 = time.monotonic()
-        conn_cls = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
-        kwargs: dict[str, Any] = {"timeout": timeout}
-        if parsed.scheme == "https" and not verify_tls:
-            import ssl
-            kwargs["context"] = ssl._create_unverified_context()
-        conn = conn_cls(parsed.hostname, parsed.port, **kwargs)
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        conn, connected_ip = open_scoped_connection(
+            parsed.hostname,
+            port,
+            parsed.scheme,
+            timeout,
+            verify_tls,
+            allowlist,
+            pstate.get("scope_denylist", []),
+            engagement_scope,
+        )
         try:
             path = parsed.path or "/"
             if parsed.query:
@@ -645,6 +743,7 @@ class KuytuDaemon:
                 "headers": response_headers,
                 "body": response_body,
                 "body_size": len(raw),
+                "connected_ip": connected_ip,
                 "redacted": redact,
             }
             if body_encoding:
