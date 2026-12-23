@@ -357,7 +357,9 @@ export async function parseChromiumSession(input, decryptCommand = null) {
       pinned: Boolean(tab.pinned),
     });
   }
-  result.sort((a, b) => a.order - b.order);
+  result.sort((a, b) =>
+    (a.sourceWindowId ?? 0) - (b.sourceWindowId ?? 0) || a.order - b.order
+  );
   const usedGroups = new Set(result.map(tab => tab.groupId).filter(Boolean));
   const outputGroups = [...usedGroups].map(id => {
     const group = groups.get(id);
