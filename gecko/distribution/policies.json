@@ -1,0 +1,29 @@
+{
+  "policies": {
+    "SearchEngines": {
+      "Default": "Google",
+      "Add": [
+        {
+          "Name": "DuckDuckGo (AI olmadan)",
+          "URLTemplate": "https://html.duckduckgo.com/html/?q={searchTerms}",
+          "Method": "GET",
+          "Alias": "ddg",
+          "Description": "Klasik DuckDuckGo HTML araması; AI özellikleri kullanılmaz."
+        },
+        {
+          "Name": "Brave Search",
+          "URLTemplate": "https://search.brave.com/search?q={searchTerms}",
+          "Method": "GET",
+          "Alias": "brave"
+        },
+        {
+          "Name": "Startpage",
+          "URLTemplate": "https://www.startpage.com/sp/search?query={searchTerms}",
+          "Method": "GET",
+          "Alias": "sp"
+        }
+      ]
+    },
+    "SearchSuggestEnabled": false
+  }
+}
