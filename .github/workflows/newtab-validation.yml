@@ -1,0 +1,77 @@
+name: New Tab Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gecko/newtab/**"
+      - "scripts/package-newtab.py"
+      - "scripts/verify-gecko-profile.py"
+      - "tests/test_browser_feature_contract.py"
+      - ".github/workflows/newtab-validation.yml"
+  pull_request:
+    paths:
+      - "gecko/newtab/**"
+      - "scripts/package-newtab.py"
+      - "scripts/verify-gecko-profile.py"
+      - "tests/test_browser_feature_contract.py"
+      - ".github/workflows/newtab-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate new-tab source and XPI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check source syntax
+        run: |
+          python -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py tests/test_browser_feature_contract.py
+          node --check gecko/newtab/newtab.js
+
+      - name: Validate Gecko profile and new-tab manifest
+        run: python3 scripts/verify-gecko-profile.py
+
+      - name: Build and verify deterministic XPI
+        run: |
+          python3 scripts/package-newtab.py
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          package = Path("dist/kuytu-newtab.xpi")
+          with zipfile.ZipFile(package) as archive:
+              assert archive.testzip() is None
+              assert set(archive.namelist()) == {
+                  "manifest.json", "newtab.html", "newtab.css",
+                  "newtab.js", "wikipedia-opensearch.xml",
+              }
+              assert all(info.date_time == (1980, 1, 1, 0, 0, 0) for info in archive.infolist())
+          print(f"Validated {package} ({package.stat().st_size} bytes)")
+          PY
+
+      - name: Run browser feature contract tests
+        run: python3 -m unittest discover -s tests -p "test_browser_feature_contract.py" -v
+
+      - name: Upload unsigned development XPI
+        uses: actions/upload-artifact@v4
+        with:
+          name: kuytu-newtab-xpi
+          path: dist/kuytu-newtab.xpi
+          if-no-files-found: error
+          retention-days: 14
