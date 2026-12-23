@@ -322,6 +322,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("kuytu_artwork_cache_at", script)
         self.assertIn("if (await loadCustomArtwork()) return;", script)
         self.assertIn("URL.revokeObjectURL(customArtworkObjectUrl)", script)
+        self.assertIn("if (customArtworkObjectUrl && !artwork.isLocal)", script)
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         self.assertIn("blob:", manifest["content_security_policy"])
         self.assertIn("Category:Quality images of landscapes", script)
