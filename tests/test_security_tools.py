@@ -99,11 +99,14 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertEqual(result["tools"]["nmap"], "/usr/bin/nmap")
         self.assertEqual(result["host_key_policy"], "StrictHostKeyChecking=yes")
         self.assertIn("StrictHostKeyChecking=yes", run.call_args.args[0])
+        self.assertIn("ProxyCommand=none", run.call_args.args[0])
+        self.assertIn("ForwardAgent=no", run.call_args.args[0])
         self.assertIn("inventory-only", result["execution"])
 
     def test_ssh_probe_rejects_shell_injection_in_alias(self):
-        with self.assertRaises(ValueError):
-            self.daemon.ssh_environment_probe({"alias": "lab; id"})
+        for alias in ("lab; id", "-oProxyCommand=evil", "lab name"):
+            with self.assertRaises(ValueError):
+                self.daemon.ssh_environment_probe({"alias": alias})
 
     def test_tool_assistant_returns_reviewable_preview_only_examples(self):
         for tool in ("nmap", "ffuf", "sqlmap", "nuclei", "john", "hashcat", "clamav"):
