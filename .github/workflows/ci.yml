@@ -95,7 +95,9 @@ jobs:
           bash -n scripts/gecko-checkout.sh
           bash -n scripts/gecko-build.sh
           bash -n scripts/gecko-prepare-branding.sh
-          shellcheck scripts/gecko-checkout.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh
+          bash -n scripts/gecko-run.sh
+          bash -n scripts/gecko-install.sh
+          shellcheck scripts/gecko-checkout.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-run.sh scripts/gecko-install.sh
           bash scripts/gecko-checkout.sh --help
           bash scripts/gecko-build.sh --help
 
