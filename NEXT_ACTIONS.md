@@ -1,59 +1,77 @@
-# Kuytu — Geçiş ve Uygulama Takip Listesi
+# Kuytu — Aktif Geliştirme Planı
 
-> **Mimari yön değişikliği (2026-12-23):** Bu dosyadaki QtWebEngine/Chromium işleri eski prototipin tarihsel kayıtlarıdır. Güncel hedef Firefox ESR kaynak kodu fork'u + Gecko'dur. Güncel kararlar ve kapsam için [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md) esas alınmalıdır. Gecko geçiş planı çıkarılmadan eski Qt görevleri yeni mimarinin işi olarak sürdürülmemelidir.
+> **Güncel mimari:** Firefox ESR kaynak kodu fork'u + Gecko. Bu dosya, [Ürün Kararları](docs/PRODUCT_DECISIONS.md) ve [Gecko Geçiş Planı](docs/GECKO_MIGRATION_PLAN.md) ile birlikte okunmalıdır. QtWebEngine/Chromium prototip görevleri bu aktif planın parçası değildir.
 
-## Tarayıcı çekirdeği
+## Aşama 0 — Upstream ve build tabanı
 
-- [x] Uzantı değil, bağımsız masaüstü tarayıcısı mimarisi.
-- [x] Qt 6 WebEngine motoru; LibreWolf/Firefox kurulumuna veya profiline bağımlılık yok.
-- [x] Sekmeler, sekme sıralama, geri/ileri/yenile/durdur, yeni pencere bağlantılarını sekmede açma.
-- [x] Adres/arama çubuğu; tek kelimelik sorgular, alan adları, localhost ve port ayrıştırması.
-- [x] DuckDuckGo / Brave Search / Google arama motoru seçimi.
-- [x] Normal ve Pentest için birbirinden ayrı kalıcı profiller.
-- [x] Sıkı ve gizli mod için off-the-record geçici profiller.
-- [x] Son kullanılan modu hatırlama; normal/sıkı/pentest masaüstü başlatıcıları.
-- [x] Moda göre oturum sekmelerini geri yükleme.
-- [x] SQLite geçmiş, yer imi yönetimi (düzenle/sil), menü/çubuk ve JSON içe/dışa aktarma.
-- [x] İndirme onayı, dosya adı temizleme, symlink/çakışma koruması, kalıcı indirme geçmişi, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
-- [x] HTTPS/localhost site izin istemleri, kayıtlı izinleri yönetme/sıfırlama; sıkı modda tüm izinleri reddetme.
-- [x] DNT/GPC, mixed-content engeli, WebRTC public-interface kısıtı ve DNS prefetch kapalı.
-- [x] PDF görüntüleme ve PDF yazdırma.
-- [x] Yerel dosya açma, kullanıcı etkileşimli tam ekran, klavye kısayolları, sayfada bulma, zoom ve sekme sağ-tık menüsü.
-- [x] Arka plan sekmelerini 5 dakika sonra dondurma; motor recommendedState önerisini aşmama.
-- [x] Otomatik discard varsayılan kapalı; kullanıcı açarsa yalnızca motorun önerdiği sayfaları boşaltma.
-- [x] CachyOS/Arch kurulum, dört desktop entry ve kaldırma betiği.
+- [ ] Güncel Firefox ESR ana hattını ve resmi kaynak branch/tag'ini doğrula.
+- [ ] Başlangıç adayı: ESR 153.9.0 (23.12.2026 itibarıyla); kullanıcı onayı olmadan kalıcı pin sayılmaz.
+- [ ] Resmi kaynak commit SHA'sını ve indirilen kaynakların checksum'larını kaydet.
+- [ ] Kaynağı Kuytu deposunun içine gömmek yerine ayrı çalışma ağacına al; lisans ve upstream geçmişini koru.
+- [ ] CachyOS/Arch build bağımlılıklarını Mozilla'nın güncel build dokümanına göre doğrula.
+- [ ] Firefox bootstrap işlemini çalıştır ve ortam manifestini kaydet.
+- [ ] Temiz upstream ESR build'ini ve ./mach run smoke testini gerçekleştir.
+- [ ] Build başarısızlıklarını gerçek loglarla gider; başarı iddiası yalnızca log ve artifact ile yapılır.
 
-## Doğrulama
+## Aşama 1 — Kuytu kimliği ve temel Gecko uygulaması
 
-- [x] SQLite geçmiş/yer imi/izin/indirme veri katmanı testleri.
-- [x] QtWebEngine runtime testleri ve loopback HTML render smoke testi eklendi.
-- [x] Normal/Sıkı/Pentest profil ayrımı ve lifecycle API testleri eklendi.
-- [x] CI PySide6/QtWebEngine kurup Xvfb altında test ve paket build çalıştıracak şekilde düzenlendi.
-- [ ] CI job logları erişilebilir değil; runner/step durumunu doğrula ve yeşil çalışmayı elde et.
-- [ ] CachyOS üzerinde gerçek açılış, sekme, oturum, PDF, indirme, gizli/sıkı profil ve dondurma uçtan uca testleri.
-- [ ] GPU/VA-API, DRM/Widevine, codec, sandbox ve ağ sızıntı testleri.
+- [ ] Firefox ESR kaynak ağacında Kuytu application/vendor/branding kimliğini ayır.
+- [ ] Profil ve cache dizinlerini Kuytu'ya özel yap; mevcut Firefox/LibreWolf profillerine dokunma.
+- [ ] Telemetry, sync ve update uç noktalarını envanterle; kullanıcı onayı olmadan yeni veri toplama ekleme.
+- [ ] Kuytu adı/ikon/masaüstü dosyası ve bağımsız çalıştırıcı.
+- [ ] Temel pencere, sekme, adres/arama, geri/ileri/yenile.
+- [ ] Temel indirme, site izinleri, sertifika uyarıları.
+- [ ] Geçmiş, yer imleri ve oturum geri yükleme.
 
-## Özellikler — henüz tamamlanmadı
+## Aşama 2 — Güvenlik ve gizlilik
 
-- [ ] Tor yönlendirme, kill-switch, stream isolation ve bridges.
-- [ ] Pentest proxy/daemon entegrasyonu; capture, TLS, WARC/HAR.
-- [ ] Scope guard arayüzü ve fail-closed testleri.
-- [ ] Yerleşik reklam/izleyici engelleme ve URL tracking-param temizleme.
-- [ ] Web arşivleri.
-- [ ] SponsorBlock ve YouTube öneri engelleme.
-- [ ] Fare/rocker/wheel hareketleri.
-- [ ] Yerel split view, tab groups ve gelişmiş çalışma alanları.
-- [ ] Site izinleri için origin bazlı detaylar ve tüm izinleri topluca sıfırlama.
-- [ ] Yer imi düzenleme/içe/dışa aktarma ve gelişmiş geçmiş.
-- [ ] Parola yöneticisi ve güvenli içe aktarma.
-- [ ] Otomatik güncelleme ve QtWebEngine güvenlik sürüm politikası.
-- [ ] Akhal-Teke atı özgün Kuytu logosu; mevcut SVG yalnızca geçici ikon.
-- [ ] Gerçek CachyOS üzerinde bellek/başlangıç/uyumluluk ölçümü.
+- [ ] Normal, gizli ve tek kullanımlık oturumların veri izolasyonu.
+- [ ] Kullanıcı konteynerleri ve site verisi ayrımı.
+- [ ] Konteyner başına proxy/DNS mimarisinin uygulanabilirliğini kanıtla; sızıntı testi olmadan tamamlandı sayma.
+- [ ] Standart/Sıkı/Özel parmak izi koruma modları.
+- [ ] Reklam/izleyici filtre motoru ve SponsorBlock.
+- [ ] HTTPS-Only, TLS/sertifika denetimleri ve izin yönetimi.
+- [ ] Çerez izin pencereleri için otomatik ret ve site bazlı istisna testleri.
 
-## Eski kod
+## Aşama 3 — Kullanıcı deneyimi
 
-- [x] QtWebEngine runtime dışındaki Firefox WebExtension, XPI, Native Messaging ve LibreWolf profil yardımcıları legacy olarak belgelendi.
-- [ ] Eski Firefox uzantı kurucularını tamamen kaldır veya `legacy/` altında açıkça arşivle.
-- [ ] daemon entegrasyonunu Qt uygulaması için belgelenmiş yerel süreç/IPC protokolüne geçir.
+- [ ] Özgün Kuytu arayüzü; dikey sekme düzeni opsiyonel.
+- [ ] Klasik yatay sekmeler varsayılan; sekme grupları ve çalışma alanları.
+- [ ] Arama motoru seçimi ve arama öncesi isteğe bağlı motor seçici.
+- [ ] Özelleştirilebilir yeni sekme; arama + hızlı erişim varsayılanı.
+- [ ] Klasik ve görsel yer imi görünümleri; bileşenleri ayrı ayrı kapatma.
+- [ ] Sekme grupları, bağlantı sağ tık menüsü ve konteyner seçimi.
 
-**Durum:** Temel tarayıcı kabuğu, üç mod profili ve sekme lifecycle yönetimi kodlandı. CI/gerçek CachyOS doğrulaması tamamlanmadan günlük kullanım için hazır veya tam güvenli olduğu iddia edilmeyecek.
+## Aşama 4 — Entegre araçlar
+
+- [ ] Prism Download Manager fork/entegrasyonunun lisans ve Gecko uyumluluk denetimi.
+- [ ] Video üstü opsiyonel indirme kontrolü; yalnızca doğrulanmış destekli kaynaklarda göster.
+- [ ] Ekran görüntüsü, tam sayfa/bölge yakalama ve PDF.
+- [ ] HTML, MHTML ve WARC web arşivi.
+- [ ] Mozilla çevirisi, harici servisler ve çevrimdışı yerel çeviri.
+
+## Aşama 5 — Paketleme ve yayın
+
+- [ ] Arch paketi ve AUR.
+- [ ] AppImage.
+- [ ] Flatpak.
+- [ ] İmzalı güncelleme, otomatik kurulum varsayılanı, bildirim tercihleri ve rollback.
+- [ ] Yaygın Linux dağıtımları.
+- [ ] Daha sonraki aşama: Windows ve macOS.
+
+## Mevcut prototip
+
+- Eski QtWebEngine/Chromium uygulaması repository içinde tarihsel prototip olarak tutuluyor.
+- Bu prototipteki iş kuralları ve test verileri incelenebilir; Qt runtime kodu Gecko'ya doğrudan taşınmaz.
+- Eski Firefox WebExtension/Native Messaging kodu da otomatik olarak geçerli Gecko uygulaması sayılmaz; her parça ayrı denetlenir.
+- Hiçbir özellik, Gecko sürümünde uygulanıp test edilmeden tamamlandı işaretlenmez.
+
+## Şu anki bloklayıcılar
+
+1. ESR upstream branch/commit henüz sabitlenmedi.
+2. Firefox kaynak ağacı ayrı çalışma alanında henüz bootstrap edilip derlenmedi.
+3. Mevcut UI/runtime QtWebEngine'e bağlı; Gecko tabanlı ürün kabuğu henüz yok.
+4. Prism, proxy/DNS konteyner izolasyonu ve güncelleme imzalama için teknik kanıt henüz yok.
+
+**İlk iş:** Aşama 0'ı tamamla. Gecko upstream build doğrulanmadan özellik portlamasına veya eski Qt prototipini genişletmeye devam etme.
+
