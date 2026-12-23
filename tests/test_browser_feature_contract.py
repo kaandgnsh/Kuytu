@@ -243,8 +243,10 @@ class BrowserFeatureContractTests(unittest.TestCase):
         opensearch = (root / "wikipedia-opensearch.xml").read_text(encoding="utf-8")
         self.assertIn("https://commons.wikimedia.org/*", manifest["permissions"])
         self.assertIn("https://upload.wikimedia.org/*", manifest["permissions"])
+        self.assertIn("img-src 'self' https://upload.wikimedia.org", manifest["content_security_policy"])
         self.assertIn('id="artwork-enabled"', html)
         self.assertIn('id="artwork-credit"', html)
+        self.assertIn('id="artwork-image"', html)
         self.assertIn('id="search-engine"', html)
         self.assertIn('rel="search"', html)
         self.assertIn("Category:Quality images of paintings", script)
@@ -257,6 +259,8 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("LicenseShortName", script)
         self.assertIn("body.has-artwork", styles)
         self.assertIn("Wikipedia", opensearch)
+        package_script = (ROOT / "scripts" / "package-newtab.py").read_text(encoding="utf-8")
+        self.assertIn("wikipedia-opensearch.xml", package_script)
 
 
 if __name__ == "__main__":
