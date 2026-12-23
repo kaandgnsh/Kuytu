@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import base64
+import datetime
 import json
 import os
 import pathlib
@@ -25,6 +26,16 @@ import kuytu_daemon  # noqa: E402
 
 
 class CaptureSchemaIntegrationTests(unittest.TestCase):
+    def set_active_engagement(self, scope=None, date_from=None, date_to=None):
+        today = datetime.date.today()
+        return self.daemon.set_engagement({
+            "name": "Regression Test Authorization",
+            "authoriser": "Test owner",
+            "scope": scope or ["example.com"],
+            "date_from": date_from or today.isoformat(),
+            "date_to": date_to or (today + datetime.timedelta(days=2)).isoformat(),
+        })
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="kuytu-daemon-test-")
         root = pathlib.Path(self.temp.name)
@@ -306,6 +317,30 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.daemon.install_pentest_ca(str(nested))
 
+    def test_repeater_requires_a_current_authorization_record(self):
+        self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
+        with patch('kuytu_daemon.http.client.HTTPSConnection') as connection:
+            with self.assertRaisesRegex(PermissionError, 'No engagement authorization'):
+                self.daemon.repeater_send({'url': 'https://example.com/'})
+            connection.assert_not_called()
+
+    def test_repeater_rejects_an_expired_engagement(self):
+        today = datetime.date.today()
+        self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
+        self.set_active_engagement(date_from=(today - datetime.timedelta(days=5)).isoformat(), date_to=(today - datetime.timedelta(days=1)).isoformat())
+        with patch('kuytu_daemon.http.client.HTTPSConnection') as connection:
+            with self.assertRaisesRegex(PermissionError, 'Engagement expired'):
+                self.daemon.repeater_send({'url': 'https://example.com/'})
+            connection.assert_not_called()
+
+    def test_engagement_requires_authoriser_and_valid_date_range(self):
+        today = datetime.date.today()
+        base = {'name': 'Test', 'scope': ['example.com'], 'date_from': today.isoformat(), 'date_to': (today + datetime.timedelta(days=1)).isoformat()}
+        with self.assertRaisesRegex(ValueError, 'Authoriser is required'):
+            self.daemon.set_engagement(base)
+        with self.assertRaisesRegex(ValueError, 'cannot precede'):
+            self.daemon.set_engagement({**base, 'authoriser': 'Owner', 'date_from': (today + datetime.timedelta(days=2)).isoformat(), 'date_to': today.isoformat()})
+
     def test_repeater_fails_closed_when_scope_is_disabled(self):
         with patch('kuytu_daemon.http.client.HTTPSConnection') as connection:
             with self.assertRaisesRegex(PermissionError, 'requires an enabled scope guard'):
@@ -334,6 +369,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
 
     def test_repeater_redacts_response_secrets_by_default(self):
         self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
+        self.set_active_engagement()
         response = SimpleNamespace(
             status=200,
             reason='OK',
@@ -355,6 +391,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
             'scope_allowlist': ['example.com'],
             'scope_denylist': [],
         })
+        self.set_active_engagement()
         response = SimpleNamespace(status=200, reason='OK', read=lambda _limit: b'ok', getheaders=lambda: [('Content-Type', 'text/plain')], getheader=lambda name, default='': 'text/plain' if name.lower() == 'content-type' else default)
         connection = SimpleNamespace(getresponse=lambda: response, request=Mock(), close=Mock())
         with patch('kuytu_daemon.http.client.HTTPSConnection', return_value=connection) as connector:

@@ -554,6 +554,14 @@ class KuytuDaemon:
         ):
             raise PermissionError(f"Host {parsed.hostname} is outside active scope guard")
 
+        engagement = self.engagement_status()
+        if not engagement.get("active"):
+            raise PermissionError(engagement.get("reason") or "An active engagement authorization is required")
+        engagement_record = engagement.get("engagement") or {}
+        engagement_scope = engagement_record.get("scope", [])
+        if not proxy_addon.host_in_scope(parsed.hostname, engagement_scope):
+            raise PermissionError(f"Host {parsed.hostname} is outside the active engagement scope")
+
         headers = params.get("headers", {})
         if not isinstance(headers, dict) or len(headers) > 64:
             raise ValueError("headers must be an object containing at most 64 entries")
@@ -697,35 +705,76 @@ class KuytuDaemon:
     def _get_engagement(self) -> dict[str, Any] | None:
         if self.engagement_path.exists():
             try:
-                return json.loads(self.engagement_path.read_text(encoding="utf-8"))
+                record = json.loads(self.engagement_path.read_text(encoding="utf-8"))
+                return record if isinstance(record, dict) else None
             except Exception:
                 return None
         return None
 
+    def engagement_status(self) -> dict[str, Any]:
+        record = self._get_engagement()
+        if not record:
+            return {"active": False, "reason": "No engagement authorization is recorded", "engagement": None}
+        authoriser = str(record.get("authoriser", "")).strip()
+        scope = record.get("scope")
+        if not authoriser or not isinstance(scope, list) or not any(
+            isinstance(rule, str) and rule.strip() for rule in scope
+        ):
+            return {"active": False, "reason": "Engagement authorization record is incomplete", "engagement": record}
+        try:
+            date_from = datetime.date.fromisoformat(str(record.get("date_from", "")))
+            date_to = datetime.date.fromisoformat(str(record.get("date_to", "")))
+        except ValueError:
+            return {"active": False, "reason": "Engagement dates are missing or invalid", "engagement": record}
+        if date_to < date_from:
+            return {"active": False, "reason": "Engagement end date precedes its start date", "engagement": record}
+        today = datetime.date.today()
+        if today < date_from:
+            return {"active": False, "reason": f"Engagement starts on {date_from.isoformat()}", "engagement": record}
+        if today > date_to:
+            return {"active": False, "reason": f"Engagement expired on {date_to.isoformat()}", "engagement": record}
+        return {"active": True, "reason": None, "engagement": record}
+
     def set_engagement(self, params: dict[str, Any]) -> dict[str, Any]:
         scope = params.get("scope", [])
         authoriser = str(params.get("authoriser", "")).strip()
-        date_from = str(params.get("date_from", "")).strip()
+        date_from = str(params.get("date_from", "")).strip() or datetime.date.today().isoformat()
         date_to = str(params.get("date_to", "")).strip()
-        name = str(params.get("name", "Untitled Engagement")).strip()
+        name = str(params.get("name", "")).strip()
         if not isinstance(scope, list):
             raise ValueError("Engagement scope must be a list of hostnames or IP ranges")
         clean_scope = [item.strip() for item in scope if isinstance(item, str) and item.strip()]
         if not clean_scope:
             raise ValueError("Engagement scope must contain at least one non-empty rule")
         if not authoriser:
-            raise ValueError("Authoriser is required before active scanning")
+            raise ValueError("Authoriser is required before active testing")
+        if not name:
+            raise ValueError("Engagement name is required")
+        if not date_to:
+            raise ValueError("Engagement end date is required")
+        try:
+            start_date = datetime.date.fromisoformat(date_from)
+            end_date = datetime.date.fromisoformat(date_to)
+        except ValueError as exc:
+            raise ValueError("Engagement dates must use YYYY-MM-DD format") from exc
+        if end_date < start_date:
+            raise ValueError("Engagement end date cannot precede its start date")
+
         rec = {
             "id": str(uuid.uuid4()),
             "name": name,
             "scope": clean_scope,
             "authoriser": authoriser,
-            "date_from": date_from or utc_now_iso()[:10],
-            "date_to": date_to,
+            "date_from": start_date.isoformat(),
+            "date_to": end_date.isoformat(),
             "created_at": utc_now_iso(),
         }
-        self.engagement_path.write_text(json.dumps(rec, indent=2), encoding="utf-8")
-        # Sync scope guard allowlist
+        temporary = self.engagement_path.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, self.engagement_path)
+
+        # The signed-off engagement scope becomes the daemon allowlist.
         pstate = self._load_proxy_state()
         pstate["scope_enabled"] = True
         pstate["scope_allowlist"] = rec["scope"]
@@ -901,7 +950,7 @@ class KuytuDaemon:
             elif cmd == "engagement_set":
                 data = self.set_engagement(params)
             elif cmd == "engagement_get":
-                data = {"engagement": self._get_engagement()}
+                data = self.engagement_status()
             elif cmd == "quarantine_scan":
                 data = self.quarantine_scan(str(params.get("filename", "")))
             elif cmd == "integrity_check":
