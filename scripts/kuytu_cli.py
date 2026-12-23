@@ -321,6 +321,18 @@ def verify_mozilla_signed_xpi(path: Path) -> tuple[bool, str]:
     try:
         with zipfile.ZipFile(path) as archive:
             names = [name.lower() for name in archive.namelist()]
+            if "manifest.json" not in names:
+                return False, "XPI manifest.json is missing"
+            manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+            gecko_id = (
+                manifest.get("browser_specific_settings", {})
+                .get("gecko", {})
+                .get("id")
+            )
+            if gecko_id != EXTENSION_ID:
+                return False, f"Unexpected extension ID: {gecko_id!r}"
+            if manifest.get("version") != "0.2.0":
+                return False, f"Expected Kuytu 0.2.0, found {manifest.get('version')!r}"
             signatures = [
                 name for name in names
                 if name.startswith("meta-inf/") and name.endswith((".rsa", ".sf"))
