@@ -28,6 +28,10 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 
 Each active scan receives a unique directory under the daemon's private state directory. The directory is explicitly mode 0700; target lists are mode 0600. Nuclei JSONL results and Docker logs remain inside that private directory so raw engagement evidence is not exposed through world-readable directory permissions. The browser exports only the redacted findings view unless the operator explicitly chooses another export path.
 
+## Remote tool-environment inventory
+
+The optional SSH inventory probe accepts only a restricted host alias, uses strict known-host verification, batch authentication, no TTY, no agent forwarding, no local/remote forwarding, no ProxyCommand/ProxyJump, no host-key auto-update, and no SSH control socket. It sends a fixed read-only command to inspect `/etc/os-release` and `command -v` results; it does not accept remote shell text or launch security tools. The response is capped and the connection is not persisted. This is not a remote execution bridge.
+
 ## Active request authorisation
 
 The Repeater is an active HTTP client, not a passive capture viewer. It must not open a connection unless all of the following are true: the extension is in Pentest mode, the daemon scope guard is enabled with a non-empty allowlist, a local engagement record names an authoriser, contains an explicit operator attestation, and has valid start/end dates covering the current host date, and the target matches both the daemon allowlist and the engagement scope. The daemon enforces these checks independently of the UI before constructing the HTTP connection. Repeater requests use TLS verification by default, reject URL userinfo and hop-by-hop/Host/Content-Length overrides, cap request/response sizes, and redact sensitive response values by default.
