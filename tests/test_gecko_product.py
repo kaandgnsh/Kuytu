@@ -99,10 +99,10 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         uninstall = self.read("uninstall.sh")
         self.assertIn("scripts/gecko-setup.sh", installer)
         self.assertNotIn("PySide6", installer)
-        self.assertIn("PySide6", legacy)
+        self.assertIn("VENV=", legacy)\n        self.assertIn("pip install --upgrade \"$ROOT\"", legacy)
         self.assertIn("scripts/gecko-uninstall.sh", uninstall)
         self.assertIn("profiles", uninstall)
-        self.assertIn("preserves browser profiles", uninstall.lower())
+        self.assertIn("Gecko kullanıcı profilleri", uninstall)
 
     def test_one_command_setup_runs_checkout_bootstrap_and_build(self):
         setup = self.read("scripts/gecko-setup.sh")
