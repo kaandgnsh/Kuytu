@@ -4,8 +4,9 @@
 
 ## Aşama 0 — Upstream ve build tabanı
 
-- [ ] Güncel Firefox ESR ana hattını ve resmi kaynak branch/tag'ini doğrula.
-- [ ] Başlangıç adayı: ESR 153.9.0 (23.12.2026 itibarıyla); kullanıcı onayı olmadan kalıcı pin sayılmaz.
+- [x] Güncel Firefox ESR ana hattını ve resmi kaynak branch'ini doğrula: esr153.
+- [x] Başlangıç adayı ESR 153.9.0 (23.12.2026); hareketli esr153 dalı commit'i aday olarak kaydedildi: gecko/UPSTREAM.candidate.
+- [ ] 153.9.0 resmi release tag'i ile esr153 dalının commit/patch ilişkisini kaynak checkout'unda karşılaştır; kullanıcı onayı olmadan kalıcı pin yapma.
 - [ ] Resmi kaynak commit SHA'sını ve indirilen kaynakların checksum'larını kaydet.
 - [ ] Kaynağı Kuytu deposunun içine gömmek yerine ayrı çalışma ağacına al; lisans ve upstream geçmişini koru.
 - [ ] CachyOS/Arch build bağımlılıklarını Mozilla'nın güncel build dokümanına göre doğrula.
