@@ -2,7 +2,7 @@
 set -euo pipefail
 rm -rf "$HOME/.local/share/kuytu"
 rm -f "$HOME/.config/Kuytu/KuytuBrowser.conf"
-rm -f "$HOME/.local/bin/kuytu-browser"
+rm -f "$HOME/.local/bin/kuytu-browser" "$HOME/.local/bin/kuytu"
 for mode in kuytu kuytu-normal kuytu-strict kuytu-pentest; do
   rm -f "$HOME/.local/share/applications/$mode.desktop"
 done
