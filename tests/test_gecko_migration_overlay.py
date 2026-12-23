@@ -56,7 +56,9 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
     def test_migration_overlay_refuses_unexpected_source_or_existing_file(self):
         prepare = (ROOT / "scripts" / "gecko-prepare-migration.py").read_text(encoding="utf-8")
         self.assertIn("Gecko source SHA mismatch", prepare)
-        self.assertIn("Refusing to overwrite a different local file", prepare)
+        self.assertIn("Refusing to overwrite an unmanaged or locally modified file", prepare)
+        self.assertIn(".kuytu-migration-managed-files.json", prepare)
+        self.assertIn("managed_hashes.get(relative) != current_hash", prepare)
         self.assertIn("Could not locate the final </window>", prepare)
 
 
