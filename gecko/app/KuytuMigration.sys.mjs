@@ -620,15 +620,43 @@ async function importFirefoxProfileAutomatically() {
     return;
   }
 
+  let placesPreview = "places.sqlite bulundu; kayıt sayısı okunamadı";
+  if (hasPlaces) {
+    try {
+      const info = await IOUtils.stat(placesPath);
+      if (info.size > 1024 * 1024 * 1024) throw new Error("1 GiB sınırı");
+      const [bookmarks, visits] = await readOnlySqliteCounts(placesPath, [
+        "SELECT COUNT(*) AS count FROM moz_bookmarks WHERE type = 1",
+        "SELECT COUNT(*) AS count FROM moz_historyvisits WHERE visit_date > 0",
+      ]);
+      placesPreview = `${bookmarks.toLocaleString()} yer imi, ${visits.toLocaleString()} ziyaret`;
+    } catch (error) {
+      placesPreview = `places.sqlite bulundu; önizleme alınamadı (${error.message})`;
+    }
+  }
+  let cookiesPreview = "cookies.sqlite bulundu; kayıt sayısı okunamadı";
+  if (hasCookies) {
+    try {
+      const info = await IOUtils.stat(cookiesPath);
+      if (info.size > 512 * 1024 * 1024) throw new Error("512 MiB sınırı");
+      const [cookies] = await readOnlySqliteCounts(cookiesPath, [
+        "SELECT COUNT(*) AS count FROM moz_cookies",
+      ]);
+      cookiesPreview = `${cookies.toLocaleString()} çerez`;
+    } catch (error) {
+      cookiesPreview = `cookies.sqlite bulundu; önizleme alınamadı (${error.message})`;
+    }
+  }
+
   const selected = chooseMigrationDataTypes({
     title: "Firefox profilini aktar",
     profile: `Profil: ${profile.name}\n${profile.path}`,
     warning: "Kaynak Firefox tamamen kapalı olmalı. Kaynak dosyalar salt okunur açılır. Çerezler oturum açma bilgisi taşıyabilir; varsayılan olarak seçili değildir. Firefox parolaları doğrudan çözülmez; parola CSV aktarımını ayrıca kullan.",
     items: [
-      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: "places.sqlite içindeki yer imleri", available: hasPlaces, checked: true },
-      { id: "history", label: "Gezinme geçmişi", detail: "Ziyaret zamanları ve geçiş türleri", available: hasPlaces, checked: true },
+      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: placesPreview, available: hasPlaces, checked: true },
+      { id: "history", label: "Gezinme geçmişi", detail: placesPreview, available: hasPlaces, checked: true },
       { id: "session", label: "Açık sekmeler ve sekme grupları", detail: "En yeni bulunan Firefox oturum yedeği", available: hasSession, checked: true },
-      { id: "cookies", label: "Çerezler", detail: "cookies.sqlite; oturum çerezleri dahil olabilir", available: hasCookies, checked: false },
+      { id: "cookies", label: "Çerezler", detail: cookiesPreview, available: hasCookies, checked: false },
       { id: "passwords", label: "Kayıtlı parolalar", detail: "Doğrudan NSS aktarımı henüz yok", unavailableDetail: "Bu sürümde parola CSV aracını kullan", available: false, checked: false },
     ],
   });
