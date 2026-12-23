@@ -72,6 +72,7 @@
 - [ ] Gerçek binary sürümü/uyumluluğu, GUI araçlarını güvenli başlatma ve servis yaşam döngüsü.
 - [x] Docker üzerinde Kuytu etiketli, `--internal` internet çıkışı olmayan laboratuvar ağı oluşturma/durum/kaldırma; yalnızca boş ve doğrulanmış Kuytu ağı kaldırılır.
 - [x] Docker host ortamı için salt okunur güvenlik ön kontrolü: daemon/kernel/storage/cgroup ve bildirilen rootless/seccomp/AppArmor göstergeleri; bu kontrol sandbox doğrulaması değildir.
+- [x] Docker ön kontrolü için mock tabanlı regresyon testleri eklendi; çalıştırma sonucu henüz doğrulanmadı.
 - [ ] İzole VM/container laboratuvar profilleri, güvenli imaj kataloğu ve konteyner yaşam döngüsü; mevcut özellik yalnızca ağ temelidir.
 - [ ] Her aktif aracın ayrı yetki/kapsam politikası, iş kuyruğu, durdurma ve denetim günlüğü.
 - [ ] Native Messaging üzerinden gerçek çalışma zamanı kabul testleri.
