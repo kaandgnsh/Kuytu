@@ -166,7 +166,7 @@ function renderSuggestions(items) {
     const button = document.createElement("button");
     button.type = "button";
     button.id = "search-suggestion-" + index;
-    button.role = "option";
+    button.setAttribute("role", "option");
     button.setAttribute("aria-selected", "false");
     button.textContent = value;
     button.addEventListener("pointerdown", event => event.preventDefault());
@@ -276,6 +276,8 @@ async function init() {
   if (!Array.isArray(stored.shortcuts)) await browser.storage.local.set({ shortcuts });
   renderShortcuts();
   $("artwork-enabled").addEventListener("change", () => { void setArtworkEnabled($("artwork-enabled").checked); });
+  $("artwork-prev").addEventListener("click", () => renderArtwork(artworkIndex - 1));
+  $("artwork-next").addEventListener("click", () => renderArtwork(artworkIndex + 1));
   void loadArtworkSettings();
   void populateSearchEngines();
 
