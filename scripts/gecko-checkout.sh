@@ -60,7 +60,7 @@ if [[ -z "$available_kib" || "$available_kib" -lt "$required_kib" ]]; then
   exit 1
 fi
 
-printf 'Upstream: %s\nBranch: %s\nPinned candidate commit: %s\nDestination: %s\n' \
+printf 'Upstream: %s\nBranch: %s\nCandidate commit: %s\nDestination: %s\n' \
   "$UPSTREAM_URL" "$UPSTREAM_BRANCH" "$UPSTREAM_COMMIT" "$destination"
 echo 'This downloads the Firefox source repository. It does not install dependencies or build.'
 if (( ! yes )); then
@@ -72,7 +72,7 @@ git clone --branch "$UPSTREAM_BRANCH" --single-branch "$UPSTREAM_URL" "$destinat
 actual_head="$(git -C "$destination" rev-parse HEAD)"
 if [[ "$actual_head" != "$UPSTREAM_COMMIT" ]]; then
   if ! git -C "$destination" cat-file -e "${UPSTREAM_COMMIT}^{commit}" 2>/dev/null; then
-    echo 'Pinned commit is not present in the cloned branch history.' >&2
+    echo 'Recorded candidate commit is not present in the cloned branch history.' >&2
     echo "Current branch head: $actual_head" >&2
     echo "Expected commit: $UPSTREAM_COMMIT" >&2
     echo 'The checkout was left intact for inspection; no automatic reset was attempted.' >&2
