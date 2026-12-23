@@ -632,7 +632,7 @@ async function importFirefoxProfileAutomatically() {
   if (!report.length) {
     report.push("Hiçbir veri türü aktarılmadı; tüm işlemler iptal edilmiş olabilir.");
   }
-  Services.prompt.alert(window, "Firefox profil aktarımı raporu", report.join("\\n\\n"));
+  Services.prompt.alert(window, "Firefox profil aktarımı raporu", report.join("\n\n"));
 }
 
 
