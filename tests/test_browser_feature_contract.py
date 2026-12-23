@@ -53,6 +53,12 @@ class BrowserFeatureContractTests(unittest.TestCase):
         )
         self.assertTrue(all("youtube" in match for match in entry["matches"]))
 
+    def test_sponsorblock_hostname_checks_reject_suffix_spoofing(self):
+        source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
+        self.assertIn("host === 'youtube.com' || host.endsWith('.youtube.com')", source)
+        self.assertIn("host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com')", source)
+
+
     def test_sponsorblock_refreshes_when_enabled_or_categories_change_on_same_video(self):
         source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
         self.assertIn("loadedSettingsSignature", source)
