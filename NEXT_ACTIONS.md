@@ -39,7 +39,8 @@
 
 - [ ] Özgün Kuytu arayüzü; dikey sekme düzeni opsiyonel.
 - [x] Firefox'un yerel sekme grupları etkinleştirildi; özel Kuytu grup iş akışı ve çalışma alanları henüz uygulanmadı.
-- [ ] Arama motoru seçimi ve arama öncesi isteğe bağlı motor seçici.
+- [x] Google varsayılanı, AI'sız DuckDuckGo, Brave Search ve Startpage Firefox'un yerel arama altyapısına eklendi; öneriler kapalı, adres çubuğundaki yerel motor seçimi kullanılabiliyor.
+- [ ] Kuytu'ya özgü arama öncesi motor seçici (adres çubuğunun altında) ve özel motor ekleme/yönetim ekranı.
 - [ ] Özelleştirilebilir yeni sekme; arama + hızlı erişim varsayılanı.
 - [ ] Klasik ve görsel yer imi görünümleri; bileşenleri ayrı ayrı kapatma.
 - [ ] Sekme grupları, bağlantı sağ tık menüsü ve konteyner seçimi.
