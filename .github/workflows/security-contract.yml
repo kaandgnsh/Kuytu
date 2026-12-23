@@ -13,6 +13,11 @@ on:
       - "tests/test_security_tools.py"
       - "tests/test_scope_contract.py"
       - "tests/test_message_guard.js"
+      - "gecko/distribution/policies.json"
+      - "gecko/profile/user.js"
+      - "scripts/verify-prism-integration.py"
+      - "tests/test_prism_integration.py"
+      - "docs/PRISM_INTEGRATION.md"
       - ".github/workflows/security-contract.yml"
   pull_request:
     paths:
@@ -56,7 +61,7 @@ jobs:
 
       - name: Check syntax
         run: |
-          python3 -m py_compile daemon/kuytu_daemon.py daemon/scope.py daemon/lab_images.py tests/test_security_tools.py tests/test_scope_contract.py
+          python3 -m py_compile daemon/kuytu_daemon.py daemon/scope.py daemon/lab_images.py tests/test_security_tools.py tests/test_scope_contract.py tests/test_prism_integration.py scripts/verify-prism-integration.py
           node --check extension/message_guard.js
           node --check extension/background.js
           node --check extension/ui/sidebar.js
@@ -69,3 +74,9 @@ jobs:
 
       - name: Run fail-closed scope tests
         run: python3 -m unittest discover -s tests -p 'test_scope_contract.py' -v
+
+      - name: Verify Prism AMO integration contract
+        run: python3 scripts/verify-prism-integration.py
+
+      - name: Run Prism integration tests
+        run: python3 -m unittest discover -s tests -p 'test_prism_integration.py' -v
