@@ -24,7 +24,7 @@ function safeUrl(value) {
 
 function cleanMetadata(value) {
   const holder = document.createElement("div");
-  holder.innerHTML = typeof value === "string" ? value : "";
+  holder.textContent = typeof value === "string" ? value.replace(/<[^>]*>/g, " ") : "";
   return (holder.textContent || "").replace(/\s+/g, " ").trim().slice(0, 240);
 }
 
@@ -45,7 +45,7 @@ function randomIndex(length) {
 }
 
 async function fetchFeaturedPainting(lastTitle) {
-  const params = new URLSearchParams({ action: "query", generator: "categorymembers", gcmtitle: "Category:Featured pictures of paintings", gcmtype: "file", gcmnamespace: "6", gcmlimit: "50", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "2560", format: "json", formatversion: "2", origin: "*" });
+  const params = new URLSearchParams({ action: "query", generator: "categorymembers", gcmtitle: "Category:Quality images of paintings", gcmtype: "file", gcmnamespace: "6", gcmlimit: "50", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "2560", format: "json", formatversion: "2", origin: "*" });
   const response = await fetch(COMMONS_API + "?" + params.toString(), { method: "GET", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Wikimedia yanıt vermedi (" + response.status + ").");
   const payload = await response.json();
@@ -107,8 +107,11 @@ async function populateSearchEngines() {
     const engines = await browser.search.get();
     for (const engine of engines) { const option = document.createElement("option"); option.value = "engine:" + engine.name; option.textContent = engine.name; select.append(option); }
   } catch (error) { console.warn("Kuytu search engine list unavailable", error); }
-  const wikiOption = Array.from(select.options).find(option => option.value.startsWith("engine:") && /wikipedia/i.test(option.textContent));
-  if (wikiOption) { const dedicated = document.createElement("option"); dedicated.value = wikiOption.value; dedicated.textContent = WIKIPEDIA_ENGINE_LABEL; select.insertBefore(dedicated, select.options[1] || null); wikiOption.remove(); }
+  for (const option of Array.from(select.options)) { if (option.value.startsWith("engine:") && /wikipedia/i.test(option.textContent)) option.remove(); }
+  const dedicated = document.createElement("option");
+  dedicated.value = "wikipedia";
+  dedicated.textContent = WIKIPEDIA_ENGINE_LABEL + " (Türkçe)";
+  select.insertBefore(dedicated, select.options[1] || null);
 }
 
 async function submitSearch(query) {
