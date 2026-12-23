@@ -53,6 +53,7 @@
 - [ ] Kali ve BlackArch üzerinde gerçek test; paket isimlerini canlı depolarla doğrula.
 - [x] Docker üzerinde internete kapalı Kuytu laboratuvar ağı oluşturma, denetleme ve güvenli kaldırma paneli.
 - [x] Docker host için salt okunur güvenlik ön kontrolü ve panelde uyarı gösterimi; yapılandırma değiştirmez, sandbox garantisi vermez.
+- [x] Docker ön kontrolü için hosta dokunmayan mock regresyon testleri eklendi; testler henüz çalıştırılmadı.
 - [ ] Kali/BlackArch laboratuvar konteynerleri için güvenli imaj kataloğu, yaşam döngüsü, kaynak sınırları ve süreç/log yönetimi.
 - [x] Container laboratuvarı için uygulanması zorunlu güvenlik sözleşmesi yazıldı: değişmez imaj kimliği, açık indirme onayı, host erişimi sınırı, kaynak/log kotaları, lifecycle ve mevcut Scope/engagement kapıları (`docs/LAB_SECURITY_MODEL.md`).
 - [ ] Uzak araçları çalıştırma için ayrı yetki/kapsam protokolü, süreç denetimi ve loglar.
