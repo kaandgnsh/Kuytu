@@ -44,7 +44,7 @@ PNG ikonlarını üretmek için CachyOS'ta `librsvg` gerekir:
 sudo pacman -S librsvg
 ```
 
-`gecko/profile/user.js` ve `chrome/userChrome.css` ilk çalıştırmada Firefox'tan ayrı `~/.config/kuytu/profiles/default` profiline kopyalanır. Kullanıcı bu dosyaları daha sonra değiştirebilir; var olan dosyaların üzerine yazılmaz. Profil; DNT/GPC, arama önerilerini kapatma ve Kuytu'nun koyu grafit/yeşil temasını içerir.
+`gecko/profile/user.js` ve `chrome/userChrome.css` ilk çalıştırmada Firefox'tan ayrı `~/.config/kuytu/profiles/` altındaki profile kopyalanır. Normal, Sıkı ve Pentest profilleri birbirinden ayrıdır. Sıkı profil ilk oluşturulduğunda `strict.js` ek ayarları da `user.js` dosyasına eklenir. Gizli oturum geçici dizinde açılır ve tarayıcı kapandığında silinir. Var olan profil dosyalarının üzerine yazılmaz. Normal profilde DNT/GPC, arama önerilerini kapatma, yerel sekme grupları/konteyner sekmeleri ve Kuytu'nun koyu grafit/yeşil teması etkinleştirilir. Sıkı profil RFP, daha katı çerez bölümlendirmesi ve WebRTC/IP yüzeyi azaltma ayarları kullanır; LibreWolf'tan daha sıkı olduğu henüz doğrulanmış değildir. Pentest profili yalnızca ayrı profil sağlar, otomatik proxy veya trafik yönlendirme yapmaz.
 
 ## Build ve smoke test
 
@@ -60,7 +60,7 @@ Yalnızca derlemek için:
 bash scripts/gecko-build.sh --build-only
 ```
 
-İlk derleme uzun sürebilir. Başarı ölçütü `Your build was successful!` çıktısıdır. Betik ardından Kuytu markalı Gecko uygulamasını geçici profille açar. Pencereyi kapattığında `scripts/gecko-install.sh` masaüstü başlatıcısını ekler. Sonraki açılışlar `scripts/gecko-run.sh` veya uygulama menüsündeki Kuytu simgesiyle yapılır. Bu ilk sürüm, Firefox ESR/Gecko üzerinde Kuytu markası ve ayrı profil/tema sağlar; henüz sekme grupları, Prism indirme yöneticisi, konteyner ağı veya özel güncelleme servisi içermez.
+İlk derleme uzun sürebilir. Başarı ölçütü `Your build was successful!` çıktısıdır. Betik ardından Kuytu markalı Gecko uygulamasını geçici profille açar. Pencereyi kapattığında `scripts/gecko-install.sh` masaüstü başlatıcısını ekler. Sonraki açılışlar uygulama menüsündeki Kuytu, Kuytu — Sıkı, Kuytu — Pentest veya Kuytu — Gizli simgesiyle yapılır. Komut satırı: `bash scripts/gecko-run.sh --mode strict`, `--mode pentest` veya `--private`. Bu ilk sürüm, Firefox ESR/Gecko üzerinde Kuytu markası ve ayrı profil/tema sağlar; henüz sekme grupları, Prism indirme yöneticisi, konteyner ağı veya özel güncelleme servisi içermez.
 
 ## Lisans
 
