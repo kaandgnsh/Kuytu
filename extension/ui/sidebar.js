@@ -119,6 +119,8 @@ function displayTime(timestamp) {
 }
 function setPane(name) {
   const traffic = name === 'traffic';
+  $('tools-pane').hidden = name !== 'tools';
+  $('tab-tools').classList.toggle('active', name === 'tools');
   const findings = name === 'findings';
   $('traffic-pane').hidden = !traffic;
   $('findings-pane').hidden = !findings;
@@ -454,6 +456,53 @@ async function sendRepeater() {
   }
 }
 
+
+async function refreshTools() {
+  try {
+    const result = await daemon('tools_inventory');
+    $('tools-platform').textContent = result.distro + ' · ' + (result.package_manager || 'desteklenmeyen paket yöneticisi') + ' · ' + (result.supported ? 'destekleniyor' : 'sınırlı algılama');
+    const list = $('tools-list');
+    list.replaceChildren();
+    (result.tools || []).forEach((tool) => {
+      const row = make('label', 'entry-row');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = tool.id;
+      checkbox.disabled = tool.installed;
+      checkbox.className = 'tool-select';
+      row.append(checkbox, make('strong', 'entry-title', tool.id),
+        make('span', 'entry-meta', tool.category),
+        make('span', 'severity', tool.installed ? 'Kurulu' : 'Eksik'));
+      list.appendChild(row);
+    });
+  } catch (error) {
+    $('tools-platform').textContent = t('loadError', { error: error.message || error });
+  }
+}
+
+async function makeToolsInstallPlan() {
+  const selected = Array.from(document.querySelectorAll('.tool-select:checked')).map(node => node.value);
+  if (!selected.length) { showMessage('Önce kurulacak araçları seç.', true); return; }
+  try {
+    const result = await daemon('tools_install_plan', { tools: selected });
+    $('tools-install-command').hidden = false;
+    $('tools-install-command').textContent = result.command ? result.command.join(' ') : (result.note || 'Seçilen araçlar zaten kurulu.');
+    showMessage('Kurulum komutu önizlendi; otomatik çalıştırılmadı.');
+  } catch (error) { showMessage(error.message || String(error), true); }
+}
+
+async function previewHydraLab() {
+  try {
+    const result = await daemon('hydra_lab_helper', {
+      host: '127.0.0.1', service: $('hydra-service').value,
+      port: Number($('hydra-port').value)
+    });
+    $('hydra-command').hidden = false;
+    $('hydra-command').textContent = result.command.join(' ');
+    showMessage(result.warning);
+  } catch (error) { showMessage(error.message || String(error), true); }
+}
+
 async function refreshAll() {
   showMessage('');
   await refreshStatus();
@@ -474,6 +523,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-findings').addEventListener('click', () => setPane('findings'));
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
   $('tab-scanner').addEventListener('click', () => setPane('scanner'));
+  $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); });
+  $('refresh-tools').addEventListener('click', refreshTools);
+  $('tools-install-plan').addEventListener('click', makeToolsInstallPlan);
+  $('hydra-preview').addEventListener('click', previewHydraLab);
   $('refresh-scans').addEventListener('click', refreshScans);
   $('start-scan').addEventListener('click', startScan);
   $('refresh').addEventListener('click', refreshAll);
