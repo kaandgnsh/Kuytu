@@ -170,7 +170,7 @@ async function queryExistingFirefoxBookmarkFolders(PlacesUtils) {
   return folders;
 }
 
-async function mergeFirefoxBookmarkNodes(PlacesUtils, parentGuid, nodes, folderMap, existingURLs) {
+export async function mergeFirefoxBookmarkNodes(PlacesUtils, parentGuid, nodes, folderMap, existingURLs) {
   let pending = [];
   let imported = 0;
   let importedURLs = 0;
