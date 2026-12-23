@@ -108,6 +108,7 @@ function scopeDaemonParams() {
     scope_block: guard.blockOutOfScope !== false,
     scope_allowlist: cleanRules(guard.allowlist),
     scope_denylist: cleanRules(guard.denylist),
+    operating_mode: routingState.mode,
     passive_enabled: true,
     capture_enabled: true,
   };
@@ -282,6 +283,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       routingState.mode = msg.mode;
       return saveRoutingState().then(async () => {
         if (wasPentest && msg.mode !== 'pentest' && nativePort) {
+          try { await callDaemon('proxy_state_set', { operating_mode: msg.mode }); } catch (_e) { /* daemon remains restrictive */ }
+          try { await callDaemon('scan_stop_all'); } catch (_e) { /* stop scans before leaving Pentest */ }
           try { await callDaemon('proxy_stop'); } catch (_e) { /* daemon exits with its native port */ }
         }
         return { ok: true, mode: routingState.mode };
@@ -322,7 +325,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       if (typeof msg.cmd !== 'string' || !msg.cmd.trim()) {
         return Promise.resolve({ ok: false, error: 'Invalid daemon command' });
       }
-      if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send' || msg.cmd === 'engagement_set') {
+      if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send' || msg.cmd === 'engagement_set' || msg.cmd === 'scan_start') {
         if (routingState.mode !== 'pentest') {
           return Promise.resolve({ ok: false, error: 'Pentest mode is required for this operation' });
         }
