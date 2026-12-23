@@ -21,7 +21,6 @@
 - Tor routing, fail-closed kill-switch, per-context isolation, ad/tracker blocking, SponsorBlock, archives, mouse gestures and advanced workspaces are not implemented in the Qt runtime.
 - Strict mode is ephemeral and denies site permission requests, but it does not provide Gecko RFP/Tor Browser-level fingerprint resistance.
 - GPU/VA-API, DRM/Widevine, codecs, sandbox, memory and compatibility have not been verified on the target CachyOS machine.
-- The current SVG icon is a placeholder; the original Akhal-Teke Kuytu mark remains to be designed.
 
 ### Verification required before a stable release
 - Obtain a green GitHub Actions run with accessible job logs.

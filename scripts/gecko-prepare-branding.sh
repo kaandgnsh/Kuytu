@@ -50,7 +50,12 @@ install -m 644 "$repo_root/gecko/branding/content/about-logo.svg" "$brand_dir/co
 install -m 644 "$repo_root/gecko/branding/content/about-wordmark.svg" "$brand_dir/content/about-wordmark.svg"
 
 logo="$repo_root/icon/kuytu.svg"
-for size in 16 22 24 32 48 64 128 256; do
+# The full logo's thin lines vanish at small sizes, so those use a bolder variant.
+small_logo="$repo_root/icon/kuytu-small.svg"
+for size in 16 22 24 32 48; do
+  rsvg-convert --width "$size" --height "$size" "$small_logo" > "$brand_dir/default$size.png"
+done
+for size in 64 128 256; do
   rsvg-convert --width "$size" --height "$size" "$logo" > "$brand_dir/default$size.png"
 done
 rsvg-convert --width 128 --height 128 "$logo" > "$brand_dir/content/about-logo.png"

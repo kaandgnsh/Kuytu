@@ -24,7 +24,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         logo = self.read("gecko/branding/content/about-logo.svg")
         wordmark = self.read("gecko/branding/content/about-wordmark.svg")
         self.assertIn("MOZ_APP_DISPLAYNAME=Kuytu", configure)
-        self.assertIn("#9BC9A8", logo)
+        self.assertEqual(self.read("icon/kuytu.svg"), logo)
         self.assertIn("KUYTU", wordmark)
 
     def test_profile_is_separate_and_privacy_defaults_are_present(self):
@@ -61,8 +61,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("css_braces_are_balanced", validator)
         self.assertIn("SearchSuggestEnabled", validator)
         self.assertIn("installation_mode", validator)
-        self.assertIn("development launcher stages", validator)
-        self.assertIn("installer stages", validator)
+        self.assertIn("is staged by both development launcher and installer", validator)
 
     def test_native_search_engines_are_declared_without_suggestions(self):
         policy = json.loads(self.read("gecko/distribution/policies.json"))["policies"]
@@ -109,7 +108,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn('profiles/default/chrome', desktop)
         self.assertIn('profiles/strict/chrome', desktop)
         self.assertIn('profiles/pentest/chrome', desktop)
-        self.assertIn('privacy.resistFingerprinting', desktop)
+        self.assertIn('gecko/profile/strict.js', desktop)
 
     def test_uninstaller_preserves_user_profiles(self):
         uninstall = self.read("scripts/gecko-uninstall.sh")
