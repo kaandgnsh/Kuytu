@@ -570,19 +570,41 @@ async function importFirefoxProfileAutomatically() {
 
   const report = [];
   if (hasPlaces) {
-    try {
-      const placesInfo = await IOUtils.stat(placesPath);
-      if (placesInfo.size > 1024 * 1024 * 1024) {
-        throw new Error("Firefox places.sqlite exceeds the 1 GiB safety limit.");
+    const placesInfo = await IOUtils.stat(placesPath);
+    if (placesInfo.size > 1024 * 1024 * 1024) {
+      report.push("Yer imi/geçmiş aktarımı başarısız: places.sqlite 1 GiB sınırını aşıyor.");
+    } else {
+      if (Services.prompt.confirm(
+        window,
+        "Firefox yer imlerini aktar",
+        "Yer imi klasörleri ve URL'ler Kuytu'ya eklenecek. Mevcut yer imleri silinmez; tekrar aktarım yinelenen kayıt oluşturabilir. Devam edilsin mi?"
+      )) {
+        try {
+          const bookmarks = await importFirefoxBookmarks(placesPath);
+          report.push(`Yer imleri: ${bookmarks.imported}`);
+        } catch (error) {
+          report.push(`Yer imi aktarımı başarısız: ${error.message}`);
+        }
       }
-      const bookmarks = await importFirefoxBookmarks(placesPath);
-      const history = await importFirefoxHistory(placesPath);
-      report.push(`Yer imleri: ${bookmarks.imported}; geçmiş sayfası: ${history.imported}; ziyaret: ${history.visits}`);
-    } catch (error) {
-      report.push(`Yer imi/geçmiş aktarımı başarısız: ${error.message}`);
+      if (Services.prompt.confirm(
+        window,
+        "Firefox geçmişini aktar",
+        "Ziyaret zamanları ve sayfa adresleri Kuytu geçmişine eklenecek. Tekrar aktarım yinelenen ziyaret kaydı oluşturabilir. Devam edilsin mi?"
+      )) {
+        try {
+          const history = await importFirefoxHistory(placesPath);
+          report.push(`Geçmiş sayfası: ${history.imported}; ziyaret: ${history.visits}`);
+        } catch (error) {
+          report.push(`Geçmiş aktarımı başarısız: ${error.message}`);
+        }
+      }
     }
   }
-  if (hasCookies) {
+  if (hasCookies && Services.prompt.confirm(
+    window,
+    "Firefox çerezlerini aktar",
+    "Firefox çerezleri web oturumlarını açabilir. Private browsing ve konteyner çerezleri atlanır; aynı host/path/name çerezleri güncellenebilir. Devam edilsin mi?"
+  )) {
     try {
       const cookiesInfo = await IOUtils.stat(cookiesPath);
       if (cookiesInfo.size > 512 * 1024 * 1024) {
