@@ -74,6 +74,16 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertIn("/path/to/lab-wordlist.txt", result["command"])
         self.assertNotIn("subprocess", result)
 
+    def test_hydra_http_post_form_preview_contains_module_placeholders(self):
+        result = self.daemon.hydra_lab_helper({
+            "host": "127.0.0.1", "service": "http-post-form", "port": 8080,
+        })
+        self.assertTrue(result["preview_only"])
+        self.assertIn(
+            "/login:username=^USER^&password=^PASS^:F=Invalid credentials",
+            result["command"],
+        )
+
     def test_hydra_helper_rejects_external_hosts(self):
         with self.assertRaises(PermissionError):
             self.daemon.hydra_lab_helper({"host": "example.com", "service": "ssh"})
