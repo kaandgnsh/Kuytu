@@ -1578,6 +1578,78 @@ class KuytuDaemon:
 
 
     # ---- Cross-distro security tool discovery (read-only) ----
+
+    # ---- Isolated local lab network (network lifecycle only) ----
+
+    KUYTU_LAB_NETWORK = "kuytu-lab"
+    KUYTU_LAB_LABEL = "io.kuytu.managed"
+
+    def lab_network_status(self) -> dict[str, Any]:
+        """Inspect the dedicated internal-only Docker network; never starts containers."""
+        docker = shutil.which("docker")
+        if not docker:
+            return {"available": False, "exists": False, "reason": "Docker CLI is not installed."}
+        try:
+            result = subprocess.run([docker, "network", "inspect", self.KUYTU_LAB_NETWORK],
+                                    capture_output=True, text=True, timeout=8, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return {"available": False, "exists": False, "reason": str(exc)}
+        if result.returncode != 0:
+            return {"available": True, "exists": False, "name": self.KUYTU_LAB_NETWORK}
+        try:
+            rows = json.loads(result.stdout)
+            network = rows[0] if isinstance(rows, list) and rows else {}
+            labels = network.get("Labels") or {}
+            containers = network.get("Containers") or {}
+            return {
+                "available": True, "exists": True,
+                "name": network.get("Name", self.KUYTU_LAB_NETWORK),
+                "internal": bool(network.get("Internal", False)),
+                "driver": network.get("Driver", ""),
+                "managed": labels.get(self.KUYTU_LAB_LABEL) == "true",
+                "container_count": len(containers),
+            }
+        except (ValueError, TypeError, IndexError):
+            raise RuntimeError("Docker returned an invalid network inspection response.")
+
+    def lab_network_create(self) -> dict[str, Any]:
+        """Create an internal-only bridge network; does not create or launch lab targets."""
+        docker = shutil.which("docker")
+        if not docker:
+            raise RuntimeError("Docker CLI is not installed.")
+        current = self.lab_network_status()
+        if current.get("exists"):
+            if not current.get("managed") or not current.get("internal"):
+                raise PermissionError("A network with this name exists but is not a Kuytu-managed internal network.")
+            return {**current, "created": False}
+        command = [docker, "network", "create", "--driver", "bridge", "--internal",
+                   "--label", f"{self.KUYTU_LAB_LABEL}=true", self.KUYTU_LAB_NETWORK]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=20, check=False)
+        if result.returncode != 0:
+            raise RuntimeError((result.stderr or "Docker network creation failed.")[:1200])
+        status = self.lab_network_status()
+        if not status.get("exists") or not status.get("managed") or not status.get("internal"):
+            raise RuntimeError("Created network did not pass Kuytu ownership/internal-network verification.")
+        return {**status, "created": True}
+
+    def lab_network_remove(self) -> dict[str, Any]:
+        """Remove only the Kuytu-labelled internal network; Docker refuses if containers remain."""
+        docker = shutil.which("docker")
+        if not docker:
+            raise RuntimeError("Docker CLI is not installed.")
+        current = self.lab_network_status()
+        if not current.get("exists"):
+            return {"removed": False, "exists": False, "name": self.KUYTU_LAB_NETWORK}
+        if not current.get("managed") or not current.get("internal"):
+            raise PermissionError("Refusing to remove a network not verified as Kuytu-managed and internal.")
+        if current.get("container_count"):
+            raise RuntimeError("Lab network still has attached containers. Stop and detach them first.")
+        result = subprocess.run([docker, "network", "rm", self.KUYTU_LAB_NETWORK],
+                                capture_output=True, text=True, timeout=15, check=False)
+        if result.returncode != 0:
+            raise RuntimeError((result.stderr or "Docker network removal failed.")[:1200])
+        return {"removed": True, "exists": False, "name": self.KUYTU_LAB_NETWORK}
+
     def tools_inventory(self) -> dict[str, Any]:
         """Detect Kali/Debian and BlackArch/Arch environments and installed tools."""
         release: dict[str, str] = {}
@@ -2004,6 +2076,12 @@ class KuytuDaemon:
                 data = self.quarantine_scan(str(params.get("filename", "")))
             elif cmd == "integrity_check":
                 data = self.integrity_check(params.get("manifest_path"))
+            elif cmd == "lab_network_status":
+                data = self.lab_network_status()
+            elif cmd == "lab_network_create":
+                data = self.lab_network_create()
+            elif cmd == "lab_network_remove":
+                data = self.lab_network_remove()
             elif cmd == "tools_inventory":
                 data = self.tools_inventory()
             elif cmd == "tools_install_plan":
