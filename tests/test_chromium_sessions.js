@@ -116,6 +116,29 @@ assert.equal(firefox.tabs[1].pinned, true);
 assert.equal(firefox.ignoredUnsafeOrEmptyTabs, 1);
 
 
-console.log("Chromium SNSS parser tests passed.");
+
+const bookmarkTree = buildFirefoxBookmarkTree([
+  { id: 2, parent: 1, position: 0, type: 2, title: "Bookmarks Menu", guid: "menu________" },
+  { id: 3, parent: 1, position: 1, type: 2, title: "Bookmarks Toolbar", guid: "toolbar_____" },
+  { id: 10, parent: 2, position: 0, type: 2, title: "Development", guid: "folder______" },
+  { id: 11, parent: 10, position: 0, type: 1, title: "MDN", url: "https://developer.mozilla.org/", guid: "bookmark___" },
+  { id: 12, parent: 2, position: 1, type: 1, title: "Unsafe", url: "javascript:alert(1)", guid: "unsafe______" },
+  { id: 13, parent: 2, position: 2, type: 3, title: "", guid: "separator___" },
+]);
+assert.equal(bookmarkTree.length, 1);
+assert.equal(bookmarkTree[0].title, "Firefox'tan aktarıldı");
+assert.equal(bookmarkTree[0].children[0].children.length, 2);
+assert.equal(bookmarkTree[0].children[0].children[0].children[0].url, "https://developer.mozilla.org/");
+
+const historyPages = buildFirefoxHistoryPageInfos([
+  { url: "https://example.net/", title: "Example", visit_date: 1700000000000000, visit_type: 1 },
+  { url: "https://example.net/", title: "Example", visit_date: 1700000001000000, visit_type: 2 },
+  { url: "javascript:alert(1)", title: "Unsafe", visit_date: 1700000002000000, visit_type: 1 },
+]);
+assert.equal(historyPages.length, 1);
+assert.equal(historyPages[0].visits.length, 2);
+assert.equal(historyPages[0].visits[1].transition, 2);
+
+console.log("Chromium SNSS and Firefox Places parser tests passed.");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
