@@ -20,6 +20,8 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 
 - Linux desktop with LibreWolf 140 or newer (Manifest V2 extension).
 - Python 3.10 or newer.
+- Node.js 18 or newer for installation-time regression checks.
+- `web-ext` (installable with npm) to launch the extension in a temporary development session; persistent distribution requires Mozilla signing credentials from AMO.
 - mitmdump from mitmproxy is required only for interception capture. The installer does not install it.
 - NSS certutil is required only to install the interception CA into a dedicated Pentest profile.
 
@@ -34,7 +36,19 @@ Run from the repository directory:
 
 The installer copies the daemon into the user data directory, registers the Native Messaging host for LibreWolf and Firefox, and builds the XPI. It never uses sudo.
 
-Load the XPI from about:debugging#/runtime/this-firefox with “Load Temporary Add-on”. This is a development workflow; persistent installation/signing policy is not automated.
+### One-command Linux developer session
+
+After installation, run from the repository root:
+
+    ./kuytu doctor
+    npm install --global web-ext
+    ./kuytu run
+
+The launcher starts LibreWolf with the extension temporarily installed in a disposable development profile. Use `./kuytu run --npx` to download `web-ext` through npm on first use, or pass `--browser /absolute/path/to/librewolf` to select a browser binary.
+
+This is a development session: the temporary extension installation ends when that browser session closes. Persistent daily use requires a Mozilla-signed XPI, which requires an AMO account and API credentials. Kuytu does not disable extension-signature enforcement or weaken browser policy.
+
+`./kuytu build` creates a local unsigned XPI and does not make it persistently installable.
 
 Undo the installation:
 
@@ -54,7 +68,7 @@ After installing, run `python scripts/m0-selfcheck.py` from the repository. It v
     python -m compileall -q daemon scripts tests
     bash -n install.sh
 
-GitHub Actions runs syntax and regression checks on pushes and pull requests.
+GitHub Actions runs syntax and regression checks on pushes and pull requests. The local installer also runs Python tests plus Node.js syntax and routing regression checks.
 
 ## Passive HTTP security analysis
 
