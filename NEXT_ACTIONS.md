@@ -72,6 +72,8 @@
 - [x] Google varsayılanı, AI'sız DuckDuckGo, Brave Search ve Startpage Firefox'un yerel arama altyapısına eklendi; öneriler kapalı, adres çubuğundaki yerel motor seçimi kullanılabiliyor.
 - [ ] Kuytu'ya özgü arama öncesi motor seçici (adres çubuğunun altında) ve özel motor ekleme/yönetim ekranı.
 - [x] Kuytu yeni sekme WebExtension: aktif arama motoru API'si, profil içi saklanan hızlı erişim, ekleme/silme, klavye odağı ve açık/koyu tasarım.
+- [x] Varsayılan açık Wikimedia Commons tablo arka planı; her sekmede yeni eser, yüksek çözünürlük/lisans filtresi ve eser sayfası atfı.
+- [x] Yeni sekme arama alanına Wikipedia (Türkçe) arama seçeneği ve OpenSearch keşif tanımı.
 - [x] `scripts/package-newtab.py` ile XPI paketleme ve statik manifest/varlık kontrolleri.
 - [ ] Mozilla imzalama ve imzalı XPI'nin dağıtım paketine entegrasyonu (imza kontrolü kapatılmayacak).
 - [ ] ESR binary üzerinde gerçek yeni sekme kabul testi.
