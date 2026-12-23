@@ -80,8 +80,19 @@ def main() -> int:
           "new tabs load in the background")
     check(normal.get("browser.ctrlTab.recentlyUsedOrder") is True,
           "Ctrl+Tab uses recently used order")
-    check(policy.get("policies", {}).get("SearchEngines", {}).get("Default") == "Google",
+    policies = policy.get("policies", {})
+    engines = policies.get("SearchEngines", {})
+    check(engines.get("Default") == "Google",
           "distribution policy declares the intended default search engine")
+    engine_names = {item.get("Name") for item in engines.get("Add", [])}
+    check(engine_names == {"DuckDuckGo (AI olmadan)", "Brave Search", "Startpage"},
+          "all three additional search engines are declared")
+    check(policies.get("SearchSuggestEnabled") is False,
+          "search suggestions are disabled by distribution policy")
+    extensions = policies.get("ExtensionSettings", {})
+    for addon_id in ("uBlock0@raymondhill.net", "sponsorBlocker@ajay.app"):
+        check(extensions.get(addon_id, {}).get("installation_mode") == "normal_installed",
+              f"recommended extension policy exists for {addon_id}")
 
     for name in ("userChrome.css", "userContent.css"):
         css_path = profile / "chrome" / name
