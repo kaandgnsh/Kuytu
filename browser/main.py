@@ -452,8 +452,9 @@ class KuytuWindow(QMainWindow):
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows, False)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
-        # The internal PDF viewer is separate from third-party Pepper plugins.
-        web_settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, False)
+        # QtWebEngine's built-in PDF viewer is implemented as a Pepper plugin.
+        # No third-party plugin bundle is shipped with Kuytu.
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, True)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.PdfViewerEnabled, True)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, True)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.AllowRunningInsecureContent, False)
