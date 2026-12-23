@@ -43,7 +43,6 @@ class BrowserRuntimeTests(unittest.TestCase):
         window = KuytuWindow(private=True)
         view = window.current_view()
         loop = QEventLoop()
-        view.loadFinished.connect(lambda _ok: loop.quit())
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 body = b"<html><head><title>Kuytu smoke</title></head><body>rendered</body></html>"
@@ -60,7 +59,11 @@ class BrowserRuntimeTests(unittest.TestCase):
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            view.loadFinished.connect(lambda _ok: loop.quit())
+            def finish_local_page(ok):
+                if ok and view.url().host() == "127.0.0.1":
+                    loop.quit()
+
+            view.loadFinished.connect(finish_local_page)
             view.setUrl(QUrl(f"http://127.0.0.1:{server.server_port}/"))
             QTimer.singleShot(8000, loop.quit)
             loop.exec()
