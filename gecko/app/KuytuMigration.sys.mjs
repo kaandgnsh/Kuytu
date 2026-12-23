@@ -41,6 +41,7 @@ const BRAVE_SESSION_MENU_ID = "kuytu-import-brave-session";
 const CHROME_SESSION_MENU_ID = "kuytu-import-chrome-session";
 const CHROMIUM_SESSION_MENU_ID = "kuytu-import-chromium-session";
 const FIREFOX_MENU_ID = "kuytu-import-firefox-session";
+const FIREFOX_AUTO_PROFILE_MENU_ID = "kuytu-import-firefox-auto-profile";
 const BRAVE_COOKIES_MENU_ID = "kuytu-import-brave-cookies";
 const CHROME_COOKIES_MENU_ID = "kuytu-import-chrome-cookies";
 const CHROMIUM_COOKIES_MENU_ID = "kuytu-import-chromium-cookies";
@@ -353,6 +354,175 @@ async function importFirefoxPlaces(kind) {
   }
 }
 
+
+const FIREFOX_AUTO_PROFILE_MENU_ID = "kuytu-import-firefox-auto-profile";
+
+function homeDirectoryPath() {
+  return Services.dirsvc.get("Home", Ci.nsIFile).path;
+}
+
+function parseFirefoxProfilesIni(contents, profilesRoot) {
+  const profiles = [];
+  let current = null;
+  for (const rawLine of contents.split(/\\r?\\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#") || line.startsWith(";")) continue;
+    const section = /^\\[([^\\]]+)\\]$/.exec(line);
+    if (section) {
+      if (current?.Path) profiles.push(current);
+      current = section[1].startsWith("Profile") ? {} : null;
+      continue;
+    }
+    if (!current) continue;
+    const entry = /^([^=]+)=(.*)$/.exec(line);
+    if (entry) current[entry[1].trim()] = entry[2].trim();
+  }
+  if (current?.Path) profiles.push(current);
+
+  return profiles.flatMap(profile => {
+    const relative = profile.IsRelative !== "0";
+    const candidate = relative
+      ? PathUtils.join(profilesRoot, profile.Path)
+      : profile.Path;
+    // Profiles.ini is user-controlled. Reject paths escaping the profile root
+    // when it claims to use a relative profile path.
+    if (relative && !candidate.startsWith(profilesRoot + PathUtils.separator)) {
+      return [];
+    }
+    return [{
+      name: profile.Name || PathUtils.filename(candidate),
+      path: candidate,
+      isDefault: profile.Default === "1",
+    }];
+  });
+}
+
+async function discoverFirefoxProfiles() {
+  const home = homeDirectoryPath();
+  const roots = [
+    PathUtils.join(home, ".mozilla", "firefox"),
+    PathUtils.join(home, ".var", "app", "org.mozilla.firefox", ".mozilla", "firefox"),
+  ];
+  const found = [];
+  const seen = new Set();
+  for (const root of roots) {
+    const iniPath = PathUtils.join(root, "profiles.ini");
+    if (await IOUtils.exists(iniPath)) {
+      try {
+        const ini = await IOUtils.readUTF8(iniPath);
+        for (const profile of parseFirefoxProfilesIni(ini, root)) {
+          if (!seen.has(profile.path) && await IOUtils.exists(PathUtils.join(profile.path, "places.sqlite"))) {
+            seen.add(profile.path);
+            found.push(profile);
+          }
+        }
+      } catch (error) {
+        console.warn("Kuytu: could not read Firefox profiles.ini.", error);
+      }
+    }
+    if (await IOUtils.exists(root)) {
+      try {
+        for (const child of await IOUtils.getChildren(root)) {
+          if (seen.has(child)) continue;
+          const name = PathUtils.filename(child);
+          if (!/\\.(?:default|default-release|default-esr|release)(?:-[^/]*)?$/i.test(name)) continue;
+          if (await IOUtils.exists(PathUtils.join(child, "places.sqlite"))) {
+            seen.add(child);
+            found.push({ name, path: child, isDefault: false });
+          }
+        }
+      } catch (error) {
+        console.warn("Kuytu: could not enumerate Firefox profiles.", error);
+      }
+    }
+  }
+  return found.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
+}
+
+async function chooseFirefoxProfile(profiles) {
+  if (!profiles.length) {
+    Services.prompt.alert(window, "Firefox profili bulunamadı", "Desteklenen konumlarda Firefox profili bulunamadı. Firefox profil klasörünü elle seçebilir veya ayrı aktarım seçeneklerini kullanabilirsin.");
+    return null;
+  }
+  if (profiles.length === 1) return profiles[0];
+  const labels = profiles.map(profile =>
+    `${profile.name}${profile.isDefault ? " (varsayılan)" : ""} — ${profile.path}`
+  );
+  const selected = { value: profiles.findIndex(profile => profile.isDefault) };
+  if (!Services.prompt.select(window, "Firefox profili seç", "Aktarılacak Firefox profilini seç:", labels.length, labels, selected)) {
+    return null;
+  }
+  return profiles[selected.value] || null;
+}
+
+async function importFirefoxProfileAutomatically() {
+  if (!IS_LINUX) {
+    Services.prompt.alert(window, "Firefox profili", "Otomatik profil keşfi şu anda Linux'ta destekleniyor. Firefox veritabanlarını ayrı ayrı seçerek aktarabilirsin.");
+    return;
+  }
+  const profile = await chooseFirefoxProfile(await discoverFirefoxProfiles());
+  if (!profile) return;
+
+  const profilePath = profile.path;
+  const placesPath = PathUtils.join(profilePath, "places.sqlite");
+  const cookiesPath = PathUtils.join(profilePath, "cookies.sqlite");
+  const sessionCandidates = [
+    PathUtils.join(profilePath, "sessionstore-backups", "recovery.jsonlz4"),
+    PathUtils.join(profilePath, "sessionstore-backups", "recovery.baklz4"),
+    PathUtils.join(profilePath, "sessionstore.jsonlz4"),
+    PathUtils.join(profilePath, "sessionstore-backups", "previous.jsonlz4"),
+  ];
+  const sessionPath = (await Promise.all(sessionCandidates.map(async path =>
+    await IOUtils.exists(path) ? path : null
+  ))).find(Boolean);
+  const hasPlaces = await IOUtils.exists(placesPath);
+  const hasCookies = await IOUtils.exists(cookiesPath);
+  const hasSession = Boolean(sessionPath);
+  if (!hasPlaces && !hasCookies && !hasSession) {
+    Services.prompt.alert(window, "Firefox profili boş", "Seçilen profilde aktarılabilir yer imi, geçmiş, çerez veya oturum verisi bulunamadı.");
+    return;
+  }
+
+  const accepted = Services.prompt.confirm(
+    window,
+    "Firefox profilini aktar",
+    `Profil: ${profile.name}\n\nBulunan veriler:\n• Yer imleri ve geçmiş: ${hasPlaces ? "var" : "yok"}\n• Çerezler: ${hasCookies ? "var" : "yok"}\n• Açık sekmeler ve gruplar: ${hasSession ? "var" : "yok"}\n\nFirefox tamamen kapalı olmalı. Veritabanları salt okunur açılacak. Yer imleri ve geçmiş tekrar aktarılırsa yinelenen kayıtlar oluşabilir. Firefox parolaları bu işlemde çözülmez; parola CSV aktarımını ayrıca kullan.\n\nDevam edilsin mi?`
+  );
+  if (!accepted) return;
+
+  const report = [];
+  if (hasPlaces) {
+    try {
+      const bookmarks = await importFirefoxBookmarks(placesPath);
+      const history = await importFirefoxHistory(placesPath);
+      report.push(`Yer imleri: ${bookmarks.imported}; geçmiş sayfası: ${history.imported}; ziyaret: ${history.visits}`);
+    } catch (error) {
+      report.push(`Yer imi/geçmiş aktarımı başarısız: ${error.message}`);
+    }
+  }
+  if (hasCookies) {
+    try {
+      const cookies = await importFirefoxCookies(cookiesPath);
+      report.push(`Çerez: ${cookies.imported}; atlanan: ${cookies.skipped}`);
+    } catch (error) {
+      report.push(`Çerez aktarımı başarısız: ${error.message}`);
+    }
+  }
+  if (hasSession) {
+    try {
+      const info = await IOUtils.stat(sessionPath);
+      if (info.size > 64 * 1024 * 1024) throw new Error("Oturum dosyası 64 MiB sınırını aşıyor.");
+      const raw = await IOUtils.readUTF8(sessionPath, { decompress: true });
+      const parsed = parseFirefoxSessionState(JSON.parse(raw));
+      await openImportedTabs(parsed, `Firefox — ${profile.name}`);
+      report.push(`Oturum: ${parsed.tabs.length} sekme, ${parsed.groups.length} grup`);
+    } catch (error) {
+      report.push(`Oturum aktarımı başarısız: ${error.message}`);
+    }
+  }
+  Services.prompt.alert(window, "Firefox profil aktarımı raporu", report.join("\\n\\n"));
+}
+
 async function importFirefoxCookieDatabase() {
   const file = await chooseFile(
     "Firefox cookies.sqlite veritabanını seç",
@@ -487,6 +657,14 @@ function installMenuItems() {
     "Chromium açık sekmelerini ve gruplarını aktar…",
     () => importChromiumSession("chromium", "Chromium")
   );
+  if (IS_LINUX) {
+    addToolsMenuItem(
+      migrationPopup,
+      FIREFOX_AUTO_PROFILE_MENU_ID,
+      "Firefox profilini otomatik bul ve aktar…",
+      importFirefoxProfileAutomatically
+    );
+  }
   addToolsMenuItem(
     migrationPopup,
     FIREFOX_MENU_ID,
