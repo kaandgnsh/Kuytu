@@ -50,12 +50,12 @@ def main() -> int:
     else:
         # Insert before the closing browser window element; do not rewrite any
         # upstream menu structure or replace existing Mozilla scripts.
-        closing = re.search(r"</window>\\s*$", original)
+        closing = re.search(r"</window>\s*$", original)
         if not closing:
             raise RuntimeError("Could not locate the final </window> in browser.xhtml")
         insertion = (
-            f'  <!-- {MARKER}: local Kuytu overlay; upstream files remain otherwise intact -->\\n'
-            f'  {script_tag}\\n'
+            f'  <!-- {MARKER}: local Kuytu overlay; upstream files remain otherwise intact -->\n'
+            f'  {script_tag}\n'
         )
         updated = original[:closing.start()] + insertion + original[closing.start():]
         browser_xhtml.write_text(updated, encoding="utf-8")
