@@ -51,7 +51,8 @@
 - [x] Scan Center hedef/kanıt dizinleri 0700 izinle sınırlandı.
 - [x] Nmap, Masscan, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, TLS, John, Hashcat, DNS, ClamAV, tcpdump ve Hydra için rehber/komut önizleme yardımcısı.
 - [ ] Kali ve BlackArch üzerinde gerçek test; paket isimlerini canlı depolarla doğrula.
-- [ ] VM/container yaşam döngüsü ve izole laboratuvar ağlarını yönetme; SSH envanter denetimi VM yönetimi değildir.
+- [x] Docker üzerinde internete kapalı Kuytu laboratuvar ağı oluşturma, denetleme ve güvenli kaldırma paneli.
+- [ ] Kali/BlackArch laboratuvar konteynerleri için güvenli imaj kataloğu, yaşam döngüsü, kaynak sınırları ve süreç/log yönetimi.
 - [ ] Uzak araçları çalıştırma için ayrı yetki/kapsam protokolü, süreç denetimi ve loglar.
 - [ ] Aktif araçların her biri için Scan Center ile ortak açık kapsam/yetki kapısı.
 
