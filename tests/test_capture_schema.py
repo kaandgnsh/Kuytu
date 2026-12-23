@@ -386,6 +386,14 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertNotIn('super-secret-token-1234567890', result['body'])
         self.assertEqual(result['headers'][0][1], '[REDACTED]')
 
+    def test_repeater_rejects_zero_and_out_of_range_ports(self):
+        self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
+        self.set_active_engagement()
+        for url in ("https://example.com:0/", "https://example.com:65536/", "https://example.com:notaport/"):
+            with self.subTest(url=url):
+                with self.assertRaisesRegex(ValueError, "port must be between 1 and 65535"):
+                    self.daemon.repeater_send({"url": url})
+
     def test_repeater_blocks_private_dns_rebinding_without_explicit_ip_scope(self):
         records = [
             (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("127.0.0.1", 443))

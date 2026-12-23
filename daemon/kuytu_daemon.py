@@ -632,6 +632,13 @@ class KuytuDaemon:
         parsed = urllib.parse.urlparse(url)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             raise ValueError("URL must be http or https")
+        try:
+            explicit_port = parsed.port
+        except ValueError as exc:
+            raise ValueError("URL port must be between 1 and 65535") from exc
+        port = explicit_port if explicit_port is not None else (443 if parsed.scheme == "https" else 80)
+        if not 1 <= port <= 65535:
+            raise ValueError("URL port must be between 1 and 65535")
         if parsed.username is not None or parsed.password is not None:
             raise ValueError("Credentials in the URL are not accepted; use an Authorization header")
 
@@ -698,7 +705,6 @@ class KuytuDaemon:
         redact = bool(params.get("redact", True))
 
         t0 = time.monotonic()
-        port = parsed.port or (443 if parsed.scheme == "https" else 80)
         conn, connected_ip = open_scoped_connection(
             parsed.hostname,
             port,
