@@ -5,9 +5,12 @@
   <sub>Firefox ESR kaynak kodu üzerine kurulu • Ayrı profiller • Kuytu markalaması</sub>
 </p>
 
+[English](README.en.md) · [Türkçe](README.tr.md)
+
 Kuytu, Firefox/LibreWolf eklentisi veya başka bir tarayıcının teması değildir. Mozilla Firefox kaynak kodundan derlenen, kendi adı ve kullanıcı profilleri bulunan bağımsız bir tarayıcı projesidir. Hedef motor **Gecko**'dur.
 
-> **Geliştirme durumu:** Gecko kaynak kodu sabit bir ESR sürümüne kilitlenmiştir ve derleme/kurulum betikleri depodadır. Ancak bu depo henüz hazır, imzalanmış bir tarayıcı ikilisi sunmuyor. İlk derleme kullanıcının Linux makinesinde yapılmalıdır. Gerçek web gezinme, gizlilik sızıntısı ve eklenti uyumluluğu testleri tamamlanmadan Kuytu kararlı veya güvenlik denetiminden geçmiş kabul edilmemelidir.
+> **Geliştirme durumu:** Gecko kaynak kodu sabit bir ESR sürümüne kilitlenmiştir; kurulum, derleme, doğrulama ve paketleme betikleri depodadır. Hazır, imzalanmış bir tarayıcı ikilisi veya yayımlanmış resmî Kuytu paketi henüz sunulmuyor. Gerçek web gezinme, gizlilik sızıntısı ve eklenti uyumluluğu testleri tamamlanmadan Kuytu kararlı veya güvenlik denetiminden geçmiş kabul edilmemelidir.
+> **Kilitli upstream:** Firefox ESR `153.9.0` · `FIREFOX_153_9_0esr_RELEASE` · commit `ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1` (`gecko/UPSTREAM.lock`).
 
 ## İçindekiler
 
@@ -79,13 +82,15 @@ Disk alanı kontrolleri ayrı aşamalarda yapılır. Rahat bir ilk kurulum için
 
 ## Hızlı kurulum
 
-Depoyu indir ve kurulum sihirbazını çalıştır:
+Depoyu indir ve tek komutla ilk kurulum/derlemeyi başlat:
 
 ```bash
 git clone https://github.com/kaandgnsh/Kuytu.git
 cd Kuytu
-bash install.sh
+bash scripts/gecko-setup.sh
 ```
+
+`bash install.sh` aynı Gecko kurulum sihirbazına yönlendiren kısa uyumluluk girişidir. İlk çalıştırmada Mozilla bootstrap etkileşimlidir; **Firefox for Desktop** seçimini yapmalı ve gösterilen sistem paketi/lisans işlemlerini inceleyerek onaylamalısın. Tamamlandıktan sonra kaynak checkout, markalama overlay'i, derleme, ilk açılış denemesi, kullanıcı kurulumu ve kurulum doğrulaması otomatik yürütülür.
 
 Sihirbaz sırasıyla:
 
@@ -357,6 +362,27 @@ Komut satırı:
 
 Bu prototip Gecko motorunu içermez ve Gecko sürümünün özelliklerini doğrulamak için kullanılamaz.
 
+## Otomatik Gecko derlemesi (GitHub Actions)
+
+Yerel makinede ilk kurulum ve derleme için `bash scripts/gecko-setup.sh` kullan. Mevcut bootstrap ortamında yalnızca derlemek için `bash scripts/gecko-build.sh --build-only` komutunu çalıştır.
+
+Tam Firefox/Gecko derlemesini GitHub Actions üzerinden isteğe bağlı çalıştırmak için:
+
+1. Kuytu deposunda **Settings → Actions → Runners → New self-hosted runner** yoluyla kendi Arch/CachyOS x86_64 makinen için bir self-hosted runner ekle.
+2. Runner'ı **aynı Linux kullanıcı hesabıyla** çalıştır; ek runner etiketi olarak `kuytu-gecko-builder` ver. Varsayılan `linux` ve `x64` etiketleri de kalmalı.
+3. Bu hesapta bir kez `bash scripts/gecko-checkout.sh --yes` çalıştır; ardından `~/src/kuytu-firefox-esr153` içinde `./mach bootstrap` komutunu başlatıp **Firefox for Desktop** seç. `librsvg` ve en az 20 GiB derleme boş alanı hazır olmalı.
+4. GitHub deposunda **Actions → Gecko Build → Run workflow** seç.
+
+Workflow sabitlenmiş upstream commit'i ve araçları kontrol eder, Gecko'yu derler, kurar/doğrular, taşınabilir `.tar.gz` arşivi ve SHA-256 dosyası üretir. Bunları `gecko-build-manifest.txt` ile birlikte Actions artifact olarak yükler. Workflow gerçek derleme yaptığı için runner makinesi açık ve çevrimiçi olmalıdır; Mozilla bootstrap ilk seferde etkileşimli olarak hazırlanır.
+
+Normal `CI` workflow'u betik/sözdizimi/yardımcı testlerini çalıştırır; GitHub'ın standart barındırılan runner'ında tam Firefox derlemesi yapmaz. **Gecko Build** workflow'u ise yalnızca yukarıdaki etiketlerle kayıtlı self-hosted runner üzerinde çalışır. Runner kurulu değilse iş beklemede kalır; bu otomatik olarak başarılı bir derleme yapıldığı anlamına gelmez.
+
+Dokümantasyonun kilitli sürüm ve gerçek betiklerle eşleştiğini denetlemek için:
+
+```bash
+python3 scripts/check-gecko-docs.py
+```
+
 ## Geliştirme ve mimari
 
 - **Hedef:** Mozilla Firefox ESR kaynak kodu + Gecko.
@@ -366,7 +392,7 @@ Bu prototip Gecko motorunu içermez ve Gecko sürümünün özelliklerini doğru
 - **Kurulum/derleme betikleri:** `scripts/gecko-*.sh`.
 - **Otomatik testler:** `tests/` ve `.github/workflows/ci.yml`.
 
-CI, yardımcı betiklerin sözdizimi ve sahte tarayıcı ikilisiyle yapılan bazı kurulum/başlatıcı/paketleme testlerini çalıştırır. Bu testler gerçek Firefox derlemesi, web gezinme, eklenti uyumluluğu, gizlilik sızıntısı veya güvenlik denetimi değildir. Güncel CI durumunu GitHub Actions sekmesinden kontrol et.
+Normal CI, yardımcı betiklerin sözdizimi ve sahte tarayıcı ikilisiyle yapılan bazı kurulum/başlatıcı/paketleme testlerini çalıştırır. Bu testler gerçek Firefox derlemesi, web gezinme, eklenti uyumluluğu, gizlilik sızıntısı veya güvenlik denetimi değildir. Tam kaynak derlemesi ayrı `.github/workflows/gecko-build.yml` workflow'unda, hazırlanmış self-hosted runner üzerinde elle başlatılır. Güncel CI durumunu GitHub Actions sekmesinden kontrol et.
 
 Eski `extension/`, XPI, `web-ext`, Native Messaging ve QtWebEngine kodları hedef Gecko uygulamasına entegre edilmiş tamamlanmış özellikler olarak değerlendirilmemelidir. Ürün kapsamı ve onaylanmış teknik kararlar için [Ürün Kararları](docs/PRODUCT_DECISIONS.md) belgesine bak.
 
