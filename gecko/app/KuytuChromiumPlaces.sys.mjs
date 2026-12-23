@@ -237,7 +237,7 @@ export async function importChromiumBookmarks(bookmarksPath, sourceLabel = "Chro
     const inserted = await PlacesUtils.bookmarks.insertTree(
       existingRoot
         ? { guid: existingRoot.guid, children: root.children }
-        : { parentGuid: wrapper.guid, children: [root] },
+        : { guid: wrapper.guid, children: [root] },
       { fixupOrSkipInvalidEntries: true }
     );
     const insertedItems = Array.isArray(inserted) ? inserted : [];
