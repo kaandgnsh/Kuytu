@@ -390,5 +390,13 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('source.count(\'$("artwork-reset").addEventListener("click"\') != 1', package_script)
 
 
+    def test_ci_publishes_newtab_xpi_as_a_build_artifact(self):
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("name: Upload validated new-tab XPI", workflow)
+        self.assertIn("name: kuytu-newtab-xpi", workflow)
+        self.assertIn("path: dist/kuytu-newtab.xpi", workflow)
+        self.assertIn("if-no-files-found: error", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
