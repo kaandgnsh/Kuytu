@@ -106,7 +106,7 @@ async function deriveLinuxCookieKey(secret) {
   );
 }
 
-async function decryptLinuxCookie(encryptedValue, aesKey) {
+export async function decryptLinuxChromiumValue(encryptedValue, aesKey) {
   const bytes = bytesFromBlob(encryptedValue);
   if (!bytes.length) return null;
   if (bytes.length < 4 || bytes[0] !== 0x76 || bytes[1] !== 0x31 || bytes[2] !== 0x30) {
@@ -196,7 +196,7 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
       const encrypted = bytesFromBlob(row.getResultByName("encrypted_value"));
       let value = row.getResultByName("value") || "";
       if (encrypted.length) {
-        value = await decryptLinuxCookie(encrypted, aesKey);
+        value = await decryptLinuxChromiumValue(encrypted, aesKey);
         if (value === null) {
           skipped++;
           continue;
@@ -247,4 +247,103 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
   }
 
   return { imported, skipped, partitioned };
+}
+
+
+/**
+ * Import Chromium Login Data records on Linux using the browser's own
+ * Safe Storage key. Unsupported encrypted versions are skipped.
+ */
+export async function importLinuxChromiumLogins(databasePath, browserKey) {
+  const { Sqlite } = ChromeUtils.importESModule(
+    "resource://gre/modules/Sqlite.sys.mjs"
+  );
+  const secret = await getBrowserSafeStorageSecret(browserKey);
+  const aesKey = await deriveLinuxCookieKey(secret);
+  let database;
+  let imported = 0;
+  let skipped = 0;
+
+  try {
+    database = await Sqlite.openConnection({
+      path: databasePath,
+      readOnly: true,
+      sharedMemoryCache: false,
+    });
+    const rows = await database.execute(
+      `SELECT origin_url, action_url, username_element, username_value,
+              password_element, password_value, date_created, date_last_used,
+              times_used, blacklisted_by_user, http_realm
+         FROM logins
+        ORDER BY date_created ASC
+        LIMIT ${MAX_COOKIE_ROWS + 1}`
+    );
+
+    for (const row of rows) {
+      if (imported + skipped >= MAX_COOKIE_ROWS) {
+        skipped += rows.length - imported - skipped;
+        break;
+      }
+      if (Boolean(row.getResultByName("blacklisted_by_user"))) {
+        skipped++;
+        continue;
+      }
+      const origin = row.getResultByName("origin_url");
+      const username = row.getResultByName("username_value") || "";
+      const encrypted = bytesFromBlob(row.getResultByName("password_value"));
+      if (typeof origin !== "string" || !username && !encrypted.length) {
+        skipped++;
+        continue;
+      }
+      let parsedOrigin;
+      try {
+        parsedOrigin = new URL(origin);
+      } catch {
+        skipped++;
+        continue;
+      }
+      if (parsedOrigin.protocol !== "http:" && parsedOrigin.protocol !== "https:") {
+        skipped++;
+        continue;
+      }
+      const password = await decryptLinuxChromiumValue(encrypted, aesKey);
+      if (!password) {
+        skipped++;
+        continue;
+      }
+
+      const httpRealm = row.getResultByName("http_realm") || null;
+      const actionUrl = row.getResultByName("action_url") || null;
+      const formActionOrigin = httpRealm ? null : actionUrl;
+      try {
+        const login = Services.logins.createLoginInfo(
+          origin,
+          formActionOrigin,
+          httpRealm,
+          username,
+          password,
+          row.getResultByName("username_element") || "",
+          row.getResultByName("password_element") || ""
+        );
+        const created = Number(row.getResultByName("date_created") || 0);
+        const lastUsed = Number(row.getResultByName("date_last_used") || 0);
+        if (created > 0) {
+          login.timeCreated = Math.max(0, Math.floor((created - WINDOWS_EPOCH_MICROSECONDS) / 10));
+        }
+        if (lastUsed > 0) {
+          login.timeLastUsed = Math.max(0, Math.floor((lastUsed - WINDOWS_EPOCH_MICROSECONDS) / 10));
+        }
+        login.timesUsed = Math.max(1, Number(row.getResultByName("times_used") || 1));
+        Services.logins.addLogin(login);
+        imported++;
+      } catch {
+        // Duplicates and rejected logins are counted, never logged with values.
+        skipped++;
+      }
+    }
+  } finally {
+    if (database) await database.close();
+  }
+
+  return { imported, skipped };
 }
