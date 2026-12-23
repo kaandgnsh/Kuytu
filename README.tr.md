@@ -26,6 +26,13 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 - Yalnızca yakalama CA sertifikasını ayrı Pentest profiline eklemek için NSS certutil gerekir.
 
 Kurulum betiği sistem paketlerini, tarayıcı imza politikasını, mevcut profilleri veya tarayıcı tercihlerini değiştirmez.
+
+Arch/CachyOS için gerekli geliştirme ve yakalama araçları:
+
+    sudo pacman -S --needed nodejs npm mitmproxy nss
+    npm install --global web-ext@10
+
+`nodejs`/`npm` geliştirme oturumu ve testler, `mitmproxy` HTTP yakalama, `nss` ise `certutil` ile yalnızca Pentest profiline CA yüklemek içindir. Kuytu kurucusu bu sistem paketlerini kendisi yüklemez.
 Kuytu şu an yerel Linux LibreWolf paketiyle çalışmayı hedefler. Flatpak LibreWolf sandbox'ında Native Messaging daemon köprüsü henüz desteklenmediğinden Flatpak sürümünde çalıştırma desteklenmez.
 
 Yakalama proxy’si başlatılırken Firefox isteğe bağlı `websiteActivity` ve `websiteContent` izinleri ister. İzin verilmezse proxy başlamaz; izin sonradan kaldırılırsa proxy durdurulur. İstek ve yanıt verileri bu cihazdaki Kuytu daemon’una aktarılır ve yerel olarak saklanır.
