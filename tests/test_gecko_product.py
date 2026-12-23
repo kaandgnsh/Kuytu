@@ -1,6 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+import json
 from pathlib import Path
 import unittest
 
@@ -38,8 +39,17 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("strict", launcher)
         self.assertIn("pentest", launcher)
         self.assertIn("profiles/default", launcher)
+        self.assertIn("distribution/policies.json", launcher)
         self.assertNotIn(".mozilla/firefox", launcher)
         self.assertNotIn(".librewolf", launcher)
+
+    def test_native_search_engines_are_declared_without_suggestions(self):
+        policy = json.loads(self.read("gecko/distribution/policies.json"))["policies"]
+        engines = policy["SearchEngines"]
+        self.assertEqual(engines["Default"], "Google")
+        names = {engine["Name"] for engine in engines["Add"]}
+        self.assertEqual(names, {"DuckDuckGo (AI olmadan)", "Brave Search", "Startpage"})
+        self.assertFalse(policy["SearchSuggestEnabled"])
 
     def test_build_prepares_branding_before_compile(self):
         build = self.read("scripts/gecko-build.sh")
