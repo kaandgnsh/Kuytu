@@ -1,101 +1,84 @@
-# Kuytu bağımsız tarayıcıya geçiş planı
+# Kuytu standalone browser architecture
 
-## Karar
+Updated: 2026-12-23
 
-Kuytu, LibreWolf/Firefox eklentisi olarak dağıtılmayacak. Hedef; kendi masaüstü penceresi, sekme sistemi, adres çubuğu, ayarları, indirme yöneticisi ve kalıcı kullanıcı profili olan bağımsız bir Linux tarayıcı uygulamasıdır.
+## Product boundary
 
-İlk masaüstü uygulaması için Qt 6 WebEngine (Chromium tabanlı) seçildi. Bu seçim Kuytu'yu ayrı bir uygulama ve ayrı süreç yapar; kullanıcının LibreWolf kurulumuna veya profiline bağlamaz. QtWebEngine'in Chromium motoru uygulamayla birlikte gelir. Bu, Chromium motorunu sıfırdan yazmak anlamına gelmez.
+Kuytu is a separate Linux desktop browser application. It does not install into, launch, or reuse a user's LibreWolf/Firefox profile. It must start even when those browsers are absent.
 
-## Neden QtWebEngine?
+- Desktop shell: Python + PySide6 / Qt 6.
+- Rendering engine: QtWebEngine (Chromium-based, supplied by Qt).
+- Browser engine source: not forked by Kuytu.
+- User data: `$XDG_DATA_HOME/kuytu/data` (fallback `~/.local/share/kuytu/data`).
+- Settings: Qt `QSettings` under the user's XDG config directory.
+- Installation: private Python virtual environment, local bin launchers and desktop entries.
 
-- Linux/KDE üzerinde yerel masaüstü uygulaması ve paketleme yolu sunar.
-- Sekme başına ayrı WebEngine görünümü ve isimlendirilmiş kalıcı profil oluşturulabilir.
-- Geçmiş, çerezler, cache, indirmeler, izinler ve sayfa ayarları uygulama tarafından yönetilebilir.
-- Python/PySide6, mevcut Python daemon ve test altyapısıyla bütünleşebilir.
+The initial LibreWolf-overlay design in the early draft of SPEC.md is superseded by the 2026-12-23 standalone acceptance requirement. The old Gecko extension implementation remains legacy code and is not loaded by QtWebEngine.
 
-## Bilinen bedeller ve açık riskler
+## Profile model
 
-- QtWebEngine, Firefox/Gecko değildir. Firefox eklentileri ve WebExtensions API'si çalışmaz.
-- Mevcut extension/ kodu tarayıcıya doğrudan yüklenemez. Fare hareketleri, SponsorBlock, yönlendirme, workspace ve ayarlar tarayıcı içi yerel modüller olarak yeniden yazılmalıdır.
-- QtWebEngine/Chromium sürümünü Qt sürümü belirler; güvenlik güncellemeleri Qt paket güncellemelerine bağlıdır. Sürüm sabitleme ve güncelleme politikası şarttır.
-- Widevine/DRM, H.264/AAC codec desteği, donanım hızlandırma/VA-API, WebRTC, sandbox ve Linux dağıtım farkları ayrıca doğrulanmalıdır. Bunlar çalışıyor varsayılmayacaktır.
-- QtWebEngine'in yerleşik eklenti desteği Firefox WebExtensions ile eşdeğer değildir. İlk sürümde eklenti mağazası vaadi verilmez.
-- daemon/ altındaki Pentest proxy/kapsam kodu bağımsız tarayıcıya taşınırken güven sınırları yeniden gözden geçirilmelidir. Tarayıcıda Pentest modu varsayılan kapalı ve açık kullanıcı onaylı olmalıdır.
+| Mode | WebEngine profile | Persistent data | Intended use |
+|---|---|---|---|
+| Normal | Named profile | Yes | Daily browsing; cookies, site data, history and bookmarks persist |
+| Strict | Off-the-record profile | No | Temporary session; site permission requests denied |
+| Pentest | Separate named profile | Yes | Isolated testing workspace; proxy/capture is not yet connected |
+| Private window | Off-the-record profile | No | Temporary window in the currently selected mode |
 
-## Mevcut kodun sınıflandırılması
+The default launcher restores the last selected mode. Normal and Pentest have separate profile, cache and SQLite paths. Strict and Private are memory-only contexts.
 
-### Taşınabilir / yeniden kullanılabilir adaylar
-- daemon/scope.py: kapsam doğrulama mantığı; tarayıcıdan bağımsız bir Python modülü olarak testleriyle korunabilir.
-- daemon/proxy_addon.py ve daemon/kuytu_daemon.py: mitmproxy tabanlı yakalama ve analiz altyapısı; yeni tarayıcıya Native Messaging ile değil, yerel IPC/alt süreç sözleşmesiyle bağlanmalı. Güvenlik incelemesi ve entegrasyon testleri gerekir.
-- scripts/kuytu_profiles.py: mevcut profil mantığı fikir verebilir; Firefox'a özgü prefs/paths ve desktop entegrasyonu ayrıştırılmalı.
-- Güvenlik testleri ve kapsam testleri: API'leri tarayıcıdan bağımsız olanlar korunabilir.
+## Browser shell currently implemented
 
-### Yeniden yazılacak
-- extension/manifest.json, background, content scripts, popup, sidebar, options ve XPI üretimi.
-- web-ext tabanlı run/sign/release akışı.
-- Firefox Native Messaging manifestleri ve Firefox/LibreWolf'a özel kurulum/kaldırma.
-- iframe ile split view: gerçek yerel WebEngine görünüm bölmeleri olarak uygulanmalı.
+- Tab strip, tab reordering, close/reopen, context menu and target-blank routing into a new tab.
+- Address/search bar, search engine selection, navigation controls and keyboard shortcuts.
+- SQLite history and bookmarks, bookmarks menu/toolbar.
+- Download confirmation, sanitized filenames, symlink/collision checks, progress, pause/resume/cancel and open/reveal actions.
+- Site permission prompt for secure origins; Strict denies all permission requests.
+- PDF viewer and print-to-PDF.
+- Session restore for persistent modes.
+- Automatic background-tab freezing after five idle minutes. The timer consults QtWebEngine's recommended lifecycle state; automatic Discarded is opt-in and only used when the engine recommends it.
+- DNT/GPC request headers, mixed-content blocking, DNS prefetch off, hyperlink auditing off and WebRTC public-interface restriction.
 
-## Aşamalar
+## Tab lifecycle safety
 
-1. Mimari ayrıştırma: eski eklenti prototipini legacy/extension-prototype/ altında arşivle; yeni tarayıcıyı browser/ altında bağımsız paket yap.
-2. Çalışan tarayıcı kabuğu: kendi penceresi, sekmeler, adres/arama çubuğu, geri/ileri/yenile, yeni sekme, kalıcı profil, indirme akışı.
-3. Kalite ve güvenlik tabanı: güvenli varsayılan WebEngine ayarları, izin isteme/hatırlama, indirme onayı, URL şeması doğrulaması, profil yalıtımı, CSP ve testler.
-4. Kuytu özellikleri: yönlendirme/Tor, enerji tasarrufu, fare hareketleri, SponsorBlock, arşivler, split view ve Pentest modülü ayrı ayrı yerel tarayıcı özellikleri olarak taşınır.
-5. Dağıtım: CachyOS/Arch için paket, masaüstü girdisi, uygulama ikonu, temiz kurulum/kaldırma, sürüm/güvenlik güncelleme politikası.
-6. Doğrulama: gerçek masaüstünde web uyumluluğu, DRM/codec, GPU/VA-API, bellek, çökme, profil kalıcılığı, ağ sızıntısı ve güvenlik testleri.
+QtWebEngine exposes Active, Frozen and Discarded lifecycle states plus a recommended state. Visible pages must remain Active; Discarded pages reload when reactivated. Kuytu therefore:
 
-## Özellik gereksinimi: kullanılmayan sekmeleri otomatik dondurma
+1. Never freezes the current/visible tab or a loading page.
+2. Skips tabs whose engine-recommended state is Active.
+3. Freezes idle background tabs after the configured delay (default five minutes).
+4. Keeps automatic discard disabled by default.
+5. Discards only after the longer delay and only if the engine recommends Discarded.
+6. Reactivates a page when the user selects its tab.
 
-Kuytu, arka planda uzun süre kullanılmayan sekmelerin CPU ve bellek tüketimini azaltmak için otomatik sekme yaşam döngüsü yönetimine sahip olmalıdır. Bu özellik hem manuel kontrol hem de otomatik güç tasarrufu politikasıyla çalışmalıdır.
+The recommendation is a safe limit, not a guarantee that every site-specific activity is detected. Manual controls and real-world tests remain required.
 
-### Hedef davranış
+## Legacy code
 
-- Etkin sekme daima Active kalır.
-- Kullanıcı tarafından seçilen gecikme sonunda uygun arka plan sekmeleri Frozen durumuna alınır. Dondurma, JavaScript zamanlayıcıları ve çoğu DOM görevini askıya alarak arka plan CPU tüketimini azaltır.
-- Daha uzun süre kullanılmayan sekmeler için isteğe bağlı Discarded aşaması sunulur. Bu aşama renderer sürecini kapatıp daha fazla bellek boşaltır; sekmeye dönüldüğünde sayfa yeniden yüklenir. Form durumu ve kaydedilmemiş sayfa içeriği kaybolabileceği için varsayılan politika önce dondurma olmalı; discard varsayılan olarak kapalı veya açık kullanıcı tercihi olmalıdır.
-- Sekmeye tekrar geçildiğinde motor sekmeyi Active durumuna döndürür. Discard edilmiş sayfa yeniden yüklenir; kullanıcıya sekmenin yeniden yükleneceği açıkça belirtilmelidir.
-- Sekme başına bağlam menüsünde Şimdi dondur, Dondurmayı kaldır ve (discard etkinse) Belleği boşalt / yeniden yükle eylemleri bulunur.
-- Sekme başlığında veya simgesinde dondurulmuş/atılmış durum görsel olarak ayırt edilir.
+- `extension/`, XPI and `web-ext`: previous Firefox WebExtension prototype.
+- `daemon/org.kuytu.daemon.json` and Native Messaging setup: previous Firefox integration.
+- `scripts/kuytu_profiles.py` and the old LibreWolf CLI: previous Gecko profile manager.
+- `daemon/kuytu_daemon.py` and `proxy_addon.py`: potentially reusable security tooling, but they are not yet connected to the Qt application.
 
-### Güvenlik ve kullanılabilirlik korumaları
+These files must not be presented as working features of the standalone browser until a native Qt process/IPC integration and end-to-end tests exist.
 
-- Motorun recommendedState değeri güvenli sınır olarak kabul edilir; uygulama bu öneriden daha agresif bir duruma geçmemelidir.
-- Ses çalan/son zamanlarda ses üretmiş, medya oynatan, ekran paylaşan, görüntülü görüşme yapan, PiP kullanan, dosya indiren, yükleme/form gönderimi yapan veya geliştirici araçlarıyla incelenen sekmeler dondurulmamalıdır. Motorun recommendedState sinyali ve ek uygulama kontrolleri birlikte kullanılmalıdır.
-- Etkin sekme, yüklenmekte olan sekme, sabitlenmiş sekme (kullanıcı tercihiyle), split-view içinde görünür sekme ve kullanıcı tarafından her zaman etkin tut olarak işaretlenen sekmeler otomatik dondurmadan muaf tutulabilmelidir.
-- Gizli pencere sekmeleri için aynı politika uygulanabilir; ancak gizli profilin geçici depolama ve kapanışta silinme garantileri değişmemelidir.
-- Sekme dondurma; oturum/çerez temizliği, sekme kapatma veya geçmiş silme işlemi değildir.
-- Dondurma başarısız olursa tarayıcı sekmeyi zorla kapatmamalı; durumu ve nedeni loglamalıdır.
+## Important limitations
 
-### Kullanıcı ayarları
+- QtWebEngine does not run Firefox WebExtensions or Firefox native containers.
+- QtWebEngine does not provide Firefox's `proxy.onRequest` API. Per-tab Tor/proxy routing and fail-closed isolation are not implemented.
+- Pentest mode currently isolates its profile only. It does not start an interception proxy, trust a test CA or route traffic through a scope guard.
+- Strict mode is ephemeral and denies site permissions, but it does not provide Gecko Resist Fingerprinting or Tor Browser-level fingerprint resistance.
+- DNT/GPC are requests to websites, not enforcement.
+- WebRTC public-interface restriction is not a Tor/VPN kill-switch.
+- DRM/Widevine, codecs, VA-API/GPU acceleration, sandbox behavior and performance require validation on CachyOS.
+- QtWebEngine security updates must be tracked and shipped promptly; do not pin an old vulnerable engine indefinitely.
 
-- Özellik için genel aç/kapat anahtarı.
-- Dondurma gecikmesi: başlangıç değeri 5 dakika; kullanıcı tarafından değiştirilebilir.
-- İsteğe bağlı bellek boşaltma (Discarded) ve bunun ayrı gecikmesi; başlangıçta kapalı.
-- Sabitlenmiş sekmeleri koru ve ses/medya etkin sekmeleri koru seçenekleri.
-- Sekme bazında Bu sekmeyi otomatik dondurma istisnası.
-- Güç tasarrufu modu otomatik algılandığında dondurma gecikmesi kısaltılabilir; şarj/pil durumuna göre otomatik politika kullanıcı tarafından kapatılabilmelidir.
+## Next engineering gates
 
-### QtWebEngine uygulama notları
+1. Obtain a green CI run with accessible logs.
+2. Run the app on CachyOS and verify profile persistence, downloads, permissions, PDF and lifecycle behavior.
+3. Implement site-permission management, bookmark import/export and complete download history.
+4. Design an isolation-safe native proxy/Tor architecture before exposing Tor toggles.
+5. Connect the companion daemon only through a documented, local-only IPC contract with explicit user consent.
+6. Add ad/tracker filtering, SponsorBlock, archives, gestures and advanced workspaces as separate tested modules.
+7. Produce the original Akhal-Teke Kuytu icon; the current icon is a placeholder.
 
-- QWebEnginePage.LifecycleState içindeki Active, Frozen ve Discarded durumları kullanılmalıdır.
-- Otomatik geçişlerde QWebEnginePage.recommendedState() dikkate alınmalıdır; bu değer etkin medya/diğer aktiviteyi hesaba katan motor önerisidir.
-- Yalnızca görünmeyen ve yüklemesi tamamlanmış sayfalar aday olmalıdır. Görünür sayfa Active kalmak zorundadır.
-- Dondurma ve discard gecikmeleri tek bir global timer ile körlemesine uygulanmamalı; sekme etkinlik zamanı, görünürlük, yükleme ve muafiyetler sekme bazında izlenmelidir.
-- PySide6/QtWebEngine minimum sürümü, enum/property erişimi ve recommendedState API kullanılabilirliği gerçek hedef sürümde doğrulanmalıdır.
-- Uygulama, QtWebEngine sürümünün desteklemediği lifecycle özelliğini sessizce taklit etmemeli; özelliği devre dışı gösterip tanılama üretmelidir.
-
-### Kabul testleri
-
-- Arka plan sekmesi belirlenen gecikme sonunda Frozen olur; etkin sekme Active kalır.
-- Ses/video ve görüşme sekmeleri otomatik dondurulmaz.
-- Dondurulmuş sekmeye dönüldüğünde tekrar Active olur ve etkileşim sürer.
-- Discarded kapalıyken hiçbir sekme otomatik discard edilmez.
-- Discarded elle/ayar ile açıldığında sekmeye dönmek sayfayı yeniden yükler ve sekme kaydını korur.
-- Sekme değişimi sırasında kısa süreli arka plan kalma yanlışlıkla dondurma tetiklemez.
-- Güç tasarrufu/pil politikası değişince gecikmeler beklenen şekilde güncellenir.
-- Özellik kapatıldığında dondurulmuş sekmeler etkinleştirilir; discard edilmiş sekmeler kullanıcı sekmeye döndüğünde yüklenir.
-
-## Tamamlanma ölçütü
-
-Kuytu; LibreWolf/Firefox kurulu olmadan açılmalı, kendi penceresinde web sayfalarını göstermeli, kendi profilinde çerez/geçmiş/yer imlerini tutmalı ve kapatılıp açıldığında oturum verisini korumalıdır. Sekme yaşam döngüsü yönetimi de yukarıdaki kabul testlerini geçmeden tamamlanmış sayılmaz. Bu ölçütler doğrulanmadan bağımsız tarayıcı sürümü tamamlanmış sayılmaz.
+Kuytu is not a daily-driver release until the CI, CachyOS runtime, security and compatibility gates pass.
