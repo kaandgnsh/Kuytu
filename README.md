@@ -56,7 +56,7 @@ CachyOS/Arch üzerinde depoyu klonladıktan sonra **ana kurulum komutu** ile ilk
 bash install.sh
 ```
 
-Bu ana kurulum Firefox ESR/Gecko derlemesini hazırlar. Eski Qt prototipi artık ana kurulum değildir.
+Bu ana kurulum Firefox ESR/Gecko derlemesini hazırlar. Eski Qt prototipi artık ana kurulum değildir. Derleme ve kurulumdan sonra tarayıcıyı `./kuytu` veya `~/.local/bin/kuytu` ile açabilirsin.
 
 Betik ESR kaynağını kontrol eder/indirir, `librsvg` gerekiyorsa kurulum izni ister, Mozilla bootstrap ekranını açar ve derleme + ilk açılış testini yürütür. Bootstrap sırasında Firefox for Desktop seçmelisin.
 
