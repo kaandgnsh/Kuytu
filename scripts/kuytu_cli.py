@@ -277,7 +277,7 @@ def installed_web_ext_version() -> tuple[int | None, str]:
         if result.returncode != 0:
             return None, "version check failed"
         output = (result.stdout or result.stderr).strip()
-        match = re.search(r"(\\d+)\\.", output)
+        match = re.search(r"(\d+)\.", output)
         if not match:
             return None, output or "unknown version"
         return int(match.group(1)), output
