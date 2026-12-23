@@ -18,6 +18,10 @@ const TXT = {
     gesturesTitle:'Fare hareketleri',
     gesturesHelp:'Sağ tuşu basılı tutup yön çiz. Sağ/sol rocker hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarında devre dışıdır.',
     gesturesEnable:'Fare ve rocker hareketlerini etkinleştir',
+    gestureMapLabel:'Hareket eşlemeleri • her satıra bir kural',
+    saveGestures:'Hareket eşlemelerini kaydet',
+    gesturesSaved:'Hareket eşlemeleri kaydedildi.',
+    gesturesInvalid:'Geçersiz eşleme. Örnek: DR close-tab. Yalnızca L/R/U/D harflerini ve izin verilen komutları kullan.',
     gesturesMap:'← geri • → ileri • ↑ başa • ↓ sona • ↓→ sekmeyi kapat • ↑→ yeni sekme',
     sponsorTitle:'YouTube SponsorBlock',
     sponsorHelp:'SponsorBlock topluluk segmentlerini otomatik atlar. REiN YT dâhil YouTube videolarında çalışır. Tam video kimliği gönderilmez; yalnızca dört karakterlik SHA-256 öneki sorgulanır.',
@@ -89,6 +93,10 @@ const TXT = {
     gesturesTitle:'Mouse gestures',
     gesturesHelp:'Hold the right button and draw a direction. Right/left rocker gestures are also supported. Gestures are disabled in text fields and media players.',
     gesturesEnable:'Enable mouse and rocker gestures',
+    gestureMapLabel:'Gesture mappings • one rule per line',
+    saveGestures:'Save gesture mappings',
+    gesturesSaved:'Gesture mappings saved.',
+    gesturesInvalid:'Invalid mapping. Example: DR close-tab. Use only L/R/U/D and supported commands.',
     gesturesMap:'← back • → forward • ↑ top • ↓ bottom • ↓→ close tab • ↑→ new tab',
     sponsorTitle:'YouTube SponsorBlock',
     sponsorHelp:'Automatically skips community-submitted SponsorBlock segments on YouTube, including REiN YT videos. The full video ID is not sent; only a four-character SHA-256 prefix is queried.',
@@ -193,10 +201,15 @@ async function loadPowerAndMediaSettings() {
 
   const local = await browser.storage.local.get({
     kuytu_gesture_enabled: true,
+    kuytu_gesture_map: { L:'back', R:'forward', U:'scroll-top', D:'scroll-bottom', UD:'reload', DU:'restore-tab', DR:'close-tab', UR:'new-tab', UL:'previous-tab', DL:'next-tab', LR:'duplicate-tab' },
     kuytu_sponsorblock_enabled: false,
     kuytu_sponsorblock_categories: ['sponsor', 'selfpromo', 'interaction']
   });
   $('gestures-enabled').checked = local.kuytu_gesture_enabled !== false;
+  const gestureMap = local.kuytu_gesture_map && typeof local.kuytu_gesture_map === 'object'
+    ? local.kuytu_gesture_map
+    : {};
+  $('gesture-map').value = Object.entries(gestureMap).map(([pattern, action]) => pattern + ' ' + action).join('\\n');
   $('sponsor-enabled').checked = Boolean(local.kuytu_sponsorblock_enabled);
   const categories = new Set(Array.isArray(local.kuytu_sponsorblock_categories)
     ? local.kuytu_sponsorblock_categories : []);
@@ -381,6 +394,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   $('gestures-enabled').addEventListener('change', async () => {
     await browser.storage.local.set({ kuytu_gesture_enabled: $('gestures-enabled').checked });
+  });
+
+  $('save-gestures').addEventListener('click', async () => {
+    const result = {};
+    const allowed = new Set([
+      'back', 'forward', 'scroll-top', 'scroll-bottom', 'reload',
+      'restore-tab', 'close-tab', 'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab'
+    ]);
+    for (const line of $('gesture-map').value.split(/\\r?\\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      const parts = trimmed.split(/\\s+/);
+      if (parts.length !== 2 || !/^[LRUD]{1,4}$/.test(parts[0]) || !allowed.has(parts[1])
+        || Object.prototype.hasOwnProperty.call(result, parts[0])) {
+        $('gesture-settings-status').textContent = t('gesturesInvalid');
+        $('gesture-settings-status').classList.add('error');
+        return;
+      }
+      result[parts[0]] = parts[1];
+    }
+    if (!Object.keys(result).length) {
+      $('gesture-settings-status').textContent = t('gesturesInvalid');
+      $('gesture-settings-status').classList.add('error');
+      return;
+    }
+    await browser.storage.local.set({ kuytu_gesture_map: result });
+    $('gesture-settings-status').textContent = t('gesturesSaved');
+    $('gesture-settings-status').classList.remove('error');
   });
 
   $('save-media-settings').addEventListener('click', async () => {
