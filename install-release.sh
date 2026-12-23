@@ -73,7 +73,6 @@ install -m 0644 "$ROOT/scripts/m0_selfcheck.py" "$BIN_DIR/m0_selfcheck.py"
 install -m 0644 "$ROOT/scripts/verify-xpi.py" "$BIN_DIR/verify-xpi.py"
 install -m 0644 "$ROOT/scripts/verify-signed-xpi.py" "$BIN_DIR/verify-signed-xpi.py"
 install -m 0644 "$ROOT/scripts/kuytu_cli.py" "$BIN_DIR/kuytu_cli.py"
-install -m 0644 "$ROOT/scripts/kuytu_cli.py" "$BIN_DIR/kuytu_cli.py"
 install -m 0644 "$PACKAGE" "$XPI_PATH"
 
 for dir in "${HOST_DIRS[@]}"; do
