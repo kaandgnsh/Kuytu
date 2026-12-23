@@ -485,6 +485,44 @@ async function refreshLabNetwork() {
   }
 }
 
+async function refreshLabEnvironment() {
+  const statusNode = $('lab-environment-status');
+  const warningsNode = $('lab-environment-warnings');
+  const button = $('lab-environment-refresh');
+  button.disabled = true;
+  warningsNode.replaceChildren();
+  warningsNode.hidden = true;
+  statusNode.textContent = 'Docker güvenlik bilgileri okunuyor…';
+  try {
+    const result = await daemon('lab_environment_status');
+    if (!result.available) {
+      statusNode.textContent = result.reason || 'Docker ortamı kullanılamıyor.';
+      return;
+    }
+    const facts = [
+      'Docker ' + (result.server_version || 'sürüm bilinmiyor'),
+      result.operating_system || 'İşletim sistemi bilinmiyor',
+      'Kernel ' + (result.kernel_version || 'bilinmiyor'),
+      'Storage: ' + (result.storage_driver || 'bilinmiyor'),
+      'Cgroup ' + result.cgroup_version + ' / ' + (result.cgroup_driver || 'sürücü bilinmiyor'),
+      result.rootless ? 'Rootless: evet' : 'Rootless: doğrulanmadı',
+      result.seccomp_reported ? 'Seccomp: bildirildi' : 'Seccomp: doğrulanmadı',
+      result.apparmor_reported ? 'AppArmor: bildirildi' : 'AppArmor: doğrulanmadı'
+    ];
+    statusNode.textContent = facts.join(' · ');
+    for (const warning of (Array.isArray(result.warnings) ? result.warnings : [])) {
+      const item = document.createElement('li');
+      item.textContent = warning;
+      warningsNode.appendChild(item);
+    }
+    warningsNode.hidden = warningsNode.childElementCount === 0;
+  } catch (error) {
+    statusNode.textContent = 'Docker ön kontrolü başarısız: ' + (error.message || String(error));
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function createLabNetwork() {
   $('lab-network-create').disabled = true;
   try {
@@ -676,9 +714,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-findings').addEventListener('click', () => setPane('findings'));
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
   $('tab-scanner').addEventListener('click', () => setPane('scanner'));
-  $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); void refreshLabNetwork(); });
+  $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); void refreshLabNetwork(); void refreshLabEnvironment(); });
   $('refresh-tools').addEventListener('click', refreshTools);
   $('lab-network-refresh').addEventListener('click', refreshLabNetwork);
+  $('lab-environment-refresh').addEventListener('click', refreshLabEnvironment);
   $('lab-network-create').addEventListener('click', createLabNetwork);
   $('lab-network-remove').addEventListener('click', removeLabNetwork);
 
