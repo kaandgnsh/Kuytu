@@ -62,8 +62,8 @@ if (( build_only )); then
   exit 0
 fi
 
-echo 'Launching the branded Kuytu Gecko smoke test with a temporary profile.'
-./mach run --temp-profile
+echo 'Launching Kuytu through its isolated private-profile launcher for the runtime smoke test.'
+bash "$repo_root/scripts/gecko-run.sh" --private
 
 bash "$repo_root/scripts/gecko-install.sh"
 echo 'Kuytu is now available in the desktop application menu.'
