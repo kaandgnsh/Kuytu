@@ -162,6 +162,12 @@ class SecurityToolsTests(unittest.TestCase):
             self.assertTrue(result["preview_only"])
             self.assertTrue(result["command"])
 
+    def test_tool_preview_helpers_never_spawn_processes(self):
+        with mock.patch("kuytu_daemon.subprocess.run", side_effect=AssertionError("must not execute")), \\
+             mock.patch("kuytu_daemon.subprocess.Popen", side_effect=AssertionError("must not execute")):
+            self.daemon.tool_assist({"tool": "nmap"})
+            self.daemon.hydra_lab_helper({"host": "127.0.0.1", "service": "ssh"})
+
     def test_tool_assistant_rejects_unknown_tools(self):
         with self.assertRaises(ValueError):
             self.daemon.tool_assist({"tool": "arbitrary-shell"})
