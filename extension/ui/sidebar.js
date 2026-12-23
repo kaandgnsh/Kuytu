@@ -514,7 +514,7 @@ async function probeSecuritySsh() {
       ' · Host key: strict';
     const entries = Object.entries(result.tools || {});
     $('security-ssh-tools').textContent = entries.length
-      ? entries.map(([name, path]) => name + ': ' + path).join('\\n')
+      ? entries.map(([name, path]) => name + ': ' + path).join('\n')
       : 'Araç bulunamadı veya PATH üzerinde değil.';
     $('security-ssh-tools').hidden = false;
     showMessage('Uzak ortam envanteri alındı; hiçbir güvenlik aracı çalıştırılmadı.');
