@@ -589,7 +589,7 @@ async function importFirefoxProfileAutomatically() {
       { id: "history", label: "Gezinme geçmişi", detail: "Ziyaret zamanları ve geçiş türleri", available: hasPlaces, checked: true },
       { id: "session", label: "Açık sekmeler ve sekme grupları", detail: "En yeni bulunan Firefox oturum yedeği", available: hasSession, checked: true },
       { id: "cookies", label: "Çerezler", detail: "cookies.sqlite; oturum çerezleri dahil olabilir", available: hasCookies, checked: false },
-      { id: "passwords", label: "Kayıtlı parolalar", detail: "Doğrudan NSS aktarımı henüz yok; parola CSV aracını kullan", available: false, checked: false },
+      { id: "passwords", label: "Kayıtlı parolalar", detail: "Doğrudan NSS aktarımı henüz yok", unavailableDetail: "Bu sürümde parola CSV aracını kullan", available: false, checked: false },
     ],
   });
   if (!selected) return;
