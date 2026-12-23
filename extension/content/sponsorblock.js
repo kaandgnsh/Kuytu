@@ -87,12 +87,9 @@
       actionTypes: JSON.stringify(['skip']),
       service: 'YouTube'
     });
-    // Firefox MV2's content.fetch keeps the request in the page's
-    // network context so Kuytu's per-tab/container Tor route still applies.
-    const requestFetch = globalThis.content && typeof globalThis.content.fetch === 'function'
-      ? globalThis.content.fetch.bind(globalThis.content)
-      : window.fetch.bind(window);
-    const response = await requestFetch(API + prefix + '?' + params.toString(), {
+    // In Firefox Manifest V2, content-script fetch uses the extension
+    // context and requires host permission for the destination.
+    const response = await window.fetch(API + prefix + '?' + params.toString(), {
       method: 'GET',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
