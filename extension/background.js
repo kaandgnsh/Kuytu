@@ -168,10 +168,11 @@ function callDaemon(cmd, params = {}, timeoutMs = 15000) {
   });
 }
 
-async function newIdentity(cookieStoreId) {
-  const key = cookieStoreId || 'firefox-default';
-  routingState.circuitEpoch = routingState.circuitEpoch || {};
-  routingState.circuitEpoch[key] = (routingState.circuitEpoch[key] || 0) + 1;
+async function newIdentity(details) {
+  const info = details && typeof details === 'object' ? details : {};
+  const key = info.cookieStoreId || 'firefox-default';
+  const advanced = KuytuRouting.advanceCircuitEpochs(routingState, info);
+  routingState.circuitEpoch = advanced.circuitEpoch;
   await saveRoutingState();
   try {
     const cookies = await browser.cookies.getAll({ storeId: key });
@@ -187,9 +188,12 @@ async function newIdentity(cookieStoreId) {
       })
     );
   } catch (_e) {
-    // Best-effort cookie wipe
+    // Best-effort cookie wipe; a new SOCKS auth epoch still isolates new streams.
   }
-  return { cookieStoreId: key, epoch: routingState.circuitEpoch[key] };
+  return {
+    cookieStoreId: key,
+    epochs: Object.fromEntries(advanced.keys.map((routeKey) => [routeKey, routingState.circuitEpoch[routeKey]])),
+  };
 }
 
 // Clean up ephemeral/disposable container data on tab close (X4, Y7).
@@ -250,7 +254,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       });
     }
     case 'kuytu_new_identity':
-      return newIdentity(msg.cookieStoreId);
+      return newIdentity({ cookieStoreId: msg.cookieStoreId, tabId: msg.tabId, windowId: msg.windowId, incognito: msg.incognito });
     case 'kuytu_daemon_call': {
       if (typeof msg.cmd !== 'string' || !msg.cmd.trim()) {
         return Promise.resolve({ ok: false, error: 'Invalid daemon command' });

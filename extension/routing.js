@@ -302,6 +302,36 @@ function decideRoute(details, state) {
   return { proxy: { type: 'direct' }, reason: 'default-direct', blocked: false };
 }
 
+function advanceCircuitEpochs(state, details) {
+  const current = state && state.circuitEpoch && typeof state.circuitEpoch === 'object'
+    ? state.circuitEpoch
+    : {};
+  const next = Object.assign({}, current);
+  const info = details || {};
+  const cookieStoreId = typeof info.cookieStoreId === 'string' && info.cookieStoreId.trim()
+    ? info.cookieStoreId
+    : 'firefox-default';
+  const keys = new Set([cookieStoreId]);
+
+  // Tab-level Tor overrides use a distinct SOCKS authentication identity.
+  if (typeof info.tabId === 'number' && info.tabId >= 0 &&
+      state && state.tabTorOverrides &&
+      Object.prototype.hasOwnProperty.call(state.tabTorOverrides, info.tabId) &&
+      Boolean(state.tabTorOverrides[info.tabId])) {
+    keys.add(`tab_${info.tabId}_${cookieStoreId}`);
+  }
+
+  // Private-window routing uses priv_<windowId>, not the cookie store key.
+  const isPrivate = Boolean(info.incognito) || cookieStoreId.startsWith('firefox-private');
+  if (isPrivate) {
+    const windowKey = info.windowId !== undefined ? String(info.windowId) : cookieStoreId;
+    keys.add(`priv_${windowKey}`);
+  }
+
+  for (const key of keys) next[key] = (Number(next[key]) || 0) + 1;
+  return { circuitEpoch: next, keys: Array.from(keys) };
+}
+
 const KuytuRouting = {
   FAIL_CLOSED_BLACKHOLE,
   DEFAULT_DIRECT_PIN_DOMAINS,
@@ -311,6 +341,7 @@ const KuytuRouting = {
   hostMatchesScope,
   isDirectPinned,
   decideRoute,
+  advanceCircuitEpochs,
 };
 
 if (typeof module !== 'undefined' && module.exports) {

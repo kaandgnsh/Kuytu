@@ -132,3 +132,24 @@ test('pentest mode sends loopback through the configured interception proxy', ()
   assert.equal(result.proxy.type, 'http');
   assert.equal(result.reason, 'pentest-proxy:kuytu_mitm');
 });
+
+test('New Identity advances the active tab Tor isolation key', () => {
+  const state = defaultRoutingState();
+  state.tabTorOverrides[17] = true;
+  const result = advanceCircuitEpochs(state, {
+    cookieStoreId: 'firefox-default', tabId: 17, windowId: 3, incognito: false
+  });
+  assert.equal(result.circuitEpoch['firefox-default'], 1);
+  assert.equal(result.circuitEpoch['tab_17_firefox-default'], 1);
+  assert.deepEqual(result.keys.sort(), ['firefox-default', 'tab_17_firefox-default']);
+});
+
+test('New Identity advances private-window and cookie-store Tor keys', () => {
+  const state = defaultRoutingState();
+  const result = advanceCircuitEpochs(state, {
+    cookieStoreId: 'firefox-private', tabId: 9, windowId: 42, incognito: true
+  });
+  assert.equal(result.circuitEpoch['firefox-private'], 1);
+  assert.equal(result.circuitEpoch['priv_42'], 1);
+  assert.deepEqual(result.keys.sort(), ['firefox-private', 'priv_42']);
+});
