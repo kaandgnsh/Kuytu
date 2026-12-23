@@ -136,8 +136,6 @@ tar -C "$stage" -czf "$output_dir/$bundle.tar.gz" "$bundle"
   cd "$output_dir"
   sha256sum "$bundle.tar.gz" > "$bundle.tar.gz.sha256"
 )
-printf 'Release archive: %s/%s.tar.gz
-' "$output_dir" "$bundle"
-printf 'SHA256: %s/%s.tar.gz.sha256
-' "$output_dir" "$bundle"
+printf 'Release archive: %s/%s.tar.gz\n' "$output_dir" "$bundle"
+printf 'SHA256: %s/%s.tar.gz.sha256\n' "$output_dir" "$bundle"
 echo 'Archive created from the installed binary. This is packaging, not a runtime/security certification.'
