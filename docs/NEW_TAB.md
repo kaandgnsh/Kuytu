@@ -58,3 +58,8 @@ Kullanıcı JPEG, PNG veya WebP dosyasını kişisel arka plan olarak seçebilir
 ### Kendi arka plan görselin
 
 Görünüm ayarlarından JPEG, PNG veya WebP dosyası seçilebilir. Kaynak dosya 15 MB ve çözünürlük 40 megapiksel sınırıyla doğrulanır; görsel en fazla 2560 piksel uzun kenara küçültülüp WebP olarak sıkıştırılır. Sıkıştırılmış veri 3,5 milyon karakteri aşarsa kayıt reddedilir. Görsel yalnızca geçerli Firefox profilinin yerel depolamasında tutulur; uzak sunucuya gönderilmez. “Wikipedia görsellerine dön” seçeneği yerel görseli kaldırır. Arka planı kapatmak yerel görseli silmez; yeniden açıldığında tekrar kullanılır.
+
+
+### Özel arama motorları
+
+Düzenle bölümünden en fazla 12 özel arama motoru eklenebilir. Arama URL'sinde `{searchTerms}` tam bir kez bulunmalı; yalnızca HTTPS ve kimlik bilgisi içermeyen URL'ler kabul edilir. Arama terimi URL kodlamasıyla yerleştirilir. Eklenen motorlar yeni sekme arama seçicisinde görünür ve kullanıcı tarafından kaldırılabilir. Bu özellik tarayıcının genel varsayılan arama motorunu değiştirmez; yalnızca Kuytu yeni sekme alanını etkiler.
