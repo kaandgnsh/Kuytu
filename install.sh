@@ -120,7 +120,7 @@ if [[ "$MODE" == "uninstall" ]]; then
   done
   rm -f -- "$DAEMON_DIR/kuytu_daemon.py" "$DAEMON_DIR/proxy_addon.py" "$DAEMON_DIR/scope.py"
   rmdir -- "$DAEMON_DIR" 2>/dev/null || true
-  rm -f -- "$BIN_DIR/kuytu-profile" "$BIN_DIR/kuytu_profiles.py" "$BIN_DIR/m0-selfcheck.py" "$BIN_DIR/m0_selfcheck.py" "$BIN_DIR/verify-xpi.py" "$BIN_DIR/verify-signed-xpi.py" "$BIN_DIR/kuytu_cli.py" "$BIN_DIR/kuytu_cli.py"
+  rm -f -- "$BIN_DIR/kuytu-profile" "$BIN_DIR/kuytu_profiles.py" "$BIN_DIR/m0-selfcheck.py" "$BIN_DIR/m0_selfcheck.py" "$BIN_DIR/verify-xpi.py" "$BIN_DIR/verify-signed-xpi.py" "$BIN_DIR/kuytu_cli.py"
   rmdir -- "$BIN_DIR" 2>/dev/null || true
   rm -f -- "$XPI_PATH"
   rmdir -- "$INSTALL_ROOT/extensions" 2>/dev/null || true
