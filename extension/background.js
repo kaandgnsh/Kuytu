@@ -179,6 +179,16 @@ function callDaemon(cmd, params = {}, timeoutMs = 15000) {
 
 
 const dirtyTabs = new Set();
+const dirtyTabsReady = browser.storage.local.get('kuytu_energy_dirty_tabs').then((stored) => {
+  const ids = Array.isArray(stored.kuytu_energy_dirty_tabs) ? stored.kuytu_energy_dirty_tabs : [];
+  ids.forEach((id) => {
+    const tabId = Number(id);
+    if (Number.isInteger(tabId) && tabId >= 0) dirtyTabs.add(tabId);
+  });
+}).catch(() => {});
+async function persistDirtyTabs() {
+  await browser.storage.local.set({ kuytu_energy_dirty_tabs: Array.from(dirtyTabs) });
+}
 let powerRefreshPromise = null;
 const ENERGY_DISCARD_IDLE_MS = 30 * 60 * 1000;
 const ENERGY_ALARM = 'kuytu-energy-power-check';
@@ -197,6 +207,7 @@ function energySettings() {
 async function discardInactiveTabs() {
   const settings = energySettings();
   if (!settings.active || settings.idleDiscard !== true) return [];
+  await dirtyTabsReady;
   const cutoff = Date.now() - ENERGY_DISCARD_IDLE_MS;
   const tabs = await browser.tabs.query({});
   const discarded = [];
@@ -609,12 +620,9 @@ async function newIdentity(details) {
 }
 
 // Clean up ephemeral/disposable container data on tab close (X4, Y7).
-browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
-  if (changeInfo && changeInfo.status === 'loading') dirtyTabs.delete(tabId);
-});
-
 browser.tabs.onRemoved.addListener(async (tabId) => {
-  dirtyTabs.delete(tabId);
+  await dirtyTabsReady;
+  if (dirtyTabs.delete(tabId)) await persistDirtyTabs();
   if (routingState.tabTorOverrides && Object.prototype.hasOwnProperty.call(routingState.tabTorOverrides, tabId)) {
     delete routingState.tabTorOverrides[tabId];
     await saveRoutingState();
@@ -631,11 +639,14 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case 'kuytu_set_energy_saver':
       return setEnergySaverSettings(msg.settings || {}).then((settings) => ({ ok: true, settings }));
     case 'kuytu_energy_dirty':
-      if (sender.tab && Number.isInteger(sender.tab.id)) {
-        if (msg.dirty === true) dirtyTabs.add(sender.tab.id);
-        else dirtyTabs.delete(sender.tab.id);
-      }
-      return Promise.resolve({ ok: true });
+      return dirtyTabsReady.then(async () => {
+        if (sender.tab && Number.isInteger(sender.tab.id)) {
+          if (msg.dirty === true) dirtyTabs.add(sender.tab.id);
+          else dirtyTabs.delete(sender.tab.id);
+          await persistDirtyTabs();
+        }
+        return { ok: true };
+      });
     case 'kuytu_gesture_action':
       return handleGestureAction(msg.action, sender);
     case 'kuytu_open_split_workspace':
