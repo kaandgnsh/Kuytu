@@ -186,6 +186,8 @@ class PermissionsDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         reset = buttons.addButton("Seçili izni sıfırla", QDialogButtonBox.ButtonRole.ActionRole)
         reset.clicked.connect(self.reset_selected)
+        reset_all = buttons.addButton("Tüm izinleri sıfırla", QDialogButtonBox.ButtonRole.DestructiveRole)
+        reset_all.clicked.connect(self.reset_all)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         self.permissions = []
@@ -203,6 +205,21 @@ class PermissionsDialog(QDialog):
             self.permissions.append(permission)
         if self.items.count() == 0:
             self.items.addItem("Kaydedilmiş site izni yok.")
+
+    def reset_all(self):
+        if not self.permissions:
+            return
+        answer = QMessageBox.question(
+            self, "Tüm izinleri sıfırla",
+            "Bu profildeki kayıtlı site izinlerinin tamamı sıfırlansın mı?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            for permission in self.permissions:
+                if permission.isValid():
+                    permission.reset()
+            self.refresh()
 
     def reset_selected(self):
         row = self.items.currentRow()
