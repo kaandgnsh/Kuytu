@@ -33,7 +33,7 @@ Bu kaynak kodunun depoda bulunması, eklentinin derlenmiş tarayıcıya kuruldu�
 
 ## Görsel arka plan ve lisans
 
-Wikimedia Commons API, öne çıkan tablo eserleri kategorisinden seçim yapar. Yalnızca en az 1800×900 piksel çözünürlük koşulunu geçen, JPEG/PNG/WebP ve lisans alanı Public domain, CC0, CC BY veya CC BY-SA olan görseller gösterilir. Atıf satırı dosyanın Wikimedia Commons sayfasına bağlanır. Otomatik filtre hukuki lisans incelemesinin yerine geçmez; dosya sayfasındaki lisans ve atıf bilgisi esas alınmalıdır.
+Wikimedia Commons API, Quality images of paintings (Kaliteli tablo görselleri) kategorisinden seçim yapar. Yalnızca en az 1800×900 piksel çözünürlük koşulunu geçen, JPEG/PNG/WebP ve lisans alanı Public domain, CC0, CC BY veya CC BY-SA olan görseller gösterilir. Alt kısımdaki “Görselin Wiki sayfası” bağlantısı doğrudan ilgili Wikimedia Commons dosya sayfasını açar. Otomatik filtre hukuki lisans incelemesinin yerine geçmez; dosya sayfasındaki lisans ve atıf bilgisi esas alınmalıdır.
 
 Arka plan varsayılan olarak açıktır; Düzenle > Yeni sekme görünümü bölümünden kapatılabilir. Görsel istekleri kimlik bilgisi ve referrer göndermeden yapılır. Ayar ve son gösterilen eser başlığı profilin yerel depolamasında tutulur.
 
