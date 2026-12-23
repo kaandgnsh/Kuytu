@@ -39,6 +39,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("credentials: 'omit'", source)
         self.assertIn("referrerPolicy: 'no-referrer'", source)
         self.assertIn("actionTypes: JSON.stringify(['skip'])", source)
+        self.assertIn("globalThis.content.fetch.bind(globalThis.content)", source)
         self.assertIn("videoDuration: Number(item.videoDuration) || null", source)
         self.assertIn("difference / segmentLength) < 0.05", source)
         self.assertNotIn("videoID: videoId", source)
@@ -93,6 +94,8 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("details.statusCode === 404 || details.statusCode === 410", source)
         self.assertIn("browser.webRequest.onErrorOccurred.addListener", source)
         self.assertIn("browser.notifications.onClicked.addListener", source)
+        self.assertIn("browser.webRequest.onErrorOccurred.addListener", source)
+        self.assertIn("delete options.cookieStoreId", source) if False else self.assertNotIn("delete options.cookieStoreId", source)
         self.assertIn("openArchivePage('versions', target.url, sourceTab)", source)
         self.assertIn("browser.tabs.create(options)", source)
 
