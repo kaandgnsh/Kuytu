@@ -156,6 +156,155 @@ CREATE TABLE IF NOT EXISTS cert_baselines (
 );
 """
 
+def analyze_security_headers(
+    headers: dict[str, str],
+    is_https: bool,
+    is_html: bool = True,
+) -> list[tuple[str, str, str, str]]:
+    """Return deterministic passive findings for browser security headers.
+
+    The analyser deliberately keeps severity conservative and avoids treating
+    common CSP nonce/hash deployments as unsafe-inline findings.
+    """
+    if not is_html:
+        return []
+
+    normalized = {str(name).lower(): str(value).strip() for name, value in headers.items()}
+    findings: list[tuple[str, str, str, str]] = []
+
+    def add(rule: str, severity: str, title: str, detail: str) -> None:
+        findings.append((rule, severity, title, detail))
+
+    for header, message, severity in REQUIRED_SEC_HEADERS:
+        if header == "strict-transport-security" and not is_https:
+            continue
+        if header not in normalized:
+            add(
+                f"SC1-HEADER-{header.upper()}",
+                severity,
+                message,
+                f"Header {header} absent",
+            )
+
+    xcto = normalized.get("x-content-type-options", "")
+    if xcto and xcto.lower() != "nosniff":
+        add(
+            "SC1-HEADER-XCTO-INVALID",
+            "low",
+            "X-Content-Type-Options is not nosniff",
+            "Use X-Content-Type-Options: nosniff.",
+        )
+
+    xfo = normalized.get("x-frame-options", "").strip().lower()
+    csp = normalized.get("content-security-policy", "")
+    directives: dict[str, list[str]] = {}
+    for segment in csp.split(";"):
+        tokens = segment.strip().split()
+        if tokens:
+            directives[tokens[0].lower()] = [token.lower() for token in tokens[1:]]
+
+    frame_ancestors = directives.get("frame-ancestors")
+    has_frame_policy = bool(frame_ancestors) or xfo in {"deny", "sameorigin"}
+    if not has_frame_policy:
+        add(
+            "SC1-FRAME-ANCESTORS-MISSING",
+            "low",
+            "No effective frame embedding restriction detected",
+            "Set CSP frame-ancestors or a valid X-Frame-Options policy.",
+        )
+
+    if csp:
+        script_sources = directives.get("script-src", directives.get("default-src", []))
+        has_nonce_or_hash = any(
+            token.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
+            for token in script_sources
+        )
+        if "'unsafe-eval'" in script_sources:
+            add(
+                "SC1-CSP-UNSAFE-EVAL",
+                "medium",
+                "CSP permits unsafe-eval for scripts",
+                "The effective script source list contains unsafe-eval.",
+            )
+        if "'unsafe-inline'" in script_sources and not has_nonce_or_hash:
+            add(
+                "SC1-CSP-UNSAFE-INLINE",
+                "medium",
+                "CSP permits inline scripts without nonce/hash protection",
+                "The effective script source list contains unsafe-inline and no nonce/hash source.",
+            )
+        if "*" in script_sources:
+            add(
+                "SC1-CSP-SCRIPT-WILDCARD",
+                "low",
+                "CSP script source permits a wildcard",
+                "The effective script source list includes a wildcard source.",
+            )
+
+        object_sources = directives.get("object-src", directives.get("default-src", []))
+        if "*" in object_sources:
+            add(
+                "SC1-CSP-OBJECT-WILDCARD",
+                "low",
+                "CSP permits plugin objects from any source",
+                "Restrict object-src, preferably to 'none'.",
+            )
+        elif "object-src" not in directives and "default-src" not in directives:
+            add(
+                "SC1-CSP-OBJECT-SRC-MISSING",
+                "info",
+                "CSP does not define object-src or default-src",
+                "Consider object-src 'none' to prevent legacy plugin content.",
+            )
+
+        if "base-uri" not in directives:
+            add(
+                "SC1-CSP-BASE-URI-MISSING",
+                "info",
+                "CSP does not define base-uri",
+                "Consider base-uri 'self' or 'none' to reduce base-tag injection impact.",
+            )
+
+    hsts = normalized.get("strict-transport-security", "")
+    if is_https and hsts:
+        max_age_match = re.search(r"(?:^|;)\\s*max-age\\s*=\\s*(\\d+)", hsts, re.I)
+        if max_age_match and int(max_age_match.group(1)) < 31536000:
+            add(
+                "SC1-HSTS-SHORT-MAX-AGE",
+                "low",
+                "HSTS max-age is shorter than one year",
+                "A max-age of at least 31536000 seconds is commonly used for long-lived HSTS.",
+            )
+        if not re.search(r"(?:^|;)\\s*includeSubDomains(?:\\s*(?:;|$))", hsts, re.I):
+            add(
+                "SC1-HSTS-NO-SUBDOMAINS",
+                "info",
+                "HSTS does not cover subdomains",
+                "Consider includeSubDomains after confirming every subdomain supports HTTPS.",
+            )
+
+    allow_origin = normalized.get("access-control-allow-origin", "").strip()
+    allow_credentials = normalized.get("access-control-allow-credentials", "").strip().lower()
+    if allow_origin == "*" and allow_credentials == "true":
+        add(
+            "SC1-CORS-WILDCARD-CREDENTIALS",
+            "low",
+            "CORS combines wildcard origin with credentials",
+            "Browsers reject credentialed CORS responses with wildcard origin; use an explicit origin allowlist.",
+        )
+
+    referrer_policy = normalized.get("referrer-policy", "").lower()
+    if "unsafe-url" in [part.strip() for part in referrer_policy.split(",")]:
+        add(
+            "SC1-REFERRER-UNSAFE-URL",
+            "low",
+            "Referrer-Policy may disclose full URLs cross-origin",
+            "Prefer strict-origin-when-cross-origin or a more restrictive policy.",
+        )
+
+    return findings
+
+
 
 def init_db(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -641,13 +790,13 @@ class KuytuProxyAddon:
         is_html = "text/html" in content_type.lower()
         is_text = any(t in content_type.lower() for t in ("text/", "json", "javascript", "xml", "ecmascript"))
 
-        # SC1 / X7: Security headers on HTML responses
-        if is_html:
-            for hname, msg, sev in REQUIRED_SEC_HEADERS:
-                if hname == "strict-transport-security" and flow.request.scheme != "https":
-                    continue
-                if hname not in hdrs:
-                    self._add_finding(flow_id, host, url, f"SC1-HEADER-{hname.upper()}", sev, msg, f"Header {hname} absent")
+        # SC1 / X7: Analyse security-header policy on HTML responses.
+        for rule_id, severity, title, detail in analyze_security_headers(
+            hdrs,
+            is_https=flow.request.scheme == "https",
+            is_html=is_html,
+        ):
+            self._add_finding(flow_id, host, url, rule_id, severity, title, detail)
 
         # SC1: Version banners
         for banner in ("server", "x-powered-by", "x-aspnet-version"):

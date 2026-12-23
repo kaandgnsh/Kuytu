@@ -150,6 +150,64 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         headers = redacted["data"]["request_headers"]
         self.assertEqual(headers[0][1], "[REDACTED]")
 
+    def test_security_header_analyser_flags_unsafe_csp_short_hsts_and_cors(self):
+        findings = proxy_addon.analyze_security_headers(
+            {
+                "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; object-src *",
+                "strict-transport-security": "max-age=86400",
+                "x-content-type-options": "nosniff",
+                "access-control-allow-origin": "*",
+                "access-control-allow-credentials": "true",
+                "referrer-policy": "unsafe-url",
+            },
+            is_https=True,
+            is_html=True,
+        )
+        rules = {item[0] for item in findings}
+        self.assertIn("SC1-CSP-UNSAFE-INLINE", rules)
+        self.assertIn("SC1-CSP-UNSAFE-EVAL", rules)
+        self.assertIn("SC1-CSP-OBJECT-WILDCARD", rules)
+        self.assertIn("SC1-HSTS-SHORT-MAX-AGE", rules)
+        self.assertIn("SC1-CORS-WILDCARD-CREDENTIALS", rules)
+        self.assertIn("SC1-REFERRER-UNSAFE-URL", rules)
+        self.assertNotIn("SC1-HEADER-X-CONTENT-TYPE-OPTIONS", rules)
+
+    def test_security_header_analyser_respects_csp_nonce_and_hash_sources(self):
+        findings = proxy_addon.analyze_security_headers(
+            {
+                "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'nonce-abc123' 'sha256-xyz'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+                "x-frame-options": "DENY",
+                "x-content-type-options": "nosniff",
+                "strict-transport-security": "max-age=31536000; includeSubDomains",
+                "referrer-policy": "strict-origin-when-cross-origin",
+            },
+            is_https=True,
+            is_html=True,
+        )
+        rules = {item[0] for item in findings}
+        self.assertNotIn("SC1-CSP-UNSAFE-INLINE", rules)
+        self.assertNotIn("SC1-CSP-UNSAFE-EVAL", rules)
+        self.assertNotIn("SC1-HSTS-SHORT-MAX-AGE", rules)
+        self.assertNotIn("SC1-HSTS-NO-SUBDOMAINS", rules)
+        self.assertNotIn("SC1-FRAME-ANCESTORS-MISSING", rules)
+
+    def test_security_header_analyser_skips_html_policy_for_non_html(self):
+        findings = proxy_addon.analyze_security_headers(
+            {"server": "nginx/1.24"},
+            is_https=True,
+            is_html=False,
+        )
+        self.assertEqual(findings, [])
+
+    def test_security_header_analyser_does_not_require_hsts_over_http(self):
+        findings = proxy_addon.analyze_security_headers(
+            {"content-security-policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'"},
+            is_https=False,
+            is_html=True,
+        )
+        rules = {item[0] for item in findings}
+        self.assertNotIn("SC1-HEADER-STRICT-TRANSPORT-SECURITY", rules)
+
     def test_new_findings_redact_urls_titles_and_details_before_storage(self):
         secret = "ghp_" + "A" * 36
         url = "https://example.com/check?access_token=" + secret
