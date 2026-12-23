@@ -86,6 +86,11 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("$bin_dir/kuytu", desktop)
         self.assertIn('cp -a "$dist_bin/." "$app_dir/"', desktop)
         self.assertIn('KUYTU_FIREFOX_BIN="$app_dir/firefox"', desktop)
+        self.assertIn('config_home="${XDG_CONFIG_HOME:-${HOME}/.config}"', desktop)
+        self.assertIn('profiles/default/chrome', desktop)
+        self.assertIn('profiles/strict/chrome', desktop)
+        self.assertIn('profiles/pentest/chrome', desktop)
+        self.assertIn('privacy.resistFingerprinting', desktop)
 
     def test_uninstaller_preserves_user_profiles(self):
         uninstall = self.read("scripts/gecko-uninstall.sh")
