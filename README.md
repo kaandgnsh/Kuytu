@@ -17,7 +17,7 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 - User-scoped installer and safe uninstall command.
 - Built-in mouse/rocker gestures for navigation, scrolling, reload and tab management. Gestures stay out of editable fields and media players; mappings are currently fixed.
 - YouTube SponsorBlock integration with explicit opt-in, category selection and automatic skipping of community-marked `skip` segments. The full video ID is not sent; the recommended four-character SHA-256 prefix is used.
-- Linux Energy Saver reads battery/AC state from `/sys/class/power_supply`. Automatic mode enables low-motion styling while on battery and discards tabs idle for 30+ minutes, except active, pinned, audible or dirty-form tabs.
+- Linux Energy Saver polls battery/AC state once per minute from `/sys/class/power_supply`. Automatic mode enables low-motion styling while on battery and discards tabs idle for 30+ minutes, except active, pinned, audible or dirty-form tabs.
 - A 2-, 3- or 4-pane workspace. HTTP(S) pages are shown in sandboxed iframes; some sites block embedding through CSP or X-Frame-Options. Those pages can be opened in a new tab instead.
 - Web Archives: context-menu access to Wayback history and Save Page Now, plus notifications for 404/410, DNS and selected connection failures. Archive tabs preserve the source container and Tor route.
 
