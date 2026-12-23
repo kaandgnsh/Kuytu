@@ -105,6 +105,14 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertIn("ProxyJump=none", run.call_args.args[0])
         self.assertIn("ControlMaster=no", run.call_args.args[0])
         self.assertIs(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
+        remote_command = run.call_args.args[0][-1]
+        self.assertIn("if found=$(command -v", remote_command)
+        shell_probe = subprocess.run(
+            ["sh", "-c", remote_command], capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(shell_probe.returncode, 0, shell_probe.stderr)
+        self.assertIn("---KUYTU_OS_RELEASE---", shell_probe.stdout)
+        self.assertIn("---KUYTU_TOOLS---", shell_probe.stdout)
         self.assertIn("inventory-only", result["execution"])
 
     def test_ssh_probe_rejects_shell_injection_in_alias(self):
