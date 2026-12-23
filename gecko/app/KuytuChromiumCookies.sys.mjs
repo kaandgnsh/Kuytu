@@ -12,6 +12,12 @@ const PBKDF2_SALT = new TextEncoder().encode("saltysalt");
 const AES_IV = new Uint8Array(16).fill(0x20);
 const WINDOWS_EPOCH_MICROSECONDS = 11644473600000000;
 
+export function chromiumCookieExpiryToUnixSeconds(expiresUtc) {
+  const value = Number(expiresUtc);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.floor((value - WINDOWS_EPOCH_MICROSECONDS) / 1000000);
+}
+
 function bytesFromBlob(blob) {
   if (!blob) return new Uint8Array();
   if (blob instanceof Uint8Array) return blob;
@@ -232,11 +238,9 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
       }
 
       const expiresUtc = Number(row.getResultByName("expires_utc") || 0);
-      const isSession = !Number.isFinite(expiresUtc) || expiresUtc <= 0;
-      const expiry = isSession
-        ? 0
-        : Math.floor((expiresUtc - WINDOWS_EPOCH_MICROSECONDS) / 10);
-      if (!isSession && expiry <= Date.now()) {
+      const isSession = !Number.isFinite(expiresUtc) || expiresUtc === 0;
+      const expiry = isSession ? 0 : chromiumCookieExpiryToUnixSeconds(expiresUtc);
+      if (!isSession && expiry <= Math.floor(Date.now() / 1000)) {
         skipped++;
         continue;
       }
