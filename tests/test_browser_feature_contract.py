@@ -341,6 +341,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
 
     def test_newtab_custom_search_engine_validation_and_management(self):
         root = ROOT / "gecko" / "newtab"
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         html = (root / "newtab.html").read_text(encoding="utf-8")
         script = (root / "newtab.js").read_text(encoding="utf-8")
         self.assertIn('id="custom-engine-form"', html)
