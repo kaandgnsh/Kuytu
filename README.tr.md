@@ -12,7 +12,7 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 - Yalnızca loopback adresine bağlanan isteğe bağlı mitmproxy/mitmdump yakalama hattı.
 - İzin/engelleme listeli Pentest kapsam koruması; boş izin listesinde kapalı kalma, IPv4/IPv6 CIDR, alan adı/alt alan adı ve IDN normalizasyonu.
 - Yerel popup, kapsam ayarları ve trafik/bulgu paneli (varsayılan Türkçe, İngilizce dil seçeneği); panel maskelenmiş istek ayrıntılarını açar, pasif bulgu durumlarını günceller ve HAR ile boyut sınırına bağlı WARC çıktısı indirir.
-- Daemon/proxy kodunda HAR/WARC dışa aktarma ve hassas veri maskeleme altyapısı.
+- Metin gövdelerinde hassas veri maskeleme ve binary gövdelerde base64/byte koruması ile HAR/WARC dışa aktarma.
 - Kullanıcı dizinine kurulum ve güvenli kaldırma betiği.
 
 ## Gereksinimler
@@ -59,7 +59,7 @@ GitHub Actions, push ve pull request işlemlerinde sözdizimi ve regresyon kontr
 - Günlük kullanım tarayıcısında Tor kullanmak anonimlik garantisi değildir. Yüksek riskli anonimlik için bağımsız Tor Browser kullanılmalıdır.
 - Aktif tarama yalnızca açıkça yetkilendirilmiş hedeflerle sınırlandırılmalı; Tor üzerinden aktif tarama yapılmamalıdır.
 
-Teknik ayrıntılar: SPEC.md, docs/threat-model.md, docs/m0-automated-checks.md ve NEXT_ACTIONS.md.
+Teknik ayrıntılar: SPEC.md, docs/threat-model.md, docs/m0-automated-checks.md, docs/m0-verify.md ve NEXT_ACTIONS.md.
 
 ## Lisans
 

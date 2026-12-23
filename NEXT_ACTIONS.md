@@ -1,6 +1,6 @@
 # Kuytu — Active Build Progress
 
-- [ ] M0-A: Automated scope/routing regression tests + CI; fail-closed empty scope, daemon/proxy state mapping, IPv4/IPv6 scope matching, and explicit container routing precedence.
+- [ ] M0-A: Test suite is committed (scope/routing, daemon schema, Native Messaging, export and binary-body regressions); GitHub Actions currently fails before runner allocation, so no green CI result is claimed.
 - [x] M0-UI: Turkish-first popup, sidebar and pentest scope settings; manifest references verified against the repository tree.
 - [x] M0-setup: User-scoped Native Messaging installer, XPI build, safe --geri uninstall and private host-manifest rendering.
 - [x] M0-panel: Local traffic/findings sidebar, redacted request details, finding-status updates and bounded HAR/WARC downloads.
