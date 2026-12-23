@@ -15,8 +15,8 @@ const TXT = {
     energySaved:'Güç ayarları kaydedildi.',
     energyActive:'Güç tasarrufu etkin.',
     energyInactive:'Güç tasarrufu etkin değil.',
-    energyBattery:'Pil: %{percent}',
-    energyExternal:'Harici güç: %{percent}',
+    energyBattery:'Pil: {percent}',
+    energyExternal:'Harici güç: {percent}',
     energyUnknown:'Pil durumu alınamadı',
     gesturesTitle:'Fare hareketleri',
     gesturesHelp:'Seçtiğin fare tuşunu basılı tutup yön çiz. Sağ tuşla rocker, basılı tuşla tekerlek hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarında devre dışıdır.',
@@ -99,8 +99,8 @@ const TXT = {
     energySaved:'Power settings saved.',
     energyActive:'Energy Saver active.',
     energyInactive:'Energy Saver inactive.',
-    energyBattery:'Battery: %{percent}',
-    energyExternal:'External power: %{percent}',
+    energyBattery:'Battery: {percent}',
+    energyExternal:'External power: {percent}',
     energyUnknown:'Battery status unavailable',
     gesturesTitle:'Mouse gestures',
     gesturesHelp:'Hold your selected mouse button and draw a direction. Right-button rocker and wheel gestures while holding the activation button are also supported. Gestures are disabled in text fields and media players.',
@@ -209,18 +209,23 @@ async function daemon(cmd, params = {}) {
   return response.data || {};
 }
 
+function renderEnergyStatus(active, power) {
+  const status = power && typeof power === 'object' ? power : {};
+  const percent = Number.isInteger(status.battery_percent) ? status.battery_percent + '%' : '—';
+  const powerText = status.available === true
+    ? (status.on_battery ? t('energyBattery', { percent }) : t('energyExternal', { percent }))
+    : t('energyUnknown');
+  $('energy-settings-status').textContent = (active ? t('energyActive') : t('energyInactive')) + ' • ' + powerText;
+  $('energy-settings-status').classList.remove('error');
+}
+
 async function loadPowerAndMediaSettings() {
   const stateResult = await send({ type: 'kuytu_get_state' });
   const energy = (stateResult && stateResult.state && stateResult.state.energySaver) || {};
   $('energy-mode').value = ['auto', 'on', 'off'].includes(energy.mode) ? energy.mode : 'auto';
   $('energy-threshold').value = Number.isInteger(energy.lowBatteryPercent) ? energy.lowBatteryPercent : 25;
   $('energy-discard').checked = energy.idleDiscard !== false;
-  const power = energy.lastStatus || {};
-  const percent = Number.isInteger(power.battery_percent) ? power.battery_percent + '%' : '—';
-  const powerText = power.available === true
-    ? (power.on_battery ? t('energyBattery', { percent }) : t('energyExternal', { percent }))
-    : t('energyUnknown');
-  $('energy-settings-status').textContent = (energy.active ? t('energyActive') : t('energyInactive')) + ' • ' + powerText;
+  renderEnergyStatus(energy.active, energy.lastStatus);
 
   const local = await browser.storage.local.get({
     kuytu_gesture_enabled: true,
@@ -304,6 +309,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('message').textContent = t('failed', { e: error.message || error });
     $('message').classList.add('error');
   }
+
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || (!changes.kuytu_energy_saver_active && !changes.kuytu_energy_power_status)) return;
+    void browser.storage.local.get(['kuytu_energy_saver_active', 'kuytu_energy_power_status'])
+      .then((state) => renderEnergyStatus(Boolean(state.kuytu_energy_saver_active), state.kuytu_energy_power_status))
+      .catch(() => {});
+  });
 
   $('save').addEventListener('click', async () => {
     const allowlist = lines('allow');
@@ -407,9 +419,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       });
       if (!result || result.ok !== true) throw new Error(result && result.error || 'Energy settings failed');
-      $('energy-settings-status').textContent = result.settings && result.settings.active
-        ? t('energyActive') : t('energyInactive');
-      $('energy-settings-status').classList.remove('error');
+      renderEnergyStatus(Boolean(result.settings && result.settings.active), result.settings && result.settings.lastStatus);
       $('message').textContent = t('energySaved');
     } catch (error) {
       $('energy-settings-status').textContent = t('failed', { e: error.message || error });
