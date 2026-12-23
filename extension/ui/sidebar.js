@@ -735,7 +735,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-findings').addEventListener('click', () => setPane('findings'));
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
   $('tab-scanner').addEventListener('click', () => setPane('scanner'));
-  $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); void refreshLabNetwork(); void refreshLabEnvironment(); });
+  $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); void refreshLabNetwork(); void refreshLabEnvironment(); void refreshLabImageCatalog(); });
   $('refresh-tools').addEventListener('click', refreshTools);
   $('lab-network-refresh').addEventListener('click', refreshLabNetwork);
   $('lab-environment-refresh').addEventListener('click', refreshLabEnvironment);
