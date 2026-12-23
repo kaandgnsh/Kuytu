@@ -20,7 +20,7 @@ The default launcher remembers the last selected mode. Modes are also available 
 - [x] Separate persistent Normal and Pentest profiles.
 - [x] Off-the-record Strict and Private profiles.
 - [x] Session tab restore per persistent mode.
-- [x] SQLite browsing history, bookmarks menu/toolbar and JSON import/export.
+- [x] SQLite browsing history, bookmark manager (edit/remove), menu/toolbar and JSON import/export.
 - [x] Download confirmation, filename/symlink/collision protection, persistent download history, progress list, pause/resume/cancel and open-file actions.
 - [x] Site permission prompts and a manager to view/reset stored permissions; deny non-HTTPS origins except localhost. Strict mode denies all site permissions.
 - [x] DNT/GPC headers, mixed-content blocking, WebRTC public-interface restriction, disabled DNS prefetch and hyperlink auditing.
