@@ -381,7 +381,7 @@ async function importChromiumCookies(browserKey, browserLabel, sourcePath = null
     Services.prompt.alert(
       window,
       "Çerez aktarımı tamamlandı",
-      `Aktarılan çerez: ${result.imported}\nAtlanan kayıt: ${result.skipped}\nPartitioned olduğu için atlanan: ${result.partitioned}`
+      `Aktarılan çerez: ${result.imported}\nAtlanan kayıt: ${result.skipped}\nPartitioned çerez: ${result.partitioned}\nPartitioned aktarımı: ${result.partitionedImported || 0}\nPartition anahtarı çözümlenemediği için atlanan: ${result.partitionedSkipped || 0}`
     );
   } catch (error) {
     Services.prompt.alert(
