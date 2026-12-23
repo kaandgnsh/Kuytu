@@ -18,8 +18,6 @@ let suggestionActiveIndex = -1;
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const DEFAULT_ARTWORK_ENABLED = true;
 const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
-const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 21 * 1024 * 1024;
-const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 3500000;
 const MAX_LOCAL_IMAGE_DIMENSION = 2560;
 const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
@@ -202,7 +200,7 @@ function renderLocalArtwork(dataUrl) {
   credit.textContent = "Kişisel görsel · Orijinal dosya, kalite kaybı olmadan"; credit.title = credit.textContent; credit.hidden = false;
   $("artwork-status").textContent = "Kişisel görsel kullanılıyor. Orijinal dosya değiştirilmeden saklanır.";
 }
-async function chooseLocalArtwork(file) {
+async async function chooseLocalArtwork(file) {
   $("artwork-status").textContent = "Görsel güvenli boyuta küçültülüyor…";
   try {
     const dataUrl = await readAndCompressLocalImage(file);
