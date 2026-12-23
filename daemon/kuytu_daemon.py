@@ -36,6 +36,7 @@ import sys
 import time
 import urllib.parse
 import uuid
+from collections import Counter
 from typing import Any
 from html import escape as html_escape
 
@@ -47,7 +48,7 @@ import proxy_addon  # noqa: E402
 import lab_images  # noqa: E402
 from scope import host_in_scope  # noqa: E402
 
-DAEMON_VERSION = "0.3.0"
+DAEMON_VERSION = "0.4.0"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
 SAFE_REPLY_BYTES = 920 * 1024
 
@@ -394,6 +395,31 @@ def is_utf8_text(body: bytes) -> bool:
         return "\x00" not in body.decode("utf-8")
     except UnicodeDecodeError:
         return False
+
+
+# Headers that say who the user is.
+TOKEN_HEADERS = {"cookie", "authorization", "x-api-key", "x-auth-token"}
+# The HTTP client writes these itself, or they would make the answer impossible to compare.
+UNREPEATABLE_HEADERS = {
+    "host", "content-length", "transfer-encoding", "connection", "proxy-connection", "proxy-authorization",
+    "proxy-authenticate", "keep-alive", "te", "trailer", "upgrade", "content-encoding", "accept-encoding",
+    "if-none-match", "if-modified-since", "if-match", "if-unmodified-since", "if-range", "range",
+}
+
+
+def compare_access(reference: bytes, status: int, body: bytes) -> tuple[str, float]:
+    """Say whether a role got what the original role got: same, partial, different, denied or error."""
+    if status >= 500:
+        return "error", 0.0
+    if not 200 <= status < 300:
+        return "denied", 0.0
+    if reference == body:
+        return "same", 1.0
+    # Compare words, not bytes: a token or a time in the page must not hide an equal answer.
+    first, second = (Counter(re.findall(rb"\w+", data)) for data in (reference, body))
+    total = sum(first.values()) + sum(second.values())
+    similarity = round(2 * sum((first & second).values()) / total, 3) if total else 0.0
+    return ("same" if similarity >= 0.95 else "partial" if similarity >= 0.6 else "different"), similarity
 
 
 class KuytuDaemon:
@@ -898,7 +924,7 @@ class KuytuDaemon:
         columns = (
             "id, id AS flow_uid, ts AS ts_start, duration_ms, method, scheme, host, port, path, url, "
             "status_code, content_type, req_body_len AS req_size, resp_body_len AS resp_size, "
-            "tls_json, in_scope, blocked, block_reason, context"
+            "tls_json, in_scope, blocked, block_reason, context, container"
         )
         conn = sqlite3.connect(str(self.capture_db))
         conn.row_factory = sqlite3.Row
@@ -1280,11 +1306,12 @@ class KuytuDaemon:
 
     # ---- Repeater (Z6) ----
 
-    def repeater_send(self, params: dict[str, Any]) -> dict[str, Any]:
-        url = str(params.get("url", "")).strip()
+    def _authorized_request(
+        self, url: str, method: str, headers: Any, body: bytes, timeout: float, verify_tls: bool
+    ) -> dict[str, Any]:
+        """Send one request, but only to a host that the scope and the engagement allow."""
         if not url or len(url) > 8192:
             raise ValueError("URL must contain 1-8192 characters")
-        method = str(params.get("method", "GET")).upper()
         if method not in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}:
             raise ValueError(f"Unsupported HTTP method: {method}")
         parsed = urllib.parse.urlparse(url)
@@ -1325,7 +1352,6 @@ class KuytuDaemon:
         if not host_in_scope(parsed.hostname, engagement_scope):
             raise PermissionError(f"Host {parsed.hostname} is outside the active engagement scope")
 
-        headers = params.get("headers", {})
         if not isinstance(headers, dict) or len(headers) > 64:
             raise ValueError("headers must be an object containing at most 64 entries")
         forbidden_headers = {
@@ -1347,21 +1373,6 @@ class KuytuDaemon:
                 raise ValueError(f"Header '{name}' is managed by the HTTP client and cannot be overridden")
             clean_headers[name] = value
 
-        body = params.get("body", "")
-        if not isinstance(body, str):
-            raise ValueError("body must be a UTF-8 text string")
-        if len(body.encode("utf-8")) > 262144:
-            raise ValueError("Request body exceeds the 256 KiB Repeater limit")
-        body_bytes = body.encode("utf-8") if body else b""
-        try:
-            timeout = float(params.get("timeout", 10.0))
-        except (TypeError, ValueError) as exc:
-            raise ValueError("timeout must be a number between 0.5 and 30 seconds") from exc
-        if not 0.5 <= timeout <= 30.0:
-            raise ValueError("timeout must be between 0.5 and 30 seconds")
-        verify_tls = bool(params.get("verify_tls", True))
-        redact = bool(params.get("redact", True))
-
         t0 = time.monotonic()
         conn, connected_ip = open_scoped_connection(
             parsed.hostname,
@@ -1377,47 +1388,173 @@ class KuytuDaemon:
             path = parsed.path or "/"
             if parsed.query:
                 path += "?" + parsed.query
-            conn.request(method, path, body=body_bytes if body_bytes else None, headers=clean_headers)
+            conn.request(method, path, body=body or None, headers=clean_headers)
             resp = conn.getresponse()
-            raw = resp.read(262144)
-            response_headers = [[str(k), str(v)] for k, v in resp.getheaders()]
-            content_type = str(resp.getheader("content-type", "") or "")
-            is_text = proxy_addon.is_textual_content_type(content_type)
-            if redact:
-                response_headers = proxy_addon.redact_headers(response_headers)
-                display_url = proxy_addon.redact_text(url)
-                if is_text:
-                    response_body = proxy_addon.redact_text(raw.decode("utf-8", errors="replace"))
-                    body_encoding = None
-                elif raw:
-                    response_body = f"[binary response omitted from redacted view; {len(raw)} bytes]"
-                    body_encoding = None
-                else:
-                    response_body = ""
-                    body_encoding = None
-            else:
-                display_url = url
-                if is_text:
-                    response_body = raw.decode("utf-8", errors="replace")
-                    body_encoding = None
-                else:
-                    response_body = base64.b64encode(raw).decode("ascii")
-                    body_encoding = "base64"
-            elapsed_ms = int((time.monotonic() - t0) * 1000)
-            result = {
-                "url": display_url,
+            return {
+                "raw": resp.read(262144),
                 "status": resp.status,
                 "reason": resp.reason,
-                "duration_ms": elapsed_ms,
-                "headers": response_headers,
-                "body": response_body,
-                "body_size": len(raw),
+                "headers": [[str(k), str(v)] for k, v in resp.getheaders()],
+                "content_type": str(resp.getheader("content-type", "") or ""),
+                "duration_ms": int((time.monotonic() - t0) * 1000),
                 "connected_ip": connected_ip,
-                "redacted": redact,
             }
-            if body_encoding:
-                result["body_encoding"] = body_encoding
-            return result
+        finally:
+            conn.close()
+
+    def repeater_send(self, params: dict[str, Any]) -> dict[str, Any]:
+        url = str(params.get("url", "")).strip()
+        method = str(params.get("method", "GET")).upper()
+        body = params.get("body", "")
+        if not isinstance(body, str):
+            raise ValueError("body must be a UTF-8 text string")
+        body_bytes = body.encode("utf-8")
+        if len(body_bytes) > 262144:
+            raise ValueError("Request body exceeds the 256 KiB Repeater limit")
+        try:
+            timeout = float(params.get("timeout", 10.0))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("timeout must be a number between 0.5 and 30 seconds") from exc
+        if not 0.5 <= timeout <= 30.0:
+            raise ValueError("timeout must be between 0.5 and 30 seconds")
+        redact = bool(params.get("redact", True))
+
+        reply = self._authorized_request(
+            url, method, params.get("headers", {}), body_bytes, timeout, bool(params.get("verify_tls", True))
+        )
+        raw = reply["raw"]
+        response_headers = reply["headers"]
+        is_text = proxy_addon.is_textual_content_type(reply["content_type"])
+        body_encoding = None
+        if redact:
+            response_headers = proxy_addon.redact_headers(response_headers)
+            url = proxy_addon.redact_text(url)
+            if is_text:
+                response_body = proxy_addon.redact_text(raw.decode("utf-8", errors="replace"))
+            elif raw:
+                response_body = f"[binary response omitted from redacted view; {len(raw)} bytes]"
+            else:
+                response_body = ""
+        elif is_text:
+            response_body = raw.decode("utf-8", errors="replace")
+        else:
+            response_body = base64.b64encode(raw).decode("ascii")
+            body_encoding = "base64"
+        result = {
+            "url": url,
+            "status": reply["status"],
+            "reason": reply["reason"],
+            "duration_ms": reply["duration_ms"],
+            "headers": response_headers,
+            "body": response_body,
+            "body_size": len(raw),
+            "connected_ip": reply["connected_ip"],
+            "redacted": redact,
+        }
+        if body_encoding:
+            result["body_encoding"] = body_encoding
+        return result
+
+    def _captured_tokens(self, flow: sqlite3.Row, container: str) -> dict[str, str]:
+        """Token headers that this container last sent to the same service. Cookies come from the browser."""
+        conn = sqlite3.connect(str(self.capture_db))
+        try:
+            rows = conn.execute(
+                "SELECT req_headers FROM flows WHERE scheme IS ? AND host = ? AND port IS ? AND container = ?"
+                " ORDER BY ts DESC LIMIT 50",
+                (flow["scheme"], flow["host"], flow["port"], container),
+            ).fetchall()
+        finally:
+            conn.close()
+        for (text,) in rows:
+            found = {
+                name: value for name, value in json.loads(text or "[]")
+                if name.lower() in TOKEN_HEADERS and name.lower() != "cookie"
+            }
+            if found:
+                return found
+        return {}
+
+    def authz_test(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Repeat a captured request as other roles and compare the answers.
+
+        The answer that the original role received is the reference. A role that
+        gets the same answer may be missing an access check.
+        """
+        conn = sqlite3.connect(str(self.capture_db))
+        conn.row_factory = sqlite3.Row
+        try:
+            flow = conn.execute("SELECT * FROM flows WHERE id = ?", (str(params.get("flow_id") or ""),)).fetchone()
+        finally:
+            conn.close()
+        if flow is None:
+            raise KeyError("The captured request was not found")
+        method = str(flow["method"]).upper()
+        if method not in {"GET", "HEAD", "OPTIONS"} and params.get("allow_changes") is not True:
+            raise PermissionError(f"{method} can change data on the target; it needs an explicit confirmation")
+        if not 200 <= int(flow["status_code"] or 0) < 300:
+            raise ValueError("Choose a request that succeeded; only a 2xx answer can be compared")
+        body = base64.b64decode(flow["req_body_b64"] or "")
+        if len(body) != int(flow["req_body_len"] or 0):
+            raise ValueError("The captured request body is incomplete")
+        roles = params.get("roles")
+        if not isinstance(roles, list) or not 1 <= len(roles) <= 8 or not all(isinstance(r, dict) for r in roles):
+            raise ValueError("Choose between 1 and 8 roles")
+
+        base_headers = {
+            name: value for name, value in json.loads(flow["req_headers"] or "[]")
+            if name.lower() not in TOKEN_HEADERS | UNREPEATABLE_HEADERS
+        }
+        reference = base64.b64decode(flow["resp_body_b64"] or "")[:262144]
+        results = []
+        for role in roles:
+            container = str(role.get("container") or "")
+            cookie = str(role.get("cookie") or "")
+            headers = dict(base_headers)
+            if container:
+                headers.update(self._captured_tokens(flow, container))
+                if cookie:
+                    headers["Cookie"] = cookie
+            reply = self._authorized_request(flow["url"], method, headers, body, 5.0, True)
+            location = next((v for k, v in reply["headers"] if k.lower() == "location"), "")
+            verdict, similarity = compare_access(reference, reply["status"], reply["raw"])
+            results.append({
+                "container": container,
+                "label": proxy_addon.redact_text(str(role.get("label") or container or "no session"))[:64],
+                "has_session": len(headers) > len(base_headers),
+                "status": reply["status"],
+                "size": len(reply["raw"]),
+                "location": proxy_addon.redact_text(location),
+                "similarity": similarity,
+                "verdict": verdict,
+            })
+        self._record_access_findings(flow, results)
+        return {"method": method, "status": flow["status_code"], "size": len(reference), "results": results}
+
+    def _record_access_findings(self, flow: sqlite3.Row, results: list[dict[str, Any]]) -> None:
+        same = [r for r in results if r["verdict"] == "same"]
+        # Without a session the page is public or unprotected; the roles add nothing to that.
+        public = next((r for r in same if not r["has_session"]), None)
+        rows = [("medium", "AZ1-NO-SESSION", "Same response without a session", public)] if public else [
+            ("high", "AZ1-ACCESS-CONTROL", "Another role received the same response", r) for r in same
+        ]
+        if not rows:
+            return
+        url = proxy_addon.redact_text(str(flow["url"]))[:8192]
+        conn = sqlite3.connect(str(self.capture_db))
+        try:
+            for severity, rule, title, result in rows:
+                who = result["label"] if result["has_session"] else "a signed-out visitor"
+                detail = (f"{flow['method']} gave {who} HTTP {result['status']} with"
+                          f" {round(result['similarity'] * 100)}% of the original answer. Check whether this access is intended.")
+                fingerprint = hashlib.sha256(f"{rule}|{flow['method']}|{url}|{result['container']}".encode()).hexdigest()[:32]
+                conn.execute(
+                    """INSERT OR IGNORE INTO findings
+                    (id, ts, flow_id, host, url, rule_id, severity, title, detail, status, source, fingerprint)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'authz', ?)""",
+                    (str(uuid.uuid4()), time.time(), flow["id"], flow["host"], url, rule, severity, title, detail, fingerprint),
+                )
+            conn.commit()
         finally:
             conn.close()
 
@@ -2238,6 +2375,8 @@ class KuytuDaemon:
                     }
             elif cmd == "repeater_send":
                 data = self.repeater_send(params)
+            elif cmd == "authz_test":
+                data = self.authz_test(params)
             elif cmd == "tor_status":
                 data = self.tor_status(
                     host=str(params.get("host", "127.0.0.1")),

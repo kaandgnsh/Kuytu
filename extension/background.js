@@ -943,7 +943,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       if (typeof msg.cmd !== 'string' || !msg.cmd.trim()) {
         return Promise.resolve({ ok: false, error: 'Invalid daemon command' });
       }
-      if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send' || msg.cmd === 'engagement_set' || msg.cmd === 'scan_start') {
+      if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send' || msg.cmd === 'authz_test' || msg.cmd === 'engagement_set' || msg.cmd === 'scan_start') {
         if (routingState.mode !== 'pentest') {
           return Promise.resolve({ ok: false, error: 'Pentest mode is required for this operation' });
         }
@@ -967,7 +967,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
             return { ok: false, error: 'Optional website activity and content consent is required before capture can start.' };
           }
           return syncScopeToDaemon()
-            .then(() => callDaemon(msg.cmd, params));
+            // The access test waits for up to eight answers of the target.
+            .then(() => callDaemon(msg.cmd, params, msg.cmd === 'authz_test' ? 90000 : undefined));
         }).catch((error) => ({
           ok: false,
           error: String(error && error.message ? error.message : error),

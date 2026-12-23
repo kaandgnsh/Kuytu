@@ -180,3 +180,15 @@ test('New Identity changes the active tab SOCKS authentication epoch', () => {
   assert.notEqual(after.proxy.password, before.proxy.password);
   assert.equal(after.reason.includes('ep1'), true);
 });
+
+test('only the proxy of Kuytu learns the container, and containers never share a connection', () => {
+  const at = (pentestProxy, cookieStoreId = 'firefox-container-3') =>
+    decide('https://shop.example/', { mode: 'pentest', pentestProxy: { enabled: true, ...pentestProxy } }, { cookieStoreId }).proxy;
+  const own = at({ preset: 'kuytu_mitm' });
+  assert.equal(atob(own.proxyAuthorizationHeader.replace('Basic ', '')), 'kuytu:firefox-container-3');
+  assert.equal(own.connectionIsolationKey, 'firefox-container-3');
+  assert.notEqual(own.connectionIsolationKey, at({ preset: 'kuytu_mitm' }, 'firefox-container-4').connectionIsolationKey);
+  for (const other of [{ preset: 'burp' }, { preset: 'zap' }, { preset: 'custom', port: 9000 }, { preset: 'kuytu_mitm', host: '192.0.2.1' }]) {
+    assert.deepEqual(Object.keys(at(other)).sort(), ['host', 'port', 'type'], JSON.stringify(other));
+  }
+});

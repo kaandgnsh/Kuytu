@@ -25,6 +25,7 @@ import sys
 import time
 import urllib.parse
 import uuid
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -126,7 +127,8 @@ CREATE TABLE IF NOT EXISTS flows (
     in_scope INTEGER DEFAULT 1,
     blocked INTEGER DEFAULT 0,
     block_reason TEXT,
-    context TEXT DEFAULT 'pentest'
+    context TEXT DEFAULT 'pentest',
+    container TEXT DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_flows_ts ON flows(ts DESC);
 CREATE INDEX IF NOT EXISTS idx_flows_host ON flows(host);
@@ -421,8 +423,58 @@ def init_db(db_path: Path) -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.executescript(SCHEMA_SQL)
+    # A capture made before 0.4.0 has no container column.
+    if "container" not in {row[1] for row in conn.execute("PRAGMA table_info(flows)")}:
+        conn.execute("ALTER TABLE flows ADD COLUMN container TEXT DEFAULT ''")
     conn.commit()
     return conn
+
+
+def readable_body(message: Any) -> bytes:
+    """Return a body without gzip, deflate, br or zstd, so it can be read, checked and compared.
+
+    The output stops just above the storage limit: a few kilobytes from a hostile
+    site can unpack to gigabytes.
+    """
+    raw = message.raw_content or b""
+    encoding = message.headers.get("content-encoding", "").strip().lower()
+    limit = MAX_BODY_BYTES + 1
+    try:
+        if encoding in {"gzip", "x-gzip", "deflate"}:
+            try:
+                return zlib.decompressobj(47).decompress(raw, limit)
+            except zlib.error:
+                return zlib.decompressobj(-15).decompress(raw, limit)
+        if encoding == "br":
+            import brotli
+            return brotli.Decompressor().process(raw, output_buffer_limit=limit)
+        if encoding == "zstd":
+            try:
+                from compression import zstd
+            except ImportError:  # Python before 3.14
+                from backports import zstd
+            return zstd.ZstdDecompressor().decompress(raw, max_length=limit)
+    except Exception:  # A broken or unknown encoding: keep what the site sent.
+        pass
+    return raw
+
+
+CONTAINER_RE = re.compile(r"firefox-(?:default|private|container-\d{1,9})")
+
+
+def container_from_proxy_auth(value: str | None) -> str:
+    """Read the container that the browser names in Proxy-Authorization.
+
+    The header goes only to this proxy, so a site never sees the container.
+    """
+    try:
+        scheme, _, token = str(value or "").partition(" ")
+        user, _, container = base64.b64decode(token, validate=True).decode("ascii").partition(":")
+    except (ValueError, UnicodeDecodeError):
+        return ""
+    if scheme.lower() != "basic" or user != "kuytu" or not CONTAINER_RE.fullmatch(container):
+        return ""
+    return container
 
 
 
@@ -610,7 +662,7 @@ def export_flows_har(db_path: Path, redact: bool = True, limit: int = 500, host_
     return {
         "log": {
             "version": "1.2",
-            "creator": {"name": "Kuytu", "version": "0.3.0"},
+            "creator": {"name": "Kuytu", "version": "0.4.0"},
             "entries": entries,
         }
     }
@@ -662,7 +714,7 @@ def export_flows_warc(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     count = 0
     with out_path.open("wb") as fh:
-        info_body = ("software: Kuytu 0.3.0\r\nformat: WARC File Format 1.1\r\n").encode("utf-8")
+        info_body = ("software: Kuytu 0.4.0\r\nformat: WARC File Format 1.1\r\n").encode("utf-8")
         write_record(fh, "warcinfo", None, "application/warc-fields", info_body, time.time())
         for row in rows:
             rec = dict(zip(cols, row))
@@ -685,6 +737,9 @@ def export_flows_warc(
                 # Request targets and WARC target URIs can carry query credentials.
                 request_path = redact_text(request_path)
                 target_url = redact_text(target_url)
+            # The stored bodies are already decoded, so the record must not claim an encoding.
+            req_headers = [pair for pair in req_headers if str(pair[0]).lower() != "content-encoding"]
+            resp_headers = [pair for pair in resp_headers if str(pair[0]).lower() != "content-encoding"]
             req_headers = update_content_length(req_headers, len(req_raw))
             resp_headers = update_content_length(resp_headers, len(resp_raw))
             req_head = f"{rec['method']} {request_path} HTTP/1.1\r\n" + "\r\n".join(
@@ -726,6 +781,7 @@ class KuytuProxyAddon:
             "recording": True,
         }
         self._state_mtime: float = 0.0
+        self._containers: dict[str, str] = {}  # client connection -> container
         self._load_state()
 
     def _load_state(self) -> None:
@@ -760,7 +816,21 @@ class KuytuProxyAddon:
             (str(uuid.uuid4()), time.time(), flow_id, host, safe_url, rule_id, severity, safe_title, safe_detail, fp),
         )
 
+    def _take_container(self, flow: http.HTTPFlow) -> str:
+        # mitmproxy would forward this header to the site, so it is always removed.
+        container = container_from_proxy_auth(flow.request.headers.pop("Proxy-Authorization", None))
+        if container:
+            self._containers[flow.client_conn.id] = container
+        return self._containers.get(flow.client_conn.id, "")
+
+    def http_connect(self, flow: http.HTTPFlow) -> None:
+        self._take_container(flow)
+
+    def client_disconnected(self, client: Any) -> None:
+        self._containers.pop(client.id, None)
+
     def request(self, flow: http.HTTPFlow) -> None:
+        flow.metadata["kuytu_container"] = self._take_container(flow)
         self._load_state()
         host = flow.request.pretty_host
         flow.metadata["kuytu_start"] = time.time()
@@ -810,8 +880,10 @@ class KuytuProxyAddon:
         started = flow.metadata.get("kuytu_start", time.time())
         duration_ms = round((time.time() - started) * 1000.0, 2)
 
-        req_bytes = (flow.request.raw_content or b"")[:MAX_BODY_BYTES]
-        resp_bytes = (flow.response.raw_content or b"")[:MAX_BODY_BYTES] if flow.response else b""
+        req_content = readable_body(flow.request)
+        resp_content = readable_body(flow.response) if flow.response else b""
+        req_bytes = req_content[:MAX_BODY_BYTES]
+        resp_bytes = resp_content[:MAX_BODY_BYTES]
         req_headers = [[k, v] for k, v in flow.request.headers.items(multi=True)]
         resp_headers = [[k, v] for k, v in flow.response.headers.items(multi=True)] if flow.response else []
         content_type = flow.response.headers.get("content-type", "") if flow.response else ""
@@ -829,8 +901,8 @@ class KuytuProxyAddon:
                 id, ts, method, url, scheme, host, port, path,
                 req_headers, req_body_b64, req_body_len,
                 status_code, reason, resp_headers, resp_body_b64, resp_body_len,
-                content_type, duration_ms, tls_json, in_scope, blocked, block_reason
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                content_type, duration_ms, tls_json, in_scope, blocked, block_reason, container
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 flow_id,
@@ -843,18 +915,19 @@ class KuytuProxyAddon:
                 flow.request.path,
                 json.dumps(req_headers),
                 base64.b64encode(req_bytes).decode("ascii") if req_bytes else "",
-                len(flow.request.raw_content or b""),
+                len(req_content),
                 flow.response.status_code if flow.response else 0,
                 flow.response.reason if flow.response else "",
                 json.dumps(resp_headers),
                 base64.b64encode(resp_bytes).decode("ascii") if resp_bytes else "",
-                len(flow.response.raw_content or b"") if flow.response else 0,
+                len(resp_content),
                 content_type,
                 duration_ms,
                 json.dumps(tls_info),
                 in_scope,
                 blocked,
                 block_reason,
+                flow.metadata.get("kuytu_container", ""),
             ),
         )
 

@@ -63,6 +63,15 @@
           <div><h3 data-i18n="requestBody">İstek gövdesi</h3><pre id="request-body"></pre></div>
           <div><h3 data-i18n="responseBody">Yanıt gövdesi</h3><pre id="response-body"></pre></div>
         </div>
+        <section class="subpanel" aria-labelledby="access-title">
+          <h3 id="access-title" data-i18n="accessTitle">Yetki testi</h3>
+          <p class="privacy-note" data-i18n="accessHint">Bu isteği başka rollerle yineler ve yanıtları karşılaştırır. Her rol için ayrı bir konteynerde oturum aç.</p>
+          <div id="access-roles" class="access-roles"></div>
+          <label id="access-changes-row" class="access-role" hidden><input id="access-changes" type="checkbox"><span data-i18n="accessChanges">Bu istek hedefte veri değiştirebilir. Yine de gönder.</span></label>
+          <button id="access-run" class="secondary full" type="button" data-i18n="accessRun" disabled>Seçili rollerle dene</button>
+          <p id="access-status" class="scope-hint" role="status" aria-live="polite" hidden></p>
+          <div id="access-results" class="entry-list"></div>
+        </section>
         <p class="privacy-note" data-i18n="redactionNote">Detaylar hassas başlıklar ve bilinen token biçimleri maskelenerek istenir.</p>
       </section>
     </section>

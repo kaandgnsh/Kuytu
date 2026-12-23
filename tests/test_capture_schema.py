@@ -100,13 +100,14 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
             "recording": True,
         }
         addon._load_state = lambda: None
+        addon._containers = {}
         request = SimpleNamespace(
             pretty_host="example.com",
             host="192.0.2.44",
             port=443,
             headers={"Host": "example.com"},
         )
-        flow = SimpleNamespace(request=request, metadata={}, response=None)
+        flow = SimpleNamespace(request=request, metadata={}, response=None, client_conn=SimpleNamespace(id="1"))
         response = SimpleNamespace(status_code=403)
         fake_http = SimpleNamespace(Response=SimpleNamespace(make=lambda *args, **kwargs: response))
         with patch.object(proxy_addon, "http", fake_http):

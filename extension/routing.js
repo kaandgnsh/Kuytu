@@ -241,12 +241,20 @@ function decideRoute(details, state) {
         host: cfg.pentestProxy.host || '127.0.0.1',
         port: cfg.pentestProxy.port || 18080,
       };
+      const proxy = {
+        type: cfg.pentestProxy.type || base.type,
+        host: cfg.pentestProxy.host || base.host,
+        port: cfg.pentestProxy.port || base.port,
+      };
+      // Kuytu's own proxy records which container sent a request and removes this
+      // header. Another proxy could forward it to the site, so it never gets it.
+      if (cfg.pentestProxy.preset === 'kuytu_mitm' && proxy.type === 'http' && isLoopbackHost(proxy.host)) {
+        proxy.proxyAuthorizationHeader = 'Basic ' + btoa('kuytu:' + cookieStoreId);
+        // Two containers must not share a connection, or the first one would own both.
+        proxy.connectionIsolationKey = cookieStoreId;
+      }
       return {
-        proxy: {
-          type: cfg.pentestProxy.type || base.type,
-          host: cfg.pentestProxy.host || base.host,
-          port: cfg.pentestProxy.port || base.port,
-        },
+        proxy,
         reason: `pentest-proxy:${cfg.pentestProxy.preset || 'custom'}`,
         blocked: false,
       };

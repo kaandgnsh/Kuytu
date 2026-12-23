@@ -33,7 +33,13 @@ const TEXT = {
     scanTargets:'Yetkili hedef URL\'leri (satır başına bir tane)',startScan:'Taramayı başlat',scanSafety:'Nuclei resmi Docker imajı, bridge ağı ve sınırlı hız/kaynakla çalışır. DoS, fuzz ve intrusive etiketli şablonlar hariçtir; yine de sonuçları manuel doğrula.',
     scanJobs:'Tarama işleri',scanNoJobs:'Henüz tarama işi yok.',scanStarting:'Tarama işi başlatılıyor…',scanStarted:'Tarama işi başlatıldı: {id}',
     scanStartError:'Tarama başlatılamadı: {error}',scanStop:'Durdur',scanStopError:'Tarama durdurulamadı: {error}',scanStopped:'Tarama durduruldu.',
-    scanStatus:'Durum: {status} • Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları',daemonFailed:'Yerel daemon isteği başarısız.'
+    scanStatus:'Durum: {status} • Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları',daemonFailed:'Yerel daemon isteği başarısız.',
+    accessTitle:'Yetki testi',accessHint:'Bu isteği başka rollerle yineler ve yanıtları karşılaştırır. Her rol için ayrı bir konteynerde oturum aç.',
+    accessChanges:'Bu istek hedefte veri değiştirebilir. Yine de gönder.',accessRun:'Seçili rollerle dene',accessNoSession:'Oturumsuz',accessDefault:'Konteynersiz',
+    accessDeleted:'Silinmiş konteyner',accessRunning:'Roller deneniyor…',accessNoRole:'En az bir rol seç.',accessConfirm:'Bu istek veri değiştirebilir. Göndermek için önce yukarıdaki kutuyu işaretle.',accessError:'Yetki testi yapılamadı: {error}',
+    accessDone:'Özgün yanıt: HTTP {status}, {size} bayt. Aynı yanıtı alan rol var; erişim denetimi eksik olabilir. Bulgular listesine eklendi.',accessDonePublic:'Özgün yanıt: HTTP {status}, {size} bayt. Oturum olmadan da aynı yanıt geliyor: sayfa herkese açık ya da korumasız.',accessDoneClean:'Özgün yanıt: HTTP {status}, {size} bayt. Hiçbir rol aynı yanıtı almadı.',
+    accessSame:'Aynı yanıtı aldı',accessPartial:'Benzer yanıt aldı; elle karşılaştır',accessDifferent:'Farklı yanıt aldı',
+    accessDenied:'Erişim reddedildi',accessServerError:'Sunucu hatası; sonuç belirsiz',accessEmpty:'bu sitede oturumu yok',accessSimilar:'%{percent} benzer'
   },
   en: {
     subtitle:'Local traffic and security workspace',connecting:'Connecting…',connected:'Daemon connected',offline:'Daemon unavailable',
@@ -67,7 +73,13 @@ const TEXT = {
     scanTargets:'Authorized target URLs (one per line)',startScan:'Start scan',scanSafety:'Uses the official Nuclei Docker image, bridge network and bounded rate/resources. DoS, fuzz and intrusive tagged templates are excluded; manually verify findings.',
     scanJobs:'Scan jobs',scanNoJobs:'No scan jobs yet.',scanStarting:'Starting scan job…',scanStarted:'Scan job started: {id}',
     scanStartError:'Scan could not start: {error}',scanStop:'Stop',scanStopError:'Scan could not be stopped: {error}',scanStopped:'Scan stopped.',
-    scanStatus:'Status: {status} • Targets: {count} • Findings: {findings}',scanLog:'Recent log output',daemonFailed:'The local daemon request failed.'
+    scanStatus:'Status: {status} • Targets: {count} • Findings: {findings}',scanLog:'Recent log output',daemonFailed:'The local daemon request failed.',
+    accessTitle:'Access test',accessHint:'Repeats this request as other roles and compares the answers. Sign in to each role in its own container.',
+    accessChanges:'This request can change data on the target. Send it anyway.',accessRun:'Try the selected roles',accessNoSession:'No session',accessDefault:'No container',
+    accessDeleted:'Deleted container',accessRunning:'Trying the roles…',accessNoRole:'Choose at least one role.',accessConfirm:'This request can change data. Tick the box above to send it.',accessError:'The access test failed: {error}',
+    accessDone:'Original answer: HTTP {status}, {size} bytes. A role got the same answer, so an access check may be missing. It was added to Findings.',accessDonePublic:'Original answer: HTTP {status}, {size} bytes. The same answer comes without a session: the page is public or not protected.',accessDoneClean:'Original answer: HTTP {status}, {size} bytes. No role got the same answer.',
+    accessSame:'Got the same answer',accessPartial:'Got a similar answer; compare it yourself',accessDifferent:'Got a different answer',
+    accessDenied:'Access denied',accessServerError:'Server error; the result is unclear',accessEmpty:'no session on this site',accessSimilar:'{percent}% similar'
   }
 };
 
@@ -199,6 +211,22 @@ async function refreshStatus() {
   updateScanAvailability();
 }
 
+let containers = new Map(); // cookieStoreId -> { name, colorCode }
+async function loadContainers() {
+  const list = await browser.contextualIdentities.query({}).catch(() => []);
+  containers = new Map(list.map((item) => [item.cookieStoreId, item]));
+}
+function containerName(id) {
+  if (!id || id === 'firefox-default') return t('accessDefault');
+  return containers.get(id)?.name || t('accessDeleted');
+}
+function containerMark(id) {
+  const mark = make('span', 'container-mark');
+  const dot = make('span', 'container-dot');
+  dot.style.background = containers.get(id)?.colorCode || 'var(--muted)';
+  mark.append(dot, containerName(id));
+  return mark;
+}
 function renderFlowRow(flow) {
   const button = make('button', 'entry flow-entry');
   button.type = 'button';
@@ -209,6 +237,7 @@ function renderFlowRow(flow) {
     flow.duration_ms == null ? '' : String(flow.duration_ms) + ' ms',
     displayTime(flow.ts_start)
   ].filter(Boolean).join(' · '));
+  if (flow.container && flow.container !== 'firefox-default') meta.append(' · ', containerMark(flow.container));
   button.append(title, meta);
   button.addEventListener('click', () => openFlow(flow.id));
   return button;
@@ -220,6 +249,7 @@ async function loadTraffic(reset = false) {
     $('flows').replaceChildren(make('p', 'empty', t('loading')));
   }
   try {
+    await loadContainers();
     const result = await daemon('capture_list', { limit: pageSize, offset });
     const rows = Array.isArray(result.flows) ? result.flows : [];
     if (reset) $('flows').replaceChildren();
@@ -288,10 +318,93 @@ async function openFlow(flowId) {
     $('response-headers').textContent = headersText(flow.response_headers);
     $('request-body').textContent = flow.request_body_text || t('noBody');
     $('response-body').textContent = flow.response_body_text || t('noBody');
+    void showAccessTest(flow);
     $('flow-detail').hidden = false;
     $('flow-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
     showMessage(t('detailError', { error: error.message || error }), true);
+  }
+}
+let accessFlow = null;
+async function showAccessTest(flow) {
+  accessFlow = flow;
+  const ids = ['firefox-default', ...containers.keys()].filter((id) => id !== (flow.container || 'firefox-default'));
+  $('access-roles').replaceChildren(...['', ...ids].map((id) => {
+    const row = make('label', 'access-role');
+    const box = make('input');
+    box.type = 'checkbox';
+    box.value = id;
+    box.checked = id === '';
+    row.append(box, id ? containerMark(id) : t('accessNoSession'));
+    return row;
+  }));
+  $('access-changes').checked = false;
+  $('access-changes-row').hidden = ['GET', 'HEAD', 'OPTIONS'].includes(flow.method);
+  $('access-results').replaceChildren();
+  $('access-status').hidden = true;
+  $('access-run').disabled = false;
+  // Choose the containers that are signed in, or at least known, on this site.
+  for (const box of $('access-roles').querySelectorAll('input')) {
+    if (box.value && await roleCookie(box.value, flow).catch(() => '')) box.checked = true;
+  }
+}
+async function roleCookie(container, flow) {
+  const cookies = await browser.cookies.getAll({
+    storeId: container,
+    url: `${flow.scheme}://${flow.host}${flow.path || '/'}`,
+    firstPartyDomain: null
+  });
+  return cookies.map((cookie) => cookie.name + '=' + cookie.value).join('; ');
+}
+function renderAccessResult(result) {
+  const row = make('div', 'entry access-result');
+  const heading = make('div', 'finding-heading');
+  const label = t('access' + {
+    same: 'Same', partial: 'Partial', different: 'Different', denied: 'Denied', error: 'ServerError'
+  }[result.verdict]);
+  const title = make('strong', 'entry-title');
+  title.append(result.container ? containerMark(result.container) : t('accessNoSession'));
+  const severity = { same: 'high', partial: 'medium' }[result.verdict] || 'info';
+  heading.append(title, make('span', 'severity severity-' + severity, label));
+  row.append(heading, make('span', 'entry-meta', [
+    'HTTP ' + result.status,
+    result.similarity ? t('accessSimilar', { percent: Math.round(result.similarity * 100) }) : '',
+    result.location,
+    result.container && !result.has_session ? t('accessEmpty') : ''
+  ].filter(Boolean).join(' · ')));
+  return row;
+}
+async function runAccessTest() {
+  const flow = accessFlow;
+  const chosen = [...$('access-roles').querySelectorAll('input:checked')].map((box) => box.value);
+  const status = $('access-status');
+  status.hidden = false;
+  status.classList.remove('error');
+  const unconfirmed = !$('access-changes-row').hidden && !$('access-changes').checked;
+  if (!chosen.length || unconfirmed) {
+    status.textContent = t(chosen.length ? 'accessConfirm' : 'accessNoRole');
+    return;
+  }
+  $('access-run').disabled = true;
+  $('access-results').replaceChildren();
+  status.textContent = t('accessRunning');
+  try {
+    const roles = await Promise.all(chosen.map(async (container) => ({
+      container, label: container ? containerName(container) : '', cookie: container ? await roleCookie(container, flow) : ''
+    })));
+    const reply = await daemon('authz_test', { flow_id: flow.id, roles, allow_changes: $('access-changes').checked });
+    if (flow !== accessFlow) return; // The user opened another request.
+    $('access-results').replaceChildren(...reply.results.map(renderAccessResult));
+    const same = reply.results.filter((result) => result.verdict === 'same');
+    const key = same.some((result) => !result.has_session) ? 'accessDonePublic' : same.length ? 'accessDone' : 'accessDoneClean';
+    status.textContent = t(key, { status: reply.status, size: reply.size });
+    void loadFindings();
+  } catch (error) {
+    if (flow !== accessFlow) return;
+    status.classList.add('error');
+    status.textContent = t('accessError', { error: error.message || error });
+  } finally {
+    if (flow === accessFlow) $('access-run').disabled = false;
   }
 }
 async function updateFinding(id, status) {
@@ -781,6 +894,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('refresh').addEventListener('click', refreshAll);
   $('send-repeater').addEventListener('click', sendRepeater);
   $('load-more').addEventListener('click', () => loadTraffic(false));
+  $('access-run').addEventListener('click', runAccessTest);
   $('close-detail').addEventListener('click', () => { $('flow-detail').hidden = true; });
   $('export-har').addEventListener('click', exportHar);
   $('export-warc').addEventListener('click', exportWarc);

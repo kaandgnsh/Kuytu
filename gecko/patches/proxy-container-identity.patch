@@ -1,0 +1,26 @@
+diff --git a/netwerk/protocol/http/nsHttpChannelAuthProvider.cpp b/netwerk/protocol/http/nsHttpChannelAuthProvider.cpp
+index b11588283216..a7390abeeef9 100644
+--- a/netwerk/protocol/http/nsHttpChannelAuthProvider.cpp
++++ b/netwerk/protocol/http/nsHttpChannelAuthProvider.cpp
+@@ -14,6 +14,7 @@
+ #include "nsCRT.h"
+ #include "nsNetUtil.h"
+ #include "nsHttpHandler.h"
++#include "nsMixedContentBlocker.h"
+ #include "nsIHttpAuthenticator.h"
+ #include "nsIHttpChannelInternal.h"
+ #include "nsIAuthPrompt2.h"
+@@ -1598,7 +1599,12 @@ void nsHttpChannelAuthProvider::SetAuthorizationHeader(
+     if (mProxyInfo) {
+       nsAutoCString type;
+       mProxyInfo->GetType(type);
+-      if (type.EqualsLiteral("https") || type.EqualsLiteral("masque")) {
++      // Kuytu: a proxy on this computer may get the header without TLS. Its own
++      // capture proxy learns from it which container sent the request.
++      if (type.EqualsLiteral("https") || type.EqualsLiteral("masque") ||
++          (type.EqualsLiteral("http") &&
++           nsMixedContentBlocker::IsPotentiallyTrustworthyLoopbackHost(
++               mProxyInfo->Host()))) {
+         // Let this be overriden by anything from the cache.
+         auto const& pa = mProxyInfo->ProxyAuthorizationHeader();
+         if (!pa.IsEmpty()) {
