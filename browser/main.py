@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import time
@@ -42,10 +43,14 @@ ALLOWED_SCHEMES = {"http", "https"}
 
 
 def data_directory() -> Path:
-    # Keep all Kuytu profile data below one documented Linux user-data root.
-    base = Path.home() / ".local" / "share" / "kuytu" / "data"
-    base.mkdir(parents=True, exist_ok=True)
-    return base
+    # Follow the XDG Base Directory specification and keep Kuytu data isolated.
+    configured = os.environ.get("XDG_DATA_HOME")
+    base = Path(configured).expanduser() if configured else Path.home() / ".local" / "share"
+    if not base.is_absolute():
+        base = Path.home() / ".local" / "share"
+    target = base / "kuytu" / "data"
+    target.mkdir(parents=True, exist_ok=True)
+    return target
 
 
 def resolve_input(value: str, search_template: str = DEFAULT_SEARCH) -> QUrl:
