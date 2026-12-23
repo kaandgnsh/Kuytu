@@ -291,6 +291,8 @@ class KuytuDaemon:
             raise PermissionError("Refusing to install interception CA into normal or strict profile")
         if "pentest" not in low and "kuytu-m0-test" not in low and "kuytu-test" not in low:
             raise PermissionError("Profile directory must be an explicit pentest or isolated test profile")
+        if not p.is_dir() or not (p / "prefs.js").is_file():
+            raise FileNotFoundError("Choose an existing LibreWolf profile directory containing prefs.js")
         ca_pem = self.mitm_confdir / "mitmproxy-ca-cert.pem"
         if not ca_pem.exists():
             raise FileNotFoundError(f"CA certificate not generated yet: {ca_pem}")
@@ -306,10 +308,23 @@ class KuytuDaemon:
                 capture_output=True,
                 text=True,
             )
+        cert_name = "Kuytu Pentest Interception CA"
+        existing = subprocess.run(
+            [certutil, "-L", "-n", cert_name, "-d", f"sql:{p}"],
+            capture_output=True,
+            text=True,
+        )
+        if existing.returncode == 0:
+            subprocess.run(
+                [certutil, "-D", "-n", cert_name, "-d", f"sql:{p}"],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
         subprocess.run(
             [
                 certutil, "-A",
-                "-n", "Kuytu Pentest Interception CA",
+                "-n", cert_name,
                 "-t", "C,,",
                 "-i", str(ca_pem),
                 "-d", f"sql:{p}",

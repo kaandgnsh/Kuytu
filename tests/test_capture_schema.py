@@ -209,6 +209,16 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertIn(binary_request, warc_bytes)
         self.assertIn(binary_response, warc_bytes)
 
+    def test_ca_install_requires_a_real_dedicated_pentest_profile(self):
+        normal = pathlib.Path(self.temp.name) / "Normal"
+        normal.mkdir()
+        (normal / "prefs.js").write_text("// test profile", encoding="utf-8")
+        with self.assertRaises(PermissionError):
+            self.daemon.install_pentest_ca(str(normal))
+        pentest = pathlib.Path(self.temp.name) / "Kuytu Pentest"
+        pentest.mkdir()
+        with self.assertRaisesRegex(FileNotFoundError, "prefs.js"):
+            self.daemon.install_pentest_ca(str(pentest))
     def test_proxy_start_requires_an_enabled_nonempty_scope(self):
         with self.assertRaisesRegex(ValueError, "enabled scope guard"):
             self.daemon.start_proxy()
