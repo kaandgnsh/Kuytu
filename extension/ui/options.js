@@ -2,6 +2,39 @@
 
 const TXT = {
   tr: {
+    energyTitle:'Otomatik güç tasarrufu',
+    energyHelp:'Linux pil/AC durumunu yerel olarak algılar. Pilde veya eşik altında pilde değilken etkinleşir.',
+    energyMode:'Güç modu',
+    energyAutoMode:'Otomatik • pildeyken aç',
+    energyAlwaysOn:'Her zaman açık',
+    energyOffMode:'Kapalı',
+    energyThreshold:'Düşük pil eşiği (%)',
+    energyDiscard:'Uzun süre boşta kalan sekmeleri uyut',
+    energyDiscardHelp:'30 dakikadan uzun süredir erişilmeyen, sabitlenmemiş, ses çalmayan ve form değişikliği beklemeyen sekmeler.',
+    saveEnergy:'Güç ayarlarını kaydet',
+    energySaved:'Güç ayarları kaydedildi.',
+    energyActive:'Güç tasarrufu etkin.',
+    energyInactive:'Güç tasarrufu etkin değil.',
+    gesturesTitle:'Fare hareketleri',
+    gesturesHelp:'Sağ tuşu basılı tutup yön çiz. Sağ/sol rocker hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarında devre dışıdır.',
+    gesturesEnable:'Fare ve rocker hareketlerini etkinleştir',
+    gesturesMap:'← geri • → ileri • ↑ başa • ↓ sona • ↓→ sekmeyi kapat • ↑→ yeni sekme',
+    sponsorTitle:'YouTube SponsorBlock',
+    sponsorHelp:'SponsorBlock topluluk segmentlerini otomatik atlar. REiN YT dâhil YouTube videolarında çalışır. Tam video kimliği gönderilmez; yalnızca dört karakterlik SHA-256 öneki sorgulanır.',
+    sponsorEnable:'SponsorBlock’u etkinleştir',
+    sponsorConsent:'Açık rızanla SponsorBlock sunucusuna anonimleştirilmiş video hash öneki gönderilir.',
+    catSponsor:'Sponsor',
+    catSelfpromo:'Kendi tanıtımı',
+    catIntro:'Giriş',
+    catOutro:'Çıkış',
+    catInteraction:'Abone ol / etkileşim',
+    catPreview:'Ön izleme',
+    catMusic:'Konu dışı müzik',
+    catFiller:'Dolgu',
+    saveMedia:'Medya ayarlarını kaydet',
+    mediaSaved:'Medya ayarları kaydedildi.',
+    mediaPermission:'SponsorBlock için isteğe bağlı site etkinliği izni verilmedi; özellik kapalı kaldı.',
+    mediaCategories:'En az bir SponsorBlock kategorisi seç.',
     subtitle:'Gizlilik ve yönlendirme ayarları',
     title:'Pentest kapsam koruması',
     desc:'Pentest modunda yalnızca izin listesinde bulunan hedeflere istek gönderilir. Engelleme listesi her zaman önceliklidir.',
@@ -37,6 +70,39 @@ const TXT = {
     engExpired:'Kayıtlı yetkilendirme etkin değil: {reason}'
   },
   en: {
+    energyTitle:'Automatic Energy Saver',
+    energyHelp:'Detects Linux battery/AC state locally. It activates while on battery or below the configured threshold.',
+    energyMode:'Power mode',
+    energyAutoMode:'Automatic • enable on battery',
+    energyAlwaysOn:'Always on',
+    energyOffMode:'Off',
+    energyThreshold:'Low battery threshold (%)',
+    energyDiscard:'Sleep long-idle tabs',
+    energyDiscardHelp:'Tabs not accessed for 30+ minutes, unpinned, inaudible and without detected dirty form input.',
+    saveEnergy:'Save power settings',
+    energySaved:'Power settings saved.',
+    energyActive:'Energy Saver active.',
+    energyInactive:'Energy Saver inactive.',
+    gesturesTitle:'Mouse gestures',
+    gesturesHelp:'Hold the right button and draw a direction. Right/left rocker gestures are also supported. Gestures are disabled in text fields and media players.',
+    gesturesEnable:'Enable mouse and rocker gestures',
+    gesturesMap:'← back • → forward • ↑ top • ↓ bottom • ↓→ close tab • ↑→ new tab',
+    sponsorTitle:'YouTube SponsorBlock',
+    sponsorHelp:'Automatically skips community-submitted SponsorBlock segments on YouTube, including REiN YT videos. The full video ID is not sent; only a four-character SHA-256 prefix is queried.',
+    sponsorEnable:'Enable SponsorBlock',
+    sponsorConsent:'With your explicit opt-in, an anonymised video-hash prefix is sent to the SponsorBlock service.',
+    catSponsor:'Sponsor',
+    catSelfpromo:'Self promotion',
+    catIntro:'Intro',
+    catOutro:'Outro',
+    catInteraction:'Subscribe / interaction',
+    catPreview:'Preview',
+    catMusic:'Off-topic music',
+    catFiller:'Filler',
+    saveMedia:'Save media settings',
+    mediaSaved:'Media settings saved.',
+    mediaPermission:'Optional website-activity permission was not granted; SponsorBlock remains disabled.',
+    mediaCategories:'Select at least one SponsorBlock category.',
     subtitle:'Privacy and routing settings',
     title:'Pentest scope guard',
     desc:'In Pentest mode, requests are allowed only to allowlisted targets. Deny rules always take precedence.',
@@ -111,6 +177,28 @@ async function daemon(cmd, params = {}) {
   return response.data || {};
 }
 
+async function loadPowerAndMediaSettings() {
+  const stateResult = await send({ type: 'kuytu_get_state' });
+  const energy = (stateResult && stateResult.state && stateResult.state.energySaver) || {};
+  $('energy-mode').value = ['auto', 'on', 'off'].includes(energy.mode) ? energy.mode : 'auto';
+  $('energy-threshold').value = Number.isInteger(energy.lowBatteryPercent) ? energy.lowBatteryPercent : 25;
+  $('energy-discard').checked = energy.idleDiscard !== false;
+  $('energy-settings-status').textContent = energy.active ? t('energyActive') : t('energyInactive');
+
+  const local = await browser.storage.local.get({
+    kuytu_gesture_enabled: true,
+    kuytu_sponsorblock_enabled: false,
+    kuytu_sponsorblock_categories: ['sponsor', 'selfpromo', 'interaction']
+  });
+  $('gestures-enabled').checked = local.kuytu_gesture_enabled !== false;
+  $('sponsor-enabled').checked = Boolean(local.kuytu_sponsorblock_enabled);
+  const categories = new Set(Array.isArray(local.kuytu_sponsorblock_categories)
+    ? local.kuytu_sponsorblock_categories : []);
+  document.querySelectorAll('.sponsor-category').forEach((checkbox) => {
+    checkbox.checked = categories.has(checkbox.value);
+  });
+}
+
 async function loadScopeAndEngagement() {
   const result = await send({ type: 'kuytu_get_state' });
   const state = result.state || {};
@@ -165,6 +253,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   try {
     await loadScopeAndEngagement();
+    await loadPowerAndMediaSettings();
   } catch (error) {
     $('message').textContent = t('failed', { e: error.message || error });
     $('message').classList.add('error');
@@ -258,6 +347,66 @@ document.addEventListener('DOMContentLoaded', async () => {
     } finally {
       $('save-engagement').disabled = false;
     }
+  });
+
+  $('save-energy').addEventListener('click', async () => {
+    $('save-energy').disabled = true;
+    try {
+      const result = await send({
+        type: 'kuytu_set_energy_saver',
+        settings: {
+          mode: $('energy-mode').value,
+          lowBatteryPercent: Number($('energy-threshold').value),
+          idleDiscard: $('energy-discard').checked
+        }
+      });
+      if (!result || result.ok !== true) throw new Error(result && result.error || 'Energy settings failed');
+      $('energy-settings-status').textContent = result.settings && result.settings.active
+        ? t('energyActive') : t('energyInactive');
+      $('energy-settings-status').classList.remove('error');
+      $('message').textContent = t('energySaved');
+    } catch (error) {
+      $('energy-settings-status').textContent = t('failed', { e: error.message || error });
+      $('energy-settings-status').classList.add('error');
+    } finally {
+      $('save-energy').disabled = false;
+    }
+  });
+
+  $('gestures-enabled').addEventListener('change', async () => {
+    await browser.storage.local.set({ kuytu_gesture_enabled: $('gestures-enabled').checked });
+  });
+
+  $('save-media-settings').addEventListener('click', async () => {
+    const enabled = $('sponsor-enabled').checked;
+    const categories = Array.from(document.querySelectorAll('.sponsor-category:checked'))
+      .map((checkbox) => checkbox.value);
+    if (enabled && categories.length === 0) {
+      $('sponsor-settings-status').textContent = t('mediaCategories');
+      $('sponsor-settings-status').classList.add('error');
+      return;
+    }
+    if (enabled) {
+      let permitted = false;
+      try {
+        permitted = await browser.permissions.request({ data_collection: ['websiteActivity'] });
+      } catch (_error) {
+        permitted = false;
+      }
+      if (!permitted) {
+        $('sponsor-enabled').checked = false;
+        $('sponsor-settings-status').textContent = t('mediaPermission');
+        $('sponsor-settings-status').classList.add('error');
+        await browser.storage.local.set({ kuytu_sponsorblock_enabled: false });
+        return;
+      }
+    }
+    await browser.storage.local.set({
+      kuytu_sponsorblock_enabled: enabled,
+      kuytu_sponsorblock_categories: categories
+    });
+    $('sponsor-settings-status').textContent = t('mediaSaved');
+    $('sponsor-settings-status').classList.remove('error');
   });
 
   $('install-ca').addEventListener('click', async () => {
