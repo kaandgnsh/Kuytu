@@ -142,7 +142,9 @@ class KuytuDaemon:
     def _load_proxy_state(self) -> dict[str, Any]:
         if self.proxy_state_path.exists():
             try:
-                return json.loads(self.proxy_state_path.read_text(encoding="utf-8"))
+                state = json.loads(self.proxy_state_path.read_text(encoding="utf-8"))
+                if isinstance(state, dict):
+                    return state
             except Exception:
                 pass
         return {

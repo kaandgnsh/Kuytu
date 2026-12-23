@@ -259,6 +259,16 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         if (routingState.mode !== 'pentest') {
           return Promise.resolve({ ok: false, error: 'Capture proxy can only start in Pentest mode' });
         }
+        const guard = routingState.scopeGuard || {};
+        const allowlist = Array.isArray(guard.allowlist)
+          ? guard.allowlist.filter((rule) => typeof rule === 'string' && rule.trim())
+          : [];
+        if (!guard.enabled || allowlist.length === 0) {
+          return Promise.resolve({
+            ok: false,
+            error: 'Enable scope enforcement and add at least one authorized target before starting capture.',
+          });
+        }
         return syncScopeToDaemon()
           .then(() => callDaemon('proxy_start', msg.params || {}))
           .catch((error) => ({ ok: false, error: String(error && error.message ? error.message : error) }));
