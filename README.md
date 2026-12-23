@@ -16,11 +16,16 @@ Normal, Sıkı, Pentest ve Gizli için ayrı uygulama başlatıcıları kurulur.
 ## Gecko sürümündeki varsayılan entegrasyonlar
 
 - uBlock Origin: AMO üzerinden normal kurulum; kullanıcı kapatabilir/kaldırabilir.
-- SponsorBlock: AMO üzerinden normal kurulum; YouTube sponsor bölümlerini atlamak için.\n- Gesturefy: AMO üzerinden normal kurulum; fare ve rocker hareketleri için.\n- Web Archives: AMO üzerinden normal kurulum; sayfa ve bağlantıların arşiv kopyalarına erişmek için.\n- Rein: Remove YouTube Suggestions: AMO üzerinden normal kurulum; YouTube önerileri/Shorts ve arayüzünü özelleştirmek için.\n\nBu eklentiler Firefox’un resmi AMO dağıtımından indirilir, normal kurulum modundadır ve kullanıcı tarafından devre dışı bırakılabilir/kaldırılabilir. İlk açılışta internet gerekir; geniş site izinleri ve eklentilerin kendi gizlilik politikaları ayrıca gözden geçirilmelidir.
+- SponsorBlock: AMO üzerinden normal kurulum; YouTube sponsor bölümlerini atlamak için.
+- Gesturefy: AMO üzerinden normal kurulum; fare ve rocker hareketleri için.
+- Web Archives: AMO üzerinden normal kurulum; sayfa ve bağlantıların arşiv kopyalarına erişmek için.
+- Rein: Remove YouTube Suggestions: AMO üzerinden normal kurulum; YouTube önerileri/Shorts ve arayüzünü özelleştirmek için.
+
+Bu eklentiler Firefox’un resmi AMO dağıtımından indirilir, normal kurulum modundadır ve kullanıcı tarafından devre dışı bırakılabilir/kaldırılabilir. İlk açılışta internet gerekir; geniş site izinleri ve eklentilerin kendi gizlilik politikaları ayrıca gözden geçirilmelidir.
 - Google varsayılan arama; AI'sız DuckDuckGo, Brave Search ve Startpage seçenekleri.
 - Arama önerileri kapalı.
 
-İlk çalıştırmada uBlock Origin ve SponsorBlock'un AMO'dan kurulması için internet bağlantısı gerekir. Lisansları sırasıyla GPL-3.0-only ve LGPL-3.0-only'dir.
+İlk çalıştırmada eklentilerin AMO'dan kurulması için internet bağlantısı gerekir. Üçüncü taraf eklentilerin lisansları: uBlock Origin GPL-3.0-only, SponsorBlock LGPL-3.0-only, Gesturefy GPL-3.0-only, Web Archives GPL-3.0-only ve Rein MPL-2.0. Kuytu bu eklentilerin geliştiricisi değildir.
 
 ## Mevcut prototipin özellikleri (Gecko sürümünde henüz doğrulanmadı)
 
