@@ -16,6 +16,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
     def test_build_overlay_is_applied_before_gecko_compilation(self):
         build = (ROOT / "scripts" / "gecko-build.sh").read_text(encoding="utf-8")
         prepare = (ROOT / "scripts" / "gecko-prepare-migration.py").read_text(encoding="utf-8")
+        self.assertIn('gecko-verify-migrators.py" "$source_dir', build)
         self.assertIn('gecko-prepare-migration.py" "$source_dir"', build)
         self.assertIn('browser" / "base" / "content" / "browser.xhtml', prepare)
         self.assertIn('browser/content/kuytu-migration.js', prepare)
