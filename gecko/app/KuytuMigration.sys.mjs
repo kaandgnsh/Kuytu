@@ -387,7 +387,7 @@ function parseFirefoxProfilesIni(contents, profilesRoot) {
       : profile.Path;
     // Profiles.ini is user-controlled. Reject paths escaping the profile root
     // when it claims to use a relative profile path.
-    if (relative && !candidate.startsWith(profilesRoot + PathUtils.separator)) {
+    if (relative && !candidate.startsWith(profilesRoot + "/")) {
       return [];
     }
     return [{
