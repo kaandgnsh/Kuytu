@@ -32,20 +32,36 @@ Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsü
 - [x] Otomatik bellek boşaltma (Discarded) isteğe bağlı ve varsayılan olarak kapalı.
 - [x] CachyOS/Arch yerel kurulum, dört masaüstü başlatıcısı ve kaldırma.
 
-## Kuytu arayüz önizlemesi
+## Gecko geliştirme sürümünü hazırlama
 
-Depodaki anlık çalıştırılabilir önizleme, QtWebEngine/Chromium tabanlı eski prototiptir. Son arayüz güncellemesi koyu grafit/yeşil Kuytu temasını, markalı yeni sekme sayfasını, seçili arama motoruyla çalışan yeni sekme aramasını ve Google varsayılanını içerir. Bu önizleme, Gecko tabanlı nihai Kuytu sürümü değildir.
+Kuytu'nun hedef motoru Firefox ESR/Gecko'dur. Depoda artık ayrı Kuytu marka overlay'i, ilk çalıştırma profili, koyu arayüz CSS'i ve bağımsız masaüstü başlatıcısı bulunuyor. **Henüz hazır bir ikili indirme dosyası yok:** ilk Gecko derlemesi bu adımlarla yerel makinede oluşturulmalıdır.
 
-CachyOS/Arch üzerinde kaynak koddan denemek için:
+CachyOS/Arch üzerinde:
 
 ```bash
 git clone https://github.com/kaandgnsh/Kuytu.git
 cd Kuytu
-bash install.sh
-~/.local/bin/kuytu-browser
+bash scripts/gecko-checkout.sh
 ```
 
-Kurulum PySide6/QtWebEngine bağımlılıklarını sanal ortama indirir; ilk kurulum internet bağlantısı ve birkaç yüz MB alan gerektirir. Mevcut Firefox/LibreWolf profillerine dokunmaz. Bu önizlemeyi hassas işler veya güvenlik testleri için güvenilir Gecko ürünü olarak değerlendirme.
+Ardından Firefox kaynağını bootstrap et:
+
+```bash
+cd ~/src/kuytu-firefox-esr153
+./mach bootstrap
+```
+
+Bootstrap seçiminde Firefox for Desktop seç. Kuytu deposuna dön ve ikon üretimi için librsvg kur:
+
+```bash
+sudo pacman -S librsvg
+cd /path/to/Kuytu
+bash scripts/gecko-build.sh
+```
+
+Derleme başarılı olduktan sonra Kuytu smoke test penceresi açılır. Pencereyi kapattığında masaüstü başlatıcısı kurulur. Sonraki çalıştırma: uygulama menüsünden **Kuytu** veya `bash scripts/gecko-run.sh`.
+
+İlk sürüm Firefox ESR motoru, Kuytu markası, ayrı kullanıcı profili, DNT/GPC ve koyu tema temelini sağlar. Sekme grupları, Prism Download Manager, konteyner bazlı proxy/DNS ve özel imzalı güncelleme sistemi henüz tamamlanmış değildir. Mevcut Firefox/LibreWolf profillerine dokunulmaz.
 
 ## Eski Qt prototipini çalıştırma (hedef Gecko sürümü değil)
 
