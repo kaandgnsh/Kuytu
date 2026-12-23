@@ -1,86 +1,108 @@
 # Kuytu
 
-**Kuytu is a standalone desktop browser. It is not a Firefox/LibreWolf extension and does not require either browser to be installed.**
+**Kuytu is an independent Linux desktop browser built from Mozilla Firefox ESR source and powered by Gecko.** It is not a Firefox/LibreWolf extension or a QtWebEngine wrapper.
 
-Kuytu is planned as an independent desktop browser forked from Mozilla Firefox source and powered by Gecko. Firefox ESR is the base; Kuytu will have its own branding, UI and release cadence. See [Product Decisions](docs/PRODUCT_DECISIONS.md) and the [Gecko Migration Plan](docs/GECKO_MIGRATION_PLAN.md).
+[Türkçe README](README.tr.md) · [Detailed main README](README.md) · [Gecko build notes](gecko/README.md)
 
-## Profiles
+## Pinned Gecko release
 
-- **Normal:** Persistent cookies, site data, history and bookmarks for daily browsing.
-- **Strict:** Temporary in-memory profile. Site data is not persisted to disk; site permission requests are denied by default.
-- **Pentest:** Separate persistent profile. Only profile isolation exists today; proxy/capture/scope integration is not active yet.
-- **Private window:** Temporary/off-the-record profile independent of the selected mode.
+- Firefox ESR: `153.9.0`
+- Release tag: `FIREFOX_153_9_0esr_RELEASE`
+- Commit: `ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1`
+- Authoritative lock: `gecko/UPSTREAM.lock`
 
-The default launcher remembers the last selected mode. Modes are also available from the application menu and the in-browser Mode menu.
+The Mozilla source tree is not vendored in this repository. It is checked out separately at `~/src/kuytu-firefox-esr153`. The moving ESR branch is not followed automatically. New ESR releases and security updates must be reviewed and pinned deliberately.
 
-## Legacy prototype features (not yet verified in the Gecko build)
+## First setup and automated local build
 
-> The checked items below describe the old QtWebEngine/Chromium prototype only. They are not completed features in the approved Firefox ESR/Gecko target. Each must be ported and tested before being marked complete.
-
-- [x] Tabs, tab reordering, back/forward/reload/stop and tab context menu.
-- [x] Address/search bar with DuckDuckGo, Brave Search and Google choices.
-- [x] Separate persistent Normal and Pentest profiles.
-- [x] Off-the-record Strict and Private profiles.
-- [x] Session tab restore per persistent mode.
-- [x] SQLite browsing history, bookmark manager (edit/remove), menu/toolbar and JSON import/export.
-- [x] Download confirmation, filename/symlink/collision protection, persistent download history, progress list, pause/resume/cancel and open-file actions.
-- [x] Site permission prompts and a manager to view/reset stored permissions; deny non-HTTPS origins except localhost. Strict mode denies all site permissions.
-- [x] DNT/GPC headers, mixed-content blocking, WebRTC public-interface restriction, disabled DNS prefetch and hyperlink auditing.
-- [x] Built-in PDF viewing and print-to-PDF.
-- [x] Explicit local-file opening, user-initiated fullscreen video, keyboard shortcuts, find-in-page and zoom.
-- [x] Automatic background-tab freezing after five minutes, respecting the engine's `recommendedState`.
-- [x] Optional automatic tab discard, disabled by default.
-- [x] CachyOS/Arch user install, four desktop launchers and uninstaller.
-
-## Run the legacy Qt prototype (not the Gecko target)
-
-> The commands below install the old QtWebEngine prototype only. They are not the installation method for the future Firefox ESR/Gecko build.
-
-## Install on CachyOS / Arch
-
-Python 3.10+ with venv support is required. From the repository directory:
+On CachyOS/Arch Linux x86_64:
 
 ```bash
-bash install.sh
+git clone https://github.com/kaandgnsh/Kuytu.git
+cd Kuytu
+bash scripts/gecko-setup.sh
 ```
 
-The installer creates `~/.local/share/kuytu/venv` and four launchers: last-used mode, Normal, Strict and Pentest.
+This single command runs preflight checks, downloads the pinned Firefox source, offers to install `librsvg` when needed, starts Mozilla bootstrap, applies the Kuytu branding and feature overlays, compiles Firefox, launches a first-run smoke test, installs the user application and verifies the installation.
+
+Choose **Firefox for Desktop** in Mozilla's bootstrap interface. Review and approve any displayed package-manager and license actions yourself. Bootstrap is interactive on first setup. `bash install.sh` is a compatibility entry point to the same Gecko setup wizard; it does not install the legacy Qt prototype.
+
+## Subsequent builds
+
+After Mozilla bootstrap is complete and the pinned source checkout exists:
 
 ```bash
-~/.local/bin/kuytu-browser
-~/.local/bin/kuytu-browser --mode normal
-~/.local/bin/kuytu-browser --mode strict
-~/.local/bin/kuytu-browser --mode pentest
-~/.local/bin/kuytu-browser --private https://example.com
+bash scripts/gecko-build.sh
 ```
 
-Uninstall with `bash uninstall.sh`. The uninstaller removes Kuytu profiles and settings but leaves downloaded files untouched.
+This builds the browser, opens a temporary-profile smoke test, installs it into the user account and verifies the installation. Close the browser window to finish.
 
-## Development setup
+To compile only, without the smoke test or installation:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e .
-./kuytu-browser
+bash scripts/gecko-build.sh --build-only
 ```
 
-## Engine and security boundaries
+Read-only environment diagnostics:
 
-- Approved target: Firefox ESR source fork + Gecko.
-- Current QtWebEngine/Chromium shell is a legacy prototype, not the target runtime.
-- Current approved requirements: [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md).
-- Migration steps: [docs/GECKO_MIGRATION_PLAN.md](docs/GECKO_MIGRATION_PLAN.md).
+```bash
+bash scripts/gecko-doctor.sh
+bash scripts/gecko-preflight.sh
+```
 
-**Primary blocking work:** verify and pin the Firefox ESR upstream source revision, bootstrap and build Gecko on Arch/CachyOS, then implement the Kuytu application identity and browser shell. The full approved feature scope is tracked in the Product Decisions document.
+Verify an existing installation and create a portable archive:
 
-**Security note:** DNT/GPC headers do not force sites to honor them. WebRTC public-interface restriction is not complete leak protection or a Tor kill-switch. Strict mode does not provide a Gecko RFP-equivalent fingerprinting defence. Pentest mode does not currently start a proxy or route test traffic; it must not be treated as a ready-to-use authorised testing tool.
+```bash
+bash scripts/gecko-verify-install.sh
+bash scripts/gecko-package.sh
+```
 
-## Legacy prototypes
+Packaging archives the already installed application; it does not compile Firefox again. A SHA-256 checksum file is created beside the archive.
 
-The `extension/`, XPI, `web-ext`, Firefox Native Messaging and LibreWolf profile helpers in `scripts/kuytu_profiles.py` belong to the previous Gecko prototype. They are not used by the QtWebEngine browser runtime.
+## Full build through GitHub Actions
+
+The optional full build workflow is `.github/workflows/gecko-build.yml`.
+
+1. In the repository, open **Settings → Actions → Runners → New self-hosted runner** and register an Arch/CachyOS x86_64 machine.
+2. Run the runner as the same Linux account used for Mozilla bootstrap and add the custom label `kuytu-gecko-builder`. Keep the default `linux` and `x64` labels.
+3. Prepare the source and bootstrap environment once under that account:
+
+```bash
+bash scripts/gecko-checkout.sh --yes
+cd "$HOME/src/kuytu-firefox-esr153"
+./mach bootstrap
+```
+
+Choose **Firefox for Desktop** during bootstrap and review/approve the shown package and license operations. Install `librsvg` and keep at least 20 GiB of free build space.
+
+4. In GitHub, choose **Actions → Gecko Build → Run workflow**.
+
+The workflow verifies the pinned commit, compiles Gecko, verifies the installation and uploads the `.tar.gz`, `.sha256` and `gecko-build-manifest.txt` files as an Actions artifact. It does not use a standard GitHub-hosted runner; the registered self-hosted machine must be online. The regular CI workflow checks helper scripts and syntax; it does not perform a full Firefox compilation.
+
+## Source and build requirements
+
+- OS: CachyOS/Arch Linux is the initial target.
+- Architecture: x86_64.
+- RAM: 8 GiB minimum; more is recommended.
+- Initial source checkout: at least 45 GiB free.
+- Build stage: at least 20 GiB additional free space.
+- Reserve roughly 65 GiB or more for a comfortable first setup.
+- Internet access is needed for Mozilla source and bootstrap dependencies.
+
+## Feature and security status
+
+Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary Private session, Kuytu branding and a Gecko-based browser shell. Real-world browsing, GPU/video acceleration, DRM/codecs, extension compatibility, TLS/CA handling, sandboxing and privacy-leak tests must not be considered complete. Kuytu is not yet presented as a stable or independently security-audited browser.
+
+The Prism download-manager application fork/native-host integration, per-container network isolation and a dedicated signed update service are not complete features. See the main [README](README.md) and [Development Roadmap](docs/ROADMAP.md) for the detailed status.
+
+## Documentation check
+
+Check that the README files still match the pinned upstream release and build scripts:
+
+```bash
+python3 scripts/check-gecko-docs.py
+```
 
 ## License
 
-Mozilla Public License 2.0. See [LICENSE](LICENSE).
+Kuytu is licensed under MPL-2.0. Firefox source code and all third-party components remain subject to their own licenses and notices.
