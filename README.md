@@ -32,7 +32,7 @@ The installer does not change system packages, browser signature policy, existin
 For Arch Linux/CachyOS, install the development and optional capture tools, then install the current `web-ext` CLI:
 
     sudo pacman -S --needed nodejs npm mitmproxy nss
-    npm install --global web-ext@10
+    npm install --global web-ext@10@10
 
 `nodejs`/`npm` are used for development and tests, `mitmproxy` provides HTTP capture, and `nss` provides `certutil` for installing the interception CA into the Pentest profile. The Kuytu installer does not install system packages.
 Kuytu currently targets a native Linux LibreWolf package. Flatpak LibreWolf is not supported by the current installer because its sandboxed Native Messaging daemon bridge has not been implemented.
@@ -54,7 +54,7 @@ After installation, run from the repository root:
     npm install --global web-ext
     ./kuytu run
 
-The launcher starts LibreWolf with the extension temporarily installed in a disposable development profile. Use `./kuytu run --npx` to download `web-ext` through npm on first use, or pass `--browser /absolute/path/to/librewolf` to select a browser binary.
+The launcher starts LibreWolf with the extension temporarily installed in a disposable development profile. Use `./kuytu run --npx` to download `web-ext@10` through npm on first use, or pass `--browser /absolute/path/to/librewolf` to select a browser binary.
 
 For Pentest testing, create and launch an isolated profile once to generate its `prefs.js`:
 
@@ -65,7 +65,7 @@ Close LibreWolf, then start a disposable development session copied from that pr
 
     ./kuytu run --firefox-profile "$HOME/.librewolf/Kuytu Profiles/Kuytu Pentest"
 
-`web-ext` copies the source profile into a temporary profile; changes from the development session are not written back. In Kuytu settings, install the interception CA into the source `Kuytu Pentest` profile path. After the CA is created and imported, close the browser and run the same command again so the new temporary profile inherits the trusted CA.
+`web-ext` copies the source profile into a temporary profile; changes from the development session are not written back. `web-ext` copies profile data, including cookies and site storage, into the temporary profile. Never point this option at your everyday browser profile; use only a separate profile created by Kuytu. In Kuytu settings, install the interception CA into the source `Kuytu Pentest` profile path. After the CA is created and imported, close the browser and run the same command again so the new temporary profile inherits the trusted CA.
 
 This is a development session: the temporary extension installation ends when that browser session closes. Persistent daily use requires a Mozilla-signed XPI, which requires an AMO account and API credentials. Kuytu does not disable extension-signature enforcement or weaken browser policy.
 
