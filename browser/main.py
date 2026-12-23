@@ -898,7 +898,11 @@ class KuytuWindow(QMainWindow):
             url = self.tabs.widget(index).url().toString()
             if url.startswith(("http://", "https://")):
                 urls.append(url)
-        window = KuytuWindow(mode=mode, initial_urls=urls)
+        try:
+            window = KuytuWindow(mode=mode, initial_urls=urls)
+        except RuntimeError as error:
+            QMessageBox.warning(self, "Kuytu profili kullanımda", str(error))
+            return
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         key = id(window)
         _MODE_WINDOWS[key] = window
