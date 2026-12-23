@@ -70,7 +70,7 @@
 - [x] userChrome araç çubuğu/sekme durumları, erişilebilir klavye odağı ve reduced-motion kuralı iyileştirildi.
 - [x] `scripts/verify-gecko-profile.py` statik profil/tema/politika doğrulayıcısı eklendi ve Gecko CI adımına bağlandı; CI run #719 başarısız raporlandı; loglar alınamadı. Profil dosyaları üzerindeki eşdeğer statik kontroller bağımsız olarak geçti.
 - [x] Google varsayılanı, AI'sız DuckDuckGo, Brave Search ve Startpage Firefox'un yerel arama altyapısına eklendi; öneriler kapalı, adres çubuğundaki yerel motor seçimi kullanılabiliyor.
-- [ ] Kuytu'ya özgü arama öncesi motor seçici (adres çubuğunun altında) ve özel motor ekleme/yönetim ekranı.
+- [x] Kuytu yeni sekmesinde HTTPS doğrulamalı özel arama motoru ekleme, seçme ve kaldırma; tarayıcının genel varsayılan motorundan bağımsız.
 - [x] Kuytu yeni sekme WebExtension: aktif arama motoru API'si, profil içi saklanan hızlı erişim, ekleme/silme, klavye odağı ve açık/koyu tasarım.
 - [x] Varsayılan açık Wikimedia Commons tablo arka planı; her sekmede yeni eser, yüksek çözünürlük/lisans filtresi ve eser sayfası atfı.
 - [x] Yeni sekme arama alanına Wikipedia (Türkçe) arama seçeneği ve OpenSearch keşif tanımı.
