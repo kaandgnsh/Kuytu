@@ -41,6 +41,10 @@ async function main() {
     chromiumPartitionKeyToGecko("https://sub.example.com", true, baseDomain),
     "(https,example.com,f)"
   );
+  assert.equal(
+    chromiumPartitionKeyToGecko("https://sub.example.com:8443", true, baseDomain),
+    "(https,example.com,8443,f)"
+  );
   assert.equal(chromiumPartitionKeyToGecko("file:///tmp/a", false), null);
   assert.equal(chromiumPartitionKeyToGecko("https://example.com/path", false), null);
   assert.equal(chromiumPartitionKeyToGecko("", false), "");
