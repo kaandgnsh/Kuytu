@@ -66,7 +66,9 @@
 
 - [x] Gecko araçlar menüsüne “Başka tarayıcıdan veri aktar…” girişi eklendi; native MigrationUtils sihirbazını açar. Derleme hazırlığı kilitli ESR commit'ini doğrular ve modülü browser chrome'a bağlar; gerçek ESR build/runtime testi bekliyor.
 - [ ] `docs/BROWSER_MIGRATION.md` şartnamesine göre ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil algılama, veri türü bazında seçim, açık onay ve aktarım raporu.
-- [ ] Firefox kaynak profillerinden yer imleri, geçmiş, parolalar, çerezler ve açık sekmeleri ayrı ayrı doğrula; yerleşik migrator'ın gerçekten sunduğu kaynaklarla sınırlı kalma.
+- [x] Firefox `cookies.sqlite` salt-okunur çerez aktarımı; private browsing ve farklı konteyner çerezleri atlanır.
+- [ ] Firefox yer imleri/klasörleri ve geçmişini `places.sqlite` üzerinden içe aktar.
+- [ ] Firefox `logins.json` + `key4.db` parolalarını NSS ile güvenli biçimde içe aktar.
 - [x] Kilitli ESR 153.9.0 kaynağında Linux BraveProfileMigrator kaydı, Brave profil yolu ve anahtarlık tanımları doğrulandı; her derleme öncesi gecko-verify-migrators.py ile yeniden kontrol edilir. Bu migrator çerez/açık sekme aktarımı sağlamaz.
 - [x] Linux Brave/Chrome/Chromium çerez aktarımı: read-only SQLite + Secret Service/KWallet Safe Storage + v10 çözme; bilinmeyen sürümler ve partitioned çerezler güvenli biçimde atlanır.
 - [x] Firefox JSONLZ4/JSON oturum dosyalarından açık sekmeleri ve grup ad/renk/daraltılmış durumunu aktar; desteklenmeyen URL'leri atla.
