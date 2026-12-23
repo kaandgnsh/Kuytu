@@ -69,7 +69,10 @@
         "content/gestures.js",
         "content/energy-saver.js"
       ],
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "css": [
+        "content/energy-saver.css"
+      ]
     },
     {
       "matches": [
@@ -82,5 +85,6 @@
       ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; frame-src http: https:"
 }
