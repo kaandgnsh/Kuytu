@@ -6,6 +6,7 @@
 import pathlib
 import sys
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "daemon"))
@@ -42,6 +43,27 @@ class SecurityToolsTests(unittest.TestCase):
             self.daemon.hydra_lab_helper({"host": "localhost", "service": "ssh", "port": 0})
         with self.assertRaises(ValueError):
             self.daemon.hydra_lab_helper({"host": "localhost", "service": "telnet"})
+
+
+    def test_blackarch_missing_repository_is_reported_in_install_plan(self):
+        inventory = {
+            "supported": True, "family": "arch", "package_manager": "pacman",
+            "blackarch_repo_configured": False,
+            "tools": [{"id": "nmap", "package": "nmap", "installed": False}],
+        }
+        with mock.patch.object(self.daemon, "tools_inventory", return_value=inventory):
+            result = self.daemon.tools_install_plan({"tools": ["nmap"]})
+        self.assertEqual(result["command"][:3], ["sudo", "pacman", "-S"])
+        self.assertTrue(result["warnings"])
+        self.assertIn("BlackArch repository", result["warnings"][0])
+
+    def test_dispatcher_exposes_security_tool_commands(self):
+        inventory = self.daemon.handle({"id": 1, "cmd": "tools_inventory"})
+        hydra = self.daemon.handle({"id": 2, "cmd": "hydra_lab_helper",
+                                    "params": {"host": "localhost", "service": "ssh", "port": 2222}})
+        self.assertTrue(inventory["ok"])
+        self.assertTrue(hydra["ok"])
+        self.assertTrue(hydra["data"]["preview_only"])
 
     def test_install_plan_rejects_unknown_tool(self):
         with self.assertRaises(ValueError):
