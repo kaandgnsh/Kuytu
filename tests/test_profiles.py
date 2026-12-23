@@ -89,7 +89,7 @@ class KuytuProfileTests(unittest.TestCase):
         self.assertTrue(result["adopted"])
         self.assertEqual(validate_profile(path)["mode"], "normal")
         metadata_text = (path / ".kuytu-profile.json").read_text(encoding="utf-8")
-        self.assertTrue(metadata_text.endswith("\\n"))
+        self.assertTrue(metadata_text.endswith("\n"))
 
     def test_desktop_launchers_are_user_scoped_and_removable(self):
         applications = self.root / "applications"
