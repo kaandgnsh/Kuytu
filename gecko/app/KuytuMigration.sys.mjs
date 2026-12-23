@@ -541,6 +541,10 @@ async function importFirefoxProfileAutomatically() {
   const report = [];
   if (hasPlaces) {
     try {
+      const placesInfo = await IOUtils.stat(placesPath);
+      if (placesInfo.size > 1024 * 1024 * 1024) {
+        throw new Error("Firefox places.sqlite exceeds the 1 GiB safety limit.");
+      }
       const bookmarks = await importFirefoxBookmarks(placesPath);
       const history = await importFirefoxHistory(placesPath);
       report.push(`Yer imleri: ${bookmarks.imported}; geçmiş sayfası: ${history.imported}; ziyaret: ${history.visits}`);
@@ -550,6 +554,10 @@ async function importFirefoxProfileAutomatically() {
   }
   if (hasCookies) {
     try {
+      const cookiesInfo = await IOUtils.stat(cookiesPath);
+      if (cookiesInfo.size > 512 * 1024 * 1024) {
+        throw new Error("Firefox cookies.sqlite exceeds the 512 MiB safety limit.");
+      }
       const cookies = await importFirefoxCookies(cookiesPath);
       report.push(`Çerez: ${cookies.imported}; atlanan: ${cookies.skipped}`);
     } catch (error) {
