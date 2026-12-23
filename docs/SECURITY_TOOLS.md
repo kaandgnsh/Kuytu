@@ -42,7 +42,7 @@ The helper is deliberately a curated starting point, not a complete man-page rep
 
 ## Hydra Lab Helper
 
-The current helper is deliberately a **command preview only**. It accepts loopback addresses only (`127.0.0.1`, `::1`, `localhost`), a bounded service allowlist and a valid port. It inserts placeholders for the lab username and wordlist, and never executes Hydra. It is intended for an isolated local training target, not real accounts or external hosts.
+The current helper is deliberately a **command preview only**. It accepts loopback addresses only (`127.0.0.1`, `::1`, `localhost`), a bounded service allowlist and a valid port. It inserts placeholders for the lab username and wordlist; the HTTP POST form option also includes an editable sample login path, form fields and failure marker. It never executes Hydra. It is intended for an isolated local training target, not real accounts or external hosts.
 
 The helper is not a credential testing engine. For approved engagement work, use the separate authorization record and scope controls already enforced by Scan Center and Repeater; those controls do not turn this loopback helper into a remote password-guessing interface.
 
