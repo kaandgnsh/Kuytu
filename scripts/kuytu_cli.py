@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -240,18 +241,8 @@ def run_dev(args: argparse.Namespace) -> int:
         print("A native LibreWolf executable was not found. Kuytu's current Native Messaging installer does not support sandboxed Flatpak LibreWolf yet; install the native Linux package or pass --browser /absolute/path/to/librewolf.", file=sys.stderr)
         return 1
 
-    web_ext = shutil.which("web-ext")
-    executable: list[str]
-    if web_ext:
-        executable = [web_ext]
-    elif args.npx:
-        npx = shutil.which("npx")
-        if not npx:
-            print("--npx was requested, but npm/npx is not installed.", file=sys.stderr)
-            return 1
-        executable = [npx, "--yes", "web-ext@10"]
-    else:
-        print("web-ext is not installed. Run 'npm install --global web-ext@10' or use './kuytu run --npx' (downloads web-ext 10.x with npm on first use).", file=sys.stderr)
+    executable = resolve_web_ext_command(args.npx)
+    if not executable:
         return 1
 
     command = build_web_ext_command(
@@ -271,9 +262,40 @@ def run_dev(args: argparse.Namespace) -> int:
     return subprocess.run(command, check=False).returncode
 
 
+def installed_web_ext_version() -> tuple[int | None, str]:
+    executable = shutil.which("web-ext")
+    if not executable:
+        return None, "not installed"
+    try:
+        result = subprocess.run(
+            [executable, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=8,
+            check=False,
+        )
+        if result.returncode != 0:
+            return None, "version check failed"
+        output = (result.stdout or result.stderr).strip()
+        match = re.search(r"(\\d+)\\.", output)
+        if not match:
+            return None, output or "unknown version"
+        return int(match.group(1)), output
+    except (OSError, subprocess.SubprocessError):
+        return None, "version check failed"
+
+
 def resolve_web_ext_command(use_npx: bool = False) -> list[str] | None:
     web_ext = shutil.which("web-ext")
     if web_ext:
+        major, version = installed_web_ext_version()
+        if major is None or major < 10:
+            print(
+                f"web-ext 10.x or newer is required; found {version}. "
+                "Update with 'npm install --global web-ext@10'.",
+                file=sys.stderr,
+            )
+            return None
         return [web_ext]
     if use_npx:
         npx = shutil.which("npx")
@@ -343,7 +365,7 @@ def run_release(args: argparse.Namespace) -> int:
          "--out", str(REPO_ROOT / "dist" / "kuytu-unsigned.xpi")],
     ]
     for command in checks:
-        print("\\n[release check] " + " ".join(command))
+        print("[release check] " + " ".join(command))
         try:
             result = subprocess.run(command, check=False, cwd=REPO_ROOT)
         except OSError as exc:
@@ -361,7 +383,7 @@ def run_release(args: argparse.Namespace) -> int:
         )
         return 2
 
-    print("\\n[release] All checks passed. Requesting Mozilla unlisted signing.")
+    print("[release] All checks passed. Requesting Mozilla unlisted signing.")
     artifacts = REPO_ROOT / "dist"
     return subprocess.run(
         build_sign_command(executable, EXTENSION_DIR, artifacts),
