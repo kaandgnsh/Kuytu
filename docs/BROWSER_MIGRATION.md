@@ -44,7 +44,7 @@ ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` �
 
 ### Chromium yer imleri ve geçmişi
 
-Brave, Chrome, Chromium, Vivaldi, Opera ve Edge otomatik profil aktarımı `Bookmarks` JSON dosyasından klasör/yer imi ağacını; `History` SQLite veritabanından ziyaret zamanlarını ve desteklenen geçiş türlerini içe aktarır. Kaynak dosyalar salt okunur açılır. Tekrar içe aktarmada mevcut yer imi URL'leri atlanır; aynı URL, ziyaret zamanı ve geçiş türüne sahip geçmiş ziyaretleri yeniden eklenmez. Kaynak klasör ağacı mevcut Kuytu içe aktarma klasörleriyle birleştirilir.
+Brave, Chrome, Chromium, Vivaldi, Opera ve Edge otomatik profil aktarımı `Bookmarks` JSON dosyasından klasör/yer imi ağacını; `History` SQLite veritabanından ziyaret zamanlarını ve desteklenen geçiş türlerini içe aktarır. Kaynak dosyalar salt okunur açılır. Tekrar içe aktarmada mevcut yer imi URL'leri atlanır; aynı URL, ziyaret zamanı ve geçiş türüne sahip geçmiş ziyaretleri yeniden eklenmez. Aynı içe aktarma klasörü ve kaynak tarayıcının ana yer imi klasörleri yeniden kullanılır; yinelenen URL'ler atlanır. Yeni bağlantı içeren iç içe klasörler mevcut alt klasörlerin yanına eklenebilir.
 
 ### Çerez ve parola aktarımı
 
