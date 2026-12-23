@@ -17,16 +17,16 @@ def validate(source: pathlib.Path) -> None:
 
     catalog = migration_utils.read_text(encoding="utf-8")
     implementation = chrome_migrator.read_text(encoding="utf-8")
-    if not re.search(r"BraveProfileMigrator\\s*:\\s*{[^}]*moduleURI:\\s*[\"']resource:///modules/ChromeProfileMigrator.sys.mjs[\"'][^}]*platforms:\\s*\\[[^]]*\"linux\"", catalog, re.S):
+    if not re.search(r"BraveProfileMigrator\s*:\s*{[^}]*moduleURI:\s*[\"']resource:///modules/ChromeProfileMigrator.sys.mjs[\"'][^}]*platforms:\s*\[[^]]*\"linux\"", catalog, re.S):
         raise RuntimeError("Pinned Gecko does not register BraveProfileMigrator for Linux.")
-    brave_class = re.search(r"export class BraveProfileMigrator extends ChromeProfileMigrator\\s*{(?P<body>[^}]+)}", implementation, re.S)
+    brave_class = re.search(r"export class BraveProfileMigrator extends ChromeProfileMigrator\s*{(?P<body>[^}]+)}", implementation, re.S)
     if not brave_class:
         raise RuntimeError("Pinned Gecko has no BraveProfileMigrator implementation.")
     body = brave_class.group("body")
     for required in ('return "brave"', '"Brave"', '"Brave Browser Safe Storage"', '"Brave Browser"'):
         if required not in body:
             raise RuntimeError(f"Brave migrator is missing expected source setting: {required}")
-    resources = re.search(r"async getResources\\(aProfile\\)\\s*{(?P<body>.*?)\\n  }", implementation, re.S)
+    resources = re.search(r"async getResources\(aProfile\)\s*{(?P<body>.*?)\n  }", implementation, re.S)
     if not resources:
         raise RuntimeError("Could not inspect ChromeProfileMigrator.getResources().")
     resource_body = resources.group("body")
