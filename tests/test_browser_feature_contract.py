@@ -234,5 +234,30 @@ class BrowserFeatureContractTests(unittest.TestCase):
 
 
 
+    def test_newtab_wikipedia_search_and_artwork_default_on_contract(self):
+        root = ROOT / "gecko" / "newtab"
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        html = (root / "newtab.html").read_text(encoding="utf-8")
+        script = (root / "newtab.js").read_text(encoding="utf-8")
+        styles = (root / "newtab.css").read_text(encoding="utf-8")
+        opensearch = (root / "wikipedia-opensearch.xml").read_text(encoding="utf-8")
+        self.assertIn("https://commons.wikimedia.org/*", manifest["permissions"])
+        self.assertIn("https://upload.wikimedia.org/*", manifest["permissions"])
+        self.assertIn('id="artwork-enabled"', html)
+        self.assertIn('id="artwork-credit"', html)
+        self.assertIn('id="search-engine"', html)
+        self.assertIn('rel="search"', html)
+        self.assertIn("Category:Featured pictures of paintings", script)
+        self.assertIn("DEFAULT_ARTWORK_ENABLED = true", script)
+        self.assertIn("browser.search.get()", script)
+        self.assertIn("https://tr.wikipedia.org/w/index.php?search=", script)
+        self.assertIn('credentials: "omit"', script)
+        self.assertIn('referrerPolicy: "no-referrer"', script)
+        self.assertIn("upload.wikimedia.org", script)
+        self.assertIn("LicenseShortName", script)
+        self.assertIn("body.has-artwork", styles)
+        self.assertIn("Wikipedia", opensearch)
+
+
 if __name__ == "__main__":
     unittest.main()
