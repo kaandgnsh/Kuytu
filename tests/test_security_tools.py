@@ -29,7 +29,8 @@ class SecurityToolsTests(unittest.TestCase):
         result = self.daemon.hydra_lab_helper({"host": "127.0.0.1", "service": "ssh", "port": 2222})
         self.assertTrue(result["preview_only"])
         self.assertEqual(result["port"], 2222)
-        self.assertIn("<LAB_USERNAME>", result["command"])
+        self.assertIn("LAB_USERNAME", result["command"])
+        self.assertIn("/path/to/lab-wordlist.txt", result["command"])
         self.assertNotIn("subprocess", result)
 
     def test_hydra_helper_rejects_external_hosts(self):
