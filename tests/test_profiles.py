@@ -10,7 +10,17 @@ from unittest.mock import Mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from kuytu_profiles import PROFILE_DIRECTORY_NAMES, create_profile, launch_profile, list_profiles, render_user_js, validate_profile
+from kuytu_profiles import (
+    PROFILE_DIRECTORY_NAMES,
+    adopt_profile_user_js,
+    create_profile,
+    install_desktop_launchers,
+    launch_profile,
+    list_profiles,
+    remove_desktop_launchers,
+    render_user_js,
+    validate_profile,
+)
 
 
 class KuytuProfileTests(unittest.TestCase):
@@ -94,6 +104,8 @@ class KuytuProfileTests(unittest.TestCase):
         self.assertEqual(len(removed), 3)
 
     def test_desktop_launcher_install_refuses_unowned_entry(self):
+        for mode in ("normal", "strict", "pentest"):
+            create_profile(self.root, mode)
         applications = self.root / "applications"
         applications.mkdir()
         foreign = applications / "kuytu-normal.desktop"
