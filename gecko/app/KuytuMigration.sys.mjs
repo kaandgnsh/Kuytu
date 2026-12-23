@@ -25,6 +25,9 @@ const {
 const { importFirefoxCookies } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-firefox-cookies.sys.mjs"
 );
+const { LoginCSVImport } = ChromeUtils.importESModule(
+  "resource://gre/modules/LoginCSVImport.sys.mjs"
+);
 const {
   importFirefoxBookmarks,
   importFirefoxHistory,
@@ -46,6 +49,7 @@ const CHROMIUM_LOGINS_MENU_ID = "kuytu-import-chromium-logins";
 const FIREFOX_COOKIES_MENU_ID = "kuytu-import-firefox-cookies";
 const FIREFOX_BOOKMARKS_MENU_ID = "kuytu-import-firefox-bookmarks";
 const FIREFOX_HISTORY_MENU_ID = "kuytu-import-firefox-history";
+const PASSWORD_CSV_MENU_ID = "kuytu-import-password-csv";
 const MENU_MARKER = "kuytu-migration-entrypoint";
 const MAX_IMPORTED_TABS = 500;
 
@@ -260,6 +264,48 @@ async function importChromiumCookies(browserKey, browserLabel) {
 
 
 
+
+
+async function importPasswordCSV() {
+  const file = await chooseFile(
+    "Parola CSV dosyasını seç",
+    "Password CSV",
+    "*.csv"
+  );
+  if (!file) return;
+  if (!/\.csv$/i.test(file.leafName)) {
+    Services.prompt.alert(window, "Kuytu", "Yalnızca CSV parola dışa aktarım dosyası seçilebilir.");
+    return;
+  }
+  const accepted = Services.prompt.confirm(
+    window,
+    "Parolaları CSV'den aktar",
+    "CSV dosyası parolaları düz metin içerebilir. Dosyayı kaynağın tarayıcısındaki parola dışa aktarma özelliğiyle oluşturduğundan emin ol. Kuytu dosyayı yerel olarak okuyup parola kasasına aktaracak.\n\nAktarımdan sonra CSV dosyasını güvenli biçimde sil.\n\nDevam edilsin mi?"
+  );
+  if (!accepted) return;
+  try {
+    const info = await IOUtils.stat(file.path);
+    if (info.size > 64 * 1024 * 1024) {
+      throw new Error("Password CSV exceeds the 64 MiB safety limit.");
+    }
+    const report = await LoginCSVImport.importFromCSV(file.path);
+    const counts = new Map();
+    for (const row of report) {
+      const result = row.result || "unknown";
+      counts.set(result, (counts.get(result) || 0) + 1);
+    }
+    const summary = [...counts.entries()]
+      .map(([result, count]) => `${result}: ${count}`)
+      .join("\n");
+    Services.prompt.alert(
+      window,
+      "Parola aktarımı tamamlandı",
+      `İşlenen kayıt: ${report.length}\n${summary || "Rapor boş."}\n\nCSV dosyasını güvenli biçimde silmeyi unutma.`
+    );
+  } catch (error) {
+    Services.prompt.alert(window, "Parola aktarımı başarısız", error.message);
+  }
+}
 
 async function importFirefoxPlaces(kind) {
   const bookmarks = kind === "bookmarks";
@@ -478,6 +524,12 @@ function installMenuItems() {
     FIREFOX_HISTORY_MENU_ID,
     "Firefox geçmişini aktar…",
     () => importFirefoxPlaces("history")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    PASSWORD_CSV_MENU_ID,
+    "Parola CSV dosyasını aktar…",
+    importPasswordCSV
   );
 }
 
