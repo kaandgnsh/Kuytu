@@ -23,7 +23,7 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 - Node.js 18 or newer for installation-time regression checks.
 - `web-ext` (installable with npm) to launch the extension in a temporary development session; persistent distribution requires Mozilla signing credentials from AMO.
 - mitmdump from mitmproxy is required only for interception capture. The installer does not install it.
-- NSS certutil is required only to install the interception CA into a dedicated Pentest profile.
+- NSS certutil is required only to install the interception CA into a dedicated Pentest profile.\n- Starting the capture proxy requests optional `websiteActivity` consent; without consent the proxy does not start. Captured traffic is sent only to the local Kuytu daemon and stored locally.
 
 The installer does not change system packages, browser signature policy, existing profiles or browser preferences.
 
@@ -47,6 +47,14 @@ After installation, run from the repository root:
 The launcher starts LibreWolf with the extension temporarily installed in a disposable development profile. Use `./kuytu run --npx` to download `web-ext` through npm on first use, or pass `--browser /absolute/path/to/librewolf` to select a browser binary.
 
 This is a development session: the temporary extension installation ends when that browser session closes. Persistent daily use requires a Mozilla-signed XPI, which requires an AMO account and API credentials. Kuytu does not disable extension-signature enforcement or weaken browser policy.
+
+To request a Mozilla-signed unlisted XPI for self-distribution, set the AMO API credentials in the current shell only (never commit or store them in the repository):
+
+    export WEB_EXT_API_KEY='AMO_JWT_ISSUER'
+    export WEB_EXT_API_SECRET='AMO_JWT_SECRET'
+    ./kuytu sign
+
+The command requests signing and writes artifacts under `dist/`. Do not treat an artifact as installable until Mozilla reports successful signing. Then install the signed `.xpi` through LibreWolf's `about:addons` gear menu → “Install Add-on From File”.
 
 `./kuytu build` creates a local unsigned XPI and does not make it persistently installable.
 
