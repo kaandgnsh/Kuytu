@@ -17,7 +17,7 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 - User-scoped installer and safe uninstall command.
 - Built-in mouse/rocker gestures for navigation, scrolling, reload and tab management. Gestures stay out of editable fields and media players; mappings can be customised in Settings with rules such as `L back` and `DR close-tab` (up to four directions).
 - YouTube SponsorBlock integration with explicit opt-in, category selection and automatic skipping of community-marked `skip` segments. The full video ID is not sent; the recommended four-character SHA-256 prefix is used.
-- Linux Energy Saver polls battery/AC state once per minute from `/sys/class/power_supply`. Automatic mode enables low-motion styling while on battery and discards tabs idle for 30+ minutes, except active, pinned, audible or dirty-form tabs.
+- Linux Energy Saver polls battery/AC state once per minute from `/sys/class/power_supply`. Automatic mode enables low-motion styling while on battery and discards tabs idle for 30+ minutes, except active, pinned, audible or tabs with any previously edited form field. Dirty-form protection is persisted across background restarts.
 - A 2-, 3- or 4-pane workspace. HTTP(S) pages are shown in sandboxed iframes; some sites block embedding through CSP or X-Frame-Options. Those pages can be opened in a new tab instead.
 - Web Archives: context-menu access to Wayback history and Save Page Now, plus notifications for 404/410, DNS and selected connection failures. Archive tabs preserve the source container and Tor route.
 
@@ -105,7 +105,7 @@ After installing, run `python scripts/m0-selfcheck.py` from the repository. It v
 - SponsorBlock is off by default. Enabling it requests optional `websiteActivity` consent; revoking that permission disables it. Playback is not interrupted when no segment is available. Segments whose reported source-video duration materially differs from the current video are ignored to reduce wrong-version skips.
 - Wayback pages open only after a user action or an unavailable-page notification, and inherit the source tab's container/Tor context. A native local single-file HTML archive and a calendar UI are not implemented yet. WARC output from the capture proxy is a separate feature.
 - The four-pane workspace does not access the embedded pages' DOM. Pages run in sandboxed iframes; CSP or X-Frame-Options may refuse embedding. Kuytu does not attempt to bypass those restrictions.
-- Automatic Energy Saver depends on Linux sysfs battery data. If power status is unavailable, automatic mode does not guess that saving is needed. Tab discard is limited to HTTP(S) tabs idle for 30+ minutes that are unpinned, inaudible and have no detected unsaved form edits.
+- Automatic Energy Saver depends on Linux sysfs battery data. If power status is unavailable, automatic mode does not guess that saving is needed. Tab discard is limited to HTTP(S) tabs idle for 30+ minutes that are unpinned, inaudible and have no previously edited form fields.
 - Mouse gesture mappings are editable in Settings; only supported commands and up to four direction steps are accepted.
 
 ## Development checks
