@@ -60,7 +60,15 @@ def resolve_browser(explicit: str | None = None, which=shutil.which) -> str | No
         if "/" in explicit or explicit.startswith("."):
             path = Path(explicit).expanduser()
             return str(path.resolve()) if path.is_file() and os.access(path, os.X_OK) else None
-        return which(explicit)
+        resolved = which(explicit)
+        if resolved:
+            return resolved
+        if explicit == "librewolf":
+            for candidate in ("/usr/bin/librewolf", "/usr/lib/librewolf/librewolf", "/opt/librewolf/librewolf"):
+                path = Path(candidate)
+                if path.is_file() and os.access(path, os.X_OK):
+                    return str(path)
+        return None
 
     binary = which("librewolf")
     if binary:
