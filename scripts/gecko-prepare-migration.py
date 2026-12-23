@@ -101,7 +101,7 @@ def main() -> int:
         ensure_ascii=False,
         indent=2,
         sort_keys=True,
-    ) + "\\n"
+    ) + chr(10)
     temporary_manifest = manifest_path.with_suffix(".json.tmp")
     temporary_manifest.write_text(manifest_payload, encoding="utf-8")
     temporary_manifest.replace(manifest_path)
