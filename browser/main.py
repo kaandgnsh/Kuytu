@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
     QProgressBar, QTabWidget, QToolBar, QVBoxLayout, QWidget,
 )
 from PySide6.QtWebEngineCore import (
-    QWebEnginePage, QWebEngineProfile, QWebEngineSettings,
+    QWebEnginePage, QWebEngineProfile, QWebEngineSettings, QWebEnginePermission,
     QWebEngineUrlRequestInterceptor,
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -72,7 +72,7 @@ class BrowserPage(QWebEnginePage):
     def __init__(self, profile: QWebEngineProfile, window: "KuytuWindow", parent=None):
         super().__init__(profile, parent)
         self.window = window
-        self.featurePermissionRequested.connect(self.window.handle_permission_request)
+        self.permissionRequested.connect(self.window.handle_permission_request)
         self.fullScreenRequested.connect(self._deny_fullscreen)
 
     def createWindow(self, _window_type):
@@ -538,40 +538,32 @@ class KuytuWindow(QMainWindow):
                 ) if self.store else None
             )
 
-    def handle_permission_request(self, origin: QUrl, feature):
-        page = self.sender()
-        if self.private:
-            store = None
-        else:
-            store = self.store
-        origin_text = origin.toString()
-        if origin.scheme() != "https" or not origin.host():
-            page.setFeaturePermission(
-                origin, feature, QWebEnginePage.PermissionPolicy.PermissionDeniedByUser
-            )
+    def handle_permission_request(self, permission: QWebEnginePermission):
+        origin = permission.origin()
+        origin_host = origin.host().lower()
+        secure_origin = origin.scheme() == "https" or (
+            origin.scheme() == "http"
+            and origin_host in {"localhost", "127.0.0.1", "::1"}
+        )
+        if not secure_origin or not permission.isValid():
+            permission.deny()
             return
-        feature_id = int(feature)
-        saved = store.permission(origin_text, feature_id) if store else None
-        policy_enum = QWebEnginePage.PermissionPolicy
-        if saved is not None:
-            policy = policy_enum.PermissionGrantedByUser if saved == 1 else policy_enum.PermissionDeniedByUser
-            page.setFeaturePermission(origin, feature, policy)
-            return
-        remember = QCheckBox("Bu site için kararımı hatırla")
+
+        feature = permission.permissionType()
+        feature_name = getattr(feature, "name", str(feature))
         box = QMessageBox(self)
         box.setWindowTitle("Site izni")
-        box.setText(f"{origin.host()} şu izni istiyor:\\n{getattr(feature, 'name', str(feature))}")
+        box.setText(f"{origin.host()} şu izni istiyor:\n{feature_name}")
+        box.setInformativeText("İzin yalnızca bu güvenli kaynak için geçerli olur.")
         box.setIcon(QMessageBox.Icon.Question)
         allow = box.addButton("İzin ver", QMessageBox.ButtonRole.AcceptRole)
         deny = box.addButton("Engelle", QMessageBox.ButtonRole.RejectRole)
-        box.setCheckBox(remember)
         box.setDefaultButton(deny)
         box.exec()
-        granted = box.clickedButton() is allow
-        policy = policy_enum.PermissionGrantedByUser if granted else policy_enum.PermissionDeniedByUser
-        page.setFeaturePermission(origin, feature, policy)
-        if remember.isChecked() and store:
-            store.save_permission(origin_text, feature_id, 1 if granted else 0)
+        if box.clickedButton() is allow:
+            permission.grant()
+        else:
+            permission.deny()
 
     def find_in_page(self):
         text, ok = QInputDialog.getText(self, "Sayfada bul", "Aranacak metin:")
