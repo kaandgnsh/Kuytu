@@ -177,6 +177,15 @@ function callDaemon(cmd, params = {}, timeoutMs = 15000) {
   });
 }
 
+browser.permissions.onRemoved.addListener((removed) => {
+  const revoked = removed && Array.isArray(removed.data_collection)
+    && removed.data_collection.includes('websiteActivity');
+  if (revoked && nativePort) {
+    // Stop collecting immediately when the user revokes the optional consent.
+    void callDaemon('proxy_stop').catch(() => {});
+  }
+});
+
 let torHealthLastAttemptAt = 0;
 let torHealthCheckPromise = null;
 const TOR_HEALTH_MIN_INTERVAL_MS = 10000;
@@ -354,9 +363,19 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         }
         const params = Object.assign({}, msg.params || {});
         if (msg.cmd === 'engagement_set') params.scope = allowlist;
-        return syncScopeToDaemon()
-          .then(() => callDaemon(msg.cmd, params))
-          .catch((error) => ({ ok: false, error: String(error && error.message ? error.message : error) }));
+        const permissionCheck = msg.cmd === 'proxy_start'
+          ? browser.permissions.contains({ data_collection: ['websiteActivity'] })
+          : Promise.resolve(true);
+        return permissionCheck.then((permitted) => {
+          if (!permitted) {
+            return { ok: false, error: 'Optional website-activity consent is required before capture can start.' };
+          }
+          return syncScopeToDaemon()
+            .then(() => callDaemon(msg.cmd, params));
+        }).catch((error) => ({
+          ok: false,
+          error: String(error && error.message ? error.message : error),
+        }));
       }
       return callDaemon(msg.cmd, msg.params || {});
     }
