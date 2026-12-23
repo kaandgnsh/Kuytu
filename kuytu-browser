@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+if ! python3 -c 'from PySide6.QtWebEngineWidgets import QWebEngineView' >/dev/null 2>&1; then
+  echo "Kuytu için PySide6 ve QtWebEngine gerekli." >&2
+  echo "Kurulum: python3 -m pip install --user -e '$ROOT'" >&2
+  exit 1
+fi
+exec python3 -m browser.main "$@"
