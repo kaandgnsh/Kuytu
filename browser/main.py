@@ -968,7 +968,7 @@ class KuytuWindow(QMainWindow):
             counter += 1
         answer = QMessageBox.question(
             self, "İndirme onayı",
-            f"Bu dosyayı indirmek istiyor musun?\\n\\n{target.name}\\n{target.parent}",
+            f"Bu dosyayı indirmek istiyor musun?\n\n{target.name}\n{target.parent}",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -1190,8 +1190,8 @@ class KuytuWindow(QMainWindow):
     def about(self):
         QMessageBox.about(
             self, "Kuytu hakkında",
-            f"Kuytu bağımsız masaüstü tarayıcısı {APP_VERSION}\\n"
-            "QtWebEngine / Chromium tabanlı web motoru\\n"
+            f"Kuytu bağımsız masaüstü tarayıcısı {APP_VERSION}\n"
+            "QtWebEngine / Chromium tabanlı web motoru\n"
             "Gizli pencereler ayrı, geçici profilde çalışır."
         )
 
