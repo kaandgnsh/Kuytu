@@ -43,7 +43,7 @@ def main() -> int:
         raise RuntimeError(f"Expected browser chrome document is missing: {browser_xhtml}")
 
     original = browser_xhtml.read_text(encoding="utf-8")
-    script_tag = '<script type="module" src="chrome://browser/content/kuytu-migration.js"/>'
+    script_tag = '<script type="module" src="chrome://browser/content/kuytu-migration.js"></script>'
     if MARKER in original:
         if script_tag not in original:
             raise RuntimeError("A migration marker exists but the module script is missing; refusing to guess.")
