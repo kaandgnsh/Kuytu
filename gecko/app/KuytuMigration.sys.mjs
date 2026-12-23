@@ -4,6 +4,9 @@
 
 "use strict";
 
+const { MigrationUtils } = ChromeUtils.importESModule(
+  "resource:///modules/MigrationUtils.sys.mjs"
+);
 const { parseChromiumSession } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-chromium-sessions.sys.mjs"
 );
