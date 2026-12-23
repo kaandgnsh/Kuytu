@@ -125,14 +125,41 @@ def validate_xpi(path: Path) -> dict[str, Any]:
     background = manifest.get("background", {})
     if isinstance(background, dict):
         required.update(x for x in background.get("scripts", []) if isinstance(x, str))
+
+    for entry in manifest.get("content_scripts", []):
+        if isinstance(entry, dict):
+            for key in ("js", "css"):
+                required.update(x for x in entry.get(key, []) if isinstance(x, str))
+
     for section, keys in (
         ("browser_action", ("default_popup",)),
+        ("page_action", ("default_popup",)),
         ("sidebar_action", ("default_panel",)),
         ("options_ui", ("page",)),
+        ("chrome_url_overrides", ("newtab", "bookmarks", "history")),
     ):
         values = manifest.get(section, {})
         if isinstance(values, dict):
             required.update(values[key] for key in keys if isinstance(values.get(key), str))
+
+    def add_icons(value: Any) -> None:
+        if isinstance(value, str):
+            required.add(value)
+        elif isinstance(value, dict):
+            required.update(item for item in value.values() if isinstance(item, str))
+
+    add_icons(manifest.get("icons"))
+    for action_key in ("browser_action", "page_action", "action"):
+        section = manifest.get(action_key, {})
+        if isinstance(section, dict):
+            add_icons(section.get("default_icon"))
+
+    for resource in manifest.get("web_accessible_resources", []):
+        if isinstance(resource, str):
+            required.add(resource)
+        elif isinstance(resource, dict):
+            required.update(x for x in resource.get("resources", []) if isinstance(x, str))
+
     missing = sorted(required - names)
     if missing:
         raise ValueError("XPI is missing manifest resources: " + ", ".join(missing))
