@@ -457,6 +457,60 @@ async function sendRepeater() {
 }
 
 
+async function refreshLabNetwork() {
+  const statusNode = $('lab-network-status');
+  const removeButton = $('lab-network-remove');
+  try {
+    const result = await daemon('lab_network_status');
+    if (!result.available) {
+      statusNode.textContent = result.reason || 'Docker kullanılamıyor.';
+      removeButton.disabled = true;
+      return;
+    }
+    if (!result.exists) {
+      statusNode.textContent = 'Ağ henüz oluşturulmadı: kuytu-lab';
+      removeButton.disabled = true;
+      return;
+    }
+    statusNode.textContent = [
+      result.name,
+      result.internal ? 'İnternet erişimi kapalı' : 'UYARI: internal değil',
+      result.managed ? 'Kuytu tarafından yönetiliyor' : 'Kuytu ağı olarak doğrulanmadı',
+      'Bağlı konteyner: ' + result.container_count
+    ].join(' · ');
+    removeButton.disabled = !(result.internal && result.managed && result.container_count === 0);
+  } catch (error) {
+    statusNode.textContent = 'Ağ durumu alınamadı: ' + (error.message || String(error));
+    removeButton.disabled = true;
+  }
+}
+
+async function createLabNetwork() {
+  $('lab-network-create').disabled = true;
+  try {
+    const result = await daemon('lab_network_create');
+    showMessage(result.created ? 'İnternete kapalı izole laboratuvar ağı oluşturuldu.' : 'İzole laboratuvar ağı zaten mevcut.');
+    await refreshLabNetwork();
+  } catch (error) {
+    showMessage(error.message || String(error), true);
+  } finally {
+    $('lab-network-create').disabled = false;
+  }
+}
+
+async function removeLabNetwork() {
+  if (!window.confirm('Yalnızca Kuytu tarafından oluşturulmuş, boş ve internal laboratuvar ağı kaldırılacak. Devam edilsin mi?')) return;
+  $('lab-network-remove').disabled = true;
+  try {
+    await daemon('lab_network_remove');
+    showMessage('İzole laboratuvar ağı kaldırıldı.');
+    await refreshLabNetwork();
+  } catch (error) {
+    showMessage(error.message || String(error), true);
+    await refreshLabNetwork();
+  }
+}
+
 async function refreshTools() {
   try {
     const result = await daemon('tools_inventory');
@@ -622,8 +676,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-findings').addEventListener('click', () => setPane('findings'));
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
   $('tab-scanner').addEventListener('click', () => setPane('scanner'));
-  $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); });
+  $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); void refreshLabNetwork(); });
   $('refresh-tools').addEventListener('click', refreshTools);
+  $('lab-network-refresh').addEventListener('click', refreshLabNetwork);
+  $('lab-network-create').addEventListener('click', createLabNetwork);
+  $('lab-network-remove').addEventListener('click', removeLabNetwork);
+
   $('tools-install-plan').addEventListener('click', makeToolsInstallPlan);
   $('tools-install-copy').addEventListener('click', copyToolsInstallCommand);
   $('security-ssh-probe').addEventListener('click', probeSecuritySsh);
