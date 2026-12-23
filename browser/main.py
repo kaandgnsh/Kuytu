@@ -1157,6 +1157,7 @@ def main() -> int:
     except RuntimeError as error:
         QMessageBox.warning(None, "Kuytu profili kullanımda", str(error))
         return 2
+    window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
     geometry = window.settings.value("window/geometry")
     if geometry:
         window.restoreGeometry(geometry)
