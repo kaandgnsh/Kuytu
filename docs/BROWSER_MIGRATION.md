@@ -29,7 +29,7 @@ Her veri türü ayrı bir onay kutusu olmalı. Önizleme; kaynak tarayıcı/prof
 - Aktarım tamamen yerel cihazda yapılır. Tarayıcı profili, çerez, parola, geçmiş veya sekme URL'leri ağa gönderilmez.
 - Kaynak tarayıcı dosyaları salt okunur açılır; kaynak profilde değişiklik yapılmaz.
 - Kullanıcı onayı olmadan hiçbir aktarım başlamaz. Parola ve çerez aktarımı varsayılan olarak seçili gelmez; ayrı ve açık onay ister.
-- Chromium tabanlı tarayıcıların çerez/parola verileri işletim sistemi anahtarlığı ve tarayıcı sürümüne bağlı olarak şifrelenmiştir. Linux okuyucusu yalnızca seçilen tarayıcıya ait Secret Service/KWallet `Safe Storage` girdisini ister; anahtarlık kilitliyse veya erişim reddedildiyse işlem durur. Yalnızca yalnızca anahtarlık tabanlı `v11` AES-CBC biçimi çözülür; `v12` Secret Portal (Flatpak) ve `v20` App-Bound biçimleri atlanır. Varsayılan parola (`peanuts`), şifreleme atlatma veya anahtar çıkarma yoktur.
+- Chromium tabanlı tarayıcıların çerez/parola verileri işletim sistemi anahtarlığı ve tarayıcı sürümüne bağlı olarak şifrelenmiştir. Linux okuyucusu yalnızca seçilen tarayıcıya ait Secret Service/KWallet `Safe Storage` girdisini ister; anahtarlık kilitliyse veya erişim reddedildiyse işlem durur. Yalnızca anahtarlık tabanlı `v11` AES-CBC biçimi çözülür; `v12` Secret Portal (Flatpak) ve `v20` App-Bound biçimleri atlanır. Varsayılan parola (`peanuts`), şifreleme atlatma veya anahtar çıkarma yoktur.
 - Firefox NSS/SQLite profili ile Chromium/Brave profilleri farklı veri biçimlerine sahiptir; tek bir genel SQLite kopyalama işlemi yeterli değildir.
 - Çerezler ve parolalar loglara, hata raporlarına, geçici dosyalara veya test fixture'larına düz metin olarak yazılmamalı.
 - Gizli pencere/özel gezinme oturumları ve geçici profiller içe aktarılmamalı.
