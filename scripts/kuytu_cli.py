@@ -324,11 +324,10 @@ def verify_mozilla_signed_xpi(path: Path) -> tuple[bool, str]:
             if "manifest.json" not in names:
                 return False, "XPI manifest.json is missing"
             manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
-            gecko_id = (
-                manifest.get("browser_specific_settings", {})
-                .get("gecko", {})
-                .get("id")
-            )
+            if not isinstance(manifest, dict):
+                return False, "XPI manifest.json must contain a JSON object"
+            gecko = manifest.get("browser_specific_settings", {}).get("gecko", {})
+            gecko_id = gecko.get("id") if isinstance(gecko, dict) else None
             if gecko_id != EXTENSION_ID:
                 return False, f"Unexpected extension ID: {gecko_id!r}"
             if manifest.get("version") != "0.2.0":
@@ -342,7 +341,7 @@ def verify_mozilla_signed_xpi(path: Path) -> tuple[bool, str]:
             if "meta-inf/manifest.mf" not in names:
                 return False, "Mozilla signature manifest is missing"
             return True, ", ".join(signatures)
-    except (OSError, zipfile.BadZipFile) as exc:
+    except (OSError, zipfile.BadZipFile, json.JSONDecodeError, UnicodeDecodeError, AttributeError) as exc:
         return False, str(exc)
 
 
