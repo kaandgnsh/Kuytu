@@ -104,7 +104,31 @@ def main() -> int:
     for name in ("chrome/userChrome.css", "chrome/userContent.css"):
         check(name in runner and name in installer,
               f"{name} is staged by both development launcher and installer")
-    print("Static profile checks passed. Gecko runtime behavior remains unverified.")
+    extension_dir = ROOT / "gecko/newtab"
+    manifest = json.loads((extension_dir / "manifest.json").read_text(encoding="utf-8"))
+    check(manifest.get("manifest_version") == 2,
+          "Kuytu new-tab extension uses the selected Gecko-compatible manifest")
+    check(manifest.get("browser_specific_settings", {}).get("gecko", {}).get("id")
+          == "newtab@kuytu-browser.local",
+          "Kuytu new-tab extension has a stable Gecko ID")
+    check(manifest.get("chrome_url_overrides", {}).get("newtab") == "newtab.html",
+          "Kuytu new-tab extension overrides the new-tab page")
+    check(set(manifest.get("permissions", [])) == {"storage", "search"},
+          "new-tab extension requests only local storage and browser search")
+    for name in ("newtab.html", "newtab.css", "newtab.js"):
+        check((extension_dir / name).is_file(), f"new-tab asset exists: {name}")
+    newtab_css = (extension_dir / "newtab.css").read_text(encoding="utf-8")
+    check(css_braces_are_balanced(newtab_css), "new-tab stylesheet has balanced blocks")
+    newtab_html = (extension_dir / "newtab.html").read_text(encoding="utf-8")
+    check("https://" not in newtab_html and "<script src=" in newtab_html,
+          "new-tab document loads its local script without remote script sources")
+    newtab_js = (extension_dir / "newtab.js").read_text(encoding="utf-8")
+    check("browser.search.search" in newtab_js and "browser.storage.local" in newtab_js,
+          "new-tab uses the active browser search engine and profile-local storage")
+    check("location.href = \"https://www.google.com/search" not in newtab_js,
+          "new-tab does not bypass the user's selected search engine")
+
+    print("Static profile checks passed. Gecko runtime behavior and extension signing remain unverified.")
     return 0
 
 
