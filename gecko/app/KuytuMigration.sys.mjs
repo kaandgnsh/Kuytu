@@ -7,12 +7,16 @@
 const { MigrationUtils } = ChromeUtils.importESModule(
   "resource:///modules/MigrationUtils.sys.mjs"
 );
-const { parseChromiumSession } = ChromeUtils.importESModule(
+const {
+  parseChromiumSession,
+  parseFirefoxSessionState,
+} = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-chromium-sessions.sys.mjs"
 );
 
 const MENU_ID = "kuytu-import-browser-data";
-const SESSION_MENU_ID = "kuytu-import-chromium-session";
+const CHROMIUM_MENU_ID = "kuytu-import-chromium-session";
+const FIREFOX_MENU_ID = "kuytu-import-firefox-session";
 const MENU_MARKER = "kuytu-migration-entrypoint";
 const MAX_IMPORTED_TABS = 500;
 
@@ -20,11 +24,11 @@ function openKuytuMigrationWizard() {
   return MigrationUtils.showMigrationWizard(window);
 }
 
-function chooseSessionFile() {
+function chooseFile(title, filterName, filterPattern) {
   return new Promise(resolve => {
     const picker = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
-    picker.init(window, "Brave / Chromium oturum dosyasını seç", Ci.nsIFilePicker.modeOpen);
-    picker.appendFilter("Chromium session files", "Session_*");
+    picker.init(window, title, Ci.nsIFilePicker.modeOpen);
+    picker.appendFilter(filterName, filterPattern);
     picker.open(result => {
       if (result !== Ci.nsIFilePicker.returnOK || !picker.file) {
         resolve(null);
@@ -35,7 +39,7 @@ function chooseSessionFile() {
   });
 }
 
-function chromiumGroupColorToFirefox(color) {
+function safeGroupColor(color) {
   const allowed = new Set([
     "blue", "purple", "cyan", "orange", "yellow",
     "pink", "green", "gray", "red",
@@ -43,27 +47,7 @@ function chromiumGroupColorToFirefox(color) {
   return allowed.has(color) ? color : "gray";
 }
 
-async function importChromiumSession() {
-  const file = await chooseSessionFile();
-  if (!file) return;
-  if (!/^Session_[A-Za-z0-9_-]+$/.test(file.leafName)) {
-    Services.prompt.alert(window, "Kuytu", "Yalnızca Chromium/Brave Sessions/Session_* dosyası seçilebilir.");
-    return;
-  }
-
-  let parsed;
-  try {
-    const bytes = await IOUtils.read(file.path);
-    parsed = parseChromiumSession(bytes);
-  } catch (error) {
-    Services.prompt.alert(
-      window,
-      "Oturum okunamadı",
-      `Oturum dosyası desteklenmiyor veya bozuk. Kaynak tarayıcıyı tamamen kapatıp yeniden deneyin.\n\n${error.message}`
-    );
-    return;
-  }
-
+async function openImportedTabs(parsed, sourceLabel) {
   if (!parsed.tabs.length) {
     Services.prompt.alert(window, "Kuytu", "İçe aktarılabilecek güvenli HTTP/HTTPS sekmesi bulunamadı.");
     return;
@@ -83,7 +67,7 @@ async function importChromiumSession() {
   const accepted = Services.prompt.confirm(
     window,
     "Sekmeleri içe aktar",
-    `${parsed.tabs.length} sekme ve ${groupCount} sekme grubu Kuytu'ya açılacak.\n\nKaynak dosya salt okunur işlenecek. Çerezler, parolalar ve diğer gizli veriler bu işlemde okunmaz.\n\nDevam edilsin mi?`
+    `${sourceLabel}: ${parsed.tabs.length} sekme ve ${groupCount} sekme grubu Kuytu'ya açılacak.\n\nKaynak dosya salt okunur işlenecek. Yalnızca güvenli HTTP/HTTPS adresleri ve grup bilgileri aktarılacak; parolalar ve çerezler bu işlemde içe aktarılmayacak.\n\nDevam edilsin mi?`
   );
   if (!accepted) return;
 
@@ -95,6 +79,9 @@ async function importChromiumSession() {
         triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
         inBackground: true,
       });
+      if (entry.pinned && !entry.groupId) {
+        gBrowser.pinTab(tab);
+      }
       opened.push({ ...entry, tab });
     } catch (error) {
       failed++;
@@ -105,7 +92,7 @@ async function importChromiumSession() {
   let restoredGroups = 0;
   let ungroupedFallback = 0;
   for (const group of parsed.groups) {
-    const members = opened.filter(entry => entry.groupId === group.id);
+    const members = opened.filter(entry => entry.groupId === group.id && !entry.pinned);
     if (!members.length) continue;
     if (typeof gBrowser.addTabGroup !== "function") {
       ungroupedFallback += members.length;
@@ -116,7 +103,7 @@ async function importChromiumSession() {
         members.map(entry => entry.tab),
         {
           label: group.label || "",
-          color: chromiumGroupColorToFirefox(group.color),
+          color: safeGroupColor(group.color),
           insertBefore: members[0].tab,
         }
       );
@@ -136,8 +123,57 @@ async function importChromiumSession() {
   Services.prompt.alert(
     window,
     "Aktarım tamamlandı",
-    `Açılan sekme: ${opened.length}\nAtlanan/açılamayan sekme: ${failed + parsed.ignoredUnsafeOrEmptyTabs}\nKorunan grup: ${restoredGroups}\nGrup dışı bırakılan sekme: ${ungroupedFallback}`
+    `Açılan sekme: ${opened.length}\nAtlanan/açılamayan sekme: ${failed + (parsed.ignoredUnsafeOrEmptyTabs || 0)}\nKorunan grup: ${restoredGroups}\nGrup dışı bırakılan sekme: ${ungroupedFallback}`
   );
+}
+
+async function importChromiumSession() {
+  const file = await chooseFile(
+    "Brave / Chromium oturum dosyasını seç",
+    "Chromium session files",
+    "Session_*"
+  );
+  if (!file) return;
+  if (!/^Session_[A-Za-z0-9_-]+$/.test(file.leafName)) {
+    Services.prompt.alert(window, "Kuytu", "Yalnızca Chromium/Brave Sessions/Session_* dosyası seçilebilir.");
+    return;
+  }
+  try {
+    const bytes = await IOUtils.read(file.path);
+    const parsed = parseChromiumSession(bytes);
+    await openImportedTabs(parsed, "Brave / Chromium");
+  } catch (error) {
+    Services.prompt.alert(
+      window,
+      "Oturum okunamadı",
+      `Oturum dosyası desteklenmiyor veya bozuk. Kaynak tarayıcıyı tamamen kapatıp yeniden deneyin.\n\n${error.message}`
+    );
+  }
+}
+
+async function importFirefoxSession() {
+  const file = await chooseFile(
+    "Firefox oturum dosyasını seç",
+    "Firefox session files",
+    "*.jsonlz4;*.json;*.js;*.baklz4"
+  );
+  if (!file) return;
+  if (!/^(sessionstore\.jsonlz4|recovery\.jsonlz4|previous\.jsonlz4|recovery\.baklz4|sessionstore\.js|.*\.json)$/i.test(file.leafName)) {
+    Services.prompt.alert(window, "Kuytu", "Desteklenmeyen Firefox oturum dosyası.");
+    return;
+  }
+  try {
+    const compressed = /\.(jsonlz4|baklz4)$/i.test(file.leafName);
+    const raw = await IOUtils.readUTF8(file.path, compressed ? { decompress: true } : {});
+    const parsed = parseFirefoxSessionState(JSON.parse(raw));
+    await openImportedTabs(parsed, "Firefox");
+  } catch (error) {
+    Services.prompt.alert(
+      window,
+      "Oturum okunamadı",
+      `Firefox oturum dosyası desteklenmiyor veya bozuk.\n\n${error.message}`
+    );
+  }
 }
 
 function addToolsMenuItem(popup, id, label, command) {
@@ -173,9 +209,15 @@ function installMenuItems() {
   );
   addToolsMenuItem(
     toolsPopup,
-    SESSION_MENU_ID,
+    CHROMIUM_MENU_ID,
     "Brave / Chromium açık sekmelerini ve gruplarını aktar…",
     importChromiumSession
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    FIREFOX_MENU_ID,
+    "Firefox açık sekmelerini ve gruplarını aktar…",
+    importFirefoxSession
   );
 }
 
