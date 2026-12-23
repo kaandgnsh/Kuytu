@@ -33,6 +33,7 @@ class PickleReader {
   constructor(view, offset, end) {
     this.view = view;
     this.offset = offset;
+    this.base = offset;
     this.end = end;
     if (end - offset >= 4) {
       const declared = view.getUint32(offset, true);
@@ -79,7 +80,7 @@ class PickleReader {
   bytes(length) {
     this.require(length);
     const start = this.offset;
-    this.offset = align4(this.offset + length);
+    this.offset = this.base + align4(this.offset - this.base + length);
     this.require(0);
     return new Uint8Array(this.view.buffer, this.view.byteOffset + start, length);
   }
@@ -273,6 +274,7 @@ export function parseChromiumSession(input) {
       title: chosen.title || chosen.url,
       order: Number.isInteger(tab.order) ? tab.order : Number.MAX_SAFE_INTEGER,
       groupId: tab.groupId || null,
+      sourceWindowId: Number.isInteger(tab.windowId) ? tab.windowId : null,
     });
   }
   result.sort((a, b) => a.order - b.order);
