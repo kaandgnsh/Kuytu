@@ -95,18 +95,18 @@ class SecurityToolsTests(unittest.TestCase):
         with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/ssh"), \\
              mock.patch("kuytu_daemon.subprocess.run", return_value=completed) as run:
             result = self.daemon.ssh_environment_probe({"alias": "blackarch-lab"})
+            remote_command = run.call_args.args[0][-1]
+            self.assertIn("StrictHostKeyChecking=yes", run.call_args.args[0])
+            self.assertIn("ProxyCommand=none", run.call_args.args[0])
+            self.assertIn("ForwardAgent=no", run.call_args.args[0])
+            self.assertIn("ProxyJump=none", run.call_args.args[0])
+            self.assertIn("ControlMaster=no", run.call_args.args[0])
+            self.assertIs(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
+            self.assertIn("if found=$(command -v", remote_command)
         self.assertEqual(result["family"], "arch")
         self.assertEqual(result["package_manager"], "pacman")
         self.assertEqual(result["tools"]["nmap"], "/usr/bin/nmap")
         self.assertEqual(result["host_key_policy"], "StrictHostKeyChecking=yes")
-        self.assertIn("StrictHostKeyChecking=yes", run.call_args.args[0])
-        self.assertIn("ProxyCommand=none", run.call_args.args[0])
-        self.assertIn("ForwardAgent=no", run.call_args.args[0])
-        self.assertIn("ProxyJump=none", run.call_args.args[0])
-        self.assertIn("ControlMaster=no", run.call_args.args[0])
-        self.assertIs(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
-        remote_command = run.call_args.args[0][-1]
-        self.assertIn("if found=$(command -v", remote_command)
         shell_probe = subprocess.run(
             ["sh", "-c", remote_command], capture_output=True, text=True, timeout=5,
         )
