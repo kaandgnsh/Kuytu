@@ -120,6 +120,8 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn(".kuytu-migration-managed-files.json", prepare)
         self.assertIn("managed_hashes.get(relative) != current_hash", prepare)
         self.assertIn("Could not locate the final </window>", prepare)
+        self.assertIn("missing_entries = [entry for entry in jar_entries if entry not in jar_original]", prepare)
+        self.assertIn("Kuytu jar manifest marker exists in an unexpected format.", prepare)
         dialog = (ROOT / "gecko" / "app" / "kuytu-migration-dialog.xhtml").read_text(encoding="utf-8")
         dialog_script = (ROOT / "gecko" / "app" / "kuytu-migration-dialog.js").read_text(encoding="utf-8")
         self.assertIn("kuytu-migration-dialog.js", dialog)
