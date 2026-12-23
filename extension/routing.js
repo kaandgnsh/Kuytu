@@ -64,6 +64,14 @@ function defaultRoutingState() {
     directPinDomains: [...DEFAULT_DIRECT_PIN_DOMAINS], // Z2
     circuitEpoch: {}, // container, tab, or private-window isolation key -> integer for New Identity (T7)
     disposableContainers: {}, // cookieStoreId -> { tor: boolean, jsOff: boolean, createdAt: number }
+    energySaver: {
+      mode: 'auto', // 'auto' | 'on' | 'off'
+      lowBatteryPercent: 25,
+      idleDiscard: true,
+      active: false,
+      lastStatus: null,
+      lastCheckedAt: 0,
+    },
   };
 }
 
