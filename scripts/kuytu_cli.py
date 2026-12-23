@@ -168,6 +168,12 @@ def _print_doctor(browser: str | None, web_ext: str | None) -> int:
     web_ext_detail = web_ext or ("Use ./kuytu run --npx or install with npm" if shutil.which("npx") else "Install with: npm install --global web-ext")
     checks.append(("web-ext", web_ext_status, web_ext_detail))
     checks.append(("Extension sources", "PASS" if (EXTENSION_DIR / "manifest.json").is_file() else "FAIL", str(EXTENSION_DIR)))
+    mitmdump = shutil.which("mitmdump")
+    certutil = shutil.which("certutil")
+    checks.append(("Capture proxy (optional)", "PASS" if mitmdump else "WARN",
+                   mitmdump or "Install mitmproxy to enable HTTP capture"))
+    checks.append(("NSS certutil (optional)", "PASS" if certutil else "WARN",
+                   certutil or "Install NSS tools to import the interception CA"))
     daemon_ok = DAEMON_PATH.is_file() and os.access(DAEMON_PATH, os.X_OK)
     checks.append(("Companion daemon", "PASS" if daemon_ok else "FAIL", str(DAEMON_PATH)))
     host_ok, host_detail = native_manifest_status()
