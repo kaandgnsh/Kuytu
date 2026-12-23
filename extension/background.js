@@ -336,17 +336,6 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       if (typeof msg.cmd !== 'string' || !msg.cmd.trim()) {
         return Promise.resolve({ ok: false, error: 'Invalid daemon command' });
       }
-      if (msg.cmd === 'scan_start') {
-        if (routingState.mode !== 'pentest') {
-          return Promise.resolve({ ok: false, error: 'Active scans are available only in Pentest mode' });
-        }
-        return syncScopeToDaemon()
-          .then(() => callDaemon('scan_start', msg.params || {}))
-          .catch((error) => ({
-            ok: false,
-            error: String(error && error.message ? error.message : error),
-          }));
-      }
       if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send' || msg.cmd === 'engagement_set' || msg.cmd === 'scan_start') {
         if (routingState.mode !== 'pentest') {
           return Promise.resolve({ ok: false, error: 'Pentest mode is required for this operation' });
@@ -368,7 +357,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
           : Promise.resolve(true);
         return permissionCheck.then((permitted) => {
           if (!permitted) {
-            return { ok: false, error: 'Optional website-activity consent is required before capture can start.' };
+            return { ok: false, error: 'Optional website activity and content consent is required before capture can start.' };
           }
           return syncScopeToDaemon()
             .then(() => callDaemon(msg.cmd, params));
