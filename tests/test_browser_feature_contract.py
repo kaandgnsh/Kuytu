@@ -186,7 +186,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         source = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
         block = source.split("const DEFAULT_COMMANDS = Object.freeze({", 1)[1].split("});", 1)[0]
         import re
-        patterns = re.findall(r"^\\s*([LRUD]{1,4}):", block, re.MULTILINE)
+        patterns = re.findall(r"^\s*([LRUD]{1,4}):", block, re.MULTILINE)
         self.assertTrue(patterns)
         self.assertTrue(all(not any(a == b for a, b in zip(key, key[1:])) for key in patterns))
         self.assertIn("LUR: 'split-workspace'", block)
