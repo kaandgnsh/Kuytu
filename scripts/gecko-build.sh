@@ -53,6 +53,7 @@ echo 'This is an upstream Firefox smoke build; Kuytu branding and product code a
 echo 'Ensure Mozilla bootstrap has completed for this source tree.'
 cd "$source_dir"
 
+bash "$repo_root/scripts/gecko-prepare-branding.sh" "$source_dir"
 export MOZCONFIG="$repo_root/gecko/mozconfig"
 ./mach build
 
