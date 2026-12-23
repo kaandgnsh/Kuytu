@@ -524,7 +524,7 @@ async function importFirefoxProfileAutomatically() {
   ];
   try {
     for (const child of await IOUtils.getChildren(profilePath)) {
-      if (/^upgrade\\.jsonlz4(?:-[A-Za-z0-9_-]+)?$/i.test(PathUtils.filename(child))) {
+      if (/^upgrade\.jsonlz4(?:-[A-Za-z0-9_-]+)?$/i.test(PathUtils.filename(child))) {
         sessionCandidates.push(child);
       }
     }
