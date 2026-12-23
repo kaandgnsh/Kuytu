@@ -16,5 +16,6 @@
 - [ ] M6: Web archive features (dead-page Wayback prompt, save-to-archive, local single-file HTML snapshot, calendar viewer, Tor-aware lookup, WARC/HAR export with auto-redaction)
 - [ ] M7: Containers, workspaces, split view, tree tabs, mouse gestures, command palette, productivity/reading/media/accessibility/privacy features (N1-N17, Y1-Y17, Z1-Z10, W1-W49, excluding AI-deferred D8), Brave Origin secure importer (I1-I5), SearXNG Docker module (SX1-SX5)
 - [x] M7b-P1: Scope-enforced HTTP Repeater with validated headers, bounded bodies, TLS verification and redacted responses.
+- [x] M7b-P2: Repeater requires a daemon-verified active engagement record (authoriser + inclusive start/end dates) and target membership in both scope lists.
 - [ ] M7b/M7c/M7d: Security-professional toolkit (X1-X24), Scan centre (SC1-SC22 with engagement record, passive scanner, Docker OSS runners, SARIF/MD/HTML/JSON reports), Tool bridge (TB1-TB13 form inspector, dual-submit diff, CSRF detector, hydra/ffuf/sqlmap/curl builder, CyberChef offline panel)
 - [ ] M8: Full test suite, measurements (RAM/startup/leak/compatibility), isolated visual verification screenshots, `README.md` + `README.tr.md`, `install.sh` (`--geri`), KaOS module + Araç Kutusu + `~/komutlarim.md` integration
