@@ -619,7 +619,7 @@ class KuytuWindow(QMainWindow):
         stem, suffix = Path(filename).stem, Path(filename).suffix
         target = self.download_directory / filename
         counter = 1
-        while target.exists():
+        while target.exists() or target.is_symlink():
             target = self.download_directory / f"{stem} ({counter}){suffix}"
             counter += 1
         answer = QMessageBox.question(
