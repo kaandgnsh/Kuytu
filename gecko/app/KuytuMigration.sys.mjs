@@ -84,13 +84,11 @@ function safeGroupColor(color) {
 }
 
 async function openAdditionalBrowserWindow() {
-  const newWindow = window.openDialog(
-    "chrome://browser/content/browser.xhtml",
-    "_blank",
-    "chrome,all,dialog=no"
-  );
+  const newWindow = OpenBrowserWindow({});
   if (!newWindow) throw new Error("Could not open a browser window.");
-  if (!newWindow.gBrowser) {
+  if (newWindow.delayedStartupPromise) {
+    await newWindow.delayedStartupPromise;
+  } else if (!newWindow.gBrowser) {
     await new Promise(resolve => newWindow.addEventListener("load", resolve, { once: true }));
   }
   if (!newWindow.gBrowser) throw new Error("New browser window did not initialize.");
