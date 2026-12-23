@@ -13,7 +13,9 @@ Kuytu, Mozilla Firefox kaynak kodunu çatallayarak geliştirilecek, Gecko motorl
 
 Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsünden veya araç çubuğundaki Mod menüsünden değiştirilebilir.
 
-## Temel özellikler
+## Mevcut prototipin özellikleri (Gecko sürümünde henüz doğrulanmadı)
+
+> Aşağıdaki işaretler depodaki eski QtWebEngine/Chromium prototipinin mevcut durumunu anlatır. Bunlar Firefox ESR/Gecko hedefinde tamamlanmış özellikler değildir; Gecko geçişi sırasında yeniden uygulanıp test edilmelidir.
 
 - [x] Sekmeler, sekme sıralama, geri/ileri/yenile/durdur ve sekme sağ-tık menüsü.
 - [x] Adres/arama çubuğu; DuckDuckGo, Brave Search ve Google seçimi.
@@ -30,7 +32,9 @@ Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsü
 - [x] Otomatik bellek boşaltma (Discarded) isteğe bağlı ve varsayılan olarak kapalı.
 - [x] CachyOS/Arch yerel kurulum, dört masaüstü başlatıcısı ve kaldırma.
 
-## CachyOS / Arch kurulumu
+## Eski Qt prototipini çalıştırma (hedef Gecko sürümü değil)
+
+> Bu kurulum yönergeleri yalnızca mevcut QtWebEngine prototipine aittir. Firefox ESR/Gecko tabanlı Kuytu için geçerli kurulum yöntemi değildir.
 
 Python 3.10+ ve venv desteği gerekir. Depo dizininde:
 
@@ -82,9 +86,9 @@ python -m pip install -e .
 - Onaylanmış ürün mimarisi ve gereksinimleri: [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md).
 - Eski QtWebEngine/Chromium uygulaması hedef mimari değildir; Gecko fork geçişi henüz tamamlanmış değildir.
 
-**Henüz tamamlanmayan kritik işler:** Tor ve fail-closed kill-switch, pentest proxy/daemon entegrasyonu, gerçek scope guard arayüzü, yerleşik reklam/izleyici engelleme, Web arşivleri, SponsorBlock, fare hareketleri, gelişmiş split view, parola yöneticisi, senkronizasyon, otomatik güncelleme ve gerçek CachyOS uçtan uca testleri.
+**Gecko hedefi için tamamlanması gereken ana iş:** Firefox ESR kaynak kodunu fork etme, tekrarlanabilir Arch derlemesi, Kuytu markalama/arayüz geçişi, güncelleme zinciri ve güvenlik testleri. Diğer onaylı özelliklerin kapsamı ve varsayılanları [Ürün Kararları](docs/PRODUCT_DECISIONS.md) belgesindedir.
 
-**Güvenlik notu:** DNT/GPC başlıkları siteleri bunlara uymaya zorlamaz. WebRTC public-interface kısıtı tam sızıntı koruması veya Tor kill-switch değildir. Sıkı mod QtWebEngine'de Gecko RFP eşdeğeri parmak izi koruması sağlamaz. Pentest modu şu an otomatik proxy başlatmaz ve test trafiğini yönlendirmez; yetkili test aracı olarak hazır kabul edilmemelidir.
+**Prototip güvenlik notu:** Mevcut Qt prototipinin DNT/GPC ve WebRTC kısıtları tam sızıntı koruması veya Tor kill-switch değildir. Sıkı mod Gecko RFP eşdeğeri parmak izi koruması sağlamaz. Pentest modu otomatik proxy başlatmaz ve test trafiğini yönlendirmez; yetkili test aracı olarak hazır kabul edilmemelidir.
 
 ## Eski prototipler
 
