@@ -25,7 +25,9 @@ Depo ağacında 88 öğe incelendi. Mevcut çalışma zamanı ve eski prototip:
 
 - 23 Aralık 2026 itibarıyla Mozilla'nın güncel ESR ana hattı Firefox ESR 153; son görülen nokta sürümü 153.9.0 (8 Aralık 2026).
 - Bu sürüm yalnızca başlangıç adayıdır; kullanıcıya sorulmadan kalıcı taban/branch kilidi sayılmaz.
-- Mozilla'nın resmi GitHub aynasında esr153 dalı ve dal başı commit'i doğrulandı. Aday kayıt: [gecko/UPSTREAM.candidate](../gecko/UPSTREAM.candidate). Bu hareketli dal henüz kalıcı kilit değildir; ilk kaynak checkout'unda resmi 153.9.0 tag/branch ilişkisi, commit SHA, kaynak checksum'u ve güvenlik güncelleme hattı karşılaştırılmalıdır. Onaydan sonra gecko/UPSTREAM.lock oluşturulmalıdır.
+- Mozilla'nın resmi GitHub aynasında `FIREFOX_153_9_0esr_RELEASE` etiketi `ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1` commit'ine çözümlendi ve GitHub compare API ile doğrulandı. Sabit başlangıç kaydı: [gecko/UPSTREAM.lock](../gecko/UPSTREAM.lock).
+- Hareketli `esr153` dalı adayı `7449844e030b0ccc15f06f4e708043eb1eceb073`, release tag'inden 320 commit ileride. Bu nedenle bu 320 commit ilk reproducible build'e alınmadı; sonraki resmi ESR nokta sürümüne ait olabilecek değişiklikler ayrı incelenecek. Hareketli dal kaydı [gecko/UPSTREAM.candidate](../gecko/UPSTREAM.candidate) içinde tutulur.
+- Bu kilit yalnızca ilk upstream release tabanıdır; güvenlik güncellemeleri yeni resmi ESR release/tag'leri izlenerek kontrollü şekilde yükseltilmelidir.
 - ESR ana hattı ve güncel patch seviyesi ayrı kavramlardır: Kuytu, güvenlik düzeltmelerini takip etmek için ESR 153 nokta sürümlerini izlemelidir.
 
 Kaynaklar:
@@ -76,11 +78,11 @@ Kuytu geliştirme ortamı için:
 
 ### G0 — Upstream sabitleme
 - [x] Mozilla ESR 153 upstream dalı esr153 ve dal başı commit'i GitHub API üzerinden doğrulandı (aday kaydı: gecko/UPSTREAM.candidate).
-- [ ] 153.9.0 release tag'i ile hareketli esr153 dalı arasındaki farkı ve tam patch seviyesini kaynak checkout'unda doğrula.
-- [ ] Commit SHA ve kaynak checksum kaydet.
+- [x] 153.9.0 release tag'inin commit SHA'sını GitHub compare API ile doğrula; hareketli dalın 320 commit ileride olduğunu kaydet.
+- [x] Resmî release tag'i ve tam commit SHA'sını `gecko/UPSTREAM.lock` dosyasına kaydet.\n- [ ] Resmî source archive checksum/signature doğrulamasını build manifest'e ekle.
 - [ ] Mozilla MPL-2.0 ve üçüncü taraf lisans bildirimlerini koruma akışını kur.
 - [ ] gecko/UPSTREAM.lock üret.
-- [ ] Kullanıcıya ESR 153 taban adayı ve destek ömrü etkisini sun; onay olmadan branch kilitleme.
+- [x] Kullanıcının ESR tercihi doğrultusunda 153.9.0 release tabanı sabitlendi; hareketli branch değil release tag kullanılıyor.
 
 ### G1 — Reproducible Linux build
 - [ ] Arch/CachyOS host bağımlılıklarını belirle.
@@ -126,7 +128,7 @@ Kuytu geliştirme ortamı için:
 
 ## 7. İlk uygulama adımı
 
-İlk gerçek kod işi için güvenli checkout yardımcısı eklendi: bash scripts/gecko-checkout.sh [hedef-dizin]. Betik, kaynak kodunu Kuytu deposunun dışına klonlar, 45 GiB boş alan kontrolü yapar, hedef klasörün üzerine yazmaz ve aday commit SHA'sını doğrular. Bootstrap/build çalıştırmaz. Ardından ayrı çalışma ağacında Mozilla'nın resmi bootstrap/build smoke testini gerçekleştirmek gerekir. Bu işlem mevcut browser/ prototipini silmez veya değiştirmez. Gecko build başarıyla doğrulanana kadar eski prototip açıkça tarihsel/legacy olarak etiketlenir.
+İlk gerçek build altyapısı eklendi: `scripts/gecko-checkout.sh` sabit ESR release tag'ini ayrı çalışma ağacına klonlar ve SHA'yı doğrular; `scripts/gecko-build.sh` kilitli SHA'yı kontrol ederek Mozilla build ve geçici profille runtime smoke testini yürütür. `gecko/mozconfig` ilk upstream browser build ayarlarını içerir. Bu betikler depoya eklendi; kullanıcının makinesinde henüz çalıştırılmadı. Bootstrap/build sonucu gelmeden gerçek Gecko build tamamlandı sayılamaz. Bu işlem mevcut browser/ prototipini silmez veya değiştirmez. Gecko build başarıyla doğrulanana kadar eski prototip açıkça tarihsel/legacy olarak etiketlenir.
 
 ## 8. Tamamlanma ölçütü
 
