@@ -134,7 +134,7 @@ export async function decryptLinuxChromiumBytes(encryptedValue, aesKey, expected
   const bytes = bytesFromBlob(encryptedValue);
   if (bytes.length < 4) return null;
   const prefix = String.fromCharCode(bytes[0], bytes[1], bytes[2]);
-  const accepted = expectedPrefix ? [expectedPrefix] : ["v10", "v11"];
+  const accepted = expectedPrefix ? [expectedPrefix] : ["v11"];
   if (!accepted.includes(prefix)) return null;
   const key = await crypto.subtle.importKey(
     "raw",
@@ -178,8 +178,9 @@ function cookieSameSite(value) {
 /**
  * Import cookies from a Chromium-family Linux Cookies SQLite database.
  *
- * This supports v10/v11 AES-CBC cookies and requires the matching browser
- * key in Secret Service or KWallet. Partitioned cookies and newer encrypted
+ * This supports v11 AES-CBC cookies and requires the matching browser
+ * key in Secret Service or KWallet. v10 uses Chromium's fixed legacy key,
+ * which Kuytu deliberately refuses to use. Partitioned cookies and newer encrypted
  * formats are skipped rather than weakened or imported incorrectly.
  */
 export async function importLinuxChromiumCookies(databasePath, browserKey) {
