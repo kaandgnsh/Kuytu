@@ -24,15 +24,18 @@
       <p class="eyebrow" id="date"></p>
       <h1 id="greeting">Sakin bir başlangıç.</h1>
       <p class="subheading">Aradığını bul. Gerisi bekleyebilir.</p>
+      <div class="search-wrap">
       <form id="search" class="search" role="search">
         <label class="sr-only" for="query">Web'de ara</label>
         <span class="search-icon" aria-hidden="true">⌕</span>
-        <input id="query" name="q" type="search" placeholder="Web'de ara veya adres yaz…" autocomplete="off" spellcheck="false">
+        <input id="query" name="q" type="search" placeholder="Web'de ara veya adres yaz…" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
         <label class="sr-only" for="search-engine">Arama motoru</label>
         <select id="search-engine" class="search-engine" aria-label="Arama motoru"><option value="default">Varsayılan</option></select>
         <kbd>/</kbd>
         <button type="submit" aria-label="Ara">↵</button>
       </form>
+      <div id="search-suggestions" class="search-suggestions" role="listbox" aria-label="Wikipedia arama önerileri" hidden></div>
+      </div>
     </section>
 
     <section class="shortcuts-section" aria-labelledby="shortcuts-title">
@@ -71,7 +74,13 @@
     <footer class="footer">
       <span>Yerel ve sade.</span>
       <span>Verilerin bu profilde kalır.</span>
-      <a id="artwork-credit" class="artwork-credit" hidden target="_blank" rel="noopener noreferrer"></a>
+      <div class="artwork-footer">
+        <div class="artwork-controls" aria-label="Tablo görseli kontrolleri">
+          <button id="artwork-prev" type="button" aria-label="Önceki tablo" title="Önceki tablo">‹</button>
+          <button id="artwork-next" type="button" aria-label="Sonraki tablo" title="Sonraki tablo">›</button>
+        </div>
+        <a id="artwork-credit" class="artwork-credit" hidden target="_blank" rel="noopener noreferrer"></a>
+      </div>
     </footer>
   </main>
 </body>
