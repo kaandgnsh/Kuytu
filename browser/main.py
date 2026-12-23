@@ -53,7 +53,11 @@ def resolve_input(value: str, search_template: str = DEFAULT_SEARCH) -> QUrl:
         return QUrl("about:blank")
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", value):
         return QUrl(search_template.format(query=quote(value, safe="")))
-    if " " not in value and "." in value:
+    host_port = re.fullmatch(
+        r"(?:[A-Za-z0-9.-]+|\\[[0-9A-Fa-f:]+\\])(?::[0-9]{1,5})?(?:/[^\\s]*)?",
+        value,
+    )
+    if " " not in value and host_port:
         candidate = QUrl.fromUserInput("https://" + value)
         if candidate.scheme() == "https" and candidate.host():
             return candidate
