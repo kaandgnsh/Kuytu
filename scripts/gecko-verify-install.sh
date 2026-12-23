@@ -24,6 +24,11 @@ for file in user.js chrome/userChrome.css chrome/userContent.css; do
 done
 pass "Default profile configuration exists"
 
+[[ -f "$config_home/kuytu/profiles/strict/user.js" ]] || fail "Strict profile config missing"
+grep -q 'privacy.resistFingerprinting", true' "$config_home/kuytu/profiles/strict/user.js" || fail "Strict profile hardening prefs missing"
+[[ -f "$config_home/kuytu/profiles/pentest/user.js" ]] || fail "Pentest profile config missing"
+pass "Strict and pentest profiles are provisioned separately"
+
 for desktop in kuytu.desktop kuytu-strict.desktop kuytu-pentest.desktop kuytu-private.desktop; do
   [[ -f "$data_home/applications/$desktop" ]] || fail "Desktop launcher missing: $desktop"
 done
