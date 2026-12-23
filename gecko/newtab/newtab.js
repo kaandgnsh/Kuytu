@@ -80,7 +80,7 @@ async function loadRandomArtwork() {
     document.body.classList.add("has-artwork");
     const credit = $("artwork-credit");
     credit.href = artwork.sourceUrl;
-    credit.textContent = artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license + " · Wikimedia Commons";
+    credit.textContent = "Görselin Wiki sayfası · " + artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license;
     credit.title = credit.textContent;
     credit.hidden = false;
     $("artwork-status").textContent = "Açık. Yeni tablo yüklendi; kaynak ve lisans bilgisi sayfanın altında.";
