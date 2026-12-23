@@ -16,7 +16,7 @@
 - [x] HTTPS/localhost site izin istemleri, kayıtlı izinleri yönetme/sıfırlama; sıkı modda tüm izinleri reddetme.
 - [x] DNT/GPC, mixed-content engeli, WebRTC public-interface kısıtı ve DNS prefetch kapalı.
 - [x] PDF görüntüleme ve PDF yazdırma.
-- [x] Klavye kısayolları, sayfada bulma, zoom ve sekme sağ-tık menüsü.
+- [x] Yerel dosya açma, kullanıcı etkileşimli tam ekran, klavye kısayolları, sayfada bulma, zoom ve sekme sağ-tık menüsü.
 - [x] Arka plan sekmelerini 5 dakika sonra dondurma; motor recommendedState önerisini aşmama.
 - [x] Otomatik discard varsayılan kapalı; kullanıcı açarsa yalnızca motorun önerdiği sayfaları boşaltma.
 - [x] CachyOS/Arch kurulum, dört desktop entry ve kaldırma betiği.
