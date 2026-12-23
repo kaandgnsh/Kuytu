@@ -56,6 +56,11 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertEqual(extensions["uBlock0@raymondhill.net"]["installation_mode"], "normal_installed")
         self.assertEqual(extensions["sponsorBlocker@ajay.app"]["installation_mode"], "normal_installed")
 
+    def test_launcher_refreshes_kuytu_distribution_policy(self):
+        launcher = self.read("scripts/gecko-run.sh")
+        self.assertIn('cmp -s "$repo_root/gecko/distribution/policies.json"', launcher)
+        self.assertIn('install -m 644 "$repo_root/gecko/distribution/policies.json"', launcher)
+
     def test_build_prepares_branding_before_compile(self):
         build = self.read("scripts/gecko-build.sh")
         self.assertLess(build.index("gecko-prepare-branding.sh"), build.index("./mach build"))
