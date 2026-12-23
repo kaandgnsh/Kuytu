@@ -1,3 +1,5 @@
+> **SUPERSEDED (2026-12-23):** This document describes the former QtWebEngine/Chromium prototype. It is retained as historical implementation context only. The approved target is a Firefox ESR source fork using Gecko. See [Product Decisions](PRODUCT_DECISIONS.md); do not use this document as the current architecture specification.
+
 # Kuytu standalone browser architecture
 
 Updated: 2026-12-23
