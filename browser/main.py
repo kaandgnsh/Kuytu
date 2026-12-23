@@ -168,13 +168,15 @@ class DownloadsDialog(QDialog):
         self.resize(640, 360)
         layout = QVBoxLayout(self)
         self.items = QListWidget()
+        self.items.itemDoubleClicked.connect(self.open_download)
         layout.addWidget(self.items)
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(self.reject)
         layout.addWidget(close)
 
-    def add_download(self, download):
+    def add_download(self, download, target: Path):
         item = QListWidgetItem(f"Başlatılıyor: {download.downloadFileName()}")
+        item.setData(Qt.ItemDataRole.UserRole, str(target))
         self.items.insertItem(0, item)
 
         def update():
@@ -192,6 +194,11 @@ class DownloadsDialog(QDialog):
         download.totalBytesChanged.connect(update)
         download.stateChanged.connect(update)
         update()
+
+    def open_download(self, item: QListWidgetItem):
+        path = Path(item.data(Qt.ItemDataRole.UserRole) or "")
+        if path.is_file():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
 
 class KuytuWindow(QMainWindow):
@@ -251,6 +258,8 @@ class KuytuWindow(QMainWindow):
         self.tabs.setMovable(True)
         self.tabs.currentChanged.connect(self.on_tab_changed)
         self.tabs.tabCloseRequested.connect(self.close_tab)
+        self.tabs.tabBar().setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tabs.tabBar().customContextMenuRequested.connect(self.show_tab_context_menu)
         self.setCentralWidget(self.tabs)
 
         self._build_navigation()
@@ -291,6 +300,13 @@ class KuytuWindow(QMainWindow):
         self.bookmark_action.setToolTip("Bu sayfayı yer imlerine ekle")
         self.bookmark_action.triggered.connect(self.toggle_bookmark)
         toolbar.addAction(self.bookmark_action)
+
+        self.bookmarks_toolbar = QToolBar("Yer imleri çubuğu")
+        self.bookmarks_toolbar.setMovable(False)
+        self.addToolBarBreak(Qt.ToolBarArea.TopToolBarArea)
+        self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self.bookmarks_toolbar)
+        self.refresh_bookmarks_toolbar()
+
         find = QAction("Bul", self)
         find.setShortcut(QKeySequence.StandardKey.Find)
         find.triggered.connect(self.find_in_page)
@@ -554,7 +570,7 @@ class KuytuWindow(QMainWindow):
         download.setDownloadDirectory(str(target.parent))
         download.setDownloadFileName(target.name)
         download.accept()
-        self.downloads_dialog.add_download(download)
+        self.downloads_dialog.add_download(download, target)
         if self.store and not self.private:
             download_id = self.store.record_download(
                 download.url().toString(), str(target), "İndiriliyor"
