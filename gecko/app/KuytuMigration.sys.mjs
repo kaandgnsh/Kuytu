@@ -518,7 +518,7 @@ async function chooseFirefoxProfile(profiles) {
   );
   const defaultIndex = profiles.findIndex(profile => profile.isDefault);
   const selected = { value: defaultIndex >= 0 ? defaultIndex : 0 };
-  if (!Services.prompt.select(window, "Firefox profili seç", "Aktarılacak Firefox profilini seç:", labels, selected)) {
+  if (!Services.prompt.select(window, "Firefox profili seç", "Aktarılacak Firefox profilini seç:", labels.length, labels, selected)) {
     return null;
   }
   return profiles[selected.value] || null;
@@ -744,7 +744,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   if (profiles.length > 1) {
     const labels = profiles.map(item => `${item.name} — ${item.path}`);
     const selected = { value: 0 };
-    if (!Services.prompt.select(window, `${browserLabel} profili seç`, "Aktarılacak profili seç:", labels, selected)) return;
+    if (!Services.prompt.select(window, `${browserLabel} profili seç`, "Aktarılacak profili seç:", labels.length, labels, selected)) return;
     profile = profiles[selected.value];
     if (!profile) return;
   }
