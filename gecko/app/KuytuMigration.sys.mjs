@@ -36,6 +36,7 @@ const {
 );
 
 const MENU_ID = "kuytu-import-browser-data";
+const MENU_CONTAINER_ID = "kuytu-migration-menu";
 const BRAVE_SESSION_MENU_ID = "kuytu-import-brave-session";
 const CHROME_SESSION_MENU_ID = "kuytu-import-chrome-session";
 const CHROMIUM_SESSION_MENU_ID = "kuytu-import-chromium-session";
@@ -438,97 +439,112 @@ function installMenuItems() {
     console.error("Kuytu migration: Tools menu popup was not found.");
     return;
   }
-  if (!document.getElementById(MENU_MARKER + "-separator")) {
+
+  let migrationMenu = document.getElementById(MENU_CONTAINER_ID);
+  if (!migrationMenu) {
     const separator = document.createXULElement("menuseparator");
     separator.id = MENU_MARKER + "-separator";
     toolsPopup.append(separator);
+
+    migrationMenu = document.createXULElement("menu");
+    migrationMenu.id = MENU_CONTAINER_ID;
+    migrationMenu.setAttribute("label", "Tarayıcı verisi aktarımı");
+    const popup = document.createXULElement("menupopup");
+    migrationMenu.append(popup);
+    toolsPopup.append(migrationMenu);
   }
+  const migrationPopup = migrationMenu.querySelector("menupopup");
+  if (!migrationPopup) {
+    console.error("Kuytu migration: migration submenu popup was not found.");
+    return;
+  }
+
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     MENU_ID,
     "Başka tarayıcıdan veri aktar…",
     openKuytuMigrationWizard
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     BRAVE_SESSION_MENU_ID,
     "Brave açık sekmelerini ve gruplarını aktar…",
     () => importChromiumSession("brave", "Brave")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     CHROME_SESSION_MENU_ID,
     "Google Chrome açık sekmelerini ve gruplarını aktar…",
     () => importChromiumSession("chrome", "Google Chrome")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     CHROMIUM_SESSION_MENU_ID,
     "Chromium açık sekmelerini ve gruplarını aktar…",
     () => importChromiumSession("chromium", "Chromium")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     FIREFOX_MENU_ID,
     "Firefox açık sekmelerini ve gruplarını aktar…",
     importFirefoxSession
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     BRAVE_COOKIES_MENU_ID,
     "Brave çerezlerini aktar…",
     () => importChromiumCookies("brave", "Brave")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     CHROME_COOKIES_MENU_ID,
     "Google Chrome çerezlerini aktar…",
     () => importChromiumCookies("chrome", "Google Chrome")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     CHROMIUM_COOKIES_MENU_ID,
     "Chromium çerezlerini aktar…",
     () => importChromiumCookies("chromium", "Chromium")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     BRAVE_LOGINS_MENU_ID,
     "Brave parolalarını aktar…",
     () => importChromiumLogins("brave", "Brave")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     CHROME_LOGINS_MENU_ID,
     "Google Chrome parolalarını aktar…",
     () => importChromiumLogins("chrome", "Google Chrome")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     CHROMIUM_LOGINS_MENU_ID,
     "Chromium parolalarını aktar…",
     () => importChromiumLogins("chromium", "Chromium")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     FIREFOX_COOKIES_MENU_ID,
     "Firefox çerezlerini aktar…",
     importFirefoxCookieDatabase
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     FIREFOX_BOOKMARKS_MENU_ID,
     "Firefox yer imlerini aktar…",
     () => importFirefoxPlaces("bookmarks")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     FIREFOX_HISTORY_MENU_ID,
     "Firefox geçmişini aktar…",
     () => importFirefoxPlaces("history")
   );
   addToolsMenuItem(
-    toolsPopup,
+    migrationPopup,
     PASSWORD_CSV_MENU_ID,
     "Parola CSV dosyasını aktar…",
     importPasswordCSV
