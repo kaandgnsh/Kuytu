@@ -2,6 +2,13 @@
 
 ## Ürün davranışı
 
+## İlk Gecko entegrasyonu
+
+- `gecko/app/KuytuMigration.sys.mjs` Kuytu'nun ayrıcalıklı browser-chrome giriş modülüdür. Araçlar menüsüne “Başka tarayıcıdan veri aktar…” öğesi ekler ve Firefox'un `MigrationUtils.showMigrationWizard` akışını açar.
+- `scripts/gecko-prepare-migration.py`, yalnızca `gecko/UPSTREAM.lock` içindeki commit ile eşleşen kaynak ağacına modülü kopyalar ve `browser.xhtml` dosyasına tekil modül yükleme satırı ekler. Beklenmeyen kaynak SHA'sında, belirsiz XHTML yapısında veya farklı bir yerel dosya mevcutsa işlemi durdurur.
+- `scripts/gecko-build.sh` derlemeden önce bu hazırlığı otomatik uygular.
+- Bu ilk entegrasyon, Gecko'nun mevcut migrator'larının sunduğu kaynakları kullanır; henüz Brave için özel migrator veya Brave sekme grubu okuyucusu eklemez. Firefox/Chrome/diğer kaynak seçeneklerinin gerçek ESR 153.9.0 derlemesinde görünmesi ve hangi veri türlerini sunduğu runtime testiyle doğrulanmalıdır.
+
 Kuytu, ilk kurulumda veya Ayarlar > İçe/Dışa Aktar bölümünden başka tarayıcılardaki verileri kullanıcı onayıyla içe aktarabilmelidir. Kaynak tarayıcılar en azından Brave, Firefox ve Chromium tabanlı tarayıcılar olmalıdır. Kaynak tarayıcı algılama yalnızca öneri üretir; aktarım başlamadan önce kullanıcı kaynak profili ve veri türlerini kendisi seçer.
 
 ### Veri türleri
