@@ -283,7 +283,7 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
         : (Ci.nsICookie.SCHEME_HTTP | Ci.nsICookie.SCHEME_HTTPS);
 
       try {
-        Services.cookies.add(
+        const validation = Services.cookies.add(
           host,
           path,
           name,
@@ -297,6 +297,10 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
           schemeMap,
           false
         );
+        if (validation?.result !== 0) {
+          skipped++;
+          continue;
+        }
         imported++;
       } catch {
         skipped++;
