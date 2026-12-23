@@ -28,7 +28,7 @@ bundle="Kuytu-Linux-x86_64-Firefox-ESR-$version"
 mkdir -p "$stage/$bundle"
 cp -a "$app" "$stage/$bundle/app"
 cp -a "$runtime" "$stage/$bundle/runtime"
-cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"
+cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"\ncp "$repo_root/icon/kuytu.svg" "$stage/$bundle/kuytu.svg"
 cat > "$stage/$bundle/INSTALL.md" <<'EOF'
 # Kuytu Linux user install bundle
 
