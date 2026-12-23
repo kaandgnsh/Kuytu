@@ -170,20 +170,21 @@ def _print_doctor(browser: str | None, web_ext: str | None) -> int:
     checks.append(("Operating system", "PASS" if sys.platform.startswith("linux") else "FAIL", sys.platform))
     checks.append(("Python", "PASS" if sys.version_info >= (3, 10) else "FAIL", sys.version.split()[0]))
     node_major = node_major_version()
-    checks.append(("Node.js", "PASS" if node_major is not None and node_major >= 22 else "FAIL",
-                   f"{node_major or 'not found'} (22+ required for current web-ext)"))
+    node_status = "PASS" if node_major is not None and node_major >= 22 else "WARN"
+    node_detail = f"{node_major or 'not found'} (22+ required only for dev/release commands)"
+    checks.append(("Node.js (dev/release)", node_status, node_detail))
     checks.append(("LibreWolf", "PASS" if browser else "FAIL", browser or "Not found"))
     web_ext_major, web_ext_version = installed_web_ext_version()
     if web_ext_major is not None and web_ext_major >= 10:
         web_ext_status = "PASS"
         web_ext_detail = web_ext_version
     elif web_ext:
-        web_ext_status = "FAIL"
-        web_ext_detail = f"web-ext 10.x or newer required; found {web_ext_version}"
+        web_ext_status = "WARN"
+        web_ext_detail = f"Update to web-ext 10.x for dev/release commands; found {web_ext_version}"
     else:
         web_ext_status = "WARN"
-        web_ext_detail = "Use ./kuytu run --npx or install with npm as web-ext@10"
-    checks.append(("web-ext", web_ext_status, web_ext_detail))
+        web_ext_detail = "Optional for signed-XPI use; install with npm or use ./kuytu run --npx for development"
+    checks.append(("web-ext (dev/release)", web_ext_status, web_ext_detail))
     checks.append(("Extension sources", "PASS" if (EXTENSION_DIR / "manifest.json").is_file() else "FAIL", str(EXTENSION_DIR)))
     mitmdump = shutil.which("mitmdump")
     certutil = shutil.which("certutil")
