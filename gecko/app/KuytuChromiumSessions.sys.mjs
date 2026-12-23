@@ -180,7 +180,7 @@ function colorName(value) {
  * encrypted SNSS versions and malformed files fail closed rather than
  * returning a misleading partial import.
  */
-export function parseChromiumSession(input) {
+export async function parseChromiumSession(input, decryptCommand = null) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const view = viewOf(bytes);
   if (view.byteLength < 8 ||
@@ -189,8 +189,11 @@ export function parseChromiumSession(input) {
     fail("not a Chromium SNSS session file.");
   }
   const version = view.getUint32(4, true);
-  if (version !== 1 && version !== 3) {
-    fail(`SNSS version ${version} is unsupported or encrypted; close the source browser and use an unencrypted compatible session.`);
+  if (version !== 1 && version !== 3 && version !== 5) {
+    fail(`SNSS version ${version} is unsupported.`);
+  }
+  if (version === 5 && typeof decryptCommand !== "function") {
+    fail("SNSS v5 is encrypted and requires the source browser's OS keyring.");
   }
 
   const tabs = new Map();
@@ -202,37 +205,62 @@ export function parseChromiumSession(input) {
     if (++commandCount > MAX_COMMANDS) {
       fail("session contains too many commands.");
     }
-    if (offset + 2 > view.byteLength) {
-      fail("truncated SNSS command length.");
+
+    let command;
+    let payload;
+    if (version === 5) {
+      if (offset + 4 > view.byteLength) fail("truncated encrypted SNSS size.");
+      const encryptedLength = view.getUint32(offset, true);
+      offset += 4;
+      if (encryptedLength < 4 || encryptedLength > 16 * 1024 * 1024 ||
+          offset + encryptedLength > view.byteLength) {
+        fail("invalid encrypted SNSS command boundary.");
+      }
+      const encrypted = bytes.subarray(offset, offset + encryptedLength);
+      offset += encryptedLength;
+      const decrypted = await decryptCommand(encrypted);
+      if (!(decrypted instanceof Uint8Array) || decrypted.length < 1) {
+        fail("SNSS v5 command decryption failed.");
+      }
+      command = decrypted[0];
+      payload = decrypted.subarray(1);
+    } else {
+      if (offset + 2 > view.byteLength) fail("truncated SNSS command length.");
+      const length = view.getUint16(offset, true);
+      offset += 2;
+      if (length < 1 || offset + length > view.byteLength) {
+        fail("invalid SNSS command boundary.");
+      }
+      command = view.getUint8(offset);
+      payload = bytes.subarray(offset + 1, offset + length);
+      offset += length;
     }
-    const length = view.getUint16(offset, true);
-    offset += 2;
-    if (length < 1 || offset + length > view.byteLength) {
-      fail("invalid SNSS command boundary.");
-    }
-    const command = view.getUint8(offset);
-    const start = offset + 1;
-    const end = offset + length;
-    const payloadLength = end - start;
+
+    const payloadView = new DataView(
+      payload.buffer,
+      payload.byteOffset,
+      payload.byteLength
+    );
+    const payloadLength = payload.byteLength;
 
     if (command === 0) {
       if (payloadLength < 8) fail("invalid tab-to-window record.");
-      const windowId = view.getInt32(start, true);
-      const tabId = view.getInt32(start + 4, true);
+      const windowId = payloadView.getInt32(0, true);
+      const tabId = payloadView.getInt32(4, true);
       const tab = tabs.get(tabId) || { id: tabId, navigations: [] };
       tab.windowId = windowId;
       tabs.set(tabId, tab);
     } else if (command === 2 || command === 7 || command === 8) {
       if (payloadLength < 8) fail("invalid tab ordering record.");
-      const id = view.getInt32(start, true);
-      const index = view.getInt32(start + 4, true);
+      const id = payloadView.getInt32(0, true);
+      const index = payloadView.getInt32(4, true);
       const tab = tabs.get(id) || { id, navigations: [] };
       if (command === 2) tab.order = index;
       if (command === 7) tab.selectedNavigation = index;
       if (command === 8) tab.selectedTab = index;
       tabs.set(id, tab);
     } else if (command === 6) {
-      const nav = readNavigation(view, start, end);
+      const nav = readNavigation(payloadView, 0, payloadLength);
       if (nav.url) {
         const tab = tabs.get(nav.tabId) || { id: nav.tabId, navigations: [] };
         const existing = tab.navigations.findIndex(item => item.index === nav.navigationIndex);
@@ -241,25 +269,48 @@ export function parseChromiumSession(input) {
         else tab.navigations.push(record);
         tabs.set(nav.tabId, tab);
       }
+    } else if (command === 5) {
+      if (payloadLength < 8) fail("invalid navigation prune record.");
+      const tabId = payloadView.getInt32(0, true);
+      const pruneFrom = payloadView.getInt32(4, true);
+      const tab = tabs.get(tabId);
+      if (tab) {
+        tab.navigations = tab.navigations.filter(item => item.index < pruneFrom);
+        if (Number.isInteger(tab.selectedNavigation)) {
+          tab.selectedNavigation = Math.min(tab.selectedNavigation, Math.max(0, pruneFrom - 1));
+        }
+      }
+    } else if (command === 11) {
+      if (payloadLength < 8) fail("invalid front navigation prune record.");
+      const tabId = payloadView.getInt32(0, true);
+      const pruneCount = payloadView.getInt32(4, true);
+      const tab = tabs.get(tabId);
+      if (tab && pruneCount > 0) {
+        tab.navigations = tab.navigations
+          .filter(item => item.index >= pruneCount)
+          .map(item => ({ ...item, index: item.index - pruneCount }));
+        if (Number.isInteger(tab.selectedNavigation)) {
+          tab.selectedNavigation = Math.max(0, tab.selectedNavigation - pruneCount);
+        }
+      }
     } else if (command === 16) {
       if (payloadLength < 4) fail("invalid tab-close record.");
-      tabs.delete(view.getInt32(start, true));
+      tabs.delete(payloadView.getInt32(0, true));
     } else if (command === 17) {
       if (payloadLength < 4) fail("invalid window-close record.");
-      const closedWindow = view.getInt32(start, true);
+      const closedWindow = payloadView.getInt32(0, true);
       for (const [id, tab] of tabs) {
         if (tab.windowId === closedWindow) tabs.delete(id);
       }
     } else if (command === 25) {
-      const association = readTabGroup(bytes, view, start, end);
+      const association = readTabGroup(payload, payloadView, 0, payloadLength);
       const tab = tabs.get(association.tabId) || { id: association.tabId, navigations: [] };
       tab.groupId = association.groupId;
       tabs.set(association.tabId, tab);
     } else if (command === 27) {
-      const group = readGroupMetadata(view, start, end);
+      const group = readGroupMetadata(payloadView, 0, payloadLength);
       groups.set(group.id, group);
     }
-    offset = end;
   }
 
   const result = [];
@@ -295,7 +346,6 @@ export function parseChromiumSession(input) {
     ignoredUnsafeOrEmptyTabs: tabs.size - result.length,
   };
 }
-
 
 /**
  * Convert Firefox SessionStore JSON into a safe tab/group-only import model.
