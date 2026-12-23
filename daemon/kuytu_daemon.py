@@ -1621,6 +1621,54 @@ class KuytuDaemon:
                 "warnings": warnings,
                 "note": "Preview only. Kuytu never executes package-manager commands automatically."}
 
+    def tool_assist(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Return reviewed, non-executing usage guidance and safe lab examples."""
+        guides = {
+            "nmap": ("Ağ keşfi ve servis envanteri", "Yerel laboratuvarda açık portları ve servis sürümlerini gözlemle.",
+                     ["nmap", "-sV", "-oN", "./nmap-lab.txt", "127.0.0.1"], "active-loopback"),
+            "masscan": ("Yüksek hızlı port keşfi", "Yüksek hız yanlış yapılandırılmış ağlarda kesintiye yol açabilir; yalnızca izole loopback laboratuvarında dar port aralığı kullan.",
+                        ["masscan", "127.0.0.1", "-p", "1-1024", "--rate", "100"], "active-loopback"),
+            "ffuf": ("Web içerik keşfi", "Yalnızca yerel test web uygulamasında içerik yolu keşfi.",
+                     ["ffuf", "-u", "http://127.0.0.1:8080/FUZZ", "-w", "/path/to/lab-wordlist.txt", "-mc", "200,204,301,302"], "active-loopback"),
+            "gobuster": ("Web dizin keşfi", "Yerel test web uygulamasında dizin keşfi.",
+                         ["gobuster", "dir", "-u", "http://127.0.0.1:8080", "-w", "/path/to/lab-wordlist.txt"], "active-loopback"),
+            "sqlmap": ("SQL enjeksiyonu doğrulama", "Yalnızca özellikle zafiyet testi için hazırlanmış yerel laboratuvar parametresinde kullan.",
+                       ["sqlmap", "-u", "http://127.0.0.1:8080/item?id=1", "--batch", "--risk=1", "--level=1"], "active-loopback"),
+            "nuclei": ("Şablon tabanlı kontroller", "Yerel test web uygulamasına düşük etkiyle şablon kontrolü.",
+                       ["nuclei", "-u", "http://127.0.0.1:8080", "-severity", "info,low"], "active-loopback"),
+            "nikto": ("Web sunucusu kontrolleri", "Yalnızca yerel laboratuvar web sunucusunda temel kontroller.",
+                      ["nikto", "-host", "http://127.0.0.1:8080"], "active-loopback"),
+            "whatweb": ("Web teknolojisi tanımlama", "Yerel laboratuvar uygulamasının teknoloji parmak izini çıkar.",
+                        ["whatweb", "http://127.0.0.1:8080"], "active-loopback"),
+            "sslscan": ("TLS yapılandırma incelemesi", "Loopback üzerindeki laboratuvar TLS servisini incele.",
+                        ["sslscan", "127.0.0.1:8443"], "active-loopback"),
+            "testssl": ("TLS yapılandırma incelemesi", "Loopback üzerindeki laboratuvar TLS servisini incele.",
+                        ["testssl.sh", "127.0.0.1:8443"], "active-loopback"),
+            "john": ("Çevrimdışı parola özeti denetimi", "Yalnızca sana ait veya açıkça denetleme izni bulunan parola özeti dosyalarıyla çalış.",
+                     ["john", "--wordlist=/path/to/authorized-wordlist.txt", "/path/to/authorized-hashes.txt"], "offline-file"),
+            "hashcat": ("GPU tabanlı çevrimdışı özet denetimi", "Yalnızca sana ait veya açıkça denetleme izni bulunan parola özeti dosyalarıyla çalış; GPU belleği ve sıcaklıklarını izle.",
+                        ["hashcat", "-m", "0", "-a", "0", "/path/to/authorized-hashes.txt", "/path/to/authorized-wordlist.txt"], "offline-file"),
+            "dig": ("DNS tanılama", "Örnek alan adı üzerinde temel DNS kayıt sorgusu.",
+                    ["dig", "example.com", "A"], "passive-query"),
+            "whois": ("Alan adı kayıt bilgisi", "Kamuya açık kayıt bilgisini sorgula; sonuçlar güncel veya eksiksiz olmayabilir.",
+                      ["whois", "example.com"], "passive-query"),
+            "clamav": ("Dosya kötü amaçlı yazılım taraması", "Yalnızca seçtiğin yerel dosya veya klasörü tara.",
+                       ["clamscan", "--recursive", "/path/to/your/files"], "local-file"),
+            "tcpdump": ("Paket yakalama", "Loopback arayüzünde sınırlı sayıda paket yakalar; yakalamalar hassas veri içerebilir.",
+                        ["tcpdump", "-i", "lo", "-c", "20"], "local-capture"),
+            "hydra": ("Kimlik doğrulama laboratuvarı", "Hydra için ayrı loopback-only yardımcıyı kullan; komut çalıştırılmaz.",
+                      ["hydra", "-I", "-t", "2", "-W", "3", "-f", "-l", "LAB_USERNAME", "-P", "/path/to/lab-wordlist.txt", "-s", "22", "127.0.0.1", "ssh"], "active-loopback"),
+        }
+        tool_id = params.get("tool")
+        if not isinstance(tool_id, str) or tool_id not in guides:
+            raise ValueError("Unsupported tool. Select a tool with an available guide.")
+        title, description, command, mode = guides[tool_id]
+        return {
+            "tool": tool_id, "title": title, "description": description,
+            "mode": mode, "command": command, "preview_only": True,
+            "warning": "Bu yalnızca incelenebilir bir örnektir; Kuytu komutu çalıştırmaz. Hedef ve dosya yer tutucularını yalnızca yetkili, izole laboratuvarın için değiştir."
+        }
+
     def hydra_lab_helper(self, params: dict[str, Any]) -> dict[str, Any]:
         """Generate a copy-only Hydra example for loopback labs; never execute it."""
         host = str(params.get("host", "127.0.0.1")).strip().lower()
@@ -1799,6 +1847,8 @@ class KuytuDaemon:
                 data = self.tools_inventory()
             elif cmd == "tools_install_plan":
                 data = self.tools_install_plan(params)
+            elif cmd == "tool_assist":
+                data = self.tool_assist(params)
             elif cmd == "hydra_lab_helper":
                 data = self.hydra_lab_helper(params)
             else:
