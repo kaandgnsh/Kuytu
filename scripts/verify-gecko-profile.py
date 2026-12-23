@@ -113,8 +113,19 @@ def main() -> int:
           "Kuytu new-tab extension has a stable Gecko ID")
     check(manifest.get("chrome_url_overrides", {}).get("newtab") == "newtab.html",
           "Kuytu new-tab extension overrides the new-tab page")
-    check(set(manifest.get("permissions", [])) == {"storage", "search"},
-          "new-tab extension requests only local storage and browser search")
+    expected_permissions = {
+        "storage", "search", "unlimitedStorage",
+        "https://commons.wikimedia.org/*",
+        "https://upload.wikimedia.org/*",
+        "https://tr.wikipedia.org/*",
+    }
+    check(set(manifest.get("permissions", [])) == expected_permissions,
+          "new-tab extension requests only declared local storage, search and Wikimedia endpoints")
+    check("script-src 'self'" in manifest.get("content_security_policy", "")
+          and "object-src 'self'" in manifest.get("content_security_policy", ""),
+          "new-tab CSP blocks remote scripts and plugin objects")
+    check("https://tr.wikipedia.org" in manifest.get("content_security_policy", ""),
+          "Wikipedia suggestions are permitted by the declared CSP")
     for name in ("newtab.html", "newtab.css", "newtab.js"):
         check((extension_dir / name).is_file(), f"new-tab asset exists: {name}")
     newtab_css = (extension_dir / "newtab.css").read_text(encoding="utf-8")
