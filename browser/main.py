@@ -54,7 +54,7 @@ def resolve_input(value: str, search_template: str = DEFAULT_SEARCH) -> QUrl:
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", value):
         return QUrl(search_template.format(query=quote(value, safe="")))
     host_port = re.fullmatch(
-        r"(?:[A-Za-z0-9.-]+|\\[[0-9A-Fa-f:]+\\])(?::[0-9]{1,5})?(?:/[^\\s]*)?",
+        r"(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?(?:/[^\s]*)?",
         value,
     )
     if " " not in value and host_port:
