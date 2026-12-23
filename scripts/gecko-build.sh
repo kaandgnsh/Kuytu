@@ -34,6 +34,10 @@ expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$lock_file")"
 [[ -x "$source_dir/mach" ]] || { echo "Firefox source checkout not found: $source_dir" >&2; exit 1; }
 source_dir="$(cd "$source_dir" && pwd -P)"
 command -v git >/dev/null 2>&1 || { echo 'git is required.' >&2; exit 1; }
+command -v sha256sum >/dev/null 2>&1 || { echo 'sha256sum is required.' >&2; exit 1; }
+command -v python3 >/dev/null 2>&1 || { echo 'python3 is required.' >&2; exit 1; }
+command -v rustc >/dev/null 2>&1 || { echo 'Rust toolchain missing. Run ./mach bootstrap first.' >&2; exit 1; }
+command -v cargo >/dev/null 2>&1 || { echo 'Cargo missing. Run ./mach bootstrap first.' >&2; exit 1; }
 command -v df >/dev/null 2>&1 || { echo 'df is required.' >&2; exit 1; }
 
 actual="$(git -C "$source_dir" rev-parse HEAD)"
@@ -57,6 +61,26 @@ cd "$source_dir"
 bash "$repo_root/scripts/gecko-prepare-branding.sh" "$source_dir"
 export MOZCONFIG="$repo_root/gecko/mozconfig"
 ./mach build
+
+manifest_dir="$repo_root/build-reports"
+mkdir -p "$manifest_dir"
+manifest="$manifest_dir/gecko-build-manifest.txt"
+{
+  echo 'Kuytu Gecko build manifest'
+  echo "Build timestamp (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "Upstream commit: $actual"
+  echo "Locked release: $(awk -F': ' '/^release_version: / { print $2; exit }' "$lock_file")"
+  echo "Mozconfig: $MOZCONFIG"
+  echo "Mozconfig SHA256: $(sha256sum "$MOZCONFIG" | awk '{print $1}')"
+  echo "Kernel: $(uname -sr)"
+  echo "Architecture: $(uname -m)"
+  echo "Compiler: $(cc --version 2>/dev/null | head -n 1 || true)"
+  echo "Rust: $(rustc --version)"
+  echo "Cargo: $(cargo --version)"
+  echo "Python: $(python3 --version)"
+  echo 'Build result: SUCCESS (mach build exited 0)'
+} > "$manifest"
+printf 'Build manifest written: %s\\n' "$manifest"
 
 if (( build_only )); then
   echo 'Build completed. Runtime launch skipped by --build-only.'
