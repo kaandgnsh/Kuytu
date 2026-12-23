@@ -6,12 +6,12 @@ Kuytu, Mozilla Firefox kaynak kodunu çatallayarak geliştirilecek, Gecko motorl
 
 ## Profiller
 
-- **Normal:** Kalıcı çerez, site verisi, geçmiş ve yer imleri. Günlük gezinme için.
-- **Sıkı:** Bellekte çalışan geçici profil. Oturum kapanınca profil verisi diskte tutulmaz; site izinleri varsayılan olarak reddedilir.
-- **Pentest:** Normal moddan ayrı kalıcı profil. Şu an yalnızca profil ayrımı vardır; trafik yakalama/proxy/scope bağlantısı henüz etkin değildir.
-- **Gizli pencere:** Seçili moddan bağımsız geçici/off-the-record profil.
+- **Normal:** Günlük gezinme için ayrı, kalıcı profil.
+- **Sıkı:** Ayrı, kalıcı profil; parmak izi direnci, daha katı çerez bölümlendirmesi ve WebRTC/IP yüzeyi azaltma tercihleri etkin. LibreWolf'tan daha sıkı olduğu henüz ölçülüp doğrulanmadı.
+- **Pentest:** Normal profilden ayrı kalıcı profil. Otomatik proxy, trafik yakalama veya scope denetimi henüz yoktur.
+- **Gizli pencere:** Geçici profil; tarayıcı kapandığında profil klasörü silinir.
 
-Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsünden veya araç çubuğundaki Mod menüsünden değiştirilebilir.
+Normal, Sıkı, Pentest ve Gizli için ayrı uygulama başlatıcıları kurulur. Gecko sürümünde yerel Firefox sekme grupları ve konteyner sekmeleri de etkinleştirilir; konteyner başına proxy/DNS/indirme klasörü ve tek kullanımlık konteyner temizliği henüz eklenmemiştir.
 
 ## Mevcut prototipin özellikleri (Gecko sürümünde henüz doğrulanmadı)
 
@@ -61,7 +61,7 @@ bash scripts/gecko-build.sh
 
 Derleme başarılı olduktan sonra Kuytu smoke test penceresi açılır. Pencereyi kapattığında masaüstü başlatıcısı kurulur. Sonraki çalıştırma: uygulama menüsünden **Kuytu** veya `bash scripts/gecko-run.sh`.
 
-İlk sürüm Firefox ESR motoru, Kuytu markası, ayrı kullanıcı profili, DNT/GPC ve koyu tema temelini sağlar. Sekme grupları, Prism Download Manager, konteyner bazlı proxy/DNS ve özel imzalı güncelleme sistemi henüz tamamlanmış değildir. Mevcut Firefox/LibreWolf profillerine dokunulmaz.
+İlk sürüm Firefox ESR motoru, Kuytu markası, ayrı kullanıcı profilleri, DNT/GPC, koyu tema, yerel sekme grupları ve yerel konteyner sekmelerini etkinleştirir. Prism Download Manager, konteyner bazlı proxy/DNS, tek kullanımlık konteynerler ve özel imzalı güncelleme sistemi henüz tamamlanmamıştır. Mevcut Firefox/LibreWolf profillerine dokunulmaz.
 
 ## Eski Qt prototipini çalıştırma (hedef Gecko sürümü değil)
 
