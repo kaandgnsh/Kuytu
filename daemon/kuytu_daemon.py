@@ -557,17 +557,19 @@ class KuytuDaemon:
         headers = params.get("headers", {})
         if not isinstance(headers, dict) or len(headers) > 64:
             raise ValueError("headers must be an object containing at most 64 entries")
-        forbidden_headers = {"host", "content-length", "transfer-encoding", "connection", "proxy-connection"}
+        forbidden_headers = {
+            "host", "content-length", "transfer-encoding", "connection", "proxy-connection",
+            "proxy-authorization", "proxy-authenticate", "keep-alive", "te", "trailer", "upgrade",
+        }
         clean_headers: dict[str, str] = {}
         for name, value in headers.items():
             if not isinstance(name, str) or not isinstance(value, str):
                 raise ValueError("Header names and values must be strings")
             if (
-                not name
-                or len(name) > 256
+                not re.fullmatch(r"[!#$%&'*+.^_`|~0-9A-Za-z-]{1,256}", name)
                 or len(value) > 8192
-                or any(ch in name for ch in "\r\n\x00")
                 or any(ch in value for ch in "\r\n\x00")
+                or any(ord(ch) < 32 and ch != "\t" or ord(ch) == 127 for ch in value)
             ):
                 raise ValueError("Header contains invalid or oversized characters")
             if name.lower() in forbidden_headers:

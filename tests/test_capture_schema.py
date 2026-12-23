@@ -330,7 +330,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'managed by the HTTP client'):
             self.daemon.repeater_send({'url': 'https://example.com/', 'headers': {'Host': 'attacker.invalid'}})
         with self.assertRaisesRegex(ValueError, 'Header contains invalid'):
-            self.daemon.repeater_send({'url': 'https://example.com/', 'headers': {'X-Test': 'safe\\r\\nInjected: yes'}})
+            self.daemon.repeater_send({'url': 'https://example.com/', 'headers': {'X-Test': 'safe\r\nInjected: yes'}})
 
     def test_repeater_redacts_response_secrets_by_default(self):
         self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
