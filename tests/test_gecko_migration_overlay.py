@@ -17,6 +17,8 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("parseFirefoxSessionState(JSON.parse(raw))", module)
         self.assertIn("IOUtils.readUTF8(file.path, compressed ? { decompress: true } : {})", module)
         self.assertIn("gBrowser.addTabGroup", module)
+        self.assertIn("importLinuxChromiumCookies", module)
+        self.assertIn("importLinuxChromiumLogins", module)
 
     def test_build_overlay_is_applied_before_gecko_compilation(self):
         build = (ROOT / "scripts" / "gecko-build.sh").read_text(encoding="utf-8")
