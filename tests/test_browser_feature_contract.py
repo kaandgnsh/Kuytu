@@ -73,6 +73,13 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('elif cmd == "power_status":', daemon)
         self.assertIn('"/sys/class/power_supply"', daemon)
 
+    def test_dirty_form_tabs_are_persisted_and_not_cleared_on_navigation(self):
+        source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
+        self.assertIn("kuytu_energy_dirty_tabs", source)
+        self.assertIn("await dirtyTabsReady", source)
+        self.assertIn("await persistDirtyTabs()", source)
+        self.assertNotIn("browser.tabs.onUpdated.addListener((tabId, changeInfo) =>", source)
+
     def test_split_workspace_has_four_sandboxed_panes_and_only_http_urls(self):
         html = (EXT / "ui" / "split.html").read_text(encoding="utf-8")
         script = (EXT / "ui" / "split.js").read_text(encoding="utf-8")
