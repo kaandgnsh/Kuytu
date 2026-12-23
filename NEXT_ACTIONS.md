@@ -6,6 +6,14 @@
 - [x] M0-SCOPE: Scan Center `scan_start` now shares the same extension-side Pentest/allowlist guard as proxy and Repeater operations; regression tests added.
 - [x] M0-DEV-PROFILE: `./kuytu run --firefox-profile` launches a disposable copy of an isolated Kuytu profile; source profiles are preserved and the CLI warns against copying everyday browser data.
 - [x] M0-BROWSER-PATH: Profile launch resolves LibreWolf from PATH, common native package paths or an explicit executable; regression tests added.
+- [x] M2-ENERGY-P1: Linux sysfs battery/AC detection, auto/on/off modes, low-motion stylesheet and cautious 30-minute idle-tab discard; unit tests cover power states.
+- [x] M6-P1: Wayback history/save context actions and automatic 404/410/DNS/timeout prompts; archive tabs inherit source container and per-tab Tor override.
+- [x] M7-N1-P1: Two/three/four-pane workspace with sandboxed HTTP(S) iframe panels and open-in-tab fallback for frame-restricted sites.
+- [x] M7-N4-P1: Original mouse/rocker gesture engine with fixed default mappings; user mapping editor remains open.
+- [x] M7-MEDIA-P1: Opt-in YouTube SponsorBlock using the four-character SHA-256 prefix API and skip-only segment action; opt-in permission is revoked safely.
+- [ ] M6-P2: Local single-file HTML archive with embedded resources, archive snapshot calendar and archive.today alternative.
+- [ ] M7-N1-P2: Browser-native site tabs in panes or split layout fallback for websites that refuse iframe embedding.
+- [ ] M7-MEDIA-P2: SponsorBlock vote/segment feedback controls and duration/version regression verification against live YouTube pages.
 - [ ] M0-RUN: Execute the launcher on the target Linux desktop and verify Native Messaging, popup, persistent state and browser compatibility.
 - [ ] M0-SIGN: Produce and install a Mozilla-signed persistent XPI; AMO API credentials and a successful signing submission are required.
 - [x] M0-UI: Turkish-first popup, sidebar and pentest scope settings; manifest references verified against the repository tree.
