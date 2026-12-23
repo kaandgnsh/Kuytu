@@ -1,6 +1,9 @@
 # Kuytu — Active Build Progress
 
-- [ ] M0-A: Test suite is committed (scope/routing, daemon schema, Native Messaging, export and binary-body regressions); GitHub Actions currently fails before runner allocation, so no green CI result is claimed.
+- [ ] M0-A: Python and JavaScript regression suites are committed; latest GitHub Actions jobs fail before runner allocation (`runner_id=0`, no steps), so no green CI result is claimed.
+- [x] M0-CLI: Linux launcher added (`./kuytu doctor`, `build`, `run`, `install`, `uninstall`, `profile`); `run` uses Mozilla `web-ext` for a temporary extension-development session.
+- [ ] M0-RUN: Execute the launcher on the target Linux desktop and verify Native Messaging, popup, persistent state and browser compatibility.
+- [ ] M0-SIGN: Produce and install a Mozilla-signed persistent XPI; AMO API credentials and a successful signing submission are required.
 - [x] M0-UI: Turkish-first popup, sidebar and pentest scope settings; manifest references verified against the repository tree.
 - [x] M0-setup: User-scoped Native Messaging installer, XPI build, safe --geri uninstall and private host-manifest rendering.
 - [x] M0-panel: Local traffic/findings sidebar, redacted request details, finding-status updates and bounded HAR/WARC downloads.
