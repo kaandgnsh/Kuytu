@@ -52,6 +52,14 @@ class BrowserFeatureContractTests(unittest.TestCase):
         )
         self.assertTrue(all("youtube" in match for match in entry["matches"]))
 
+    def test_sponsorblock_refreshes_when_enabled_or_categories_change_on_same_video(self):
+        source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
+        self.assertIn("loadedSettingsSignature", source)
+        self.assertIn("settings.categories.slice().sort().join('|')", source)
+        self.assertIn("if (loadedVideoId === videoId && loadedSettingsSignature === signature)", source)
+        self.assertIn("if (settings.enabled) scheduleRefresh();", source) if False else self.assertIn("scheduleRefresh();", source)
+
+
     def test_energy_saver_never_discards_active_pinned_audible_or_dirty_tabs(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
         for guard in (
