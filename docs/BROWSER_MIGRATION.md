@@ -96,7 +96,7 @@ Firefox passwords are deliberately not decrypted from a copied `logins.json`/ `k
 
 ### Additional Chromium-family profiles
 
-Linux profile discovery also checks Vivaldi, Opera, and Microsoft Edge standard native/Flatpak locations. Vivaldi uses the Linux `chrome`/Chrome Safe Storage identity; Opera and Microsoft Edge use the Linux `chromium`/Chromium Safe Storage identity. If the expected keyring item is unavailable, decryption stops rather than substituting another browser's secret or a fixed legacy key.
+Linux profile discovery also checks Vivaldi, Opera, and Microsoft Edge standard native/Flatpak locations. Vivaldi uses the Linux `chrome`/Chrome Safe Storage identity; Opera uses its `opera` identity; Microsoft Edge uses `msedge`/`microsoft-edge` Secret Service identities and Microsoft Edge-specific KWallet entries. If the expected keyring item is unavailable, decryption stops rather than substituting another browser's secret or a fixed legacy key.
 
 
 Imported Chromium and Firefox session windows are recreated as separate Kuytu browser windows; tab groups remain scoped to their source window.
