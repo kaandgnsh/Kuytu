@@ -77,29 +77,35 @@ export async function getLinuxChromiumSafeStorageSecret(browserKey) {
   const identities = {
     brave: {
       applications: ["brave"],
+      secretServices: [["Brave Safe Storage", "Brave"]],
       wallets: [["Brave Keys", "Brave Safe Storage"]],
     },
     chrome: {
       applications: ["chrome"],
+      secretServices: [["Chrome Safe Storage", "Chrome"]],
       wallets: [["Chrome Keys", "Chrome Safe Storage"]],
     },
     chromium: {
       applications: ["chromium"],
+      secretServices: [["Chromium Safe Storage", "Chromium"]],
       wallets: [["Chromium Keys", "Chromium Safe Storage"]],
     },
     vivaldi: {
-      // Vivaldi on Linux has been observed using Chromium's Chrome keyring item.
+      // Vivaldi on Linux uses Chromium's Chrome keyring identity.
       applications: ["chrome"],
+      secretServices: [["Chrome Safe Storage", "Chrome"]],
       wallets: [["Chrome Keys", "Chrome Safe Storage"]],
     },
     opera: {
       applications: ["opera"],
+      secretServices: [["Opera Safe Storage", "Opera"]],
       wallets: [["Opera Keys", "Opera Safe Storage"]],
     },
     edge: {
       // Edge uses its own Secret Service identity; KWallet may place the same
       // browser-specific entry in either its own or Chromium's folder.
       applications: ["msedge", "microsoft-edge"],
+      secretServices: [["Microsoft Edge Safe Storage", "Microsoft Edge"]],
       wallets: [
         ["Microsoft Edge Keys", "Microsoft Edge Safe Storage"],
         ["Chromium Keys", "Microsoft Edge Safe Storage"],
@@ -121,6 +127,21 @@ export async function getLinuxChromiumSafeStorageSecret(browserKey) {
       if (secret) return secret;
     } catch {
       // Continue with the next app identity or wallet backend.
+    }
+  }
+
+  for (const [service, account] of identity.secretServices || []) {
+    try {
+      const secret = await runCommand("secret-tool", [
+        "lookup",
+        "service",
+        service,
+        "account",
+        account,
+      ]);
+      if (secret) return secret;
+    } catch {
+      // Continue with the exact browser-specific KWallet identity.
     }
   }
 
