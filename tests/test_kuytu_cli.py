@@ -94,7 +94,10 @@ class KuytuLauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             package = pathlib.Path(directory) / "signed.xpi"
             with zipfile.ZipFile(package, "w") as archive:
-                archive.writestr("manifest.json", "{}")
+                archive.writestr("manifest.json", json.dumps({
+                    "version": "0.2.0",
+                    "browser_specific_settings": {"gecko": {"id": "kuytu@kuytu.local"}}
+                }))
                 archive.writestr("META-INF/manifest.mf", "Manifest-Version: 1.0\n")
                 archive.writestr("META-INF/mozilla.sf", "Signature-Version: 1.0\n")
                 archive.writestr("META-INF/mozilla.rsa", b"signature")
