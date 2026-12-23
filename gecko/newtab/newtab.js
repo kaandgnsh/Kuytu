@@ -255,6 +255,7 @@ async function renderCustomSearchEngines() {
       const currentEngines = Array.isArray(current.customSearchEngines) ? current.customSearchEngines : [];
       const updated = currentEngines.filter(entry => entry.id !== engine.id);
       await browser.storage.local.set({ customSearchEngines: updated });
+      if ($("search-engine").value === "custom:" + engine.id) $("search-engine").value = "default";
       await populateSearchEngines();
       await renderCustomSearchEngines();
     });
@@ -451,7 +452,6 @@ async function init() {
   if (!Array.isArray(stored.shortcuts)) await browser.storage.local.set({ shortcuts });
   renderShortcuts();
   $("artwork-enabled").addEventListener("change", () => { void setArtworkEnabled($("artwork-enabled").checked); });
-  $("artwork-reset").addEventListener("click", () => { void resetLocalArtwork(); });
   const artworkPrefs = await browser.storage.local.get({ kuytu_artwork_category: "paintings", kuytu_artwork_refresh: "tab", kuytu_artwork_custom_enabled: false });
   $("artwork-category").value = ARTWORK_CATEGORIES[artworkPrefs.kuytu_artwork_category] ? artworkPrefs.kuytu_artwork_category : "paintings";
   $("artwork-refresh").value = ["tab", "hourly", "daily"].includes(artworkPrefs.kuytu_artwork_refresh) ? artworkPrefs.kuytu_artwork_refresh : "tab";
