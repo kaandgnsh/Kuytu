@@ -611,7 +611,7 @@ class KuytuWindow(QMainWindow):
     def _restore_session(self):
         if self.ephemeral:
             opened = False
-            for url in self.initial_urls:
+            for url in self.initial_urls[:20]:
                 parsed = urlparse(url)
                 if parsed.scheme in ALLOWED_SCHEMES:
                     self.new_tab(QUrl(url))
