@@ -147,11 +147,12 @@ export async function importFirefoxBookmarks(databasePath) {
     }));
     const children = buildFirefoxBookmarkTree(values);
     if (!children.length) return { imported: 0 };
-    await PlacesUtils.bookmarks.insertTree(
+    const inserted = await PlacesUtils.bookmarks.insertTree(
       { guid: PlacesUtils.bookmarks.menuGuid, children },
       { fixupOrSkipInvalidEntries: true }
     );
-    return { imported: children[0].children.reduce((count, root) => count + countTree(root), 0) };
+    const insertedItems = Array.isArray(inserted) ? inserted : children;
+    return { imported: insertedItems.reduce((count, item) => count + countTree(item), 0) };
   } finally {
     if (database) await database.close();
   }
