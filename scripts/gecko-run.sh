@@ -31,22 +31,29 @@ while (($#)); do
 done
 case "$mode" in normal|strict|pentest) ;; *) echo "Unknown Kuytu mode: $mode" >&2; usage >&2; exit 2 ;; esac
 
-actual="$(git -C "$source_dir" rev-parse HEAD 2>/dev/null || true)"
-[[ "$actual" == "$expected" ]] || {
-  printf 'Kuytu Firefox source is missing or has the wrong commit. Expected %s, got %s\n' "$expected" "$actual" >&2
-  exit 1
-}
-
 binary="${KUYTU_FIREFOX_BIN:-}"
-if [[ -z "$binary" ]]; then
+if [[ -n "$binary" ]]; then
+  [[ -x "$binary" ]] || { echo "Installed Kuytu binary not found: $binary" >&2; exit 1; }
+  installed_commit="$(cat "$(dirname "$binary")/.kuytu-upstream-commit" 2>/dev/null || true)"
+  [[ "$installed_commit" == "$expected" ]] || {
+    printf 'Installed Kuytu build lock mismatch. Expected %s, got %s\n' "$expected" "$installed_commit" >&2
+    exit 1
+  }
+else
+  actual="$(git -C "$source_dir" rev-parse HEAD 2>/dev/null || true)"
+  [[ "$actual" == "$expected" ]] || {
+    printf 'Kuytu Firefox source is missing or has the wrong commit. Expected %s, got %s\n' "$expected" "$actual" >&2
+    exit 1
+  }
   while IFS= read -r candidate; do
     if [[ -x "$candidate" ]]; then binary="$candidate"; break; fi
   done < <(find "$source_dir" -maxdepth 4 -path '*/dist/bin/firefox' -print)
+  [[ -n "$binary" && -x "$binary" ]] || {
+    echo 'Kuytu has not been built yet. Run bash scripts/gecko-build.sh first.' >&2
+    exit 1
+  }
 fi
-[[ -n "$binary" && -x "$binary" ]] || {
-  echo 'Kuytu has not been built yet. Run bash scripts/gecko-build.sh first.' >&2
-  exit 1
-}
+
 distribution_dir="$(dirname "$binary")/distribution"
 mkdir -p "$distribution_dir"
 if [[ ! -e "$distribution_dir/policies.json" ]]; then
