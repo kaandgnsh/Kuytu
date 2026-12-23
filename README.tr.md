@@ -1,41 +1,58 @@
 # Kuytu
 
-**Kuytu bağımsız bir masaüstü web tarayıcısıdır. Firefox/LibreWolf uzantısı değildir.**
+**Kuytu bağımsız bir masaüstü web tarayıcısıdır. Firefox/LibreWolf uzantısı değildir ve bu programların kurulu olmasını gerektirmez.**
 
-Kuytu, kendi Chromium tabanlı QtWebEngine motor görünümü, masaüstü penceresi ve kullanıcı profili bulunan Linux tarayıcısıdır. LibreWolf veya Firefox kurulumu gerektirmez; onların profilini kullanmaz.
+Kuytu, kendi masaüstü arayüzü, sekmeleri, ayarları ve profilleri olan Qt 6 WebEngine tabanlı bir tarayıcıdır. Web motoru Chromium tabanlıdır; Kuytu Chromium kaynak kodunun fork'u değildir.
 
-## Özellikler
+## Profiller
 
-- [x] Sekmeler, sürükleyerek sekme sıralama, geri/ileri/yenile/durdur.
-- [x] Adres ve arama çubuğu; DuckDuckGo, Brave Search ve Google seçimi.
-- [x] Kalıcı ayrı profil, çerezler, cache ve oturum sekmelerini geri yükleme.
-- [x] SQLite tabanlı gezinme geçmişi, yer imleri menüsü ve yer imleri çubuğu.
-- [x] İndirme onayı, dosya adı temizleme, çakışma koruması, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
-- [x] Gizli pencere: geçici/off-the-record WebEngine profili; geçmiş ve yer imleri kaydedilmez.
-- [x] Site izin istemleri; HTTPS (ve localhost geliştirme) dışında izinler reddedilir.
-- [x] DNT/GPC başlıkları, mixed-content engeli, WebRTC public-interface kısıtı ve DNS prefetch kapalı.
-- [x] PDF görüntüleme ve sayfayı PDF olarak kaydetme.
-- [x] Klavye kısayolları, sekme sağ-tık menüsü, sayfada bulma, yakınlaştırma ve URL ile uygulama başlatma.
-- [x] CachyOS/Arch için yerel kullanıcı kurulumu ve kaldırma betiği.
+- **Normal:** Kalıcı çerez, site verisi, geçmiş ve yer imleri. Günlük gezinme için.
+- **Sıkı:** Bellekte çalışan geçici profil. Oturum kapanınca profil verisi diskte tutulmaz; site izinleri varsayılan olarak reddedilir.
+- **Pentest:** Normal moddan ayrı kalıcı profil. Şu an yalnızca profil ayrımı vardır; trafik yakalama/proxy/scope bağlantısı henüz etkin değildir.
+- **Gizli pencere:** Seçili moddan bağımsız geçici/off-the-record profil.
+
+Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsünden veya araç çubuğundaki Mod menüsünden değiştirilebilir.
+
+## Temel özellikler
+
+- [x] Sekmeler, sekme sıralama, geri/ileri/yenile/durdur ve sekme sağ-tık menüsü.
+- [x] Adres/arama çubuğu; DuckDuckGo, Brave Search ve Google seçimi.
+- [x] Normal ve Pentest için birbirinden ayrı kalıcı profiller.
+- [x] Sıkı ve gizli mod için diske yazmayan geçici profiller.
+- [x] Oturum sekmelerini moda göre geri yükleme.
+- [x] SQLite gezinme geçmişi, yer imleri menüsü ve yer imleri çubuğu.
+- [x] İndirme onayı, dosya adı/symlink/çakışma koruması, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
+- [x] Site izin istemleri; HTTPS ve localhost dışındaki izin istekleri reddedilir. Sıkı mod tüm site izinlerini reddeder.
+- [x] DNT/GPC başlıkları, mixed-content engeli, WebRTC public-interface kısıtı, DNS prefetch ve hyperlink auditing kapalı.
+- [x] Dahili PDF görüntüleme ve sayfayı PDF olarak kaydetme.
+- [x] Klavye kısayolları, sayfada bulma ve yakınlaştırma.
+- [x] Arka plan sekmelerini 5 dakika sonra otomatik dondurma; motorun `recommendedState` önerisine uyulur.
+- [x] Otomatik bellek boşaltma (Discarded) isteğe bağlı ve varsayılan olarak kapalı.
+- [x] CachyOS/Arch yerel kurulum, dört masaüstü başlatıcısı ve kaldırma.
 
 ## CachyOS / Arch kurulumu
 
-Python 3 ve venv desteği gerekir. Depo dizininde:
+Python 3.10+ ve venv desteği gerekir. Depo dizininde:
 
 ```bash
 bash install.sh
 ```
 
-Kurulum, Kuytu'yu `~/.local/share/kuytu/venv` içine kurar; `~/.local/bin/kuytu-browser` komutunu ve uygulama menüsü girdisini oluşturur. Masaüstü oturumunda uygulama menüsünden **Kuytu** olarak açabilir veya:
+Kurulum Kuytu'yu `~/.local/share/kuytu/venv` içine kurar. Uygulama menüsünde şu başlatıcıları oluşturur:
+
+- Kuytu — son kullanılan mod
+- Kuytu — Normal
+- Kuytu — Sıkı
+- Kuytu — Pentest
+
+Komut satırından:
 
 ```bash
 ~/.local/bin/kuytu-browser
-```
-
-URL açmak için:
-
-```bash
-~/.local/bin/kuytu-browser https://example.com
+~/.local/bin/kuytu-browser --mode normal
+~/.local/bin/kuytu-browser --mode strict
+~/.local/bin/kuytu-browser --mode pentest
+~/.local/bin/kuytu-browser --private https://example.com
 ```
 
 Kaldırmak için:
@@ -44,9 +61,9 @@ Kaldırmak için:
 bash uninstall.sh
 ```
 
-Kaldırma uygulama dosyalarını siler; indirilen dosyaları silmez. Kullanıcı profili uygulama verisiyle birlikte kaldırılır.
+Kaldırma Kuytu profillerini ve uygulama ayarlarını siler; indirilen dosyaları silmez.
 
-## Geliştirme kurulumu
+## Geliştirme
 
 ```bash
 python3 -m venv .venv
@@ -56,30 +73,21 @@ python -m pip install -e .
 ./kuytu-browser
 ```
 
-## Motor ve mimari
+## Motor ve güvenlik sınırları
 
 - Masaüstü kabuğu: Python + PySide6 / Qt 6.
 - Web motoru: QtWebEngine (Chromium tabanlı).
-- Profil ve geçmiş: Kuytu'ya özel disk profili + SQLite.
-- Mimari notları: [Bağımsız tarayıcı mimarisi](docs/standalone-browser-architecture.md).
+- Normal/Pentest profilleri: ayrı kalıcı depolama yolları.
+- Sıkı/Gizli profiller: off-the-record, geçici depolama.
+- Mimari kararı: [SPEC.md](SPEC.md).
 
-## Bilinen sınırlar / henüz yapılmayanlar
+**Henüz tamamlanmayan kritik işler:** Tor ve fail-closed kill-switch, pentest proxy/daemon entegrasyonu, gerçek scope guard arayüzü, yerleşik reklam/izleyici engelleme, Web arşivleri, SponsorBlock, fare hareketleri, gelişmiş split view, parola yöneticisi, senkronizasyon, otomatik güncelleme ve gerçek CachyOS uçtan uca testleri.
 
-- [ ] Firefox WebExtensions uyumluluğu veya eklenti mağazası. QtWebEngine Firefox eklentilerini çalıştırmaz.
-- [ ] Yerleşik reklam/izleyici engelleme listeleri ve gelişmiş içerik filtreleri.
-- [ ] Tor ağı, doğrulanmış kill-switch ve DNS/WebRTC/IPv6 sızıntı testleri.
-- [ ] Sekme grupları, çok bölmeli çalışma alanları ve fare hareketleri.
-- [ ] SponsorBlock ve YouTube öneri engelleme.
-- [ ] Web arşivleri ve otomatik enerji tasarrufu.
-- [ ] Parola yöneticisi, senkronizasyon ve otomatik güncelleme.
-- [ ] DRM/Widevine, codec, GPU/VA-API ve donanım hızlandırma matrisi.
-- [ ] Güvenlik denetimi ve gerçek CachyOS masaüstünde uçtan uca test.
+**Güvenlik notu:** DNT/GPC başlıkları siteleri bunlara uymaya zorlamaz. WebRTC public-interface kısıtı tam sızıntı koruması veya Tor kill-switch değildir. Sıkı mod QtWebEngine'de Gecko RFP eşdeğeri parmak izi koruması sağlamaz. Pentest modu şu an otomatik proxy başlatmaz ve test trafiğini yönlendirmez; yetkili test aracı olarak hazır kabul edilmemelidir.
 
-**Güvenlik notu:** DNT ve GPC istek başlıkları sitelerin bunlara uymasını garanti etmez. WebRTC ayarı yerel arayüzlerin ifşasını azaltır ancak VPN/Tor kill-switch veya tam sızıntı koruması değildir. Tor, DRM ve donanım hızlandırma doğrulanmadan destekleniyor kabul edilmez.
+## Eski prototipler
 
-## Eski prototip
-
-`extension/`, XPI, `web-ext`, Native Messaging ve Firefox/LibreWolf entegrasyonu önceki WebExtension prototipidir. Yeni tarayıcının çalışma zamanı değildir. Taşınabilecek özellikler yeni tarayıcı modülleri olarak yeniden yazılacaktır.
+`extension/`, XPI, `web-ext`, Firefox Native Messaging ve `scripts/kuytu_profiles.py` içindeki LibreWolf profil yardımcıları eski Gecko prototipine aittir. QtWebEngine tabanlı Kuytu çalışma zamanında kullanılmaz. Taşınabilecek algoritmalar native modüllere aktarılacaktır.
 
 ## Lisans
 
