@@ -50,6 +50,7 @@ The helper is not a credential testing engine. For approved engagement work, use
 
 - [x] Add distro-specific package overrides for known Debian/Arch package-name differences.
 - [x] Detect a configured BlackArch repository and warn when it is absent.
+- [x] Add strict, read-only SSH inventory for configured Kali/BlackArch hosts.
 - [ ] Validate the full catalogue against live Kali and BlackArch repositories.
 - [x] Read installed package versions from local dpkg/pacman databases without invoking external commands.
 - [ ] Add safe GUI launch adapters and lifecycle supervision for supported tools.
