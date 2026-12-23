@@ -232,7 +232,6 @@ export function chromiumPartitionKeyToGecko(topFrameSiteKey, hasCrossSiteAncesto
       !site.hostname ||
       site.username ||
       site.password ||
-      site.port ||
       (site.pathname && site.pathname !== "/") ||
       site.search ||
       site.hash
@@ -246,7 +245,8 @@ export function chromiumPartitionKeyToGecko(topFrameSiteKey, hasCrossSiteAncesto
       // IP literals and single-label hosts have no registrable eTLD+1.
     }
     if (!baseDomain || /[,()\s]/.test(baseDomain)) return null;
-    return `(${site.protocol.slice(0, -1)},${baseDomain}${hasCrossSiteAncestor ? ",f" : ""})`;
+    const port = site.port ? `,${site.port}` : "";
+    return `(${site.protocol.slice(0, -1)},${baseDomain}${port}${hasCrossSiteAncestor ? ",f" : ""})`;
   } catch {
     return null;
   }
