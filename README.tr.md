@@ -30,7 +30,7 @@ Kurulum betiği sistem paketlerini, tarayıcı imza politikasını, mevcut profi
 Arch/CachyOS için gerekli geliştirme ve yakalama araçları:
 
     sudo pacman -S --needed nodejs npm mitmproxy nss
-    npm install --global web-ext@10@10
+    npm install --global web-ext@10
 
 `nodejs`/`npm` geliştirme oturumu ve testler, `mitmproxy` HTTP yakalama, `nss` ise `certutil` ile yalnızca Pentest profiline CA yüklemek içindir. Kuytu kurucusu bu sistem paketlerini kendisi yüklemez.
 Kuytu şu an yerel Linux LibreWolf paketiyle çalışmayı hedefler. Flatpak LibreWolf sandbox'ında Native Messaging daemon köprüsü henüz desteklenmediğinden Flatpak sürümünde çalıştırma desteklenmez.
@@ -51,7 +51,7 @@ Betik daemon dosyalarını kullanıcı veri dizinine kopyalar, LibreWolf ve Fire
 Kurulumdan sonra, depo kök dizininde:
 
     ./kuytu doctor
-    npm install --global web-ext
+    npm install --global web-ext@10
     ./kuytu run
 
 `./kuytu run`, uzantıyı LibreWolf'un geçici geliştirme profiline yükleyip tarayıcıyı başlatır. `web-ext` kurmak istemiyorsan `./kuytu run --npx` komutu npm üzerinden `web-ext@10` indirerek çalıştırır. `--browser /mutlak/yol/librewolf` ile tarayıcı yolunu açıkça belirtebilirsin.
