@@ -149,10 +149,6 @@ function collectFirefoxBookmarkURLs(nodes, output = []) {
   return output;
 }
 
-function countFirefoxBookmarkURLs(nodes) {
-  return collectFirefoxBookmarkURLs(nodes).length;
-}
-
 async function queryExistingFirefoxBookmarkFolders(PlacesUtils) {
   const folders = new Map();
   const db = await PlacesUtils.promiseDBConnection();
