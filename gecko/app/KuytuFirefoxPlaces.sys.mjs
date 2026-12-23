@@ -349,12 +349,6 @@ export async function importFirefoxBookmarks(databasePath) {
   }
 }
 
-function countTree(node) {
-  return 1 + (Array.isArray(node.children)
-    ? node.children.reduce((count, child) => count + countTree(child), 0)
-    : 0);
-}
-
 export async function importFirefoxHistory(databasePath) {
   const { Sqlite } = ChromeUtils.importESModule(
     "resource://gre/modules/Sqlite.sys.mjs"
