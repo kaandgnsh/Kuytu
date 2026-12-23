@@ -58,6 +58,11 @@ jobs:
           bash -n scripts/gecko-setup.sh
           bash -n scripts/gecko-verify-install.sh
           bash -n scripts/gecko-package.sh
+          python3 -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py
+          node --check gecko/newtab/newtab.js
+          python3 scripts/verify-gecko-profile.py
+          python3 scripts/package-newtab.py
+          python3 -c 'import zipfile; z=zipfile.ZipFile("dist/kuytu-newtab.xpi"); assert z.testzip() is None; assert set(z.namelist()) == {"manifest.json", "newtab.html", "newtab.css", "newtab.js"}'
           bash -n tests/test_gecko_package.sh
           bash -n tests/test_gecko_install.sh
           bash -n install.sh
