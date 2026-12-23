@@ -117,7 +117,11 @@ def validate_xpi(path: Path) -> dict[str, Any]:
     except (OSError, zipfile.BadZipFile, KeyError, json.JSONDecodeError) as exc:
         raise ValueError(f"Cannot validate XPI package: {exc}") from exc
 
-    gecko_id = manifest.get("browser_specific_settings", {}).get("gecko", {}).get("id")
+    if not isinstance(manifest, dict):
+        raise ValueError("XPI manifest.json must contain a JSON object")
+    browser_settings = manifest.get("browser_specific_settings", {})
+    gecko = browser_settings.get("gecko", {}) if isinstance(browser_settings, dict) else {}
+    gecko_id = gecko.get("id") if isinstance(gecko, dict) else None
     if manifest.get("manifest_version") != 2 or gecko_id != EXTENSION_ID:
         raise ValueError("XPI manifest version or Gecko extension ID is invalid")
 
