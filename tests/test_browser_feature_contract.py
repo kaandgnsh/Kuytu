@@ -56,9 +56,16 @@ class BrowserFeatureContractTests(unittest.TestCase):
         source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
         self.assertIn("loadedSettingsSignature", source)
         self.assertIn("settings.categories.slice().sort().join('|')", source)
-        self.assertIn("if (loadedVideoId === videoId && loadedSettingsSignature === signature)", source)
+        self.assertIn("if (videoId === loadedVideoId && signature === loadedSettingsSignature)", source)
         self.assertIn("scheduleRefresh();", source)
 
+
+    def test_sponsorblock_skip_notifications_follow_ui_language(self):
+        source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
+        self.assertIn("SponsorBlock bölümü bulundu", source)
+        self.assertIn("SponsorBlock segments found", source)
+        self.assertIn("stored.kuytu_ui_lang === 'en'", source)
+        self.assertIn("changes.kuytu_ui_lang", source)
 
     def test_energy_saver_never_discards_active_pinned_audible_or_dirty_tabs(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
