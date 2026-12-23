@@ -159,9 +159,13 @@ class SecurityToolsTests(unittest.TestCase):
         inventory = self.daemon.handle({"id": 1, "cmd": "tools_inventory"})
         hydra = self.daemon.handle({"id": 2, "cmd": "hydra_lab_helper",
                                     "params": {"host": "localhost", "service": "ssh", "port": 2222}})
+        guide = self.daemon.handle({"id": 3, "cmd": "tool_assist",
+                                    "params": {"tool": "nmap"}})
         self.assertTrue(inventory["ok"])
         self.assertTrue(hydra["ok"])
         self.assertTrue(hydra["data"]["preview_only"])
+        self.assertTrue(guide["ok"])
+        self.assertEqual(guide["data"]["tool"], "nmap")
 
     def test_install_plan_rejects_unknown_tool(self):
         with self.assertRaises(ValueError):
