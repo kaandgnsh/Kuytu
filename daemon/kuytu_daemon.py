@@ -1718,8 +1718,12 @@ class KuytuDaemon:
                  "-o", "ConnectTimeout=5", "-o", "ClearAllForwardings=yes",
                  "-o", "ForwardAgent=no", "-o", "PermitLocalCommand=no",
                  "-o", "ProxyCommand=none", "-o", "ProxyJump=none",
-                 "-o", "RequestTTY=no", "--", alias, remote_command],
-                capture_output=True, text=True, timeout=10, check=False,
+                 "-o", "PasswordAuthentication=no", "-o", "KbdInteractiveAuthentication=no",
+                 "-o", "UpdateHostKeys=no", "-o", "ControlMaster=no",
+                 "-o", "ControlPath=none", "-o", "RequestTTY=no",
+                 "--", alias, remote_command],
+                stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                timeout=10, check=False,
             )
         except subprocess.TimeoutExpired as exc:
             raise TimeoutError("SSH connection timed out after 10 seconds.") from exc
@@ -1727,6 +1731,8 @@ class KuytuDaemon:
             detail = (result.stderr or "SSH connection failed").strip()[:500]
             raise RuntimeError(detail)
         output = result.stdout or ""
+        if len(output) > 65536:
+            raise RuntimeError("Remote inventory response exceeded the 64 KiB safety limit.")
         if "---KUYTU_OS_RELEASE---" not in output or "---KUYTU_TOOLS---" not in output:
             raise RuntimeError("Remote host returned an unexpected inventory response.")
         _prefix, remainder = output.split("---KUYTU_OS_RELEASE---", 1)
