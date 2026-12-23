@@ -217,7 +217,7 @@ class SecurityToolsTests(unittest.TestCase):
             args=["docker", "info"], returncode=0,
             stdout=json.dumps(payload), stderr="",
         )
-        context = subprocess.CompletedProcess(args=[], returncode=0, stdout="default\\n", stderr="")
+        context = subprocess.CompletedProcess(args=[], returncode=0, stdout="default\n", stderr="")
         endpoint = subprocess.CompletedProcess(
             args=[], returncode=0, stdout=json.dumps({"Host": "unix:///var/run/docker.sock"}), stderr="",
         )
@@ -241,7 +241,7 @@ class SecurityToolsTests(unittest.TestCase):
             args=["docker", "info"], returncode=0,
             stdout=__import__("json").dumps(payload), stderr="",
         )
-        context = subprocess.CompletedProcess(args=[], returncode=0, stdout="default\\n", stderr="")
+        context = subprocess.CompletedProcess(args=[], returncode=0, stdout="default\n", stderr="")
         endpoint = subprocess.CompletedProcess(
             args=[], returncode=0, stdout=json.dumps({"Host": "unix:///var/run/docker.sock"}), stderr="",
         )
@@ -253,7 +253,7 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertFalse(result["rootless"])
 
     def test_docker_lab_rejects_remote_contexts(self):
-        selected = subprocess.CompletedProcess(args=[], returncode=0, stdout="production-ssh\\n", stderr="")
+        selected = subprocess.CompletedProcess(args=[], returncode=0, stdout="production-ssh\n", stderr="")
         endpoint = subprocess.CompletedProcess(
             args=[], returncode=0, stdout=json.dumps({"Host": "ssh://deploy@example.invalid"}), stderr="",
         )
@@ -263,7 +263,7 @@ class SecurityToolsTests(unittest.TestCase):
                 self.daemon._local_docker_context()
 
     def test_docker_lab_pins_commands_to_verified_local_context(self):
-        selected = subprocess.CompletedProcess(args=[], returncode=0, stdout="default\\n", stderr="")
+        selected = subprocess.CompletedProcess(args=[], returncode=0, stdout="default\n", stderr="")
         endpoint = subprocess.CompletedProcess(
             args=[], returncode=0, stdout=json.dumps({"Host": "unix:///run/user/1000/docker.sock"}), stderr="",
         )
