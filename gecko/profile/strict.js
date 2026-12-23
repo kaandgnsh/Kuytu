@@ -13,3 +13,6 @@ user_pref("geo.enabled", false);
 user_pref("dom.battery.enabled", false);
 user_pref("browser.search.suggest.enabled", false);
 user_pref("browser.urlbar.suggest.searches", false);
+user_pref("dom.security.https_only_mode", true);
+// Report English to sites instead of asking about it in a dialog on first start.
+user_pref("privacy.spoof_english", 2);

@@ -134,9 +134,10 @@ def main() -> int:
     check(manifest.get("chrome_url_overrides", {}).get("newtab") == "newtab.html",
           "Kuytu new-tab extension overrides the new-tab page")
     expected_permissions = {
-        "storage", "search", "unlimitedStorage",
+        "bookmarks", "storage", "search", "unlimitedStorage",
         "https://commons.wikimedia.org/*",
         "https://upload.wikimedia.org/*",
+        "https://thumb.wikimedia.org/*",
         "https://tr.wikipedia.org/*",
     }
     check(set(manifest.get("permissions", [])) == expected_permissions,

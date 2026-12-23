@@ -2,93 +2,72 @@
  * License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/* AccentColor is the desktop accent, so the window follows the system theme. */
 :root {
-  --kuytu-toolbar-bg: #f4f7f4;
-  --kuytu-toolbar-fg: #1c2b20;
-  --kuytu-border: #d4dfd6;
-  --kuytu-tab-active: #e2ece4;
-  --kuytu-urlbar-bg: #ffffff;
-  --kuytu-urlbar-focus: #f2f8f3;
-  --kuytu-urlbar-hover: #edf4ee;
-  --kuytu-accent: #3e704a;
-  --kuytu-status-bg: #e6eee7;
-  --toolbar-bgcolor: var(--kuytu-toolbar-bg) !important;
-  --toolbar-color: var(--kuytu-toolbar-fg) !important;
-  --lwt-accent-color: var(--kuytu-toolbar-bg) !important;
-  --lwt-text-color: var(--kuytu-toolbar-fg) !important;
-  --tab-selected-bgcolor: var(--kuytu-tab-active) !important;
-  --tab-selected-textcolor: var(--kuytu-toolbar-fg) !important;
-  --urlbar-box-bgcolor: var(--kuytu-urlbar-bg) !important;
-  --urlbar-box-focus-bgcolor: var(--kuytu-urlbar-focus) !important;
-  --urlbar-box-hover-bgcolor: var(--kuytu-urlbar-hover) !important;
+  --kuytu-bg: light-dark(#ebebed, #161617);
+  --kuytu-surface: light-dark(#ffffff, #242427);
+  --kuytu-text: light-dark(#1c1c1e, #ededef);
+  --kuytu-muted: light-dark(#5c5c63, #a6a6ad);
+  --kuytu-border: light-dark(#d5d5d9, #3a3a3e);
+  --kuytu-hover: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 9%));
+
+  --toolbox-bgcolor: var(--kuytu-bg) !important;
+  --toolbox-bgcolor-inactive: var(--kuytu-bg) !important;
+  --toolbox-textcolor: var(--kuytu-text) !important;
+  --toolbar-bgcolor: var(--kuytu-bg) !important;
+  --toolbar-color: var(--kuytu-text) !important;
+  --tab-selected-bgcolor: var(--kuytu-surface) !important;
+  --tab-selected-textcolor: var(--kuytu-text) !important;
+  --tab-border-radius: 10px !important;
+  --toolbarbutton-border-radius: 8px !important;
+  --toolbarbutton-hover-background: var(--kuytu-hover) !important;
+  --chrome-content-separator-color: transparent !important;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --kuytu-toolbar-bg: #141916;
-    --kuytu-toolbar-fg: #e7ece8;
-    --kuytu-border: #29352d;
-    --kuytu-tab-active: #26382b;
-    --kuytu-urlbar-bg: #0d110e;
-    --kuytu-urlbar-focus: #18251c;
-    --kuytu-urlbar-hover: #1d2a21;
-    --kuytu-accent: #6caa7b;
-    --kuytu-status-bg: #202a23;
+/* Private windows keep their own colors, so they stay easy to recognize. */
+:root:not([privatebrowsingmode]) {
+  #navigator-toolbox, #TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar, #sidebar-main {
+    background-color: var(--kuytu-bg) !important;
+    color: var(--kuytu-text) !important;
+    border-color: transparent !important;
   }
 }
-#navigator-toolbox, #TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar {
-  background-color: var(--kuytu-toolbar-bg) !important;
-  color: var(--kuytu-toolbar-fg) !important;
-  border-color: var(--kuytu-border) !important;
+
+/* Tabs */
+.tabbrowser-tab:not([selected]) .tab-label { color: var(--kuytu-muted) !important; }
+.tabbrowser-tab:not([selected], [multiselected]):hover .tab-background { background-color: var(--kuytu-hover) !important; }
+.tabbrowser-tab[selected] .tab-background {
+  box-shadow: none !important;
+  outline: 1px solid var(--kuytu-border) !important;
+  outline-offset: -1px !important;
 }
-#nav-bar { padding-block: 7px !important; }
-#urlbar-background, #searchbar {
-  background: var(--kuytu-urlbar-bg) !important;
+.tabbrowser-tab[selected] .tab-label { font-weight: 600 !important; }
+
+/* Address bar */
+#nav-bar { padding-block: 4px !important; }
+.urlbar-background, #urlbar-background {
   border: 1px solid var(--kuytu-border) !important;
   border-radius: 12px !important;
+  background-color: var(--kuytu-surface) !important;
   box-shadow: none !important;
 }
-#urlbar[focused="true"] > #urlbar-background {
-  border-color: var(--kuytu-accent) !important;
-  outline: 2px solid color-mix(in srgb, var(--kuytu-accent) 24%, transparent) !important;
+#urlbar[focused] .urlbar-background, #urlbar[focused] #urlbar-background { border-color: var(--kuytu-muted) !important; outline: none !important; }
+/* The new tab page is an add-on page with an empty address: do not label it. */
+#urlbar:has(#urlbar-input:placeholder-shown) #identity-box.extensionPage { display: none !important; }
+/* Marionette marks an automated window here; keep that warning visible. */
+:root[remotecontrol] #urlbar-background { background: repeating-linear-gradient(-45deg, #0000 0 25px, rgb(255 80 80 / 25%) 25px 50px) var(--kuytu-surface) !important; }
+
+/* Page area */
+#statuspanel-label {
+  margin: 4px !important;
+  border: 1px solid var(--kuytu-border) !important;
+  border-radius: 8px !important;
+  background: var(--kuytu-surface) !important;
+  color: var(--kuytu-text) !important;
 }
-.tabbrowser-tab .tab-background { border-radius: 9px 9px 0 0 !important; }
-.tabbrowser-tab[selected="true"] .tab-background {
-  background: var(--kuytu-tab-active) !important;
-  box-shadow: inset 0 2px 0 var(--kuytu-accent) !important;
-}
-.tabbrowser-tab:not([selected="true"]):hover .tab-background {
-  background: var(--kuytu-urlbar-hover) !important;
-}
-#nav-bar .toolbarbutton-1 {
-  border-radius: 10px !important;
-  transition: background-color 120ms ease, color 120ms ease !important;
-}
-#nav-bar .toolbarbutton-1:not([disabled="true"]):hover {
-  background: var(--kuytu-urlbar-hover) !important;
-}
-#nav-bar .toolbarbutton-1[open="true"],
-#nav-bar .toolbarbutton-1[checked="true"] {
-  background: var(--kuytu-tab-active) !important;
-  color: var(--kuytu-accent) !important;
-}
-#urlbar-container {
-  min-width: 180px !important;
-}
-#navigator-toolbox { border-bottom: 1px solid var(--kuytu-border) !important; }
-:root {
-  --kuytu-focus-ring: 0 0 0 2px var(--kuytu-toolbar-bg), 0 0 0 4px var(--kuytu-accent);
-}
-:where(#nav-bar, #TabsToolbar) :where(button, toolbarbutton, .tabbrowser-tab):focus-visible {
-  outline: 2px solid var(--kuytu-accent) !important;
+:where(#nav-bar, #TabsToolbar) :where(toolbarbutton, .tabbrowser-tab):focus-visible {
+  outline: 2px solid AccentColor !important;
   outline-offset: -2px !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  #nav-bar .toolbarbutton-1 {
-    transition: none !important;
-  }
-}
-#statuspanel-label {
-  background: var(--kuytu-status-bg) !important;
-  color: var(--kuytu-toolbar-fg) !important;
-  border: 1px solid var(--kuytu-border) !important;
+  #navigator-toolbox * { transition: none !important; }
 }

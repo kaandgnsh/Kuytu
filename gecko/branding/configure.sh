@@ -4,3 +4,4 @@
 
 MOZ_APP_DISPLAYNAME=Kuytu
 MOZ_MACBUNDLE_ID=org.kaandgnsh.kuytu
+MOZ_APP_REMOTINGNAME=kuytu

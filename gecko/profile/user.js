@@ -5,8 +5,14 @@
 // Conservative defaults for the first independent Kuytu profile.
 user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("browser.aboutwelcome.enabled", false);
-user_pref("browser.startup.homepage", "about:home");
 user_pref("browser.newtabpage.enabled", true);
+// Menus follow the system language (Turkish and English are included).
+user_pref("intl.locale.requested", "");
+// No Mozilla experiments or feature roll-outs.
+user_pref("nimbus.rollouts.enabled", false);
+user_pref("app.shield.optoutstudies.enabled", false);
+user_pref("app.normandy.enabled", false);
+user_pref("toolkit.telemetry.enabled", false);
 user_pref("browser.uidensity", 0);
 user_pref("browser.tabs.insertAfterCurrent", true);
 // Predictable tab behavior: new tabs stay in the background and Ctrl+Tab
@@ -22,9 +28,23 @@ user_pref("browser.tabs.groups.smart.enabled", false);
 user_pref("browser.tabs.groups.smart.userEnabled", false);
 user_pref("privacy.userContext.enabled", true);
 user_pref("privacy.userContext.ui.enabled", true);
+// The new sidebar carries vertical tabs; the launcher stays hidden until asked for.
+user_pref("sidebar.revamp", true);
+user_pref("sidebar.visibility", "hide-sidebar");
+// No Firefox promotion card above the vertical tabs.
+user_pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);
+// Workspaces live in the session, so the previous session is reopened.
+user_pref("browser.startup.page", 3);
+// Reject cookie banners where a site offers that choice; do nothing otherwise.
+user_pref("cookiebanners.service.mode", 1);
+user_pref("cookiebanners.service.mode.privateBrowsing", 1);
+user_pref("privacy.fingerprintingProtection", true);
 user_pref("browser.search.suggest.enabled", false);
 user_pref("browser.urlbar.suggest.searches", false);
 user_pref("privacy.donottrackheader.enabled", true);
 user_pref("privacy.globalprivacycontrol.enabled", true);
 user_pref("privacy.trackingprotection.enabled", true);
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+
+// Open the context menu on button release, so a right-button gesture does not leave it open.
+user_pref("ui.context_menus.after_mouseup", true);

@@ -46,8 +46,14 @@ if [[ ! -d "$brand_dir" ]]; then
 fi
 
 install -m 644 "$repo_root/gecko/branding/configure.sh" "$brand_dir/configure.sh"
+for file in brand.ftl brand.properties; do
+  install -m 644 "$repo_root/gecko/branding/locales/en-US/$file" "$brand_dir/locales/en-US/$file"
+done
 install -m 644 "$repo_root/gecko/branding/content/about-logo.svg" "$brand_dir/content/about-logo.svg"
-install -m 644 "$repo_root/gecko/branding/content/about-wordmark.svg" "$brand_dir/content/about-wordmark.svg"
+# The private browsing page and the built-in home page read the second name.
+for file in about-wordmark.svg firefox-wordmark.svg; do
+  install -m 644 "$repo_root/gecko/branding/content/about-wordmark.svg" "$brand_dir/content/$file"
+done
 
 logo="$repo_root/icon/kuytu.svg"
 # The full logo's thin lines vanish at small sizes, so those use a bolder variant.

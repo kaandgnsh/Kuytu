@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" windowtype="kuytu:permissions">
+<head>
+  <meta charset="utf-8"/>
+  <title>Site izinleri</title>
+  <link rel="stylesheet" href="chrome://global/skin/in-content/common.css"/>
+  <style>
+    body { margin: 0; padding: 16px 24px 24px; }
+    #filter { width: 100%; margin: 0 0 16px; padding: 8px 12px; border-radius: 8px; box-sizing: border-box; }
+    table { width: 100%; border-collapse: collapse; }
+    th { font-weight: 400; text-align: start; color: var(--text-color-deemphasized); }
+    th, td { padding: 4px 8px 4px 0; }
+    td:first-child { overflow-wrap: anywhere; }
+    tbody tr:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+    select, button { margin: 0; }
+  </style>
+  <script src="chrome://browser/content/kuytu-permissions.js"></script>
+</head>
+<body>
+  <input id="filter" type="search" placeholder="Site ara" aria-label="Site ara"/>
+  <table id="table">
+    <thead><tr><th>Site</th><th data-en="Permission">İzin</th><th data-en="State">Durum</th><th data-en="Duration">Süre</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="empty" hidden="hidden" data-en="No site permissions are stored. Your answers to camera, location or notification requests appear here.">Kayıtlı site izni yok. Bir site kamera, konum veya bildirim istediğinde verdiğin yanıt burada görünür.</p>
+</body>
+</html>

@@ -2,30 +2,33 @@
  * License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-@-moz-document url("about:home"), url("about:newtab") {
-  @media (prefers-color-scheme: dark) {
-    body, .outer-wrapper { background-color: #101713 !important; color: #e7eee9 !important; }
-    .search-wrapper input {
-      background: #171f19 !important; color: #f0f5f1 !important;
-      border: 1px solid #3a4b3e !important; border-radius: 14px !important; box-shadow: none !important;
+/* Private windows: the same quiet dark surface as the Kuytu new tab page
+ * instead of the upstream purple gradient. */
+@-moz-document url("about:privatebrowsing") {
+  @media not (prefers-contrast) {
+    html.private {
+      --background-color-canvas: #161617 !important;
+      background: #161617 !important;
     }
-    .search-wrapper input:focus {
-      border-color: #75a780 !important; box-shadow: 0 0 0 3px rgb(71 123 88 / 18%) !important;
+    .info-border {
+      background: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin-top: 40px !important;
     }
-    .search-wrapper .search-button { background-color: #3e704a !important; border-radius: 10px !important; }
-  }
-  @media (prefers-color-scheme: light) {
-    body, .outer-wrapper { background-color: #f4f7f4 !important; color: #1c2b20 !important; }
-    .search-wrapper input {
-      background: #ffffff !important; color: #1c2b20 !important;
-      border: 1px solid #d4dfd6 !important; border-radius: 14px !important;
-      box-shadow: 0 12px 38px rgb(20 40 25 / 7%) !important;
+    .info, .promo.below-search.promo-visible {
+      background-color: #1f1f21 !important;
+      border-color: rgb(255 255 255 / 10%) !important;
+      border-radius: 14px !important;
     }
-    .search-wrapper input:focus {
-      border-color: #3e704a !important; box-shadow: 0 0 0 3px rgb(62 112 74 / 14%) !important;
-    }
-    .search-wrapper .search-button {
-      background-color: #3e704a !important; border-radius: 10px !important; color: #ffffff !important;
+    .info { padding: 20px 24px !important; }
+    content-search-handoff-ui {
+      --content-search-handoff-ui-background-color: #1f1f21 !important;
+      --content-search-handoff-ui-border-width: 1px !important;
+      --content-search-handoff-ui-unfocused-border-color: rgb(255 255 255 / 18%) !important;
+      --content-search-handoff-ui-fakefocus-border-color: rgb(255 255 255 / 45%) !important;
+      --content-search-handoff-ui-fakefocus-box-shadow-inner: transparent !important;
+      --content-search-handoff-ui-fakefocus-box-shadow-outer: transparent !important;
     }
   }
 }
