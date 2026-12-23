@@ -66,8 +66,8 @@ label{display:block;margin:10px 0 7px;color:#c7ced8}
 .switch span{display:flex;flex-direction:column;gap:3px}
 .switch small{color:#9aa4b2;line-height:1.4}
 input[type="checkbox"]{width:18px;height:18px;accent-color:#70b78b;flex:none}
-select,textarea{width:100%;padding:10px;color:#f4f6f8;background:#0d1117;border:1px solid #343c48;border-radius:8px;font:inherit}
-textarea{resize:vertical;min-height:88px;line-height:1.5}
+select,textarea,input[type="text"]{width:100%;padding:10px;color:#f4f6f8;background:#0d1117;border:1px solid #343c48;border-radius:8px;font:inherit}
+textarea{resize:vertical;min-height:88px;line-height:1.5}input[type="text"]{margin:4px 0 8px}
 .actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
 button.primary{border-color:#4a9168;background:#23583b}
 button.primary:hover{background:#2b6b47}

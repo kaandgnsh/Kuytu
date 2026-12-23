@@ -5,4 +5,12 @@
 <label data-i18n="allow">İzin verilen alan adları / IP aralıkları</label><textarea id="allow" rows="7" spellcheck="false" placeholder="example.com&#10;192.0.2.0/24&#10;2001:db8::/32"></textarea>
 <label data-i18n="deny">Engellenen alan adları / IP aralıkları</label><textarea id="deny" rows="5" spellcheck="false" placeholder="admin.example.com"></textarea>
 <button id="save" class="primary" data-i18n="save">Ayarları kaydet</button><p id="message" class="status" role="status" aria-live="polite"></p></section>
+<section class="card">
+<h2 data-i18n="caTitle">Pentest TLS sertifikası</h2>
+<p data-i18n="caHelp">Önce yakalama proxy’sini başlat. Ardından yalnızca ayrı “Kuytu Pentest” LibreWolf profilinin klasör yolunu gir. Normal veya Strict profillere CA yüklenmez.</p>
+<label data-i18n="profilePath">LibreWolf Pentest profil klasörü (mutlak yol)</label>
+<input id="profile-dir" type="text" spellcheck="false" placeholder="/home/user/.librewolf/xxxxxxxx.Kuytu Pentest">
+<button id="install-ca" class="secondary" type="button" data-i18n="installCa">CA’yı bu profile yükle</button>
+<p id="ca-message" class="status" role="status" aria-live="polite"></p>
+</section>
 <section class="card warning"><h2 data-i18n="safety">Yetkilendirme sınırı</h2><p data-i18n="safetyText">Kapsam kaydı teknik bir güvenlik önlemidir; hukuki izin yerine geçmez. Yalnızca sahibi olduğunuz veya açıkça test etme yetkiniz bulunan sistemleri ekleyin.</p></section></main></body></html>
