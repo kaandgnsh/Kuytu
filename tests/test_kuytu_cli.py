@@ -18,6 +18,7 @@ class KuytuLauncherTests(unittest.TestCase):
             "/usr/bin/librewolf",
             devtools=True,
             browser_console=True,
+            firefox_profile="/home/user/.librewolf/Kuytu Profiles/Kuytu Pentest",
         )
         self.assertEqual(command[:2], ["/usr/bin/web-ext", "run"])
         self.assertIn("--source-dir", command)
@@ -25,6 +26,8 @@ class KuytuLauncherTests(unittest.TestCase):
         self.assertIn("--no-reload", command)
         self.assertIn("--devtools", command)
         self.assertIn("--browser-console", command)
+        self.assertIn("--firefox-profile", command)
+        self.assertIn("/home/user/.librewolf/Kuytu Profiles/Kuytu Pentest", command)
 
     def test_sign_command_uses_unlisted_channel_without_credentials_in_argv(self):
         command = build_sign_command(
