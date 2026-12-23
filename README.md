@@ -95,3 +95,9 @@ After all three profiles have been created, desktop launchers can be installed o
 If you intentionally edit a generated `user.js`, record that change before launching again:
 
     python scripts/kuytu-profile adopt strict
+
+After installation, the profile and preflight tools are also available under `$XDG_DATA_HOME/kuytu/bin` (or `~/.local/share/kuytu/bin` when XDG_DATA_HOME is unset):
+
+    ~/.local/share/kuytu/bin/kuytu-profile create normal
+    ~/.local/share/kuytu/bin/kuytu-profile desktop install
+    ~/.local/share/kuytu/bin/m0-selfcheck.py

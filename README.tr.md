@@ -95,3 +95,9 @@ Ayarlar her profilin kendi `user.js` dosyasına yazılır ve her başlangıçta 
 Üretilmiş `user.js` dosyasını bilerek düzenlersen, tekrar başlatmadan önce değişikliği kabul ettir:
 
     python scripts/kuytu-profile adopt strict
+
+Kurulumdan sonra profil ve ön kontrol araçları `$XDG_DATA_HOME/kuytu/bin` altında da bulunur (XDG_DATA_HOME tanımlı değilse `~/.local/share/kuytu/bin`):
+
+    ~/.local/share/kuytu/bin/kuytu-profile create normal
+    ~/.local/share/kuytu/bin/kuytu-profile desktop install
+    ~/.local/share/kuytu/bin/m0-selfcheck.py

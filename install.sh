@@ -39,6 +39,7 @@ case "$DATA_HOME" in /*) ;; *) echo "Hata: XDG_DATA_HOME mutlak yol olmalı." >&
 
 INSTALL_ROOT="$DATA_HOME/kuytu"
 DAEMON_DIR="$INSTALL_ROOT/daemon"
+BIN_DIR="$INSTALL_ROOT/bin"
 DAEMON_PATH="$DAEMON_DIR/kuytu_daemon.py"
 XPI_PATH="$INSTALL_ROOT/extensions/kuytu@kuytu.local.xpi"
 HOST_FILE="org.kuytu.daemon.json"
@@ -88,10 +89,14 @@ if [[ "$MODE" == "uninstall" ]]; then
       echo "Atlandı; başka bir daemon yoluna ait: $manifest"
     fi
   done
-  rm -rf -- "$DAEMON_DIR" "$XPI_PATH"
+  rm -f -- "$DAEMON_DIR/kuytu_daemon.py" "$DAEMON_DIR/proxy_addon.py" "$DAEMON_DIR/scope.py"
+  rmdir -- "$DAEMON_DIR" 2>/dev/null || true
+  rm -f -- "$BIN_DIR/kuytu-profile" "$BIN_DIR/kuytu_profiles.py" "$BIN_DIR/m0-selfcheck.py" "$BIN_DIR/m0_selfcheck.py"
+  rmdir -- "$BIN_DIR" 2>/dev/null || true
+  rm -f -- "$XPI_PATH"
   rmdir -- "$INSTALL_ROOT/extensions" 2>/dev/null || true
   rmdir -- "$INSTALL_ROOT" 2>/dev/null || true
-  echo "Program dosyaları kaldırıldı. Tarayıcı profilleri ve Kuytu durum/yakalama verileri korundu."
+  echo "Kuytu program dosyaları kaldırıldı. Bilinmeyen dosyalar, tarayıcı profilleri ve durum/yakalama verileri korundu."
   exit 0
 fi
 
@@ -106,10 +111,14 @@ for dir in "${HOST_DIRS[@]}"; do
     exit 1
   fi
 done
-mkdir -p "$DAEMON_DIR" "$(dirname -- "$XPI_PATH")"
+mkdir -p "$DAEMON_DIR" "$BIN_DIR" "$(dirname -- "$XPI_PATH")"
 install -m 0755 "$ROOT/daemon/kuytu_daemon.py" "$DAEMON_PATH"
 install -m 0644 "$ROOT/daemon/proxy_addon.py" "$DAEMON_DIR/proxy_addon.py"
 install -m 0644 "$ROOT/daemon/scope.py" "$DAEMON_DIR/scope.py"
+install -m 0755 "$ROOT/scripts/kuytu-profile" "$BIN_DIR/kuytu-profile"
+install -m 0644 "$ROOT/scripts/kuytu_profiles.py" "$BIN_DIR/kuytu_profiles.py"
+install -m 0755 "$ROOT/scripts/m0-selfcheck.py" "$BIN_DIR/m0-selfcheck.py"
+install -m 0644 "$ROOT/scripts/m0_selfcheck.py" "$BIN_DIR/m0_selfcheck.py"
 "$PYTHON" "$ROOT/scripts/build-xpi.py" --out "$XPI_PATH"
 
 for dir in "${HOST_DIRS[@]}"; do
@@ -128,6 +137,8 @@ done
 echo
 echo "Kuytu kuruldu: $INSTALL_ROOT"
 echo "XPI paketi: $XPI_PATH"
+echo "Profil aracı: $BIN_DIR/kuytu-profile"
+echo "M0 ön kontrolü: $BIN_DIR/m0-selfcheck.py"
 echo "LibreWolf'ta about:debugging#/runtime/this-firefox üzerinden Load Temporary Add-on ile XPI dosyasını seç."
 echo "Tarayıcı imza doğrulaması ve profil tercihleri otomatik değiştirilmedi."
 if ! command -v mitmdump >/dev/null 2>&1; then
