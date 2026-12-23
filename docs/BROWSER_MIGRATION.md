@@ -9,7 +9,7 @@
 - `scripts/gecko-build.sh` derlemeden önce bu hazırlığı otomatik uygular.
 - Sabitlenen Firefox ESR 153.9.0 commit'inde `MigrationUtils.sys.mjs` Linux için `BraveProfileMigrator` kaydını içeriyor; `ChromeProfileMigrator.sys.mjs` içinde Brave profil yolu ve anahtarlık adları tanımlı. `scripts/gecko-verify-migrators.py` her derleme öncesinde bunu kontrol ediyor. Araçlar menüsüne yerleşik migrasyon sihirbazı, Firefox oturum dosyası içe aktarma, Brave/Chromium oturum içe aktarma ve Linux OS anahtarlığına bağlı Chromium çerez/parola içe aktarma komutları eklendi.
 
-Kuytu, ilk kurulumda veya Ayarlar > İçe/Dışa Aktar bölümünden başka tarayıcılardaki verileri kullanıcı onayıyla içe aktarabilmelidir. Kaynak tarayıcılar en azından Brave, Firefox ve Chromium tabanlı tarayıcılar olmalıdır. Linux'ta Kuytu kaynak profilleri otomatik bulur ve birden fazla profil varsa seçim sunar. Profil aktarımında bulunan veri türleri ayrı ayrı onaylanır; yerleşik Gecko sihirbazı da kendi veri türü seçim ekranını sağlar. Kuytu'nun tüm veri türlerini tek ekranda gösteren birleşik önizleme/checkbox arayüzü henüz tamamlanmadı.
+Kuytu, ilk kurulumda veya Ayarlar > İçe/Dışa Aktar bölümünden başka tarayıcılardaki verileri kullanıcı onayıyla içe aktarabilmelidir. Kaynak tarayıcılar en azından Brave, Firefox ve Chromium tabanlı tarayıcılar olmalıdır. Linux'ta Kuytu kaynak profilleri otomatik bulur ve birden fazla profil varsa seçim sunar. Profil aktarımında bulunan veri türleri birleşik onay penceresinde seçilir; çerez ve parola aktarımı için ek hassas veri onayı istenir. Yerleşik Gecko sihirbazı da kendi veri türü seçim ekranını sağlar. Linux profil aktarımında tek ekranda bulunan veri türlerini gösteren birleşik seçim penceresi vardır. Yer imi, geçmiş, oturum, çerez ve Chromium parola kaynaklarının bulunma durumu gösterilir; çerez ve parolalar varsayılan olarak seçili gelmez. Bu önizleme henüz veritabanındaki gerçek kayıt sayılarını hesaplamaz.
 
 ### Veri türleri
 
@@ -79,7 +79,7 @@ Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Microsoft Edge içi
 ## Uygulama sırası ve kabul kriterleri
 
 1. Firefox `logins.json` + `key4.db` parolalarını NSS ile güvenli biçimde içe aktar.
-2. Ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil keşfi, veri türü seçimi, onay ve sonuç özeti.
+2. Ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil keşfi, birleşik veri türü seçimi, hassas veri için ek onay ve sonuç özeti.
 3. Chromium ailesi v12 Secret Portal ve v20 App-Bound cookie/login/SNSS biçimleri için resmi OS anahtarlığı API desteği ekleme; başarısızsa güvenli ret.
 4. Firefox/Brave/Chromium kopya profilleriyle çerez/parola/oturum runtime doğrulaması; partitioned cookie ve yinelenen parola davranışını doğrulama.
 5. Aktarım önizleme/rapor ekranını ve yinelenen kayıt davranışını tamamlamak.
