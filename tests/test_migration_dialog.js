@@ -53,25 +53,22 @@ const windowStub = {
     {},
   ],
 };
-const ChromeUtilsStub = {
-  importESModule() {
-    return {
-      Services: {
-        prompt: {
-          alert(_window, _title, message) {
-            alerts.push(message);
-          },
-        },
-      },
-    };
+const listeners = {};
+windowStub.addEventListener = (type, listener) => (listeners[type] = listener);
+documentStub.addEventListener = (type, listener) => (listeners[type] = listener);
+const ServicesStub = {
+  prompt: {
+    alert(_window, _title, message) {
+      alerts.push(message);
+    },
   },
 };
 const dialog = new Function(
-  "ChromeUtils",
+  "Services",
   "window",
   "document",
   source + "\nreturn KuytuMigrationDialog;"
-)(ChromeUtilsStub, windowStub, documentStub);
+)(ServicesStub, windowStub, documentStub);
 
 const createElement = documentStub.createXULElement.bind(documentStub);
 documentStub.createXULElement = name => {
@@ -86,7 +83,7 @@ documentStub.createXULElement = name => {
   return element;
 };
 
-dialog.init();
+listeners.load();
 assert.equal(documentStub.title, "Brave profilini aktar");
 assert.equal(checkboxes.length, 3);
 assert.equal(checkboxes[0].checked, true);
@@ -96,7 +93,9 @@ assert.equal(dialog.accept(), true);
 assert.deepEqual(windowStub.arguments[1].selected, ["bookmarks"]);
 
 checkboxes[0].checked = false;
-assert.equal(dialog.accept(), false);
+let prevented = false;
+listeners.dialogaccept({ preventDefault: () => (prevented = true) });
+assert.equal(prevented, true);
 assert.equal(alerts.length, 1);
 
 console.log("Kuytu migration dialog tests passed.");

@@ -463,7 +463,8 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
 
       const httpRealm = row.getResultByName("http_realm") || null;
       const actionUrl = row.getResultByName("action_url") || null;
-      let formActionOrigin = null;
+      // An empty string marks a form login with an unknown action; null would be rejected.
+      let formActionOrigin = httpRealm ? null : "";
       if (!httpRealm && actionUrl) {
         try {
           const parsedAction = new URL(actionUrl);
@@ -472,11 +473,13 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
             formActionOrigin = parsedAction.origin;
           }
         } catch {
-          formActionOrigin = null;
+          formActionOrigin = "";
         }
       }
       try {
-        const login = Services.logins.createLoginInfo(
+        const login = Cc["@mozilla.org/login-manager/loginInfo;1"].createInstance(Ci.nsILoginInfo);
+        login.QueryInterface(Ci.nsILoginMetaInfo);
+        login.init(
           parsedOrigin.origin,
           formActionOrigin,
           httpRealm,
@@ -494,7 +497,7 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
           login.timeLastUsed = chromiumTimestampToUnixMilliseconds(lastUsed);
         }
         login.timesUsed = Math.max(1, Number(row.getResultByName("times_used") || 1));
-        Services.logins.addLogin(login);
+        await Services.logins.addLoginAsync(login);
         imported++;
       } catch {
         // Duplicates and rejected logins are counted, never logged with values.

@@ -4,10 +4,6 @@
 
 "use strict";
 
-const { Services } = ChromeUtils.importESModule(
-  "resource://gre/modules/Services.sys.mjs"
-);
-
 var KuytuMigrationDialog = {
   _items: [],
 
@@ -62,3 +58,8 @@ var KuytuMigrationDialog = {
     return true;
   },
 };
+
+window.addEventListener("load", () => KuytuMigrationDialog.init(), { once: true });
+document.addEventListener("dialogaccept", event => {
+  if (!KuytuMigrationDialog.accept()) event.preventDefault();
+});

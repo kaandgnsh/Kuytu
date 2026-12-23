@@ -63,7 +63,7 @@ const MAX_IMPORTED_TABS = 500;
 const IS_LINUX = Services.appinfo.OS === "Linux";
 
 function openKuytuMigrationWizard() {
-  return MigrationUtils.showMigrationWizard(window);
+  return MigrationUtils.showMigrationWizard(window, {});
 }
 
 function chooseMigrationDataTypes({ title, profile, warning, items }) {
