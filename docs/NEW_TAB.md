@@ -47,3 +47,10 @@ Yeni sekme arama alanındaki seçim listesinden Wikipedia (Türkçe) seçilebili
 Wikipedia (Türkçe) seçiliyken iki veya daha fazla karakter yazıldığında Wikipedia OpenSearch önerileri gösterilir. İstekler kısa gecikmeyle gönderilir ve yeni sorgu geldiğinde önceki istek iptal edilir. Öneriler klavyeyle seçilebilir; Enter aramayı, Escape önerileri kapatmayı sağlar. Öneri sorguları yalnızca Wikipedia motoru seçiliyken Wikipedia'ya gönderilir.
 
 Tablo kontrollerindeki önceki/sonraki düğmeleri aynı sekmede alınan kalite görselleri arasında geçiş yapar. Görsel yüklenirken bulanık geçiş kullanılır; azaltılmış hareket tercihi korunur.
+
+
+### Kişisel görsel, kategori ve yenileme tercihleri
+
+Düzenle > Yeni sekme görünümü altında tablolar, manzaralar, mimari ve doğa kategorileri seçilebilir. Yenileme sıklığı her yeni sekme, saatte bir veya günde bir olarak ayarlanabilir. Saatlik/günlük seçeneklerde kategoriye ait sonuç listesi profil deposunda önbelleğe alınır.
+
+Kullanıcı JPEG, PNG veya WebP dosyasını kişisel arka plan olarak seçebilir. Dosya 8 MB ile sınırlandırılır; en az 1000×600 piksel ve en fazla 40 megapiksel olmalıdır. Görsel, uzantı origin'ine ait IndexedDB içinde yerel olarak saklanır; başka bir servise yüklenmez. Kişisel görsel seçildiğinde Commons görseli yerine o gösterilir. “Kişisel görseli kaldır” ile silinip seçili Commons kategorisine dönülür.
