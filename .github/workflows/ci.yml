@@ -58,6 +58,7 @@ jobs:
           bash -n scripts/gecko-package.sh
           bash -n tests/test_gecko_package.sh
           bash -n install.sh
+          bash -n scripts/install-legacy-qt.sh
           bash -n install-release.sh
           bash -n uninstall.sh
 
