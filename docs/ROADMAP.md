@@ -70,7 +70,8 @@
 - [x] Scan Center hedef/kanıt dizinleri kullanıcıya özel 0700 izinle saklanıyor.
 - [ ] Kali ve BlackArch gerçek sistemlerinde dağıtım algılama ve paket adlarını doğrula.
 - [ ] Gerçek binary sürümü/uyumluluğu, GUI araçlarını güvenli başlatma ve servis yaşam döngüsü.
-- [ ] İzole VM/container laboratuvar profilleri ve ağ izolasyonu; mevcut SSH özelliği VM yaşam döngüsünü yönetmez.
+- [x] Docker üzerinde Kuytu etiketli, `--internal` internet çıkışı olmayan laboratuvar ağı oluşturma/durum/kaldırma; yalnızca boş ve doğrulanmış Kuytu ağı kaldırılır.
+- [ ] İzole VM/container laboratuvar profilleri, güvenli imaj kataloğu ve konteyner yaşam döngüsü; mevcut özellik yalnızca ağ temelidir.
 - [ ] Her aktif aracın ayrı yetki/kapsam politikası, iş kuyruğu, durdurma ve denetim günlüğü.
 - [ ] Native Messaging üzerinden gerçek çalışma zamanı kabul testleri.
 
