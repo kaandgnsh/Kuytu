@@ -192,6 +192,25 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertIn(binary_request, warc_bytes)
         self.assertIn(binary_response, warc_bytes)
 
+    def test_proxy_start_requires_an_enabled_nonempty_scope(self):
+        with self.assertRaisesRegex(ValueError, "enabled scope guard"):
+            self.daemon.start_proxy()
+
+    def test_running_proxy_rejects_scope_disable(self):
+        class RunningProcess:
+            def poll(self):
+                return None
+        self.daemon.proxy_proc = RunningProcess()
+        try:
+            result = self.daemon.handle({
+                "id": 12,
+                "cmd": "proxy_state_set",
+                "params": {"scope_enabled": False, "scope_allowlist": [], "scope_denylist": []},
+            })
+            self.assertFalse(result["ok"])
+            self.assertIn("cannot be disabled", result["error"])
+        finally:
+            self.daemon.proxy_proc = None
     def test_warc_inline_response_reports_truncation_metadata(self):
         result = self.daemon.handle({"id": 10, "cmd": "export_warc", "params": {}})
         self.assertTrue(result["ok"])

@@ -188,6 +188,14 @@ class KuytuDaemon:
         port = int(port)
         if port < 1024 or port > 65535:
             raise ValueError("Proxy port must be between 1024 and 65535")
+
+        scope_state = self._load_proxy_state()
+        allowlist = scope_state.get("scope_allowlist")
+        if not scope_state.get("scope_enabled") or not isinstance(allowlist, list) or not any(
+            isinstance(rule, str) and rule.strip() for rule in allowlist
+        ):
+            raise ValueError("Pentest capture requires an enabled scope guard and at least one allowlist rule")
+
         if self.proxy_running() and self.proxy_port == port:
             return self.proxy_status()
         if self.proxy_running():
@@ -197,8 +205,7 @@ class KuytuDaemon:
         if not os.path.exists(mitmdump_bin):
             raise RuntimeError("mitmdump not installed")
 
-        if not self.proxy_state_path.exists():
-            self._save_proxy_state(self._load_proxy_state())
+        self._save_proxy_state(scope_state)
 
         addon_path = str(DAEMON_DIR / "proxy_addon.py")
         env = os.environ.copy()
@@ -638,12 +645,14 @@ class KuytuDaemon:
                 for k, v in params.items():
                     if k in allowed_keys:
                         cur[k] = v
-                if cur.get("scope_enabled"):
-                    allowlist = cur.get("scope_allowlist")
-                    if not isinstance(allowlist, list) or not any(
-                        isinstance(rule, str) and rule.strip() for rule in allowlist
-                    ):
-                        raise ValueError("Enabled scope guard requires a non-empty allowlist")
+                allowlist = cur.get("scope_allowlist")
+                has_allow_rule = isinstance(allowlist, list) and any(
+                    isinstance(rule, str) and rule.strip() for rule in allowlist
+                )
+                if cur.get("scope_enabled") and not has_allow_rule:
+                    raise ValueError("Enabled scope guard requires a non-empty allowlist")
+                if self.proxy_running() and (not cur.get("scope_enabled") or not has_allow_rule):
+                    raise ValueError("Scope enforcement cannot be disabled or emptied while the capture proxy is running")
                 if not isinstance(cur.get("scope_allowlist", []), list):
                     raise ValueError("scope_allowlist must be a list")
                 if not isinstance(cur.get("scope_denylist", []), list):
