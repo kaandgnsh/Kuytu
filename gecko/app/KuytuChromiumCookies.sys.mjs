@@ -12,7 +12,7 @@ const PBKDF2_SALT = new TextEncoder().encode("saltysalt");
 const AES_IV = new Uint8Array(16).fill(0x20);
 const WINDOWS_EPOCH_MICROSECONDS = 11644473600000000n;
 
-export function chromiumCookieExpiryToUnixSeconds(expiresUtc) {
+export function chromiumCookieExpiryToUnixMilliseconds(expiresUtc) {
   let value;
   try {
     value = BigInt(expiresUtc);
@@ -20,7 +20,7 @@ export function chromiumCookieExpiryToUnixSeconds(expiresUtc) {
     return 0;
   }
   if (value === 0n) return 0;
-  return Number((value - WINDOWS_EPOCH_MICROSECONDS) / 1000000n);
+  return Number((value - WINDOWS_EPOCH_MICROSECONDS) / 1000n);
 }
 
 export function chromiumTimestampToUnixMilliseconds(timestamp) {
@@ -271,8 +271,8 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
 
       const expiresUtc = row.getResultByName("expires_utc") || "0";
       const isSession = String(expiresUtc) === "0";
-      const expiry = isSession ? 0 : chromiumCookieExpiryToUnixSeconds(expiresUtc);
-      if (!isSession && expiry <= Math.floor(Date.now() / 1000)) {
+      const expiry = isSession ? 0 : chromiumCookieExpiryToUnixMilliseconds(expiresUtc);
+      if (!isSession && expiry <= Date.now()) {
         skipped++;
         continue;
       }
