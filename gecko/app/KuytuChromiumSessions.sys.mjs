@@ -1,0 +1,295 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ *
+ * Minimal, fail-closed reader for Chromium SNSS Session_* files.
+ * It intentionally imports URLs and tab-group metadata only; it never reads
+ * cookies, credentials, form data, or session-storage contents.
+ */
+
+const MAX_SESSION_BYTES = 64 * 1024 * 1024;
+const MAX_COMMANDS = 200000;
+const SAFE_URL_SCHEMES = new Set(["http:", "https:"]);
+
+function fail(message) {
+  throw new Error(`Chromium session import: ${message}`);
+}
+
+function viewOf(bytes) {
+  if (!(bytes instanceof Uint8Array)) {
+    bytes = new Uint8Array(bytes);
+  }
+  if (bytes.byteLength > MAX_SESSION_BYTES) {
+    fail("session file exceeds the 64 MiB safety limit.");
+  }
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
+
+function align4(value) {
+  return (value + 3) & ~3;
+}
+
+class PickleReader {
+  constructor(view, offset, end) {
+    this.view = view;
+    this.offset = offset;
+    this.end = end;
+    if (end - offset >= 4) {
+      const declared = view.getUint32(offset, true);
+      if (declared === end - offset - 4) {
+        this.offset += 4;
+      }
+    }
+  }
+
+  require(size) {
+    if (!Number.isSafeInteger(size) || size < 0 || this.offset + size > this.end) {
+      fail("truncated or malformed SNSS command payload.");
+    }
+  }
+
+  int32() {
+    this.require(4);
+    const value = this.view.getInt32(this.offset, true);
+    this.offset += 4;
+    return value;
+  }
+
+  uint32() {
+    this.require(4);
+    const value = this.view.getUint32(this.offset, true);
+    this.offset += 4;
+    return value;
+  }
+
+  uint64() {
+    this.require(8);
+    const value = this.view.getBigUint64(this.offset, true);
+    this.offset += 8;
+    return value;
+  }
+
+  bool() {
+    this.require(1);
+    const value = this.view.getUint8(this.offset) !== 0;
+    this.offset += 1;
+    return value;
+  }
+
+  bytes(length) {
+    this.require(length);
+    const start = this.offset;
+    this.offset = align4(this.offset + length);
+    this.require(0);
+    return new Uint8Array(this.view.buffer, this.view.byteOffset + start, length);
+  }
+
+  string() {
+    const length = this.int32();
+    if (length < 0 || length > 1024 * 1024) {
+      fail("invalid string length in SNSS payload.");
+    }
+    return new TextDecoder("utf-8", { fatal: false }).decode(this.bytes(length));
+  }
+
+  string16() {
+    const length = this.int32();
+    if (length < 0 || length > 1024 * 1024 || (length & 1)) {
+      fail("invalid UTF-16 string length in SNSS payload.");
+    }
+    return new TextDecoder("utf-16le", { fatal: false }).decode(this.bytes(length));
+  }
+}
+
+function groupKey(high, low) {
+  return `${high.toString(16).padStart(16, "0")}:${low.toString(16).padStart(16, "0")}`;
+}
+
+function safeURL(raw) {
+  try {
+    const url = new URL(raw);
+    return SAFE_URL_SCHEMES.has(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function readNavigation(view, payloadStart, payloadEnd) {
+  const pickle = new PickleReader(view, payloadStart, payloadEnd);
+  const tabId = pickle.int32();
+  const navigationIndex = pickle.int32();
+  const url = safeURL(pickle.string());
+  const title = pickle.string16();
+  const pageStateLength = pickle.int32();
+  if (pageStateLength < 0 || pageStateLength > 8 * 1024 * 1024) {
+    fail("invalid page-state length in navigation record.");
+  }
+  pickle.bytes(pageStateLength);
+  // The remaining navigation metadata is deliberately ignored.
+  return { tabId, navigationIndex, url, title };
+}
+
+function readGroupMetadata(view, payloadStart, payloadEnd) {
+  const pickle = new PickleReader(view, payloadStart, payloadEnd);
+  const high = pickle.uint64();
+  const low = pickle.uint64();
+  const label = pickle.string16();
+  const color = pickle.uint32();
+  const collapsed = pickle.offset < pickle.end ? pickle.bool() : false;
+  return {
+    id: groupKey(high, low),
+    label: label.slice(0, 128),
+    color,
+    collapsed,
+  };
+}
+
+function readTabGroup(payload, view, start, end) {
+  // Chromium's persisted TabGroupPayload is a fixed-layout POD:
+  // int32 tab id, two uint64 token halves, bool, then structure padding.
+  if (end - start < 21) {
+    fail("truncated tab-group association record.");
+  }
+  const tabId = view.getInt32(start, true);
+  const high = view.getBigUint64(start + 4, true);
+  const low = view.getBigUint64(start + 12, true);
+  const hasGroup = view.getUint8(start + 20) !== 0;
+  return { tabId, groupId: hasGroup ? groupKey(high, low) : null };
+}
+
+function colorName(value) {
+  // Chromium tab_groups::TabGroupColor persisted enum values.
+  return ({
+    0: "gray",
+    1: "blue",
+    2: "red",
+    3: "yellow",
+    4: "green",
+    5: "pink",
+    6: "purple",
+    7: "cyan",
+    8: "orange",
+  })[value] || "gray";
+}
+
+/**
+ * Parse one Chromium/Brave Sessions/Session_* file.
+ *
+ * Returns ordered, safe HTTP(S) tabs and their group metadata. Unsupported
+ * encrypted SNSS versions and malformed files fail closed rather than
+ * returning a misleading partial import.
+ */
+export function parseChromiumSession(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const view = viewOf(bytes);
+  if (view.byteLength < 8 ||
+      view.getUint8(0) !== 0x53 || view.getUint8(1) !== 0x4e ||
+      view.getUint8(2) !== 0x53 || view.getUint8(3) !== 0x53) {
+    fail("not a Chromium SNSS session file.");
+  }
+  const version = view.getUint32(4, true);
+  if (version !== 1 && version !== 3) {
+    fail(`SNSS version ${version} is unsupported or encrypted; close the source browser and use an unencrypted compatible session.`);
+  }
+
+  const tabs = new Map();
+  const groups = new Map();
+  let offset = 8;
+  let commandCount = 0;
+
+  while (offset < view.byteLength) {
+    if (++commandCount > MAX_COMMANDS) {
+      fail("session contains too many commands.");
+    }
+    if (offset + 2 > view.byteLength) {
+      fail("truncated SNSS command length.");
+    }
+    const length = view.getUint16(offset, true);
+    offset += 2;
+    if (length < 1 || offset + length > view.byteLength) {
+      fail("invalid SNSS command boundary.");
+    }
+    const command = view.getUint8(offset);
+    const start = offset + 1;
+    const end = offset + length;
+    const payloadLength = end - start;
+
+    if (command === 0) {
+      if (payloadLength < 8) fail("invalid tab-to-window record.");
+      const windowId = view.getInt32(start, true);
+      const tabId = view.getInt32(start + 4, true);
+      const tab = tabs.get(tabId) || { id: tabId, navigations: [] };
+      tab.windowId = windowId;
+      tabs.set(tabId, tab);
+    } else if (command === 2 || command === 7 || command === 8) {
+      if (payloadLength < 8) fail("invalid tab ordering record.");
+      const id = view.getInt32(start, true);
+      const index = view.getInt32(start + 4, true);
+      const tab = tabs.get(id) || { id, navigations: [] };
+      if (command === 2) tab.order = index;
+      if (command === 7) tab.selectedNavigation = index;
+      if (command === 8) tab.selectedTab = index;
+      tabs.set(id, tab);
+    } else if (command === 6) {
+      const nav = readNavigation(view, start, end);
+      if (nav.url) {
+        const tab = tabs.get(nav.tabId) || { id: nav.tabId, navigations: [] };
+        const existing = tab.navigations.findIndex(item => item.index === nav.navigationIndex);
+        const record = { index: nav.navigationIndex, url: nav.url, title: nav.title };
+        if (existing >= 0) tab.navigations[existing] = record;
+        else tab.navigations.push(record);
+        tabs.set(nav.tabId, tab);
+      }
+    } else if (command === 16) {
+      if (payloadLength < 4) fail("invalid tab-close record.");
+      tabs.delete(view.getInt32(start, true));
+    } else if (command === 17) {
+      if (payloadLength < 4) fail("invalid window-close record.");
+      const closedWindow = view.getInt32(start, true);
+      for (const [id, tab] of tabs) {
+        if (tab.windowId === closedWindow) tabs.delete(id);
+      }
+    } else if (command === 25) {
+      const association = readTabGroup(bytes, view, start, end);
+      const tab = tabs.get(association.tabId) || { id: association.tabId, navigations: [] };
+      tab.groupId = association.groupId;
+      tabs.set(association.tabId, tab);
+    } else if (command === 27) {
+      const group = readGroupMetadata(view, start, end);
+      groups.set(group.id, group);
+    }
+    offset = end;
+  }
+
+  const result = [];
+  for (const tab of tabs.values()) {
+    if (!tab.navigations.length) continue;
+    tab.navigations.sort((a, b) => a.index - b.index);
+    const chosen = tab.navigations.find(item => item.index >= (tab.selectedNavigation ?? 0)) ||
+      tab.navigations[tab.navigations.length - 1];
+    if (!chosen?.url) continue;
+    result.push({
+      url: chosen.url,
+      title: chosen.title || chosen.url,
+      order: Number.isInteger(tab.order) ? tab.order : Number.MAX_SAFE_INTEGER,
+      groupId: tab.groupId || null,
+    });
+  }
+  result.sort((a, b) => a.order - b.order);
+  const usedGroups = new Set(result.map(tab => tab.groupId).filter(Boolean));
+  const outputGroups = [...usedGroups].map(id => {
+    const group = groups.get(id);
+    return group ? {
+      id,
+      label: group.label,
+      color: colorName(group.color),
+      collapsed: group.collapsed,
+    } : { id, label: "", color: "gray", collapsed: false };
+  });
+  return {
+    version,
+    tabs: result,
+    groups: outputGroups,
+    ignoredUnsafeOrEmptyTabs: tabs.size - result.length,
+  };
+}
