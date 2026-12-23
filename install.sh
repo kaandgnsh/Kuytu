@@ -169,8 +169,9 @@ echo "Kuytu kuruldu: $INSTALL_ROOT"
 echo "XPI paketi: $XPI_PATH"
 echo "Profil aracı: $BIN_DIR/kuytu-profile"
 echo "M0 ön kontrolü: $BIN_DIR/m0-selfcheck.py"
-echo "LibreWolf'ta about:debugging#/runtime/this-firefox üzerinden Load Temporary Add-on ile XPI dosyasını seç."
-echo "Tarayıcı imza doğrulaması ve profil tercihleri otomatik değiştirilmedi."
+echo "Geliştirme oturumu: depo kök dizininde ./kuytu run"
+echo "İsteğe bağlı: npm install --global web-ext (veya ./kuytu run --npx)"
+echo "Kalıcı kurulum için Mozilla imzalı XPI gerekir; imza doğrulaması değiştirilmedi."
 if ! command -v mitmdump >/dev/null 2>&1; then
   echo "Not: mitmdump bulunamadı; daemon çalışabilir ancak yakalama proxy'si başlatılamaz."
 fi
