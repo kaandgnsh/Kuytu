@@ -165,6 +165,13 @@
         <button id="lab-network-refresh" class="secondary full" type="button">Durumu yenile</button>
         <button id="lab-network-create" class="secondary full" type="button">İzole laboratuvar ağı oluştur</button>
         <button id="lab-network-remove" class="secondary full" type="button" disabled>Ağı kaldır</button>
+        <div class="subpanel">
+          <h3>Docker ortam güvenlik ön kontrolü</h3>
+          <p class="privacy-note">Salt okunur denetimdir; Docker ayarlarını değiştirmez, imaj indirmez ve konteyner başlatmaz.</p>
+          <button id="lab-environment-refresh" class="secondary full" type="button">Docker ortamını denetle</button>
+          <p id="lab-environment-status" class="scope-hint" role="status" aria-live="polite">Henüz denetlenmedi.</p>
+          <ul id="lab-environment-warnings" class="privacy-note" hidden></ul>
+        </div>
       </div>
       <div class="panel scan-panel">
         <h2>Kali / BlackArch SSH Bağlantısı</h2>
