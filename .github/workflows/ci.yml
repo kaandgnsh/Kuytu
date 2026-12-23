@@ -57,6 +57,7 @@ jobs:
           bash -n scripts/gecko-verify-install.sh
           bash -n scripts/gecko-package.sh
           bash -n tests/test_gecko_package.sh
+          bash -n tests/test_gecko_install.sh
           bash -n install.sh
           bash -n scripts/install-legacy-qt.sh
           bash -n install-release.sh
@@ -111,12 +112,13 @@ jobs:
           bash -n scripts/gecko-install.sh
           bash -n scripts/gecko-uninstall.sh
           bash -n scripts/gecko-setup.sh
-          shellcheck scripts/gecko-checkout.sh scripts/gecko-preflight.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh scripts/gecko-verify-install.sh scripts/gecko-package.sh tests/test_gecko_launcher.sh tests/test_gecko_package.sh
+          shellcheck scripts/gecko-checkout.sh scripts/gecko-preflight.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh scripts/gecko-verify-install.sh scripts/gecko-package.sh tests/test_gecko_launcher.sh tests/test_gecko_package.sh tests/test_gecko_install.sh
           bash scripts/gecko-checkout.sh --help
           bash scripts/gecko-preflight.sh --help
           bash scripts/gecko-build.sh --help
           bash tests/test_gecko_launcher.sh
           bash tests/test_gecko_package.sh
+          bash tests/test_gecko_install.sh
 
       - name: Verify locked upstream release tag
         run: |
