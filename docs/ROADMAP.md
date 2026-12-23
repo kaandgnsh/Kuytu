@@ -28,9 +28,13 @@
 - [x] Gizli oturum için geçici profil başlatıcısı.
 - [x] Dört masaüstü başlatıcısı ve bağımsız `kuytu` komutu.
 - [x] İşletim sistemi temasını izleyen temel userChrome görünümü.
+- [x] Araç çubuğu/sekme hover ve seçili durumları, klavye odak halkası ve azaltılmış hareket tercihi için tema iyileştirmeleri.
+- [x] Yeni sekmeleri arka planda açma, Ctrl+Tab'de son kullanılan sekme sırası ve kapatma uyarıları varsayılanları.
+- [x] Profil/tema/politika dosyaları için statik doğrulama betiği (`scripts/verify-gecko-profile.py`).
 - [x] Google varsayılanı ve ek arama motoru yapılandırmaları.
 - [ ] Kuytu'ya özgü pencere/araç çubuğu tasarımı.
 - [ ] Adres çubuğu, gezinme ve sekme davranışları gerçek binary üzerinde doğrulandı.
+- [ ] Yeni statik profil doğrulayıcısı gerçek depo çalışma ağacında çalıştırıldı.
 - [ ] İndirme, izin ve sertifika olayları Kuytu akışına bağlandı.
 - [ ] Geçmiş, yer imleri ve oturum geri yükleme kabul testleri tamamlandı.
 
@@ -102,7 +106,7 @@
 
 **Kod tarafında:** İlk Gecko kaynak kilidi, derleme/kurulum betikleri, Kuytu markalama overlay'i, profil ayrımı, arama motorları, yerel sekme grupları/konteyner tercihleri ve temel eklenti politikaları depoda mevcut.
 
-**Derleme tarafında:** Gerçek Firefox kaynak ağacı bootstrap edilip derlenmiş değil. Bu yüzden tarayıcı arayüzü ve Gecko çalışma zamanı özelliklerinin çalıştığı iddia edilemez. İlk gerçek derleme kapısı geçilmeden Gecko içindeki tarayıcı arayüzünü kapsamlı biçimde değiştirmek doğru değil.
+**Derleme tarafında:** Gerçek Firefox kaynak ağacı bootstrap edilip derlenmiş değil. Yeni tema iyileştirmeleri ve sekme tercihleri yalnızca kaynak dosyalarında mevcut; ESR 153 üzerinde görsel/işlevsel uyumlulukları henüz test edilmedi. Bu yüzden tarayıcı arayüzü ve Gecko çalışma zamanı özelliklerinin çalıştığı iddia edilemez. İlk gerçek derleme kapısı geçilmeden Gecko içindeki tarayıcı arayüzünü kapsamlı biçimde değiştirmek doğru değil.
 
 **Derlemeden yapılabilecekler:** Ürün tasarımı, yapılandırma, marka/tema dosyaları, build/CI betikleri, statik doğrulama, test senaryoları ve entegrasyon hazırlıkları.
 
