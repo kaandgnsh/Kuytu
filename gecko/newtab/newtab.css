@@ -69,7 +69,7 @@ h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.1px; }
 
 
 /* Optional-to-disable, enabled-by-default Wikimedia Commons artwork. */
-.artwork-backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-position: center; background-size: cover; background-repeat: no-repeat; opacity: 0; transition: opacity .35s ease; }
+.artwork-backdrop { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
 .shell { position: relative; z-index: 1; }
 body.has-artwork { background: #101612; color: #f2f5f2; }
 body.has-artwork .artwork-backdrop { opacity: 1; }
