@@ -7,7 +7,7 @@ const MAX_COOKIE_ROWS = 100000;
 export function firefoxCookieExpiryToUnixMilliseconds(storedExpiry) {
   const value = Number(storedExpiry);
   if (!Number.isFinite(value) || value <= 0) return 0;
-  // Firefox schema 15+ stores expiry in milliseconds; older profiles used seconds.
+  // Newer Firefox schemas store expiry in milliseconds; older profiles used seconds.
   return Math.floor(value < 100_000_000_000 ? value * 1000 : value);
 }
 
