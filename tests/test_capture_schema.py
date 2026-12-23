@@ -447,6 +447,52 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertIn("[REDACTED_SECRET]", item["url"])
         self.assertIn("[REDACTED_SECRET]", item["detail"])
 
+    def test_findings_export_creates_valid_sarif_21_with_rule_levels_and_redacted_locations(self):
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            conn.execute(
+                """
+                INSERT INTO findings (
+                    id, ts, flow_id, host, url, rule_id, severity, title, detail, status, source, fingerprint
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "finding-report-001", 1700000200.0, self.flow_id, "example.com",
+                    "https://example.com/?access_token=super-secret-access-token-123456789",
+                    "SC1-TEST-001", "high", "Possible token", "Token evidence omitted",
+                    "confirmed", "passive", "fingerprint-report-001",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        result = self.daemon.export_findings_report("sarif")
+        document = json.loads(result["report"])
+        self.assertEqual(document["version"], "2.1.0")
+        run = document["runs"][0]
+        self.assertEqual(run["tool"]["driver"]["name"], "Kuytu")
+        self.assertEqual(run["results"][0]["ruleId"], "SC1-TEST-001")
+        self.assertEqual(run["results"][0]["level"], "error")
+        self.assertEqual(run["results"][0]["properties"]["status"], "confirmed")
+        location = run["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+        self.assertNotIn("super-secret-access-token-123456789", location)
+
+    def test_findings_export_creates_markdown_summary(self):
+        result = self.daemon.export_findings_report("markdown")
+        self.assertEqual(result["filename"], "kuytu-findings.md")
+        self.assertIn("# Kuytu Passive Findings Report", result["report"])
+        self.assertIn("## Severity summary", result["report"])
+        self.assertIn("Test finding", result["report"])
+
+    def test_findings_export_rejects_unknown_formats(self):
+        with self.assertRaisesRegex(ValueError, "must be 'sarif' or 'markdown'"):
+            self.daemon.export_findings_report("html")
+
+    def test_findings_list_total_respects_active_filters(self):
+        result = self.daemon.list_findings(host="example.com", severity="high")
+        self.assertEqual(result["total"], 0)
+        self.assertEqual(result["findings"], [])
+
     def test_findings_update_accepts_uuid_text_id(self):
         result = self.daemon.handle({
             "id": 8,

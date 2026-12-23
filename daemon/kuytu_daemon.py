@@ -584,13 +584,17 @@ class KuytuDaemon:
             clauses.append("severity = ?")
             params.append(severity)
         where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+        count_params = list(params)
         params.append(limit)
         try:
             rows = conn.execute(
                 f"SELECT * FROM findings {where} ORDER BY ts DESC LIMIT ?",
                 params,
             ).fetchall()
-            total = conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0]
+            total = conn.execute(
+                f"SELECT COUNT(*) FROM findings {where}",
+                count_params,
+            ).fetchone()[0]
         finally:
             conn.close()
 
@@ -603,6 +607,147 @@ class KuytuDaemon:
                 item[field] = proxy_addon.redact_text(str(item.get(field) or ""))
             findings.append(item)
         return {"total": total, "findings": findings}
+
+    def export_findings_report(
+        self,
+        report_format: str = "sarif",
+        limit: int = 200,
+        host: str | None = None,
+        severity: str | None = None,
+    ) -> dict[str, Any]:
+        """Export redacted passive findings as SARIF 2.1.0 or Markdown."""
+        fmt = str(report_format).strip().lower()
+        if fmt not in {"sarif", "markdown"}:
+            raise ValueError("Finding report format must be 'sarif' or 'markdown'")
+        limit = max(1, min(int(limit), 200))
+        result = self.list_findings(limit=limit, host=host, severity=severity)
+        findings = result["findings"]
+        total = int(result["total"])
+        severity_levels = {"high": "error", "medium": "warning", "low": "note", "info": "note"}
+
+        if fmt == "sarif":
+            rules_by_id: dict[str, dict[str, Any]] = {}
+            sarif_results: list[dict[str, Any]] = []
+            for finding in findings:
+                rule_id = str(finding.get("rule_id") or "KUYTU-UNKNOWN")
+                severity_value = str(finding.get("severity") or "info").lower()
+                level = severity_levels.get(severity_value, "note")
+                title = str(finding.get("title") or rule_id)
+                detail = str(finding.get("detail") or title)
+                rules_by_id.setdefault(rule_id, {
+                    "id": rule_id,
+                    "name": rule_id,
+                    "shortDescription": {"text": title},
+                    "defaultConfiguration": {"level": level},
+                })
+                item: dict[str, Any] = {
+                    "ruleId": rule_id,
+                    "level": level,
+                    "message": {"text": f"{title}: {detail}"},
+                    "properties": {
+                        "severity": severity_value,
+                        "status": str(finding.get("status") or "new"),
+                        "source": str(finding.get("source") or "passive"),
+                        "host": str(finding.get("host") or ""),
+                        "flowId": str(finding.get("flow_id") or ""),
+                    },
+                }
+                url = str(finding.get("url") or "")
+                if url:
+                    item["locations"] = [{
+                        "physicalLocation": {"artifactLocation": {"uri": url}}
+                    }]
+                fingerprint = str(finding.get("fingerprint") or "")
+                if fingerprint:
+                    item["partialFingerprints"] = {"kuytu/findingFingerprint": fingerprint}
+                sarif_results.append(item)
+
+            rule_ids = sorted(rules_by_id)
+            rule_index = {rule_id: index for index, rule_id in enumerate(rule_ids)}
+            for item in sarif_results:
+                item["ruleIndex"] = rule_index[item["ruleId"]]
+
+            document = {
+                "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+                "version": "2.1.0",
+                "runs": [{
+                    "tool": {
+                        "driver": {
+                            "name": "Kuytu",
+                            "version": DAEMON_VERSION,
+                            "rules": [rules_by_id[rule_id] for rule_id in rule_ids],
+                        }
+                    },
+                    "results": sarif_results,
+                    "properties": {
+                        "generatedAt": utc_now_iso(),
+                        "includedFindings": len(findings),
+                        "totalFindings": total,
+                    },
+                }],
+            }
+            report = json.dumps(document, ensure_ascii=False, indent=2)
+            filename = "kuytu-findings.sarif"
+            mime_type = "application/sarif+json"
+        else:
+            counts = {
+                level: sum(
+                    1 for item in findings
+                    if str(item.get("severity") or "info").lower() == level
+                )
+                for level in ("high", "medium", "low", "info")
+            }
+            lines = [
+                "# Kuytu Passive Findings Report",
+                "",
+                f"Generated: {utc_now_iso()}",
+                f"Included findings: {len(findings)} / {total}",
+                "",
+                "## Severity summary",
+                "",
+                f"- High: {counts['high']}",
+                f"- Medium: {counts['medium']}",
+                f"- Low: {counts['low']}",
+                f"- Info: {counts['info']}",
+                "",
+                "## Findings",
+                "",
+            ]
+            for index, finding in enumerate(findings, start=1):
+                level = str(finding.get("severity") or "info").upper()
+                lines.extend([
+                    f"### {index}. [{level}] {finding.get('title') or finding.get('rule_id')}",
+                    "",
+                    f"- Rule: {finding.get('rule_id') or 'KUYTU-UNKNOWN'}",
+                    f"- Host: {finding.get('host') or '—'}",
+                    f"- URL: {finding.get('url') or '—'}",
+                    f"- Status: {finding.get('status') or 'new'}",
+                    "",
+                    str(finding.get("detail") or "No additional detail."),
+                    "",
+                ])
+            if total > len(findings):
+                lines.extend([
+                    f"> Report limited to the newest {len(findings)} findings; {total - len(findings)} older findings were not included.",
+                    "",
+                ])
+            report = "\n".join(lines)
+            filename = "kuytu-findings.md"
+            mime_type = "text/markdown; charset=utf-8"
+
+        encoded = report.encode("utf-8")
+        if len(encoded) > 700 * 1024:
+            raise ValueError("Finding report exceeds the Native Messaging safety limit; reduce the finding limit or filter by host/severity")
+        return {
+            "format": fmt,
+            "filename": filename,
+            "mime_type": mime_type,
+            "report": report,
+            "bytes": len(encoded),
+            "included_findings": len(findings),
+            "total_findings": total,
+            "truncated": total > len(findings),
+        }
 
     def update_finding_status(self, finding_id: str, status: str) -> dict[str, Any]:
         finding_key = str(finding_id).strip()
@@ -1018,6 +1163,13 @@ class KuytuDaemon:
                 )
             elif cmd == "findings_update":
                 data = self.update_finding_status(str(params["finding_id"]), str(params["status"]))
+            elif cmd == "findings_export":
+                data = self.export_findings_report(
+                    report_format=str(params.get("format", "sarif")),
+                    limit=int(params.get("limit", 200)),
+                    host=params.get("host"),
+                    severity=params.get("severity"),
+                )
             elif cmd == "export_har":
                 har = proxy_addon.export_flows_har(
                     self.capture_db,

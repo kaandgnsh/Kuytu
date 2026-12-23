@@ -9,6 +9,7 @@ const TEXT = {
     requestHeaders:'İstek başlıkları',responseHeaders:'Yanıt başlıkları',requestBody:'İstek gövdesi',responseBody:'Yanıt gövdesi',
     redactionNote:'Detaylar hassas başlıklar ve bilinen token biçimleri maskelenerek istenir.',
     findingsTitle:'Pasif güvenlik bulguları',findingsHint:'Bulgular, yakalama proxy’sinin gözlemlediği yanıtlardan üretilir; manuel doğrulama gerekir.',
+    exportSarif:'SARIF indir',exportFindingsMd:'Markdown indir',findingsExportReady:'Bulgular raporu indirme listesine eklendi.',
     close:'Kapat',footer:'Yerel çalışma alanı • Veriler bu cihazda tutulur',
     emptyTraffic:'Henüz yakalanmış trafik yok.',emptyFindings:'Henüz pasif bulgu yok.',
     loadError:'Veriler yüklenemedi: {error}',exportReady:'HAR dosyası indirme listesine eklendi.',
@@ -35,6 +36,7 @@ const TEXT = {
     requestHeaders:'Request headers',responseHeaders:'Response headers',requestBody:'Request body',responseBody:'Response body',
     redactionNote:'Details are requested with sensitive headers and known token formats redacted.',
     findingsTitle:'Passive security findings',findingsHint:'Findings are generated from responses observed by the capture proxy and require manual verification.',
+    exportSarif:'Download SARIF',exportFindingsMd:'Download Markdown',findingsExportReady:'Findings report was added to downloads.'
     close:'Close',footer:'Local workspace • Data stays on this device',
     emptyTraffic:'No traffic captured yet.',emptyFindings:'No passive findings yet.',
     loadError:'Could not load data: {error}',exportReady:'HAR file was added to downloads.',
@@ -280,6 +282,21 @@ async function exportWarc() {
     showMessage(t('exportError', { error: error.message || error }), true);
   }
 }
+
+async function exportFindings(format) {
+  try {
+    const result = await daemon('findings_export', { format, limit: 200 });
+    if (!result.report || !result.filename) throw new Error('The daemon returned an empty report');
+    await downloadText(
+      result.filename,
+      result.report,
+      result.mime_type || (format === 'sarif' ? 'application/sarif+json' : 'text/markdown')
+    );
+    showMessage(t('findingsExportReady'));
+  } catch (error) {
+    showMessage(t('exportError', { error: error.message || error }), true);
+  }
+}
 async function sendRepeater() {
   const url = $('repeater-url').value.trim();
   let headers;
@@ -352,5 +369,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('close-detail').addEventListener('click', () => { $('flow-detail').hidden = true; });
   $('export-har').addEventListener('click', exportHar);
   $('export-warc').addEventListener('click', exportWarc);
+  $('export-sarif').addEventListener('click', () => exportFindings('sarif'));
+  $('export-findings-md').addEventListener('click', () => exportFindings('markdown'));
   await refreshAll();
 });
