@@ -15,6 +15,9 @@ const TXT = {
     energySaved:'Güç ayarları kaydedildi.',
     energyActive:'Güç tasarrufu etkin.',
     energyInactive:'Güç tasarrufu etkin değil.',
+    energyBattery:'Pil: %{percent}',
+    energyExternal:'Harici güç: %{percent}',
+    energyUnknown:'Pil durumu alınamadı',
     gesturesTitle:'Fare hareketleri',
     gesturesHelp:'Sağ tuşu basılı tutup yön çiz. Sağ/sol rocker hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarında devre dışıdır.',
     gesturesEnable:'Fare ve rocker hareketlerini etkinleştir',
@@ -90,6 +93,9 @@ const TXT = {
     energySaved:'Power settings saved.',
     energyActive:'Energy Saver active.',
     energyInactive:'Energy Saver inactive.',
+    energyBattery:'Battery: %{percent}',
+    energyExternal:'External power: %{percent}',
+    energyUnknown:'Battery status unavailable',
     gesturesTitle:'Mouse gestures',
     gesturesHelp:'Hold the right button and draw a direction. Right/left rocker gestures are also supported. Gestures are disabled in text fields and media players.',
     gesturesEnable:'Enable mouse and rocker gestures',
@@ -197,7 +203,12 @@ async function loadPowerAndMediaSettings() {
   $('energy-mode').value = ['auto', 'on', 'off'].includes(energy.mode) ? energy.mode : 'auto';
   $('energy-threshold').value = Number.isInteger(energy.lowBatteryPercent) ? energy.lowBatteryPercent : 25;
   $('energy-discard').checked = energy.idleDiscard !== false;
-  $('energy-settings-status').textContent = energy.active ? t('energyActive') : t('energyInactive');
+  const power = energy.lastStatus || {};
+  const percent = Number.isInteger(power.battery_percent) ? power.battery_percent + '%' : '—';
+  const powerText = power.available === true
+    ? (power.on_battery ? t('energyBattery', { percent }) : t('energyExternal', { percent }))
+    : t('energyUnknown');
+  $('energy-settings-status').textContent = (energy.active ? t('energyActive') : t('energyInactive')) + ' • ' + powerText;
 
   const local = await browser.storage.local.get({
     kuytu_gesture_enabled: true,
