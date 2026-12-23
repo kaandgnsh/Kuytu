@@ -2,9 +2,34 @@
 set -Eeuo pipefail
 
 source_dir="${KUYTU_FIREFOX_SOURCE:-${HOME}/src/kuytu-firefox-esr153}"
-profile_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/kuytu/profiles/default"
+config_root="${XDG_CONFIG_HOME:-${HOME}/.config}/kuytu"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$repo_root/gecko/UPSTREAM.lock")"
+
+usage() {
+  cat <<'EOF'
+Usage: bash scripts/gecko-run.sh [--mode normal|strict|pentest] [--private] [URL ...]
+  --mode normal   Daily profile (default)
+  --mode strict   Separate strict privacy profile
+  --mode pentest  Separate profile for authorized security testing
+  --private       Temporary profile removed when the browser exits
+EOF
+}
+
+mode="normal"
+private=0
+while (($#)); do
+  case "$1" in
+    --mode)
+      [[ $# -ge 2 ]] || { echo '--mode requires a value' >&2; exit 2; }
+      mode="$2"; shift 2 ;;
+    --private) private=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+case "$mode" in normal|strict|pentest) ;; *) echo "Unknown Kuytu mode: $mode" >&2; usage >&2; exit 2 ;; esac
 
 actual="$(git -C "$source_dir" rev-parse HEAD 2>/dev/null || true)"
 [[ "$actual" == "$expected" ]] || {
@@ -23,8 +48,25 @@ fi
   exit 1
 }
 
+if (( private )); then
+  profile_dir="$(mktemp -d "${TMPDIR:-/tmp}/kuytu-private.XXXXXX")"
+  trap 'rm -rf -- "$profile_dir"' EXIT
+else
+  case "$mode" in
+    normal) profile_dir="$config_root/profiles/default" ;;
+    strict) profile_dir="$config_root/profiles/strict" ;;
+    pentest) profile_dir="$config_root/profiles/pentest" ;;
+  esac
+fi
+
 mkdir -p "$profile_dir/chrome"
-for file in user.js chrome/userChrome.css chrome/userContent.css; do
+if [[ ! -e "$profile_dir/user.js" ]]; then
+  install -m 644 "$repo_root/gecko/profile/user.js" "$profile_dir/user.js"
+  if [[ "$mode" == "strict" ]]; then
+    cat "$repo_root/gecko/profile/strict.js" >> "$profile_dir/user.js"
+  fi
+fi
+for file in chrome/userChrome.css chrome/userContent.css; do
   target="$profile_dir/$file"
   if [[ ! -e "$target" ]]; then
     install -D -m 644 "$repo_root/gecko/profile/$file" "$target"
