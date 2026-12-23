@@ -26,7 +26,7 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 - Linux desktop with LibreWolf 140 or newer (Manifest V2 extension).
 - Python 3.10 or newer.
 - Node.js 18 or newer for installation-time regression checks.
-- Current `web-ext` 10.x requires Node.js 22 or newer; the launcher checks this before `run` and `sign`.
+- Current `web-ext` 10.x requires Node.js 22 or newer; the launcher checks this before `run`, `sign` and `release`.
 - `web-ext` (installable with npm) to launch the extension in a temporary development session; persistent distribution requires Mozilla signing credentials from AMO.
 - mitmdump from mitmproxy is required only for interception capture. The installer does not install it.
 - NSS certutil is required only to install the interception CA into a dedicated Pentest profile.
@@ -79,6 +79,12 @@ To request a Mozilla-signed unlisted XPI for self-distribution, set the AMO API 
     export WEB_EXT_API_KEY='AMO_JWT_ISSUER'
     export WEB_EXT_API_SECRET='AMO_JWT_SECRET'
     ./kuytu sign
+
+For the full release gate (Python/JavaScript tests, Mozilla lint, XPI build and then signing), run:
+
+    ./kuytu release
+
+The release command does not attempt signing until every local check passes. Without AMO credentials it stops after validation and reports the missing credentials.
 
 The command requests signing and writes artifacts under `dist/`. Do not treat an artifact as installable until Mozilla reports successful signing. Then install the signed `.xpi` through LibreWolf's `about:addons` gear menu → “Install Add-on From File”.
 
