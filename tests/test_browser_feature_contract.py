@@ -395,8 +395,6 @@ class BrowserFeatureContractTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("name: Upload validated new-tab XPI", workflow)
         self.assertIn("name: kuytu-newtab-xpi", workflow)
-        for job in ("package-script-syntax:", "profile-script-syntax:", "test-script-syntax:", "javascript-syntax:", "profile:", "package:", "contract-tests:"):
-            self.assertIn(job, workflow)
         self.assertIn("path: dist/kuytu-newtab.xpi", workflow)
         self.assertIn("if-no-files-found: error", workflow)
 
@@ -409,6 +407,8 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("python3 scripts/package-newtab.py", workflow)
         self.assertIn('test_browser_feature_contract.py', workflow)
         self.assertIn("name: kuytu-newtab-xpi", workflow)
+        for job in ("package-script-syntax:", "profile-script-syntax:", "test-script-syntax:", "javascript-syntax:", "profile:", "package:", "contract-tests:"):
+            self.assertIn(job, workflow)
 
 
     def test_gecko_profile_verifier_checks_script_sources_not_plaintext_urls(self):
