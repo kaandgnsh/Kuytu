@@ -12,6 +12,9 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn('const MENU_ID = "kuytu-import-browser-data"', module)
         self.assertNotIn("fetch(", module)
         self.assertNotIn("XMLHttpRequest", module)
+        self.assertIn("kuytu-import-chromium-session", module)
+        self.assertIn("parseChromiumSession(bytes)", module)
+        self.assertIn("gBrowser.addTabGroup", module)
 
     def test_build_overlay_is_applied_before_gecko_compilation(self):
         build = (ROOT / "scripts" / "gecko-build.sh").read_text(encoding="utf-8")
@@ -20,6 +23,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn('gecko-prepare-migration.py" "$source_dir"', build)
         self.assertIn('browser" / "base" / "content" / "browser.xhtml', prepare)
         self.assertIn('browser/content/kuytu-migration.js', prepare)
+        self.assertIn('browser/content/kuytu-chromium-sessions.sys.mjs', prepare)
         self.assertIn("release_commit:", (ROOT / "gecko" / "UPSTREAM.lock").read_text(encoding="utf-8"))
 
     def test_pinned_migrator_verifier_checks_brave_and_documents_session_limit(self):
