@@ -17,9 +17,9 @@
 ## Aşama 1 — Kuytu kimliği ve temel Gecko uygulaması
 
 - [x] Firefox ESR kaynak ağacında Kuytu marka overlay'i hazırlandı; upstream unofficial marka dizini değiştirilmeden kopyalanıyor.
-- [x] Kuytu için Firefox/LibreWolf'tan ayrı profil ve cache yolu; ilk çalıştırma user.js ve koyu userChrome teması hazırlandı.
+- [x] Kuytu için Firefox/LibreWolf'tan ayrı profil ve cache yolu; ilk çalıştırma user.js ve işletim sistemi temasını izleyen userChrome teması hazırlandı.
 - [ ] Telemetry, sync ve update uç noktalarını envanterle; kullanıcı onayı olmadan yeni veri toplama ekleme.
-- [x] Kuytu adı/ikon/masaüstü dosyası ve bağımsız profil kullanan Gecko başlatıcısı eklendi.
+- [x] Kuytu adı/ikon/masaüstü dosyası, normal/sıkı/pentest/gizli profiller ve bağımsız Gecko başlatıcısı eklendi.
 - [ ] Temel Gecko penceresi, sekme, adres/arama, geri/ileri/yenile (upstream Gecko UI üzerinden; smoke test bekliyor).
 - [ ] Temel indirme, site izinleri, sertifika uyarıları.
 - [ ] Geçmiş, yer imleri ve oturum geri yükleme.
@@ -31,7 +31,8 @@
 - [ ] Kullanıcı konteynerleri ve site verisi ayrımı.
 - [ ] Konteyner başına proxy/DNS mimarisinin uygulanabilirliğini kanıtla; sızıntı testi olmadan tamamlandı sayma.
 - [ ] Standart/Sıkı/Özel parmak izi koruma modları.
-- [ ] Reklam/izleyici filtre motoru ve SponsorBlock.
+- [x] uBlock Origin ve SponsorBlock Firefox politikasıyla isteğe bağlı kurulur; kullanıcı devre dışı bırakabilir.
+- [ ] Kuytu'ya özgü filtre motoru, mod bazlı liste yapılandırması, site istisnaları ve kapsamlı reklam testleri.
 - [ ] HTTPS-Only, TLS/sertifika denetimleri ve izin yönetimi.
 - [ ] Çerez izin pencereleri için otomatik ret ve site bazlı istisna testleri.
 
@@ -64,6 +65,7 @@
 
 ## Mevcut prototip
 
+- Derlenmiş Gecko uygulaması için kendi kendine yeterli kurulum kopyalama/başlatıcı/temiz kaldırma betikleri eklendi; sahte ikiliyle kurulum/başlatma/kaldırma simülasyonu geçti. Gerçek Firefox binary'siyle henüz doğrulanmadı.
 - Eski QtWebEngine/Chromium uygulaması repository içinde tarihsel prototip olarak tutuluyor.
 - Bu prototipteki iş kuralları ve test verileri incelenebilir; Qt runtime kodu Gecko'ya doğrudan taşınmaz.
 - Eski Firefox WebExtension/Native Messaging kodu da otomatik olarak geçerli Gecko uygulaması sayılmaz; her parça ayrı denetlenir.
@@ -73,8 +75,8 @@
 
 1. Kilitli Firefox ESR 153.9.0 kaynak ağacı henüz ayrı çalışma alanına indirilmedi.
 2. Mozilla bootstrap, temiz `./mach build` ve `./mach run --temp-profile` smoke testi henüz çalıştırılmadı.
-3. Mevcut UI/runtime hâlâ QtWebEngine prototipidir; Gecko tabanlı Kuytu ürün kabuğu henüz yok.
+3. Gecko marka, profil, arama, yerel grup/konteyner, eklenti ve kurulum kabuğu kodlandı; gerçek ESR build ve görsel/runtime smoke test henüz yok.
 4. Prism entegrasyonu, konteyner başına proxy/DNS izolasyonu ve imzalı güncelleme zinciri için teknik kanıt henüz yok.
 5. Kuytu marka overlay'i ve ayrı profil/launcher kodlandı; ancak ESR derlemesi yerel ortamda yapılmadığı için ürünün çalıştığı henüz doğrulanmadı.
 
-**Sıradaki mühendislik adımı:** Depo kökünde `bash scripts/gecko-checkout.sh` çalıştır; ardından Mozilla bootstrap'i tamamlayıp `bash scripts/gecko-build.sh` ile derleme ve açılış smoke testini kaydet. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
+**Sıradaki mühendislik adımı:** CachyOS üzerinde depo kökünden `bash scripts/gecko-setup.sh` çalıştır. Bu, kilitli kaynağı indirir, Mozilla bootstrap'i başlatır, Kuytu'yu derler, geçici profille açılış testi yapar ve bağımsız uygulama kopyasını kurar. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
