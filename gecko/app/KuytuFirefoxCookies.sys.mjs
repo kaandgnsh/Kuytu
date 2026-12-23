@@ -4,6 +4,11 @@
 
 const MAX_COOKIE_ROWS = 100000;
 
+export function firefoxCookieExpiryToUnixSeconds(expirySeconds) {
+  const value = Number(expirySeconds);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
 export function parseOriginAttributes(raw) {
   if (!raw) return {};
   if (typeof raw !== "string") throw new Error("Invalid Firefox origin attributes.");
@@ -86,9 +91,9 @@ export async function importFirefoxCookies(databasePath) {
       const value = row.getResultByName("value");
       const path = row.getResultByName("path") || "/";
       const expirySeconds = Number(row.getResultByName("expiry") || 0);
-      const isSession = expirySeconds <= 0;
-      const expiry = isSession ? 0 : expirySeconds * 1000;
-      if (!isSession && expiry <= Date.now()) {
+      const expiry = firefoxCookieExpiryToUnixSeconds(expirySeconds);
+      const isSession = expiry === 0;
+      if (!isSession && expiry * 1000 <= Date.now()) {
         skipped++;
         continue;
       }
