@@ -68,3 +68,8 @@ No tool is considered runtime-integrated merely because it appears in the catalo
 The Security Tools panel can create, inspect and remove a dedicated Docker bridge network named `kuytu-lab`. Creation uses Docker's `--internal` flag, so the network has no external network connectivity. Kuytu labels the network with `io.kuytu.managed=true` and verifies both that label and the Docker `Internal` property before allowing removal. A same-named network without both properties is never adopted or removed. Removal is refused while containers remain attached; the operator must stop and detach them explicitly.
 
 This is a network foundation only. It does not pull images, create containers, mount host paths, expose ports, or start vulnerable targets. Container lifecycle, lab templates, resource quotas and per-container audit logs remain future work. Docker daemon access is controlled by the host operating system; membership in the Docker group is effectively privileged and should be treated accordingly.
+
+
+## Container laboratory security boundary
+
+The current `kuytu-lab` feature manages an empty Docker internal network only. It does not yet create or run Kali/BlackArch containers and must not be described as a complete sandbox. Docker's `--internal` network option blocks ordinary external routing, but it is not by itself proof that a container cannot reach host services through bridge/gateway paths. Host firewall enforcement, hardened container settings, immutable image verification, resource quotas, lifecycle supervision and Scope/engagement integration are still required before launching any lab image. The full implementation contract is in [LAB_SECURITY_MODEL.md](LAB_SECURITY_MODEL.md).
