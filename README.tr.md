@@ -11,6 +11,7 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 - Native Messaging üzerinden stdio ile haberleşen yerel yardımcı daemon; ağ üzerinde kontrol portu açmaz.
 - Yalnızca loopback adresine bağlanan isteğe bağlı mitmproxy/mitmdump yakalama hattı.
 - İzin/engelleme listeli Pentest kapsam koruması; boş izin listesinde kapalı kalma, IPv4/IPv6 CIDR, alan adı/alt alan adı ve IDN normalizasyonu.
+- Yakalama proxy’sini başlatmak için kapsam denetimi ve en az bir izin kuralı zorunludur; proxy çalışırken koruma kapatılamaz veya liste boşaltılamaz. Host override işleminde hem istenen alan adı hem gerçek upstream hedefi kapsamda olmalıdır.
 - Yerel popup, kapsam ayarları ve trafik/bulgu paneli (varsayılan Türkçe, İngilizce dil seçeneği); panel maskelenmiş istek ayrıntılarını açar, pasif bulgu durumlarını günceller ve HAR ile boyut sınırına bağlı WARC çıktısı indirir.
 - Metin gövdelerinde hassas veri maskeleme ve binary gövdelerde base64/byte koruması ile HAR/WARC dışa aktarma.
 - Kullanıcı dizinine kurulum ve güvenli kaldırma betiği.

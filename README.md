@@ -11,6 +11,7 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 - Local companion daemon using Native Messaging over stdio; it does not expose a network control listener.
 - Optional mitmproxy/mitmdump capture pipeline bound to loopback.
 - Pentest scope guard with allow/deny rules, empty-allowlist fail-closed behavior, IPv4/IPv6 CIDR matching, domain/subdomain matching and IDN normalization.
+- Capture proxy startup requires scope enforcement plus at least one allowlist entry; enforcement cannot be disabled or emptied while the proxy is running. Host overrides must keep both the requested host and upstream destination in scope.
 - Local popup, scope settings and a traffic/findings sidebar (Turkish by default, English toggle); the sidebar opens captured requests with redacted details, updates passive-finding status, and downloads HAR plus size-bounded WARC exports.
 - HAR/WARC export with text redaction and base64 preservation for binary bodies.
 - User-scoped installer and safe uninstall command.

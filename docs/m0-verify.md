@@ -81,6 +81,8 @@ Use the actual profile directory from `about:profiles`; do not copy this example
 
 ## 4. Scope and capture behavior
 
+Before starting capture, scope enforcement must be enabled and the allowlist must contain at least one authorized host. The daemon rejects proxy startup without this configuration and rejects disabling or emptying the list while capture is running.
+
 With the authorized test host on the allowlist:
 
 - [ ] A request to the allowed host appears in the sidebar Traffic list.
