@@ -50,7 +50,7 @@ class KuytuLauncherTests(unittest.TestCase):
     @patch("kuytu_cli.subprocess.run")
     @patch("kuytu_cli.shutil.which", return_value="/usr/bin/node")
     def test_node_major_version_reads_node_runtime(self, _which, run):
-        run.return_value = Mock(returncode=0, stdout="22\\n", stderr="")
+        run.return_value = Mock(returncode=0, stdout="22\n", stderr="")
         self.assertEqual(node_major_version(), 22)
         run.assert_called_once()
 
