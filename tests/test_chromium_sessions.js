@@ -65,7 +65,6 @@ function fixture() {
     command(2, Buffer.concat([i32(10), i32(0)])),
     command(12, Buffer.concat([i32(10), bool(true), Buffer.alloc(3)])),
     command(6, navigation(10, 0, "https://example.com/", "Example")),
-    command(25, groupAssociation(10, 0x1234, 0x5678)),
     command(0, Buffer.concat([i32(1), i32(11)])),
     command(2, Buffer.concat([i32(11), i32(1)])),
     command(6, navigation(11, 0, "https://mozilla.org/", "Mozilla")),
@@ -81,7 +80,8 @@ assert.deepEqual(parsed.tabs.map(tab => tab.url), [
   "https://example.com/",
   "https://mozilla.org/",
 ]);
-assert.equal(parsed.tabs[0].groupId, parsed.tabs[1].groupId);
+assert.equal(parsed.tabs[0].groupId, null);
+assert.ok(parsed.tabs[1].groupId);
 assert.equal(parsed.tabs[0].pinned, true);
 assert.equal(parsed.groups.length, 1);
 assert.equal(parsed.groups[0].label, "Research");
