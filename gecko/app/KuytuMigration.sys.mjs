@@ -25,6 +25,12 @@ const {
 const { importFirefoxCookies } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-firefox-cookies.sys.mjs"
 );
+const {
+  importChromiumBookmarks,
+  importChromiumHistory,
+} = ChromeUtils.importESModule(
+  "chrome://browser/content/kuytu-chromium-places.sys.mjs"
+);
 const { LoginCSVImport } = ChromeUtils.importESModule(
   "resource://gre/modules/LoginCSVImport.sys.mjs"
 );
@@ -673,11 +679,15 @@ async function discoverChromiumProfiles(browserKey) {
       const cookies = PathUtils.join(path, "Network", "Cookies");
       const legacyCookies = PathUtils.join(path, "Cookies");
       const logins = PathUtils.join(path, "Login Data");
+      const bookmarks = PathUtils.join(path, "Bookmarks");
+      const history = PathUtils.join(path, "History");
       if (
         await IOUtils.exists(preferences) ||
         await IOUtils.exists(cookies) ||
         await IOUtils.exists(legacyCookies) ||
-        await IOUtils.exists(logins)
+        await IOUtils.exists(logins) ||
+        await IOUtils.exists(bookmarks) ||
+        await IOUtils.exists(history)
       ) {
         seen.add(path);
         profiles.push({ path, name: PathUtils.filename(path) });
@@ -735,19 +745,43 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
     await IOUtils.exists(path) ? path : null
   ))).find(Boolean) || null;
   const loginPath = PathUtils.join(profile.path, "Login Data");
+  const bookmarksPath = PathUtils.join(profile.path, "Bookmarks");
+  const historyPath = PathUtils.join(profile.path, "History");
   const hasLogins = await IOUtils.exists(loginPath);
+  const hasBookmarks = await IOUtils.exists(bookmarksPath);
+  const hasHistory = await IOUtils.exists(historyPath);
 
-  if (!sessionPath && !cookiePath && !hasLogins) {
+  if (!sessionPath && !cookiePath && !hasLogins && !hasBookmarks && !hasHistory) {
     Services.prompt.alert(window, "Profil verisi bulunamadı", "Seçilen profilde aktarılabilir oturum, çerez veya parola veritabanı bulunamadı.");
     return;
   }
   const accepted = Services.prompt.confirm(
     window,
     `${browserLabel} profilini aktar`,
-    `Profil: ${profile.name}\n\nBulunan veriler:\n• Oturum ve sekme grupları: ${sessionPath ? "var" : "yok"}\n• Çerezler: ${cookiePath ? "var" : "yok"}\n• Parolalar: ${hasLogins ? "veritabanı var" : "yok"}\n\nKaynak tarayıcı tamamen kapalı olmalı. Desteklenen şifreleme biçimleri ve OS anahtarlığı erişimi gereklidir.\n\nDevam edilsin mi?`
+    `Profil: ${profile.name}\n\nBulunan veriler:\n• Yer imleri: ${hasBookmarks ? "var" : "yok"}\n• Geçmiş: ${hasHistory ? "var" : "yok"}\n• Oturum ve sekme grupları: ${sessionPath ? "var" : "yok"}\n• Çerezler: ${cookiePath ? "var" : "yok"}\n• Parolalar: ${hasLogins ? "veritabanı var" : "yok"}\n\nKaynak tarayıcı tamamen kapalı olmalı. Desteklenen şifreleme biçimleri ve OS anahtarlığı erişimi gereklidir. Yer imleri tekrar aktarılırsa yinelenen kayıtlar oluşabilir.\n\nDevam edilsin mi?`
   );
   if (!accepted) return;
 
+  if (hasBookmarks) {
+    try {
+      const info = await IOUtils.stat(bookmarksPath);
+      if (info.size > 64 * 1024 * 1024) throw new Error("Chromium Bookmarks exceeds the 64 MiB safety limit.");
+      const result = await importChromiumBookmarks(bookmarksPath, browserLabel);
+      Services.prompt.alert(window, "Yer imi aktarımı", `İçe aktarılan yer imi/klasör öğesi: ${result.imported}`);
+    } catch (error) {
+      Services.prompt.alert(window, "Yer imi aktarımı başarısız", error.message);
+    }
+  }
+  if (hasHistory) {
+    try {
+      const info = await IOUtils.stat(historyPath);
+      if (info.size > 1024 * 1024 * 1024) throw new Error("Chromium History exceeds the 1 GiB safety limit.");
+      const result = await importChromiumHistory(historyPath);
+      Services.prompt.alert(window, "Geçmiş aktarımı", `İçe aktarılan sayfa: ${result.imported}\nZiyaret kaydı: ${result.visits}`);
+    } catch (error) {
+      Services.prompt.alert(window, "Geçmiş aktarımı başarısız", error.message);
+    }
+  }
   if (sessionPath) await importChromiumSession(browserKey, browserLabel, sessionPath);
   if (cookiePath) await importChromiumCookies(browserKey, browserLabel, cookiePath);
   if (hasLogins) await importChromiumLogins(browserKey, browserLabel, loginPath);
