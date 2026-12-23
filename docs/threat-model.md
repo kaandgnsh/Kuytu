@@ -8,7 +8,7 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 - **Kuytu WebExtension (`kuytu@kuytu.local`)** handles UI, per-request proxy routing (`proxy.onRequest`), DOM inspection, and user-approved actions. It communicates with the companion daemon exclusively over Mozilla Native Messaging (`stdio`, length-prefixed JSON).
 - **Companion daemon (`daemon/kuytu_daemon.py`)** runs as the current desktop user (never root). It exposes **zero network listeners**. Every action is dispatched via an explicit allowlist of commands.
 - **Embedded interception proxy (`mitmdump` + `daemon/proxy_addon.py`)** binds strictly to `127.0.0.1` on an ephemeral or configured local port, and is **started only when the pentest profile/mode is active** (or explicitly enabled by the user).
-- **Optional capture-data consent**: HTTP request activity is forwarded from the extension to the local companion daemon only after the browser grants the optional `websiteActivity` and `websiteContent` data-collection permissions. The background script independently checks the grant before proxy startup and stops the proxy when the permission is revoked. Captures are stored locally; Kuytu does not send them to a cloud service.
+- **Optional capture-data consent**: HTTP request activity and content are forwarded from the extension to the local companion daemon only after the browser grants the optional `websiteActivity` and `websiteContent` data-collection permissions. The background script independently checks the grant before proxy startup and stops the proxy when the permission is revoked. Captures are stored locally; Kuytu does not send them to a cloud service.
 
 ## 2. Primary Threats & Mitigations
 
