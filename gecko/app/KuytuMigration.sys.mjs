@@ -53,6 +53,7 @@ const FIREFOX_HISTORY_MENU_ID = "kuytu-import-firefox-history";
 const PASSWORD_CSV_MENU_ID = "kuytu-import-password-csv";
 const MENU_MARKER = "kuytu-migration-entrypoint";
 const MAX_IMPORTED_TABS = 500;
+const IS_LINUX = Services.appinfo.OS === "Linux";
 
 function openKuytuMigrationWizard() {
   return MigrationUtils.showMigrationWizard(window);
@@ -180,6 +181,9 @@ async function importChromiumSession(browserKey, browserLabel) {
     const bytes = await IOUtils.read(file.path);
     let keyPromise;
     const decryptCommand = async encrypted => {
+      if (!IS_LINUX) {
+        throw new Error("Encrypted SNSS v5 session import currently requires the Linux OS keyring.");
+      }
       if (!keyPromise) {
         keyPromise = (async () => {
           const secret = await getLinuxChromiumSafeStorageSecret(browserKey);
@@ -489,42 +493,45 @@ function installMenuItems() {
     "Firefox açık sekmelerini ve gruplarını aktar…",
     importFirefoxSession
   );
-  addToolsMenuItem(
-    migrationPopup,
-    BRAVE_COOKIES_MENU_ID,
-    "Brave çerezlerini aktar…",
-    () => importChromiumCookies("brave", "Brave")
-  );
-  addToolsMenuItem(
-    migrationPopup,
-    CHROME_COOKIES_MENU_ID,
-    "Google Chrome çerezlerini aktar…",
-    () => importChromiumCookies("chrome", "Google Chrome")
-  );
-  addToolsMenuItem(
-    migrationPopup,
-    CHROMIUM_COOKIES_MENU_ID,
-    "Chromium çerezlerini aktar…",
-    () => importChromiumCookies("chromium", "Chromium")
-  );
-  addToolsMenuItem(
-    migrationPopup,
-    BRAVE_LOGINS_MENU_ID,
-    "Brave parolalarını aktar…",
-    () => importChromiumLogins("brave", "Brave")
-  );
-  addToolsMenuItem(
-    migrationPopup,
-    CHROME_LOGINS_MENU_ID,
-    "Google Chrome parolalarını aktar…",
-    () => importChromiumLogins("chrome", "Google Chrome")
-  );
-  addToolsMenuItem(
-    migrationPopup,
-    CHROMIUM_LOGINS_MENU_ID,
-    "Chromium parolalarını aktar…",
-    () => importChromiumLogins("chromium", "Chromium")
-  );
+  if (IS_LINUX) {
+    addToolsMenuItem(
+      migrationPopup,
+      BRAVE_COOKIES_MENU_ID,
+      "Brave çerezlerini aktar…",
+      () => importChromiumCookies("brave", "Brave")
+    );
+    addToolsMenuItem(
+      migrationPopup,
+      CHROME_COOKIES_MENU_ID,
+      "Google Chrome çerezlerini aktar…",
+      () => importChromiumCookies("chrome", "Google Chrome")
+    );
+    addToolsMenuItem(
+      migrationPopup,
+      CHROMIUM_COOKIES_MENU_ID,
+      "Chromium çerezlerini aktar…",
+      () => importChromiumCookies("chromium", "Chromium")
+    );
+    addToolsMenuItem(
+      migrationPopup,
+      BRAVE_LOGINS_MENU_ID,
+      "Brave parolalarını aktar…",
+      () => importChromiumLogins("brave", "Brave")
+    );
+    addToolsMenuItem(
+      migrationPopup,
+      CHROME_LOGINS_MENU_ID,
+      "Google Chrome parolalarını aktar…",
+      () => importChromiumLogins("chrome", "Google Chrome")
+    );
+    addToolsMenuItem(
+      migrationPopup,
+      CHROMIUM_LOGINS_MENU_ID,
+      "Chromium parolalarını aktar…",
+      () => importChromiumLogins("chromium", "Chromium")
+    );
+  
+  }
   addToolsMenuItem(
     migrationPopup,
     FIREFOX_COOKIES_MENU_ID,
