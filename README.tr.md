@@ -48,7 +48,7 @@ QtWebEngine/PySide6 bağımlılıkları ilk kurulumda indirilir. Uygulama verile
 
 Depodaki extension/, XPI oluşturma, web-ext, Native Messaging ve LibreWolf kurulum dosyaları önceki uzantı prototipine aittir. Bunlar yeni tarayıcı kabuğunun parçası değildir ve bağımsız tarayıcıyı kurmaz. Taşınabilir Python güvenlik bileşenleri ayrıca incelenerek yeniden kullanılacaktır.
 
-**Önemli:** Eski install.sh ve install-release.sh betikleri hâlâ eski uzantı kurulum akışına aittir. Bağımsız tarayıcıyı kurmak için kullanılmamalıdır. Şimdilik geliştirme başlatıcısı ./kuytu-browser'dır.
+**Önemli:** Eski install.sh ve install-release.sh betikleri artık uyarı vererek kapanır; eski uzantıyı kuramaz. Bağımsız tarayıcıyı kurmak için kullanılmamalıdır. Şimdilik geliştirme başlatıcısı ./kuytu-browser'dır.
 
 ## Lisans
 
