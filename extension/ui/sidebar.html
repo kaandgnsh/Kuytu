@@ -23,6 +23,7 @@
     <button id="tab-traffic" class="nav-button active" type="button" data-i18n="traffic">Trafik</button>
     <button id="tab-findings" class="nav-button" type="button" data-i18n="findings">Bulgular</button>
     <button id="tab-repeater" class="nav-button" type="button" data-i18n="repeater">Repeater</button>
+    <button id="tab-scanner" class="nav-button" type="button" data-i18n="scanCenter">Scan Center</button>
     <button id="refresh" class="icon-button" type="button" data-i18n="refresh">Yenile</button>
   </nav>
 
@@ -79,6 +80,34 @@
       </div>
       <div id="finding-list" class="entry-list" aria-live="polite">
         <p class="empty" data-i18n="loading">Yükleniyor…</p>
+      </div>
+    </section>
+    <section id="scanner-pane" hidden>
+      <div class="section-head">
+        <div>
+          <h1 data-i18n="scanTitle">Yetkili Scan Center</h1>
+          <p data-i18n="scanHint">Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır. Docker gerektirir.</p>
+        </div>
+        <button id="refresh-scans" class="secondary" type="button" data-i18n="refresh">Yenile</button>
+      </div>
+      <div class="panel scan-panel">
+        <p id="scan-guard" class="scope-hint" role="status" aria-live="polite" data-i18n="scanGuardRequired">Pentest modu, kapsam koruması ve geçerli yetki kaydı gerekli.</p>
+        <label class="field-label" for="scan-profile" data-i18n="scanProfile">Tarama profili</label>
+        <select id="scan-profile">
+          <option value="quick" data-i18n="scanQuick">Hızlı • Kritik/Yüksek</option>
+          <option value="standard" data-i18n="scanStandard">Standart • Kritik/Yüksek/Orta</option>
+          <option value="deep" data-i18n="scanDeep">Derin • Düşük dahil</option>
+        </select>
+        <label class="field-label" for="scan-targets" data-i18n="scanTargets">Yetkili hedef URL'leri (satır başına bir tane)</label>
+        <textarea id="scan-targets" rows="5" maxlength="8192" spellcheck="false" placeholder="https://authorized.example/"></textarea>
+        <button id="start-scan" class="primary full" type="button" data-i18n="startScan" disabled>Taramayı başlat</button>
+        <p class="privacy-note" data-i18n="scanSafety">Nuclei resmi Docker imajı, bridge ağı ve sınırlı hız/kaynakla çalışır. DoS, fuzz ve intrusive etiketli şablonlar hariçtir; yine de sonuçları manuel doğrula.</p>
+      </div>
+      <div class="section-head scan-jobs-head">
+        <h2 data-i18n="scanJobs">Tarama işleri</h2>
+      </div>
+      <div id="scan-jobs" class="entry-list" aria-live="polite">
+        <p class="empty" data-i18n="scanNoJobs">Henüz tarama işi yok.</p>
       </div>
     </section>
     <section id="repeater-pane" hidden>

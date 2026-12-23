@@ -26,7 +26,14 @@ const TEXT = {
     invalidHeaders:'İstek başlıkları geçerli bir JSON nesnesi olmalı.',sending:'İstek gönderiliyor…',repeaterResponse:'Yanıt',
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bayt',repeaterError:'Repeater isteği başarısız: {error}',
     repeaterRedacted:'Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. Kapsam denetimi olmadan istek gönderilemez.',engagementRequired:'Geçerli tarih aralığı olan bir yetkilendirme kaydı oluştur. Yetki dönemi dışında Repeater kapalıdır.',
-    noRepeaterBody:'Yanıt gövdesi yok veya redaksiyon nedeniyle gösterilmiyor.'
+    noRepeaterBody:'Yanıt gövdesi yok veya redaksiyon nedeniyle gösterilmiyor.',
+    scanCenter:'Tarama',scanTitle:'Yetkili Scan Center',scanHint:'Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır. Docker gerektirir.',
+    scanGuardRequired:'Pentest modu, kapsam koruması ve geçerli yetki kaydı gerekli.',scanGuardReady:'Yetki ve kapsam doğrulandı. Docker üzerindeki Nuclei motoru hazır.',
+    scanProfile:'Tarama profili',scanQuick:'Hızlı • Kritik/Yüksek',scanStandard:'Standart • Kritik/Yüksek/Orta',scanDeep:'Derin • Düşük dahil',
+    scanTargets:'Yetkili hedef URL\'leri (satır başına bir tane)',startScan:'Taramayı başlat',scanSafety:'Nuclei resmi Docker imajı, bridge ağı ve sınırlı hız/kaynakla çalışır. DoS, fuzz ve intrusive etiketli şablonlar hariçtir; yine de sonuçları manuel doğrula.',
+    scanJobs:'Tarama işleri',scanNoJobs:'Henüz tarama işi yok.',scanStarting:'Tarama işi başlatılıyor…',scanStarted:'Tarama işi başlatıldı: {id}',
+    scanStartError:'Tarama başlatılamadı: {error}',scanStop:'Durdur',scanStopError:'Tarama durdurulamadı: {error}',scanStopped:'Tarama durduruldu.',
+    scanStatus:'Durum: {status} • Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları'
   },
   en: {
     subtitle:'Local traffic and security workspace',connecting:'Connecting…',connected:'Daemon connected',offline:'Daemon unavailable',
@@ -53,7 +60,14 @@ const TEXT = {
     invalidHeaders:'Request headers must be a valid JSON object.',sending:'Sending request…',repeaterResponse:'Response',
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bytes',repeaterError:'Repeater request failed: {error}',
     repeaterRedacted:'Response headers and known secrets are redacted. Requests cannot be sent without scope enforcement.',engagementRequired:'Create an authorization record with a current date range. Repeater stays disabled outside the approved period.',
-    noRepeaterBody:'No response body or it is hidden by redaction.'
+    noRepeaterBody:'No response body or it is hidden by redaction.',
+    scanCenter:'Scan',scanTitle:'Authorized Scan Center',scanHint:'Only HTTP(S) targets covered by the active scope and dated authorization can be scanned. Docker is required.',
+    scanGuardRequired:'Pentest mode, scope enforcement and a current engagement authorization are required.',scanGuardReady:'Authorization and scope checks passed. Docker Nuclei engine is ready.',
+    scanProfile:'Scan profile',scanQuick:'Quick • Critical/High',scanStandard:'Standard • Critical/High/Medium',scanDeep:'Deep • Includes Low',
+    scanTargets:'Authorized target URLs (one per line)',startScan:'Start scan',scanSafety:'Uses the official Nuclei Docker image, bridge network and bounded rate/resources. DoS, fuzz and intrusive tagged templates are excluded; manually verify findings.',
+    scanJobs:'Scan jobs',scanNoJobs:'No scan jobs yet.',scanStarting:'Starting scan job…',scanStarted:'Scan job started: {id}',
+    scanStartError:'Scan could not start: {error}',scanStop:'Stop',scanStopError:'Scan could not be stopped: {error}',scanStopped:'Scan stopped.',
+    scanStatus:'Status: {status} • Targets: {count} • Findings: {findings}',scanLog:'Recent log output'
   }
 };
 
@@ -109,10 +123,24 @@ function setPane(name) {
   $('traffic-pane').hidden = !traffic;
   $('findings-pane').hidden = !findings;
   $('repeater-pane').hidden = name !== 'repeater';
+  $('scanner-pane').hidden = name !== 'scanner';
   $('tab-traffic').classList.toggle('active', traffic);
   $('tab-findings').classList.toggle('active', findings);
   $('tab-repeater').classList.toggle('active', name === 'repeater');
+  $('tab-scanner').classList.toggle('active', name === 'scanner');
 }
+function updateScanAvailability() {
+  const guard = lastState.scopeGuard || {};
+  const allowlist = Array.isArray(guard.allowlist)
+    ? guard.allowlist.filter((rule) => typeof rule === 'string' && rule.trim())
+    : [];
+  const scopeReady = lastState.mode === 'pentest' && Boolean(guard.enabled) && allowlist.length > 0;
+  const authorized = Boolean(lastEngagementStatus && lastEngagementStatus.active);
+  const ready = scopeReady && authorized;
+  $('start-scan').disabled = !ready;
+  $('scan-guard').textContent = !scopeReady ? t('scanGuardRequired') : (!authorized ? t('engagementRequired') : t('scanGuardReady'));
+}
+
 function updateRepeaterAvailability() {
   const guard = lastState.scopeGuard || {};
   const allowlist = Array.isArray(guard.allowlist)
@@ -144,6 +172,7 @@ async function refreshStatus() {
     lastEngagementStatus = { active: false, reason: 'Native daemon unavailable' };
   }
   updateRepeaterAvailability();
+  updateScanAvailability();
 }
 
 function renderFlowRow(flow) {
@@ -297,6 +326,87 @@ async function exportFindings(format) {
     showMessage(t('exportError', { error: error.message || error }), true);
   }
 }
+function renderScanJob(job) {
+  const card = make('article', 'entry scan-job');
+  const heading = make('div', 'finding-heading');
+  heading.append(
+    make('strong', 'entry-title', (job.engine || 'nuclei') + ' · ' + (job.profile || 'quick')),
+    make('span', 'severity', String(job.status || 'unknown').toUpperCase())
+  );
+  card.appendChild(heading);
+  card.appendChild(make('p', 'entry-meta', t('scanStatus', {
+    status: job.status || 'unknown',
+    count: job.target_count || 0,
+    findings: job.imported_findings || 0
+  })));
+  if (Array.isArray(job.hosts) && job.hosts.length) {
+    card.appendChild(make('p', 'entry-meta', job.hosts.join(', ')));
+  }
+  if (job.log_tail) {
+    const details = make('details', 'scan-log');
+    details.appendChild(make('summary', '', t('scanLog')));
+    details.appendChild(make('pre', '', job.log_tail));
+    card.appendChild(details);
+  }
+  if (job.status === 'running') {
+    const stop = make('button', 'small secondary', t('scanStop'));
+    stop.type = 'button';
+    stop.addEventListener('click', () => stopScan(job.id));
+    card.appendChild(stop);
+  }
+  return card;
+}
+
+async function refreshScans() {
+  try {
+    const result = await daemon('scan_list', { limit: 20 });
+    const jobs = Array.isArray(result.jobs) ? result.jobs : [];
+    $('scan-jobs').replaceChildren();
+    if (!jobs.length) $('scan-jobs').appendChild(make('p', 'empty', t('scanNoJobs')));
+    jobs.forEach(job => $('scan-jobs').appendChild(renderScanJob(job)));
+  } catch (error) {
+    $('scan-jobs').replaceChildren(make('p', 'empty error', t('loadError', { error: error.message || error })));
+  }
+}
+
+async function startScan() {
+  const guard = lastState.scopeGuard || {};
+  const allowed = Array.isArray(guard.allowlist) ? guard.allowlist.filter(x => typeof x === 'string' && x.trim()) : [];
+  if (lastState.mode !== 'pentest' || !guard.enabled || !allowed.length || !lastEngagementStatus.active) {
+    updateScanAvailability();
+    return;
+  }
+  const targets = $('scan-targets').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!targets.length) {
+    showMessage(t('scanStartError', { error: t('scanTargets') }), true);
+    return;
+  }
+  $('start-scan').disabled = true;
+  showMessage(t('scanStarting'));
+  try {
+    const result = await daemon('scan_start', {
+      profile: $('scan-profile').value,
+      targets
+    });
+    showMessage(t('scanStarted', { id: result.id || '—' }));
+    await refreshScans();
+  } catch (error) {
+    showMessage(t('scanStartError', { error: error.message || error }), true);
+  } finally {
+    updateScanAvailability();
+  }
+}
+
+async function stopScan(jobId) {
+  try {
+    await daemon('scan_stop', { job_id: String(jobId) });
+    showMessage(t('scanStopped'));
+    await refreshScans();
+  } catch (error) {
+    showMessage(t('scanStopError', { error: error.message || error }), true);
+  }
+}
+
 async function sendRepeater() {
   const url = $('repeater-url').value.trim();
   let headers;
@@ -347,7 +457,7 @@ async function sendRepeater() {
 async function refreshAll() {
   showMessage('');
   await refreshStatus();
-  await Promise.all([loadTraffic(true), loadFindings()]);
+  await Promise.all([loadTraffic(true), loadFindings(), refreshScans()]);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -363,6 +473,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-traffic').addEventListener('click', () => setPane('traffic'));
   $('tab-findings').addEventListener('click', () => setPane('findings'));
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
+  $('tab-scanner').addEventListener('click', () => setPane('scanner'));
+  $('refresh-scans').addEventListener('click', refreshScans);
+  $('start-scan').addEventListener('click', startScan);
   $('refresh').addEventListener('click', refreshAll);
   $('send-repeater').addEventListener('click', sendRepeater);
   $('load-more').addEventListener('click', () => loadTraffic(false));

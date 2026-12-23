@@ -40,7 +40,7 @@ p{color:#9aa4b2;line-height:1.45;margin:4px 0}
 .detail-grid{display:grid;grid-template-columns:1fr;gap:2px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin:0;padding:8px;border-radius:7px;background:#0c1015;color:#c8d5cf;font:10px/1.5 ui-monospace,SFMono-Regular,monospace}
 .privacy-note{font-size:10px;color:#a9b99f;margin-top:10px}
-.finding-entry{padding:10px}
+.finding-entry{padding:10px}.scan-job{padding:10px}.scan-log{margin-top:8px;color:#a7b1bd;font-size:10px}.scan-log summary{cursor:pointer}.scan-panel{padding:12px}.scan-jobs-head{margin-top:16px}
 .finding-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .finding-heading .entry-title{flex:1}
 .severity{flex:none;padding:3px 6px;border-radius:6px;background:#303640;color:#ccd4dc;font-size:9px}
