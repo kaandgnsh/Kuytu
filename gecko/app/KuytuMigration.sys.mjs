@@ -78,6 +78,45 @@ function chooseMigrationDataTypes({ title, profile, warning, items }) {
   return result.accepted ? new Set(result.selected || []) : null;
 }
 
+async function readOnlySqliteCounts(databasePath, queries) {
+  const { Sqlite } = ChromeUtils.importESModule(
+    "resource://gre/modules/Sqlite.sys.mjs"
+  );
+  let database;
+  try {
+    database = await Sqlite.openConnection({
+      path: databasePath,
+      readOnly: true,
+      sharedMemoryCache: false,
+    });
+    const counts = [];
+    for (const query of queries) {
+      const rows = await database.execute(query);
+      counts.push(Number(rows[0]?.getResultByName("count") || 0));
+    }
+    return counts;
+  } finally {
+    if (database) await database.close();
+  }
+}
+
+async function countChromiumBookmarkURLs(bookmarksPath) {
+  const info = await IOUtils.stat(bookmarksPath);
+  if (info.size > 64 * 1024 * 1024) throw new Error("Bookmarks file exceeds the 64 MiB limit.");
+  const data = JSON.parse(await IOUtils.readUTF8(bookmarksPath));
+  let count = 0;
+  let visited = 0;
+  const walk = node => {
+    if (!node || typeof node !== "object" || ++visited > 50000) return;
+    if (node.type === "url") count++;
+    if (Array.isArray(node.children)) {
+      for (const child of node.children) walk(child);
+    }
+  };
+  for (const root of Object.values(data.roots || {})) walk(root);
+  return count;
+}
+
 function chooseFile(title, filterName, filterPattern) {
   return new Promise(resolve => {
     const picker = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
