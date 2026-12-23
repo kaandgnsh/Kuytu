@@ -56,7 +56,7 @@ fi
 
 distribution_dir="$(dirname "$binary")/distribution"
 mkdir -p "$distribution_dir"
-if [[ ! -e "$distribution_dir/policies.json" ]]; then
+if [[ ! -f "$distribution_dir/policies.json" ]] || ! cmp -s "$repo_root/gecko/distribution/policies.json" "$distribution_dir/policies.json"; then
   install -m 644 "$repo_root/gecko/distribution/policies.json" "$distribution_dir/policies.json"
 fi
 
