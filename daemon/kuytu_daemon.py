@@ -1610,7 +1610,7 @@ class KuytuDaemon:
         if not 1 <= port <= 65535:
             raise ValueError("Port must be between 1 and 65535.")
         command = ["hydra", "-I", "-t", "2", "-W", "3", "-f",
-                   "-l", "<LAB_USERNAME>", "-P", "<LAB_WORDLIST>",
+                   "-l", "LAB_USERNAME", "-P", "/path/to/lab-wordlist.txt",
                    "-s", str(port), host, service]
         return {"preview_only": True, "host": host, "service": service,
                 "port": port, "command": command,
