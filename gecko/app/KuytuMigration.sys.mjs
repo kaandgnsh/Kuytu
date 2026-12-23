@@ -599,10 +599,15 @@ function chromiumProfileRoots(browserKey) {
   const roots = {
     brave: [
       PathUtils.join(configHome, "BraveSoftware", "Brave-Browser"),
+      PathUtils.join(configHome, "BraveSoftware", "Brave-Browser-Beta"),
+      PathUtils.join(configHome, "BraveSoftware", "Brave-Browser-Dev"),
+      PathUtils.join(configHome, "BraveSoftware", "Brave-Browser-Nightly"),
       PathUtils.join(home, ".var", "app", "com.brave.Browser", "config", "BraveSoftware", "Brave-Browser"),
     ],
     chrome: [
       PathUtils.join(configHome, "google-chrome"),
+      PathUtils.join(configHome, "google-chrome-beta"),
+      PathUtils.join(configHome, "google-chrome-unstable"),
       PathUtils.join(home, ".var", "app", "com.google.Chrome", "config", "google-chrome"),
     ],
     chromium: [
