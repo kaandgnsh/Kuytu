@@ -91,15 +91,21 @@ Expected bind address: `127.0.0.1:18080`. It must not listen on `0.0.0.0`, a LAN
 
 Start the proxy first so mitmproxy generates its CA. Read the CA path from the popup's proxy status (normally `~/.local/state/kuytu/mitmproxy/mitmproxy-ca-cert.pem`).
 
-Create or launch the disposable **Kuytu Pentest** LibreWolf profile. In Kuytu **Settings → Pentest TLS certificate**, enter the actual profile directory shown by `about:profiles` and choose **Install CA into this profile**. The daemon requires an existing profile with `prefs.js` whose directory name explicitly identifies a Pentest/test profile. With NSS tools installed, the equivalent manual command is:
+The default source profile created by Kuytu is:
+
+```sh
+"$HOME/.librewolf/Kuytu Profiles/Kuytu Pentest"
+```
+
+In Kuytu **Settings → Pentest TLS certificate**, enter that source profile directory (not the temporary profile path displayed by the active `web-ext` session) and choose **Install CA into this profile**. The daemon requires an existing profile with `prefs.js` whose directory name explicitly identifies a Pentest/test profile. With NSS tools installed, the equivalent manual command is:
 
 ```sh
 certutil -A -n "Kuytu Pentest Interception CA" -t "C,," \
   -i "$HOME/.local/state/kuytu/mitmproxy/mitmproxy-ca-cert.pem" \
-  -d "sql:$HOME/.librewolf/Kuytu Pentest"
+  -d "sql:$HOME/.librewolf/Kuytu Profiles/Kuytu Pentest"
 ```
 
-Use the actual profile directory from `about:profiles`; do not copy this example path blindly. Never install the CA in a Normal or Strict profile.
+Use the actual source profile directory if you created the profiles under a custom root. Never install the CA in a Normal or Strict profile. After importing the CA, close the development session and launch `./kuytu run --firefox-profile "$HOME/.librewolf/Kuytu Profiles/Kuytu Pentest"` again; the new temporary profile will inherit the CA from the source profile.
 
 ## 4. Scope and capture behavior
 
