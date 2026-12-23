@@ -500,6 +500,30 @@ async function makeToolsInstallPlan() {
   } catch (error) { showMessage(error.message || String(error), true); }
 }
 
+async function probeSecuritySsh() {
+  const alias = $('security-ssh-alias').value.trim();
+  if (!alias) { showMessage('Önce SSH host takma adını gir.', true); return; }
+  $('security-ssh-result').hidden = false;
+  $('security-ssh-result').textContent = 'SSH bağlantısı denetleniyor…';
+  $('security-ssh-tools').hidden = true;
+  try {
+    const result = await daemon('ssh_environment_probe', { alias });
+    $('security-ssh-result').textContent =
+      result.alias + ' · ' + result.distro + ' · ' +
+      (result.package_manager || 'desteklenmeyen paket yöneticisi') +
+      ' · Host key: strict';
+    const entries = Object.entries(result.tools || {});
+    $('security-ssh-tools').textContent = entries.length
+      ? entries.map(([name, path]) => name + ': ' + path).join('\\n')
+      : 'Araç bulunamadı veya PATH üzerinde değil.';
+    $('security-ssh-tools').hidden = false;
+    showMessage('Uzak ortam envanteri alındı; hiçbir güvenlik aracı çalıştırılmadı.');
+  } catch (error) {
+    $('security-ssh-result').textContent = 'Bağlantı başarısız: ' + (error.message || String(error));
+    showMessage('SSH bağlantısı kurulamadı.', true);
+  }
+}
+
 async function previewToolAssist() {
   try {
     const result = await daemon('tool_assist', { tool: $('tool-assist-select').value });
@@ -549,6 +573,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-tools').addEventListener('click', () => { setPane('tools'); void refreshTools(); });
   $('refresh-tools').addEventListener('click', refreshTools);
   $('tools-install-plan').addEventListener('click', makeToolsInstallPlan);
+  $('security-ssh-probe').addEventListener('click', probeSecuritySsh);
   $('tool-assist-preview').addEventListener('click', previewToolAssist);
   $('hydra-preview').addEventListener('click', previewHydraLab);
   $('refresh-scans').addEventListener('click', refreshScans);
