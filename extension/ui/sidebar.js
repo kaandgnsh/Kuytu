@@ -36,7 +36,7 @@ const TEXT = {
     requestHeaders:'Request headers',responseHeaders:'Response headers',requestBody:'Request body',responseBody:'Response body',
     redactionNote:'Details are requested with sensitive headers and known token formats redacted.',
     findingsTitle:'Passive security findings',findingsHint:'Findings are generated from responses observed by the capture proxy and require manual verification.',
-    exportSarif:'Download SARIF',exportFindingsMd:'Download Markdown',exportFindingsJson:'Download JSON',exportFindingsHtml:'Download HTML',findingsExportReady:'Findings report was added to downloads.'
+    exportSarif:'Download SARIF',exportFindingsMd:'Download Markdown',exportFindingsJson:'Download JSON',exportFindingsHtml:'Download HTML',findingsExportReady:'Findings report was added to downloads.',
     close:'Close',footer:'Local workspace • Data stays on this device',
     emptyTraffic:'No traffic captured yet.',emptyFindings:'No passive findings yet.',
     loadError:'Could not load data: {error}',exportReady:'HAR file was added to downloads.',
