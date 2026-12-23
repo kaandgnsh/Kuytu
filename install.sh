@@ -72,6 +72,8 @@ if [[ "$MODE" == "dry-run" ]]; then
       exit 1
     fi
   done
+  "$PYTHON" "$ROOT/scripts/kuytu-profile" --help >/dev/null
+  "$PYTHON" "$ROOT/scripts/m0-selfcheck.py" --help >/dev/null
   echo "Ön kontrol başarılı. Kurulum hedefi: $INSTALL_ROOT"
   printf 'Native Messaging dizinleri:\n'
   for dir in "${HOST_DIRS[@]}"; do echo "  - $dir/$HOST_FILE"; done
@@ -79,6 +81,9 @@ if [[ "$MODE" == "dry-run" ]]; then
 fi
 
 if [[ "$MODE" == "uninstall" ]]; then
+  if [[ -x "$BIN_DIR/kuytu-profile" ]]; then
+    "$BIN_DIR/kuytu-profile" desktop remove || echo "Uyarı: Kuytu masaüstü başlatıcıları otomatik kaldırılamadı." >&2
+  fi
   for dir in "${HOST_DIRS[@]}"; do
     manifest="$dir/$HOST_FILE"
     if is_owned_manifest "$manifest"; then

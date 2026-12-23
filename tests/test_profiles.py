@@ -86,10 +86,11 @@ class KuytuProfileTests(unittest.TestCase):
 
     def test_desktop_launchers_are_user_scoped_and_removable(self):
         applications = self.root / "applications"
+        profiles_root = self.root / "Profiles With Spaces"
         for mode in ("normal", "strict", "pentest"):
-            create_profile(self.root, mode)
+            create_profile(profiles_root, mode)
         written = install_desktop_launchers(
-            self.root,
+            profiles_root,
             applications_dir=applications,
             cli_path=self.root / "kuytu-profile",
             python_executable="/usr/bin/python3",
@@ -99,6 +100,7 @@ class KuytuProfileTests(unittest.TestCase):
         self.assertIn("X-Kuytu-Managed=true", normal)
         self.assertNotIn("--no-remote", normal)  # the CLI applies this when launching
         self.assertIn("--profiles-dir", normal)
+        self.assertIn("Profiles With Spaces", normal)
         self.assertIn("launch", normal)
         removed = remove_desktop_launchers(applications_dir=applications)
         self.assertEqual(len(removed), 3)
