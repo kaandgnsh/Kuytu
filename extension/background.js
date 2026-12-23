@@ -732,6 +732,12 @@ browser.runtime.onMessage.addListener((msg, sender) => {
 
 // Load persisted state immediately on startup.
 loadRoutingState().then(async () => {
+  // Reset persisted Tor health synchronously before the first asynchronous
+  // startup task. A new browser session must fail closed until a fresh probe.
+  routingState.torAlive = false;
+  runtimeStats.torReachable = null;
+  runtimeStats.torHealthError = null;
+
   routingState.energySaver = Object.assign({
     mode: 'auto',
     lowBatteryPercent: 25,
@@ -740,28 +746,38 @@ loadRoutingState().then(async () => {
     lastStatus: null,
     lastCheckedAt: 0,
   }, routingState.energySaver || {});
-  await browser.alarms.create(ENERGY_ALARM, { periodInMinutes: 1 });
-  await refreshEnergySaver();
-  // Never trust a health result persisted by an earlier browser session.
-  // A Tor-routed request must trigger a fresh on-demand probe first.
-  routingState.torAlive = false;
-  runtimeStats.torReachable = null;
-  runtimeStats.torHealthError = null;
   await saveRoutingState();
-  // Optional M0 probe: only connects to native daemon automatically if
-  // storage/managed policy explicitly sets autoProbe or mode === 'pentest'
-  // (keeps daemon off in daily normal/strict mode per SPEC §4.6).
+
+  let managed = {};
   try {
-    const managed = await browser.storage.managed.get(['kuytuMode', 'm0Probe']).catch(() => ({}));
-    if (managed && ['normal', 'strict', 'pentest'].includes(managed.kuytuMode)) {
-      routingState.mode = managed.kuytuMode;
-    }
-    if ((managed && managed.m0Probe) || routingState.mode === 'pentest') {
+    managed = await browser.storage.managed.get(['kuytuMode', 'm0Probe']);
+  } catch (_error) {
+    managed = {};
+  }
+  if (managed && ['normal', 'strict', 'pentest'].includes(managed.kuytuMode)) {
+    routingState.mode = managed.kuytuMode;
+    await saveRoutingState();
+  }
+
+  // Pentest/managed health checks may share the same native port used by
+  // Energy Saver. In normal auto mode the daemon is contacted only for the
+  // local sysfs power-status query; it still exposes no network listener.
+  if ((managed && managed.m0Probe) || routingState.mode === 'pentest') {
+    try {
       const res = await callDaemon('ping', {});
       runtimeStats.nativePingOk = Boolean(res && res.ok);
+    } catch (error) {
+      runtimeStats.nativePingOk = false;
+      runtimeStats.nativeError = String(error && error.message ? error.message : error);
     }
-  } catch (e) {
-    runtimeStats.nativePingOk = false;
-    runtimeStats.nativeError = String(e && e.message ? e.message : e);
+  }
+
+  try {
+    await browser.alarms.create(ENERGY_ALARM, { periodInMinutes: 1 });
+    void refreshEnergySaver().catch((error) => {
+      runtimeStats.nativeError = String(error && error.message ? error.message : error);
+    });
+  } catch (error) {
+    runtimeStats.nativeError = String(error && error.message ? error.message : error);
   }
 });
