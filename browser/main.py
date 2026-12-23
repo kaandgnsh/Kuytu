@@ -12,9 +12,9 @@ from urllib.parse import quote, urlparse
 from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QUrl, QSettings
 from PySide6.QtGui import QAction, QKeySequence, QDesktopServices
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QDialog, QDialogButtonBox, QInputDialog, QLabel,
+    QApplication, QDialog, QDialogButtonBox, QInputDialog, QFileDialog,
     QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
-    QProgressBar, QTabWidget, QToolBar, QVBoxLayout, QWidget,
+    QTabWidget, QToolBar, QVBoxLayout,
 )
 from PySide6.QtWebEngineCore import (
     QWebEnginePage, QWebEngineProfile, QWebEngineSettings, QWebEnginePermission,
@@ -90,7 +90,8 @@ class BrowserPage(QWebEnginePage):
         if scheme in ALLOWED_SCHEMES:
             return True
         if scheme in {"mailto", "tel"}:
-            QDesktopServices.openUrl(url)
+            if navigation_type == QWebEnginePage.NavigationType.NavigationTypeLinkClicked:
+                QDesktopServices.openUrl(url)
             return False
         if scheme == "about" and url.toString().lower() in {"about:blank", "about:srcdoc"}:
             return True
