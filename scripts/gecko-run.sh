@@ -47,6 +47,11 @@ fi
   echo 'Kuytu has not been built yet. Run bash scripts/gecko-build.sh first.' >&2
   exit 1
 }
+distribution_dir="$(dirname "$binary")/distribution"
+mkdir -p "$distribution_dir"
+if [[ ! -e "$distribution_dir/policies.json" ]]; then
+  install -m 644 "$repo_root/gecko/distribution/policies.json" "$distribution_dir/policies.json"
+fi
 
 if (( private )); then
   profile_dir="$(mktemp -d "${TMPDIR:-/tmp}/kuytu-private.XXXXXX")"
