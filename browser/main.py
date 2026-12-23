@@ -432,6 +432,7 @@ class KuytuWindow(QMainWindow):
         self.discard_action.toggled.connect(self.set_auto_discard)
         tools_menu.addAction(self.discard_action)
         self._menu_action(tools_menu, "Dondurma süresini ayarla…", self.choose_freeze_delay)
+        self._menu_action(tools_menu, "Bellek boşaltma süresini ayarla…", self.choose_discard_delay)
         self._menu_action(tools_menu, "Arama motoru seç", self.choose_search_engine)
         self._menu_action(tools_menu, "Geçmişi, çerezleri ve önbelleği temizle", self.clear_cookies_and_cache)
         self._menu_action(tools_menu, "Kuytu hakkında", self.about)
@@ -781,6 +782,15 @@ class KuytuWindow(QMainWindow):
         if ok:
             self.freeze_delay_seconds = minutes * 60
             self.settings.setValue("tabs/freeze_delay_seconds", self.freeze_delay_seconds)
+
+    def choose_discard_delay(self):
+        minutes, ok = QInputDialog.getInt(
+            self, "Bellek boşaltma", "Boşta kalma süresi (dakika):",
+            max(1, self.discard_delay_seconds // 60), 5, 1440, 5,
+        )
+        if ok:
+            self.discard_delay_seconds = minutes * 60
+            self.settings.setValue("tabs/discard_delay_seconds", self.discard_delay_seconds)
 
     def freeze_tab(self, view: BrowserView):
         if view is self.tabs.currentWidget() or view.page().isLoading():
