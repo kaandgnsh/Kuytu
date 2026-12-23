@@ -322,9 +322,9 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       if (typeof msg.cmd !== 'string' || !msg.cmd.trim()) {
         return Promise.resolve({ ok: false, error: 'Invalid daemon command' });
       }
-      if (msg.cmd === 'proxy_start') {
+      if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send') {
         if (routingState.mode !== 'pentest') {
-          return Promise.resolve({ ok: false, error: 'Capture proxy can only start in Pentest mode' });
+          return Promise.resolve({ ok: false, error: 'Pentest mode is required for this operation' });
         }
         const guard = routingState.scopeGuard || {};
         const allowlist = Array.isArray(guard.allowlist)
@@ -333,11 +333,11 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         if (!guard.enabled || allowlist.length === 0) {
           return Promise.resolve({
             ok: false,
-            error: 'Enable scope enforcement and add at least one authorized target before starting capture.',
+            error: 'Enable scope enforcement and add at least one authorized target before this operation.',
           });
         }
         return syncScopeToDaemon()
-          .then(() => callDaemon('proxy_start', msg.params || {}))
+          .then(() => callDaemon(msg.cmd, msg.params || {}))
           .catch((error) => ({ ok: false, error: String(error && error.message ? error.message : error) }));
       }
       return callDaemon(msg.cmd, msg.params || {});
