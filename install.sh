@@ -1,6 +1,54 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-printf '%s\n' "Bu kurucu eski Firefox/LibreWolf uzantı prototipine aitti ve devre dışı bırakıldı." >&2
-printf '%s\n' "Bağımsız Kuytu tarayıcısını kurmaz. Geliştirme kabuğunu başlatmak için ./kuytu-browser kullan." >&2
-exit 2
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+APP_DIR="$HOME/.local/share/kuytu"
+BIN_DIR="$HOME/.local/bin"
+DESKTOP_DIR="$HOME/.local/share/applications"
+ICON_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
+VENV="$APP_DIR/venv"
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "Python 3 bulunamadı. CachyOS: sudo pacman -S python python-pip" >&2
+  exit 1
+fi
+
+mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"
+python3 -m venv "$VENV"
+"$VENV/bin/python" -m pip install --upgrade pip
+"$VENV/bin/python" -m pip install "$ROOT"
+
+cat > "$BIN_DIR/kuytu-browser" <<EOF
+#!/usr/bin/env bash
+exec "$VENV/bin/kuytu-browser" "\$@"
+EOF
+chmod 755 "$BIN_DIR/kuytu-browser"
+
+install -m 644 "$ROOT/icon/kuytu.svg" "$ICON_DIR/kuytu.svg"
+cat > "$DESKTOP_DIR/kuytu.desktop" <<EOF
+[Desktop Entry]
+Name=Kuytu
+Comment=Bağımsız masaüstü web tarayıcısı
+Exec=$BIN_DIR/kuytu-browser %U
+Icon=kuytu
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=Kuytu
+EOF
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database "$DESKTOP_DIR" || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+fi
+
+echo "Kuytu kuruldu."
+echo "Başlat: $BIN_DIR/kuytu-browser"
+echo "Masaüstü menüsünde: Kuytu"
+if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
+  echo "Not: ~/.local/bin PATH içinde değil. Oturumu yenile veya PATH'e ekle."
+fi
