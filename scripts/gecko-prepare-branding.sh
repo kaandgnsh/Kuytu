@@ -39,6 +39,7 @@ fi
 if [[ ! -d "$brand_dir" ]]; then
   mkdir -p "$brand_dir"
   cp -a "$upstream_brand/." "$brand_dir/"
+  printf "Kuytu overlay initialized from Firefox %s\\n" "$expected" > "$marker"
 fi
 
 install -m 644 "$repo_root/gecko/branding/configure.sh" "$brand_dir/configure.sh"
