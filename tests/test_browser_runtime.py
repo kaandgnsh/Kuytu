@@ -20,8 +20,11 @@ class BrowserRuntimeTests(unittest.TestCase):
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
         cls.original_home = os.environ.get("HOME")
+        cls.original_xdg_data = os.environ.get("XDG_DATA_HOME")
+        cls.original_xdg_config = os.environ.get("XDG_CONFIG_HOME")
         os.environ["HOME"] = cls.temp.name
         os.environ["XDG_DATA_HOME"] = str(Path(cls.temp.name) / ".local" / "share")
+        os.environ["XDG_CONFIG_HOME"] = str(Path(cls.temp.name) / ".config")
         cls.app = QApplication.instance() or QApplication(["kuytu-tests"])
 
     @classmethod
@@ -30,6 +33,14 @@ class BrowserRuntimeTests(unittest.TestCase):
             os.environ.pop("HOME", None)
         else:
             os.environ["HOME"] = cls.original_home
+        if cls.original_xdg_data is None:
+            os.environ.pop("XDG_DATA_HOME", None)
+        else:
+            os.environ["XDG_DATA_HOME"] = cls.original_xdg_data
+        if cls.original_xdg_config is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = cls.original_xdg_config
         cls.temp.cleanup()
 
     def test_address_resolution_rejects_executable_schemes(self):
@@ -77,6 +88,7 @@ class BrowserRuntimeTests(unittest.TestCase):
         window = KuytuWindow(private=True)
         view = window.current_view()
         loop = QEventLoop()
+
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 body = b"<html><head><title>Kuytu smoke</title></head><body>rendered</body></html>"
