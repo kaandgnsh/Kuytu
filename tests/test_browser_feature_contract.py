@@ -88,12 +88,29 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("['http:', 'https:'].includes(parsed.protocol)", script)
         self.assertIn("kuytu_open_routed_url", script)
 
+    def test_split_workspace_is_bilingual_and_all_pane_controls_are_localized(self):
+        html = (EXT / "ui" / "split.html").read_text(encoding="utf-8")
+        script = (EXT / "ui" / "split.js").read_text(encoding="utf-8")
+        self.assertEqual(html.count('class="go" data-i18n="go"'), 4)
+        self.assertEqual(html.count('data-i18n-title="openTab"'), 4)
+        self.assertEqual(html.count('data-i18n-aria="address"'), 4)
+        self.assertIn("Multi-pane workspace", script)
+        self.assertIn("Çoklu çalışma alanı", script)
+        self.assertIn("browser.storage.onChanged.addListener", script)
+
     def test_archive_actions_are_routed_through_the_source_tab(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
         self.assertIn("https://web.archive.org/save/", source)
         self.assertIn("https://web.archive.org/web/*/", source)
         self.assertIn("browser.contextMenus.onClicked", source)
         self.assertIn("openArchivePage('versions'", source)
+
+    def test_archive_context_menus_and_notifications_follow_ui_language(self):
+        source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
+        self.assertIn("kuytu_ui_lang", source)
+        self.assertIn("View archived versions", source)
+        self.assertIn("Arşivlenmiş sürümleri gör", source)
+        self.assertIn("Click this notification to view the Wayback Machine archive.", source)
 
     def test_dead_pages_offer_wayback_without_sending_a_lookup_until_clicked(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
