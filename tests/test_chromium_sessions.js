@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 async function main() {
-const { parseChromiumSession } = await import("../gecko/app/KuytuChromiumSessions.sys.mjs");
+const { parseChromiumSession, parseFirefoxSessionState } = await import("../gecko/app/KuytuChromiumSessions.sys.mjs");
 
 function pad4(buffer) {
   const size = (buffer.length + 3) & ~3;
@@ -95,6 +95,26 @@ assert.throws(() => parseChromiumSession(new Uint8Array(
   Buffer.concat([Buffer.from("SNSS"), u32(5)])
 )), /unsupported or encrypted/);
 assert.throws(() => parseChromiumSession(new Uint8Array(Buffer.from("not snss"))), /not a Chromium SNSS/);
+
+
+const firefox = parseFirefoxSessionState({
+  windows: [{
+    groups: [{ id: "g1", name: "Work", color: "purple", collapsed: true }],
+    tabs: [
+      { entries: [{ url: "https://example.org/", title: "Firefox tab" }], index: 1, groupId: "g1" },
+      { entries: [{ url: "javascript:alert(1)" }], index: 1 },
+      { entries: [{ url: "https://pinned.example/" }], index: 1, pinned: true },
+    ],
+  }],
+});
+assert.equal(firefox.tabs.length, 2);
+assert.equal(firefox.tabs[0].groupId, "firefox-0-g1");
+assert.equal(firefox.groups[0].label, "Work");
+assert.equal(firefox.groups[0].color, "purple");
+assert.equal(firefox.groups[0].collapsed, true);
+assert.equal(firefox.tabs[1].pinned, true);
+assert.equal(firefox.ignoredUnsafeOrEmptyTabs, 1);
+
 
 console.log("Chromium SNSS parser tests passed.");
 }
