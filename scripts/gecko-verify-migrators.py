@@ -26,6 +26,12 @@ def validate(source: pathlib.Path) -> None:
     for required in ('return "brave"', '"Brave"', '"Brave Browser Safe Storage"', '"Brave Browser"'):
         if required not in body:
             raise RuntimeError(f"Brave migrator is missing expected source setting: {required}")
+    resources = re.search(r"async getResources\\(aProfile\\)\\s*{(?P<body>.*?)\\n  }", implementation, re.S)
+    if not resources:
+        raise RuntimeError("Could not inspect ChromeProfileMigrator.getResources().")
+    resource_body = resources.group("body")
+    if "resourceTypes.COOKIES" in resource_body or "resourceTypes.SESSION" in resource_body:
+        raise RuntimeError("Unexpected cookie/session resource detected; review the verifier assumptions.")
     print("Pinned Gecko native Brave migrator verified (Linux).")
     print("This check does not imply open-tab or tab-group import support.")
 
