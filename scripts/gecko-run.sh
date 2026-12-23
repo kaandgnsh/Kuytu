@@ -16,7 +16,7 @@ binary="${KUYTU_FIREFOX_BIN:-}"
 if [[ -z "$binary" ]]; then
   while IFS= read -r candidate; do
     if [[ -x "$candidate" ]]; then binary="$candidate"; break; fi
-  done < <(find "$source_dir" -maxdepth 4 -type f -path '*/dist/bin/firefox' -print)
+  done < <(find "$source_dir" -maxdepth 4 -path '*/dist/bin/firefox' -print)
 fi
 [[ -n "$binary" && -x "$binary" ]] || {
   echo 'Kuytu has not been built yet. Run bash scripts/gecko-build.sh first.' >&2
@@ -31,4 +31,4 @@ for file in user.js chrome/userChrome.css chrome/userContent.css; do
   fi
 done
 
-exec "$binary" --no-remote --profile "$profile_dir" "$@"
+exec "$binary" --profile "$profile_dir" "$@"
