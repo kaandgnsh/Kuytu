@@ -1,8 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-#!/usr/bin/env python3
-"""Kuytu standalone browser shell (QtWebEngine)."""
+"""Kuytu: a standalone desktop browser built on QtWebEngine."""
 from __future__ import annotations
 
 import re
@@ -10,14 +9,30 @@ import sys
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
-from PySide6.QtCore import QStandardPaths, QUrl
+from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QUrl, QSettings
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QApplication, QLineEdit, QMainWindow, QMessageBox, QTabWidget, QToolBar
-from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
+from PySide6.QtWidgets import (
+    QApplication, QCheckBox, QDialog, QDialogButtonBox, QInputDialog, QLabel,
+    QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
+    QProgressBar, QTabWidget, QToolBar, QVBoxLayout, QWidget,
+)
+from PySide6.QtWebEngineCore import (
+    QWebEnginePage, QWebEngineProfile, QWebEngineSettings,
+    QWebEngineUrlRequestInterceptor,
+)
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
+from .storage import BrowserStore
+
+
 APP_NAME = "Kuytu"
-SEARCH_TEMPLATE = "https://html.duckduckgo.com/html/?q={query}"
+DEFAULT_SEARCH = "https://html.duckduckgo.com/html/?q={query}"
+SEARCH_ENGINES = {
+    "DuckDuckGo": "https://html.duckduckgo.com/html/?q={query}",
+    "Brave Search": "https://search.brave.com/search?q={query}",
+    "Google": "https://www.google.com/search?q={query}",
+}
+ALLOWED_SCHEMES = {"http", "https"}
 
 
 def data_directory() -> Path:
@@ -26,68 +41,186 @@ def data_directory() -> Path:
     return base
 
 
-def resolve_input(value: str) -> QUrl:
-    """Resolve an address or search query; block executable/local schemes in the address bar."""
+def resolve_input(value: str, search_template: str = DEFAULT_SEARCH) -> QUrl:
+    """Resolve user input while refusing executable and local-file URL schemes."""
     value = value.strip()
     if not value:
         return QUrl("about:blank")
     parsed = urlparse(value)
-    if parsed.scheme in {"http", "https"} and parsed.netloc:
+    if parsed.scheme in ALLOWED_SCHEMES and parsed.netloc:
         return QUrl.fromUserInput(value)
-    if parsed.scheme == "about":
-        return QUrl(value)
+    if parsed.scheme == "about" and value.lower() == "about:blank":
+        return QUrl("about:blank")
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", value):
-        return QUrl(SEARCH_TEMPLATE.format(query=quote(value, safe="")))
+        return QUrl(search_template.format(query=quote(value, safe="")))
     if " " not in value and "." in value:
-        return QUrl.fromUserInput("https://" + value)
-    return QUrl(SEARCH_TEMPLATE.format(query=quote(value, safe="")))
+        candidate = QUrl.fromUserInput("https://" + value)
+        if candidate.scheme() == "https" and candidate.host():
+            return candidate
+    return QUrl(search_template.format(query=quote(value, safe="")))
 
 
-class KuytuPage(QWebEnginePage):
-    def __init__(self, profile: QWebEngineProfile, window, parent=None):
+class PrivacyHeaders(QWebEngineUrlRequestInterceptor):
+    """Send conservative privacy signals without breaking normal site requests."""
+
+    def interceptRequest(self, info):
+        info.setHttpHeader(QByteArray(b"DNT"), QByteArray(b"1"))
+        info.setHttpHeader(QByteArray(b"Sec-GPC"), QByteArray(b"1"))
+
+
+class BrowserPage(QWebEnginePage):
+    def __init__(self, profile: QWebEngineProfile, window: "KuytuWindow", parent=None):
         super().__init__(profile, parent)
         self.window = window
+        self.featurePermissionRequested.connect(self.window.handle_permission_request)
+        self.fullScreenRequested.connect(self._deny_fullscreen)
 
     def createWindow(self, _window_type):
-        # Route target=_blank / window.open into a new Kuytu tab.
         view = self.window.new_tab()
         return view.page()
 
+    def acceptNavigationRequest(self, url: QUrl, navigation_type, is_main_frame: bool) -> bool:
+        scheme = url.scheme().lower()
+        if scheme in ALLOWED_SCHEMES:
+            return True
+        if scheme == "about" and url.toString().lower() == "about:blank":
+            return True
+        # Do not let web content navigate the browser to file:, data:, javascript:,
+        # chrome: or arbitrary custom schemes.
+        self.window.statusBar().showMessage("Güvenlik nedeniyle bu adres engellendi.", 4000)
+        return False
+
+    def _deny_fullscreen(self, request):
+        request.reject()
+
 
 class BrowserView(QWebEngineView):
-    def __init__(self, profile: QWebEngineProfile, window, parent=None):
+    def __init__(self, profile: QWebEngineProfile, window: "KuytuWindow", parent=None):
         super().__init__(parent)
-        self.setPage(KuytuPage(profile, window, self))
+        self.setPage(BrowserPage(profile, window, self))
+
+
+class HistoryDialog(QDialog):
+    def __init__(self, store: BrowserStore, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Gezinme geçmişi")
+        self.resize(760, 520)
+        self.store = store
+        layout = QVBoxLayout(self)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Geçmişte ara…")
+        layout.addWidget(self.search)
+        self.items = QListWidget()
+        layout.addWidget(self.items)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        clear = buttons.addButton("Geçmişi temizle", QDialogButtonBox.ButtonRole.DestructiveRole)
+        clear.clicked.connect(self.clear_history)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.search.textChanged.connect(self.refresh)
+        self.items.itemDoubleClicked.connect(self.accept)
+        self.refresh()
+
+    def refresh(self):
+        self.items.clear()
+        rows = self.store.search_history(self.search.text()) if self.search.text() else self.store.history()
+        for row in rows:
+            title = row["title"] or row["url"]
+            item = QListWidgetItem(f"{title}\n{row['url']}")
+            item.setData(Qt.ItemDataRole.UserRole, row["url"])
+            self.items.addItem(item)
+
+    def clear_history(self):
+        answer = QMessageBox.question(
+            self, "Geçmişi temizle", "Tüm gezinme geçmişi silinsin mi?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.store.clear_history()
+            self.refresh()
+
+    def selected_url(self) -> str | None:
+        item = self.items.currentItem()
+        return item.data(Qt.ItemDataRole.UserRole) if item else None
+
+
+class DownloadsDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("İndirmeler")
+        self.resize(640, 360)
+        layout = QVBoxLayout(self)
+        self.items = QListWidget()
+        layout.addWidget(self.items)
+        close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        close.rejected.connect(self.reject)
+        layout.addWidget(close)
+
+    def add_download(self, download):
+        item = QListWidgetItem(f"Başlatılıyor: {download.downloadFileName()}")
+        self.items.insertItem(0, item)
+
+        def update():
+            state = download.state()
+            state_name = getattr(state, "name", str(state))
+            received = download.receivedBytes()
+            total = download.totalBytes()
+            if total > 0:
+                progress = f"{received * 100 // total}%"
+            else:
+                progress = f"{received} bayt"
+            item.setText(f"{download.downloadFileName()} — {state_name} — {progress}")
+
+        download.receivedBytesChanged.connect(update)
+        download.totalBytesChanged.connect(update)
+        download.stateChanged.connect(update)
+        update()
 
 
 class KuytuWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, private: bool = False):
         super().__init__()
-        self.setWindowTitle("Kuytu")
-        self.resize(1280, 820)
-        root = data_directory()
-        profile_dir = root / "profile"
-        cache_dir = root / "cache"
-        profile_dir.mkdir(parents=True, exist_ok=True)
-        cache_dir.mkdir(parents=True, exist_ok=True)
-
-        self.profile = QWebEngineProfile("Kuytu", self)
-        self.profile.setPersistentStoragePath(str(profile_dir))
-        self.profile.setCachePath(str(cache_dir))
-        self.profile.setPersistentCookiesPolicy(
-            QWebEngineProfile.PersistentCookiesPolicy.ForcePersistentCookies
-        )
-        self.profile.setDownloadPath(
+        self.private = private
+        self.setWindowTitle("Kuytu — Gizli pencere" if private else "Kuytu")
+        self.resize(1280, 840)
+        self.settings = QSettings("Kuytu", "KuytuBrowser")
+        self.root = data_directory()
+        self.store = None if private else BrowserStore(self.root / "browser.sqlite3")
+        self.closed_tabs: list[str] = []
+        self.downloads_dialog = DownloadsDialog(self)
+        self.download_directory = Path(
             QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
         )
+        self.download_directory.mkdir(parents=True, exist_ok=True)
+
+        if private:
+            # A profile constructed without a storage name is off-the-record.
+            self.profile = QWebEngineProfile(self)
+        else:
+            profile_dir = self.root / "profile"
+            cache_dir = self.root / "cache"
+            profile_dir.mkdir(parents=True, exist_ok=True)
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            self.profile = QWebEngineProfile("Kuytu", self)
+            self.profile.setPersistentStoragePath(str(profile_dir))
+            self.profile.setCachePath(str(cache_dir))
+            self.profile.setPersistentCookiesPolicy(
+                QWebEngineProfile.PersistentCookiesPolicy.ForcePersistentCookies
+            )
+
+        self.interceptor = PrivacyHeaders(self)
+        self.profile.setUrlRequestInterceptor(self.interceptor)
+        self.profile.setDownloadPath(str(self.download_directory))
         self.profile.downloadRequested.connect(self.on_download_requested)
 
-        settings = self.profile.settings()
-        settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows, False)
-        settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
-        settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
-        settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, False)
-        settings.setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, False)
+        web_settings = self.profile.settings()
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows, True)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, False)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, False)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.AllowRunningInsecureContent, False)
 
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
@@ -97,42 +230,126 @@ class KuytuWindow(QMainWindow):
         self.tabs.tabCloseRequested.connect(self.close_tab)
         self.setCentralWidget(self.tabs)
 
-        nav = QToolBar("Gezinme")
-        nav.setMovable(False)
-        self.addToolBar(nav)
+        self._build_navigation()
+        self._build_menus()
+        self.statusBar().showMessage("Kuytu hazır")
+        self._restore_session()
+
+    def _build_navigation(self):
+        toolbar = QToolBar("Gezinme")
+        toolbar.setMovable(False)
+        self.addToolBar(toolbar)
         self.back_action = QAction("←", self)
         self.back_action.setToolTip("Geri")
         self.back_action.triggered.connect(lambda: self.current_view().back())
-        nav.addAction(self.back_action)
+        toolbar.addAction(self.back_action)
         self.forward_action = QAction("→", self)
         self.forward_action.setToolTip("İleri")
         self.forward_action.triggered.connect(lambda: self.current_view().forward())
-        nav.addAction(self.forward_action)
+        toolbar.addAction(self.forward_action)
         self.reload_action = QAction("⟳", self)
         self.reload_action.setToolTip("Yenile")
         self.reload_action.triggered.connect(lambda: self.current_view().reload())
-        nav.addAction(self.reload_action)
-        self.home_action = QAction("⌂", self)
-        self.home_action.setToolTip("Yeni sekme")
-        self.home_action.triggered.connect(lambda _checked=False: self.new_tab())
-        nav.addAction(self.home_action)
+        toolbar.addAction(self.reload_action)
+        stop = QAction("Durdur", self)
+        stop.triggered.connect(lambda: self.current_view().stop())
+        toolbar.addAction(stop)
+        home = QAction("Ana sayfa", self)
+        home.triggered.connect(self.go_home)
+        toolbar.addAction(home)
 
         self.address = QLineEdit()
-        self.address.setPlaceholderText("Adres veya ara…")
+        self.address.setPlaceholderText("Adres yaz veya ara…")
         self.address.setClearButtonEnabled(True)
         self.address.returnPressed.connect(self.navigate)
-        nav.addWidget(self.address)
+        self.address.setMinimumWidth(360)
+        toolbar.addWidget(self.address)
+        self.bookmark_action = QAction("☆", self)
+        self.bookmark_action.setToolTip("Bu sayfayı yer imlerine ekle")
+        self.bookmark_action.triggered.connect(self.toggle_bookmark)
+        toolbar.addAction(self.bookmark_action)
+        find = QAction("Bul", self)
+        find.setShortcut(QKeySequence.StandardKey.Find)
+        find.triggered.connect(self.find_in_page)
+        self.addAction(find)
 
-        new_tab_action = QAction("+", self)
-        new_tab_action.setToolTip("Yeni sekme")
-        new_tab_action.setShortcut(QKeySequence.StandardKey.AddTab)
-        new_tab_action.triggered.connect(lambda _checked=False: self.new_tab())
-        self.addAction(new_tab_action)
-        close_action = QAction(self)
-        close_action.setShortcut(QKeySequence.StandardKey.Close)
-        close_action.triggered.connect(lambda: self.close_tab(self.tabs.currentIndex()))
-        self.addAction(close_action)
-        self.new_tab()
+        self._shortcut("Ctrl+L", lambda: self.address.setFocus())
+        self._shortcut("Ctrl+T", lambda: self.new_tab())
+        self._shortcut("Ctrl+W", lambda: self.close_tab(self.tabs.currentIndex()))
+        self._shortcut("Ctrl+Shift+T", self.reopen_closed_tab)
+        self._shortcut("Ctrl+Shift+N", self.open_private_window)
+        self._shortcut("Ctrl+Tab", self.next_tab)
+        self._shortcut("Ctrl+Shift+Tab", self.previous_tab)
+        for number in range(1, 9):
+            self._shortcut(f"Ctrl+{number}", lambda n=number: self.select_tab(n - 1))
+        self._shortcut("Ctrl+9", lambda: self.select_tab(self.tabs.count() - 1))
+
+    def _shortcut(self, sequence: str, callback):
+        action = QAction(self)
+        action.setShortcut(QKeySequence(sequence))
+        action.triggered.connect(callback)
+        self.addAction(action)
+
+    def _build_menus(self):
+        bar = self.menuBar()
+        file_menu = bar.addMenu("Dosya")
+        self._menu_action(file_menu, "Yeni sekme", lambda: self.new_tab(), "Ctrl+T")
+        self._menu_action(file_menu, "Yeni gizli pencere", self.open_private_window, "Ctrl+Shift+N")
+        self._menu_action(file_menu, "Kapat", self.close, "Alt+F4")
+
+        edit_menu = bar.addMenu("Düzen")
+        self._menu_action(edit_menu, "Bul…", self.find_in_page, "Ctrl+F")
+        self._menu_action(edit_menu, "Adres çubuğuna git", lambda: self.address.setFocus(), "Ctrl+L")
+
+        view_menu = bar.addMenu("Görünüm")
+        self._menu_action(view_menu, "Yakınlaştır", lambda: self.change_zoom(0.1), "Ctrl++")
+        self._menu_action(view_menu, "Uzaklaştır", lambda: self.change_zoom(-0.1), "Ctrl+-")
+        self._menu_action(view_menu, "Yakınlaştırmayı sıfırla", lambda: self.current_view().setZoomFactor(1.0), "Ctrl+0")
+
+        self.bookmarks_menu = bar.addMenu("Yer imleri")
+        self.bookmarks_menu.aboutToShow.connect(self.refresh_bookmarks_menu)
+        self._menu_action(self.bookmarks_menu, "Bu sayfayı ekle / kaldır", self.toggle_bookmark)
+
+        history_menu = bar.addMenu("Geçmiş")
+        self._menu_action(history_menu, "Tüm geçmişi göster", self.show_history, "Ctrl+H")
+
+        tools_menu = bar.addMenu("Araçlar")
+        self._menu_action(tools_menu, "İndirmeler", self.show_downloads, "Ctrl+J")
+        self._menu_action(tools_menu, "Arama motoru seç", self.choose_search_engine)
+        self._menu_action(tools_menu, "Çerezleri ve önbelleği temizle", self.clear_cookies_and_cache)
+        self._menu_action(tools_menu, "Kuytu hakkında", self.about)
+
+    def _menu_action(self, menu: QMenu, text: str, callback, shortcut: str | None = None):
+        action = QAction(text, self)
+        if shortcut:
+            action.setShortcut(QKeySequence(shortcut))
+        action.triggered.connect(lambda _checked=False: callback())
+        menu.addAction(action)
+        return action
+
+    def _restore_session(self):
+        if self.private:
+            self.new_tab()
+            return
+        urls = self.settings.value("session/urls", [], type=list)
+        restored = [u for u in urls if isinstance(u, str) and u.startswith(("http://", "https://"))]
+        if restored:
+            for url in restored[:20]:
+                self.new_tab(QUrl(url))
+        else:
+            self.new_tab()
+
+    def _save_session(self):
+        if self.private:
+            return
+        urls = []
+        for index in range(self.tabs.count()):
+            view = self.tabs.widget(index)
+            url = view.url().toString()
+            if url.startswith(("http://", "https://")):
+                urls.append(url)
+        self.settings.setValue("session/urls", urls[:20])
+        self.settings.setValue("window/geometry", self.saveGeometry())
 
     def current_view(self) -> BrowserView:
         view = self.tabs.currentWidget()
@@ -144,7 +361,8 @@ class KuytuWindow(QMainWindow):
         view = BrowserView(self.profile, self, self)
         view.urlChanged.connect(lambda current, v=view: self.update_address(current, v))
         view.titleChanged.connect(lambda title, v=view: self.update_title(title, v))
-        view.loadFinished.connect(lambda _ok, v=view: self.update_navigation(v))
+        view.loadFinished.connect(lambda ok, v=view: self.on_load_finished(ok, v))
+        view.loadProgress.connect(lambda progress, v=view: self.on_load_progress(progress, v))
         index = self.tabs.addTab(view, "Yeni sekme")
         self.tabs.setCurrentIndex(index)
         view.setUrl(url or QUrl("about:blank"))
@@ -152,53 +370,151 @@ class KuytuWindow(QMainWindow):
         return view
 
     def navigate(self):
-        self.current_view().setUrl(resolve_input(self.address.text()))
+        self.current_view().setUrl(resolve_input(self.address.text(), self.search_template()))
+
+    def search_template(self) -> str:
+        return self.settings.value("search/template", DEFAULT_SEARCH, type=str)
+
+    def go_home(self):
+        self.current_view().setUrl(QUrl("https://duckduckgo.com/"))
 
     def update_address(self, url: QUrl, view: BrowserView):
         if view is self.tabs.currentWidget():
             self.address.setText(url.toString())
+            self._update_bookmark_button()
 
     def update_title(self, title: str, view: BrowserView):
         index = self.tabs.indexOf(view)
         if index >= 0:
-            self.tabs.setTabText(index, (title or "Yeni sekme")[:32])
+            self.tabs.setTabText(index, (title or "Yeni sekme")[:36])
+            if view is self.tabs.currentWidget():
+                self.setWindowTitle(f"{title or 'Yeni sekme'} — Kuytu" + (" (Gizli)" if self.private else ""))
+
+    def on_load_finished(self, ok: bool, view: BrowserView):
+        if view is not self.tabs.currentWidget():
+            pass
+        self.update_navigation(view)
+        if ok and not self.private and self.store:
+            url = view.url().toString()
+            if url.startswith(("http://", "https://")):
+                self.store.add_visit(url, view.title())
+        if view is self.tabs.currentWidget():
+            self.statusBar().showMessage("Yüklendi" if ok else "Sayfa yüklenemedi", 2500)
+
+    def on_load_progress(self, progress: int, view: BrowserView):
+        if view is self.tabs.currentWidget():
+            self.statusBar().showMessage(f"Yükleniyor… %{progress}")
 
     def update_navigation(self, view: BrowserView):
         if view is self.tabs.currentWidget():
             self.back_action.setEnabled(view.history().canGoBack())
             self.forward_action.setEnabled(view.history().canGoForward())
+            self._update_bookmark_button()
 
     def on_tab_changed(self, _index: int):
         view = self.tabs.currentWidget()
         if isinstance(view, BrowserView):
             self.address.setText(view.url().toString())
             self.update_navigation(view)
+            self.setWindowTitle(f"{view.title() or 'Kuytu'} — Kuytu" + (" (Gizli)" if self.private else ""))
 
     def close_tab(self, index: int):
-        if index < 0:
+        if index < 0 or index >= self.tabs.count():
             return
         widget = self.tabs.widget(index)
+        url = widget.url().toString()
+        if url.startswith(("http://", "https://")):
+            self.closed_tabs.append(url)
+            self.closed_tabs = self.closed_tabs[-10:]
         self.tabs.removeTab(index)
         widget.deleteLater()
         if self.tabs.count() == 0:
             self.new_tab()
 
+    def reopen_closed_tab(self):
+        if self.closed_tabs:
+            self.new_tab(QUrl(self.closed_tabs.pop()))
+
+    def next_tab(self):
+        if self.tabs.count():
+            self.tabs.setCurrentIndex((self.tabs.currentIndex() + 1) % self.tabs.count())
+
+    def previous_tab(self):
+        if self.tabs.count():
+            self.tabs.setCurrentIndex((self.tabs.currentIndex() - 1) % self.tabs.count())
+
+    def select_tab(self, index: int):
+        if 0 <= index < self.tabs.count():
+            self.tabs.setCurrentIndex(index)
+
+    def toggle_bookmark(self):
+        if self.private or not self.store:
+            self.statusBar().showMessage("Gizli pencerede yer imleri kaydedilmez.", 3000)
+            return
+        view = self.current_view()
+        url = view.url().toString()
+        if not url.startswith(("http://", "https://")):
+            return
+        if self.store.is_bookmarked(url):
+            self.store.remove_bookmark(url)
+            self.statusBar().showMessage("Yer imi kaldırıldı.", 2500)
+        else:
+            self.store.add_bookmark(url, view.title())
+            self.statusBar().showMessage("Yer imi eklendi.", 2500)
+        self._update_bookmark_button()
+
+    def _update_bookmark_button(self):
+        if self.private or not self.store:
+            self.bookmark_action.setText("☆")
+            return
+        url = self.current_view().url().toString()
+        saved = self.store.is_bookmarked(url)
+        self.bookmark_action.setText("★" if saved else "☆")
+        self.bookmark_action.setToolTip("Yer imlerinden kaldır" if saved else "Yer imlerine ekle")
+
+    def refresh_bookmarks_menu(self):
+        self.bookmarks_menu.clear()
+        self._menu_action(self.bookmarks_menu, "Bu sayfayı ekle / kaldır", self.toggle_bookmark)
+        self.bookmarks_menu.addSeparator()
+        if not self.store:
+            return
+        for row in self.store.bookmarks():
+            title = row["title"] or row["url"]
+            self._menu_action(
+                self.bookmarks_menu, title[:70],
+                lambda url=row["url"]: self.new_tab(QUrl(url))
+            )
+
+    def show_history(self):
+        if self.private or not self.store:
+            self.statusBar().showMessage("Gizli pencerede geçmiş tutulmaz.", 3000)
+            return
+        dialog = HistoryDialog(self.store, self)
+        dialog.items.itemDoubleClicked.connect(
+            lambda _item: self.new_tab(QUrl(dialog.selected_url())) if dialog.selected_url() else None
+        )
+        dialog.exec()
+
+    def show_downloads(self):
+        self.downloads_dialog.show()
+        self.downloads_dialog.raise_()
+        self.downloads_dialog.activateWindow()
+
     def on_download_requested(self, download):
-        # Never trust a server-provided path; keep only the suggested basename.
-        filename = Path(download.downloadFileName()).name.strip()
+        raw_name = download.downloadFileName()
+        filename = Path(raw_name.replace("\\", "/")).name.strip()
+        filename = re.sub(r"[\\x00-\\x1f/\\\\]", "_", filename)
         if not filename or filename in {".", ".."}:
             filename = "indirilen-dosya"
-        target = Path(self.profile.downloadPath()) / filename
-        if target.exists():
-            QMessageBox.warning(
-                self, "İndirme",
-                "Aynı isimde dosya zaten var. Üzerine yazma güvenlik nedeniyle engellendi."
-            )
-            download.cancel()
-            return
+        stem, suffix = Path(filename).stem, Path(filename).suffix
+        target = self.download_directory / filename
+        counter = 1
+        while target.exists():
+            target = self.download_directory / f"{stem} ({counter}){suffix}"
+            counter += 1
         answer = QMessageBox.question(
             self, "İndirme onayı",
-            "Bu dosyayı indirmek istiyor musun?\\n\\n" + filename,
+            f"Bu dosyayı indirmek istiyor musun?\\n\\n{target.name}\\n{target.parent}",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -208,12 +524,99 @@ class KuytuWindow(QMainWindow):
         download.setDownloadDirectory(str(target.parent))
         download.setDownloadFileName(target.name)
         download.accept()
+        self.downloads_dialog.add_download(download)
+        if self.store and not self.private:
+            download.stateChanged.connect(
+                lambda state, d=download: self.store.record_download(
+                    d.url().toString(), str(target), getattr(state, "name", str(state))
+                ) if self.store else None
+            )
+
+    def handle_permission_request(self, origin: QUrl, feature):
+        page = self.sender()
+        if self.private:
+            store = None
+        else:
+            store = self.store
+        origin_text = origin.toString()
+        if origin.scheme() != "https" or not origin.host():
+            page.setFeaturePermission(
+                origin, feature, QWebEnginePage.PermissionPolicy.PermissionDeniedByUser
+            )
+            return
+        feature_id = int(feature)
+        saved = store.permission(origin_text, feature_id) if store else None
+        policy_enum = QWebEnginePage.PermissionPolicy
+        if saved is not None:
+            policy = policy_enum.PermissionGrantedByUser if saved == 1 else policy_enum.PermissionDeniedByUser
+            page.setFeaturePermission(origin, feature, policy)
+            return
+        remember = QCheckBox("Bu site için kararımı hatırla")
+        box = QMessageBox(self)
+        box.setWindowTitle("Site izni")
+        box.setText(f"{origin.host()} şu izni istiyor:\\n{getattr(feature, 'name', str(feature))}")
+        box.setIcon(QMessageBox.Icon.Question)
+        allow = box.addButton("İzin ver", QMessageBox.ButtonRole.AcceptRole)
+        deny = box.addButton("Engelle", QMessageBox.ButtonRole.RejectRole)
+        box.setCheckBox(remember)
+        box.setDefaultButton(deny)
+        box.exec()
+        granted = box.clickedButton() is allow
+        policy = policy_enum.PermissionGrantedByUser if granted else policy_enum.PermissionDeniedByUser
+        page.setFeaturePermission(origin, feature, policy)
+        if remember.isChecked() and store:
+            store.save_permission(origin_text, feature_id, 1 if granted else 0)
+
+    def find_in_page(self):
+        text, ok = QInputDialog.getText(self, "Sayfada bul", "Aranacak metin:")
+        if ok and text:
+            self.current_view().findText(text)
+
+    def change_zoom(self, delta: float):
+        view = self.current_view()
+        view.setZoomFactor(max(0.5, min(3.0, view.zoomFactor() + delta)))
+
+    def choose_search_engine(self):
+        names = list(SEARCH_ENGINES)
+        current = next((name for name, template in SEARCH_ENGINES.items()
+                        if template == self.search_template()), "DuckDuckGo")
+        name, ok = QInputDialog.getItem(self, "Arama motoru", "Varsayılan arama motoru:", names,
+                                        names.index(current), False)
+        if ok and name:
+            self.settings.setValue("search/template", SEARCH_ENGINES[name])
+            self.statusBar().showMessage(f"Arama motoru: {name}", 3000)
+
+    def clear_cookies_and_cache(self):
+        answer = QMessageBox.question(
+            self, "Site verilerini temizle",
+            "Çerezler ve önbellek silinsin mi? Oturumlar kapanabilir.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.profile.cookieStore().deleteAllCookies()
+            self.profile.clearHttpCache()
+            self.statusBar().showMessage("Çerezler ve HTTP önbelleği temizlendi.", 4000)
+
+    def open_private_window(self):
+        window = KuytuWindow(private=True)
+        window.show()
+        self._private_windows = getattr(self, "_private_windows", [])
+        self._private_windows.append(window)
+
+    def about(self):
+        QMessageBox.about(
+            self, "Kuytu hakkında",
+            "Kuytu bağımsız masaüstü tarayıcısı\\n"
+            "QtWebEngine / Chromium tabanlı web motoru\\n"
+            "Gizli pencereler ayrı, geçici profilde çalışır."
+        )
 
     def closeEvent(self, event):
-        try:
-            self.profile.downloadRequested.disconnect(self.on_download_requested)
-        except (RuntimeError, TypeError):
-            pass
+        self._save_session()
+        if self.store:
+            self.store.close()
+            self.store = None
         event.accept()
 
 
@@ -221,7 +624,11 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName("Kuytu")
+    app.setOrganizationDomain("kuytu.local")
     window = KuytuWindow()
+    geometry = window.settings.value("window/geometry")
+    if geometry:
+        window.restoreGeometry(geometry)
     window.show()
     return app.exec()
 
