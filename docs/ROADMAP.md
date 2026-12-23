@@ -64,10 +64,11 @@
 - [x] Araçlara özel rehber ve güvenli başlangıç komutu önizlemeleri; aktif ağ örnekleri loopback ile sınırlı, hiçbir komut çalıştırılmaz.
 - [x] Debian/Arch paket adı eşlemeleri ve BlackArch deposu etkin değilse uyarı.
 - [x] Yerel dpkg/pacman veritabanından kurulu paket sürümünü gösterme.
+- [x] SSH config takma adıyla Kali/BlackArch uzaktan envanter denetimi; host-key doğrulaması zorunlu, forwarding kapalı, sabit salt-okunur sorgu.
 - [x] Loopback sınırı, protokol/port doğrulaması, bilinmeyen araç reddi, araç yardımcısı ve paket sürümü okuma için Python regresyon testleri eklendi; CI sonucu doğrulanmadı.
 - [ ] Kali ve BlackArch gerçek sistemlerinde dağıtım algılama ve paket adlarını doğrula.
 - [ ] Gerçek binary sürümü/uyumluluğu, GUI araçlarını güvenli başlatma ve servis yaşam döngüsü.
-- [ ] İzole VM/container laboratuvar profilleri ve ağ izolasyonu.
+- [ ] İzole VM/container laboratuvar profilleri ve ağ izolasyonu; mevcut SSH özelliği VM yaşam döngüsünü yönetmez.
 - [ ] Her aktif aracın ayrı yetki/kapsam politikası, iş kuyruğu, durdurma ve denetim günlüğü.
 - [ ] Native Messaging üzerinden gerçek çalışma zamanı kabul testleri.
 
