@@ -13,6 +13,12 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertNotIn("getSystemPrincipal()", module)
         self.assertIn('const MENU_ID = "kuytu-import-browser-data"', module)
         self.assertIn('const MENU_CONTAINER_ID = "kuytu-migration-menu"', module)
+        self.assertIn("chooseMigrationDataTypes", module)
+        self.assertIn("readOnlySqliteCounts", module)
+        self.assertIn("countChromiumBookmarkURLs", module)
+        self.assertIn("SELECT COUNT(*) AS count FROM moz_historyvisits", module)
+        self.assertIn("SELECT COUNT(*) AS count FROM cookies", module)
+        self.assertIn("SELECT COUNT(*) AS count FROM logins", module)
         self.assertNotIn("fetch(", module)
         self.assertNotIn("XMLHttpRequest", module)
         self.assertIn("kuytu-import-chromium-session", module)
@@ -121,6 +127,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("checkbox[data-kuytu-id]", dialog_script)
         self.assertIn("item.checked && item.available", dialog_script)
         self.assertIn("result.selected = selected", dialog_script)
+        self.assertIn("readOnlySqliteCounts", module)
 
 
 if __name__ == "__main__":
