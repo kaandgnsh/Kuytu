@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>Wikipedia (Türkçe)</ShortName>
+  <Description>Türkçe Wikipedia'da ara</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Url type="text/html" method="get" template="https://tr.wikipedia.org/w/index.php?search={searchTerms}"/>
+  <Url type="application/x-suggestions+json" method="get" template="https://tr.wikipedia.org/w/api.php?action=opensearch&amp;search={searchTerms}&amp;limit=10&amp;namespace=0&amp;format=json"/>
+  <Image height="16" width="16" type="image/x-icon">https://tr.wikipedia.org/static/favicon/wikipedia.ico</Image>
+</OpenSearchDescription>
