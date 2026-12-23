@@ -28,7 +28,7 @@ Architecture update: the earlier Gecko/LibreWolf direction is superseded. The la
 
 ---
 
-## 1a. Verification results (checked on this machine, 2026-12-20)
+## 1a. Legacy LibreWolf research (2026-12-20; not part of the QtWebEngine runtime)
 
 | Item | Result |
 |---|---|
@@ -47,7 +47,7 @@ Architecture update: the earlier Gecko/LibreWolf direction is superseded. The la
 
 ---
 
-## 1b. Capture architecture — decided after agent + API review (2026-12-20)
+## 1b. Legacy Firefox capture architecture (superseded 2026-12-23)
 
 Six AI reviewers (Codex, and API workers on GPT-4.1, Gemini, Qwen, OpenRouter; Antigravity was out of quota) agreed on one blocking point, confirmed against current Mozilla docs:
 
@@ -88,13 +88,13 @@ This section supersedes the earlier LibreWolf overlay direction in D1/D2 and the
 Goal: if the project is published later, nobody can object.
 
 - **Own name and own icon.** Never use the names or logos *Firefox, Mozilla, LibreWolf, Tor, Tor Browser, Brave* as our branding. Descriptive use is fine ("based on LibreWolf", "routes traffic through Tor").
-- **Distribution model: overlay, not binaries.** We ship config, CSS, our own extensions and install scripts that sit on top of the user's own upstream `librewolf` package. We do not redistribute LibreWolf binaries, so we carry no binary-redistribution obligations. (If we ever ship rebuilt binaries, that is a separate, much bigger decision.)
+- **Distribution model: standalone application, not an engine fork.** We ship Kuytu's own desktop shell, profile/settings code, native browser modules and install scripts. QtWebEngine is consumed as a Qt dependency; Kuytu does not redistribute a modified browser-engine binary. Package and security updates must follow supported Qt/PySide6 releases.
 - **Licenses:**
-  - Files derived from LibreWolf or Mozilla sources keep their MPL-2.0 headers.
-  - Third-party extensions (uBlock Origin: GPL-3.0) are **installed from their official source via policy**, not copied into our repo. If we ever bundle one, ship its license file with it.
-  - Our own code: **MPL-2.0** (D9), the same license as LibreWolf/Firefox.
-  - Pref collections borrowed from others (arkenfox: MIT, Betterfox: MIT) are credited.
-- **Personal vs shareable split.** Personal integrations (KaOS module, `vurgu-senkron` accent, Prism, Plasma) are **optional modules** that detect their dependency and stay off if it is missing. The core works on any Linux machine.
+  - Our own code: **MPL-2.0** (D9).
+  - QtWebEngine and PySide6 retain their upstream Qt licensing; Kuytu must not imply that Qt is part of our code.
+  - Any third-party native module or filter list must retain its own license and notices.
+  - Legacy Mozilla-derived files keep their existing MPL-2.0 headers while they remain in the repository.
+- **Personal vs shareable split.** Personal integrations (KaOS module, `vurgu-senkron` accent and Plasma hooks) are **optional modules** that detect their dependency and stay off if it is missing. Prism's Firefox extension integration is legacy and is not available in QtWebEngine.
 - **No personal data in the repo:** no home paths, usernames, emails, accent values, bookmarks or Wi-Fi details. Paths come from XDG variables.
 - **English-first** (README.md + README.tr.md, UI strings English with Turkish option), per the user's global project rule.
 - No AI attribution anywhere in commits or files.
@@ -102,6 +102,8 @@ Goal: if the project is published later, nobody can object.
 ---
 
 ## 3. Features
+
+The feature rows below remain product goals, but their original Gecko/WebExtension implementation notes are not automatically valid after the §1c engine change. Rebuild each feature as a QtWebEngine-native module or a separately isolated helper; keep it unchecked until its acceptance tests pass. In particular, Tor per-tab routing, Gecko RFP, Firefox containers, Prism's Firefox extension and `proxy.onRequest` are not currently available.
 
 ### 3.1 Modes and profiles
 
