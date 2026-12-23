@@ -54,9 +54,9 @@ def resolve_input(value: str, search_template: str = DEFAULT_SEARCH) -> QUrl:
     if parsed.scheme == "about" and value.lower() == "about:blank":
         return QUrl("about:blank")
     host_port = re.fullmatch(
-        r"(?:localhost|(?:[A-Za-z0-9-]+\\.)+[A-Za-z0-9-]+|"
-        r"(?:[0-9]{1,3}\\.){3}[0-9]{1,3}|\\[[0-9A-Fa-f:]+\\])"
-        r"(?::[0-9]{1,5})?(?:/[^\\s]*)?",
+        r"(?:localhost|(?:[A-Za-z0-9-]+\.)+[A-Za-z0-9-]+|"
+        r"(?:[0-9]{1,3}\.){3}[0-9]{1,3}|\[[0-9A-Fa-f:]+\])"
+        r"(?::[0-9]{1,5})?(?:/[^\s]*)?",
         value,
     )
     if " " not in value and host_port:
