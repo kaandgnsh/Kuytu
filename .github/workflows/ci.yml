@@ -74,6 +74,8 @@ jobs:
         run: |
           python kuytu --help
           python scripts/kuytu_cli.py --help
+          python kuytu sign --help
+          python kuytu release --help
 
       - name: Check M0 preflight CLI
         run: python scripts/m0-selfcheck.py --help
