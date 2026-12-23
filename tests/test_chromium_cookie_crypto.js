@@ -1,0 +1,48 @@
+const assert = require("node:assert/strict");
+const { webcrypto } = require("node:crypto");
+
+async function main() {
+  global.crypto = webcrypto;
+  const {
+    deriveLinuxCookieKey,
+    decryptLinuxChromiumValue,
+  } = await import("../gecko/app/KuytuChromiumCookies.sys.mjs");
+
+  const rawKey = await deriveLinuxCookieKey("fixture-safe-storage-secret");
+  const key = await webcrypto.subtle.importKey(
+    "raw",
+    rawKey,
+    { name: "AES-CBC" },
+    false,
+    ["encrypt"]
+  );
+  const plaintext = new TextEncoder().encode("session=fixture-cookie");
+  const iv = new Uint8Array(16).fill(0x20);
+  const encrypted = await webcrypto.subtle.encrypt(
+    { name: "AES-CBC", iv },
+    key,
+    plaintext
+  );
+  const v10 = new Uint8Array(3 + encrypted.byteLength);
+  v10.set([0x76, 0x31, 0x30], 0);
+  v10.set(new Uint8Array(encrypted), 3);
+
+  assert.equal(
+    await decryptLinuxChromiumValue(v10, rawKey),
+    "session=fixture-cookie"
+  );
+  assert.equal(
+    await decryptLinuxChromiumValue(new Uint8Array([0x76, 0x32, 0x30, 1]), rawKey),
+    null
+  );
+  assert.equal(
+    await decryptLinuxChromiumValue(new Uint8Array(), rawKey),
+    null
+  );
+  console.log("Chromium Linux cookie crypto tests passed.");
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
