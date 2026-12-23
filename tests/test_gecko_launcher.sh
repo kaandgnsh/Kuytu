@@ -23,6 +23,14 @@ printf '%s\n' "$expected" > "$data_home/kuytu/app/.kuytu-upstream-commit"
 cat > "$data_home/kuytu/app/firefox" <<'MOCK'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "${KUYTU_TEST_ARGS}"
+profile=""
+previous=""
+for arg in "$@"; do
+  if [[ "$previous" == "--profile" ]]; then profile="$arg"; fi
+  previous="$arg"
+done
+[[ -f "$profile/user.js" ]] || { echo "Profile config missing at launch: $profile" >&2; exit 9; }
+printf '%s\n' "profile-config=present" >> "${KUYTU_TEST_ARGS}"
 exit 0
 MOCK
 chmod 755 "$data_home/kuytu/app/firefox"
