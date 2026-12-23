@@ -73,4 +73,4 @@ for file in chrome/userChrome.css chrome/userContent.css; do
   fi
 done
 
-exec "$binary" --profile "$profile_dir" "$@"
+"$binary" --profile "$profile_dir" "$@"
