@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Clone the reviewed Firefox ESR candidate outside the Kuytu repository.
+# Clone the locked Firefox ESR release outside the Kuytu repository.
 # This script does not run bootstrap, build, install, or modify system packages.
 
 readonly UPSTREAM_URL="https://github.com/mozilla-firefox/firefox.git"
@@ -77,20 +77,14 @@ if [[ "$tag_commit" != "$UPSTREAM_COMMIT" ]]; then
 fi
 git -C "$destination" checkout --detach "$UPSTREAM_COMMIT"
 actual_head="$(git -C "$destination" rev-parse HEAD)"
-if [[ "$actual_head" != "$UPSTREAM_COMMIT" ]]; then
-  if ! git -C "$destination" cat-file -e "${UPSTREAM_COMMIT}^{commit}" 2>/dev/null; then
-    echo 'Recorded candidate commit is not present in the cloned branch history.' >&2
-    echo "Current branch head: $actual_head" >&2
-    echo "Expected commit: $UPSTREAM_COMMIT" >&2
-    echo 'The checkout was left intact for inspection; no automatic reset was attempted.' >&2
-    exit 1
-  fi
-  git -C "$destination" checkout --detach "$UPSTREAM_COMMIT"
-fi
+[[ "$actual_head" == "$UPSTREAM_COMMIT" ]] || {
+  printf 'Checked out SHA mismatch: expected %s, got %s\n' "$UPSTREAM_COMMIT" "$actual_head" >&2
+  exit 1
+}
 
 verified_head="$(git -C "$destination" rev-parse HEAD)"
 [[ "$verified_head" == "$UPSTREAM_COMMIT" ]] || { echo 'Commit verification failed.' >&2; exit 1; }
-printf '\nVerified Firefox ESR candidate checkout: %s\n' "$verified_head"
+printf '\nVerified Firefox ESR release checkout: %s\n' "$verified_head"
 printf 'Source directory: %s\n' "$destination"
 echo 'Next: run scripts/gecko-build.sh after Mozilla bootstrap has completed.'
 echo 'No build or system installation has been run.'
