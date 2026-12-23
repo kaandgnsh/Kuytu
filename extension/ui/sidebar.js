@@ -464,7 +464,7 @@ async function refreshTools() {
     const list = $('tools-list');
     list.replaceChildren();
     (result.tools || []).forEach((tool) => {
-      const row = make('label', 'entry-row');
+      const row = make('label', 'tool-entry');
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.value = tool.id;
