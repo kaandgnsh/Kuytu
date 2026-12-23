@@ -47,6 +47,7 @@ function clearArtwork(statusText) {
   document.body.classList.remove("has-artwork");
   document.body.classList.remove("artwork-ready");
   $("artwork-image").removeAttribute("src");
+  if (customArtworkObjectUrl) { URL.revokeObjectURL(customArtworkObjectUrl); customArtworkObjectUrl = null; }
   artworkItems = [];
   artworkIndex = -1;
   $("artwork-prev").disabled = true;
@@ -189,7 +190,10 @@ async function loadRandomArtwork() {
       kuytu_artwork_custom_enabled: false
     });
     if (stored.kuytu_artwork_enabled !== true) return;
-    if (stored.kuytu_artwork_custom_enabled && await loadCustomArtwork()) return;
+    if (stored.kuytu_artwork_custom_enabled) {
+      if (await loadCustomArtwork()) return;
+      await browser.storage.local.set({ kuytu_artwork_custom_enabled: false });
+    }
     const refreshMs = stored.kuytu_artwork_refresh === "hourly" ? 3600000 : stored.kuytu_artwork_refresh === "daily" ? 86400000 : 0;
     const cacheValid = refreshMs > 0 && Array.isArray(stored.kuytu_artwork_cache) && stored.kuytu_artwork_cache.length > 0 && Date.now() - stored.kuytu_artwork_cache_at < refreshMs;
     const items = cacheValid ? stored.kuytu_artwork_cache : await fetchFeaturedPaintings(stored.kuytu_artwork_last_title, stored.kuytu_artwork_category);
