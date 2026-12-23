@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
-const { parseChromiumSession } = require("../gecko/app/KuytuChromiumSessions.sys.mjs");
+async function main() {
+const { parseChromiumSession } = await import("../gecko/app/KuytuChromiumSessions.sys.mjs");
 
 function pad4(buffer) {
   const size = (buffer.length + 3) & ~3;
@@ -96,3 +97,5 @@ assert.throws(() => parseChromiumSession(new Uint8Array(
 assert.throws(() => parseChromiumSession(new Uint8Array(Buffer.from("not snss"))), /not a Chromium SNSS/);
 
 console.log("Chromium SNSS parser tests passed.");
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
