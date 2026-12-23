@@ -15,6 +15,11 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 - Yerel popup, kapsam ayarları ve trafik/bulgu paneli (varsayılan Türkçe, İngilizce dil seçeneği); panel maskelenmiş istek ayrıntılarını açar, pasif bulgu durumlarını günceller ve HAR ile boyut sınırına bağlı WARC çıktısı indirir.
 - Metin gövdelerinde hassas veri maskeleme ve binary gövdelerde base64/byte koruması ile HAR/WARC dışa aktarma.
 - Kullanıcı dizinine kurulum ve güvenli kaldırma betiği.
+- Yerleşik fare/rocker hareketleri: geri/ileri, kaydırma, yeniden yükleme, sekme yönetimi. Metin alanları ve medya oynatıcılarında hareketler devre dışı kalır; eşlemeler şimdilik sabittir.
+- YouTube SponsorBlock: isteğe bağlı etkinleştirme, kategori seçimi ve toplulukça işaretlenmiş `skip` segmentlerini otomatik atlama. Tam video kimliği gönderilmez; SponsorBlock'un önerdiği dört karakterlik SHA-256 öneki kullanılır.
+- Linux Energy Saver: `/sys/class/power_supply` üzerinden pil/AC durumu okunur. Otomatik modda pildeyken hareket/animasyon yükü azaltılır; 30 dakikayı aşan boşta sekmeler uyutulur. Aktif, sabitlenmiş, ses çalan veya değişmiş form içeren sekmeler korunur.
+- 2, 3 veya 4 panelli çalışma alanı. Paneller HTTP(S) sayfalarını sandbox'lı iframe'lerde açar; bazı sitelerin CSP/X-Frame-Options kuralları gömmeyi engeller. Böyle sayfalar tek tıkla yeni sekmede açılır.
+- Web Archives: sağ tık menüsünden Wayback geçmişini açma ve Save Page Now; 404/410, DNS ve seçili bağlantı hatalarında arşiv bildirimi. Kaynak sekmenin konteyneri ve Tor yönlendirmesi korunur.
 
 ## Gereksinimler
 
@@ -88,6 +93,14 @@ Kaldırma işlemi yalnızca Kuytu program dosyalarını ve kurulu Kuytu daemon'�
 ## M0 kurulum ön kontrolü
 
 Kurulumdan sonra depo dizininde `python scripts/m0-selfcheck.py` komutunu çalıştır. Native Messaging kayıtlarını, daemon el sıkışmasını, XPI kaynaklarını ve isteğe bağlı yakalama bağımlılıklarını kontrol eder; tarayıcı profillerini veya sertifikaları değiştirmez. İlk çalıştırmada daemon özel durum dizinini ve SQLite şemasını oluşturabilir.
+
+## Tarayıcı özelliklerinin sınırları
+
+- SponsorBlock varsayılan olarak kapalıdır. Ayarlardan açılırken isteğe bağlı `websiteActivity` izni istenir; izin geri alınırsa SponsorBlock kapanır. Segment bulunamazsa oynatım etkilenmez. API yanıtındaki video süresi ile oynatılan videonun süresi uyuşmuyorsa segmentin yanlış sürüme ait olma riskini azaltmak için segment uygulanmaz.
+- Wayback bağlantıları kullanıcı eylemi veya erişilememe bildirimi sonrası açılır; arşiv sorgusu kaynak sekmenin konteyner/Tor bağlamında açılır. Yerel tek-dosya HTML arşiv ve arşiv takvimi henüz uygulanmadı. Yakalama proxy'sinin WARC çıktısı ayrı bir özelliktir.
+- Dört panelli görünüm gerçek tarayıcı sekmelerinin DOM'una erişmez; sayfalar iframe içinde çalışır. CSP veya X-Frame-Options gömmeyi engelleyebilir; bu kısıtlamayı aşmaya çalışmaz.
+- Energy Saver otomatik pil tespiti Linux sysfs'e bağlıdır. Pil bilgisi alınamazsa otomatik mod tasarrufu açık varsaymaz. Sekme uyutma yalnızca 30 dakikadan uzun boşta kalan, sabitlenmemiş, ses çalmayan ve form değişikliği tespit edilmemiş HTTP(S) sekmelerine uygulanır.
+- Fare hareketleri mevcut sürümde sabit eşlemelidir; kişiselleştirilebilir hareket editörü henüz yoktur.
 
 ## Geliştirme kontrolleri
 
