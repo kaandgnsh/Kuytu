@@ -2,6 +2,8 @@
 set -euo pipefail
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+case "$DATA_HOME" in /*) ;; *) DATA_HOME="$HOME/.local/share" ;; esac
+case "$CONFIG_HOME" in /*) ;; *) CONFIG_HOME="$HOME/.config" ;; esac
 rm -rf "$DATA_HOME/kuytu"
 rm -f "$CONFIG_HOME/Kuytu/KuytuBrowser.conf"
 rm -f "$HOME/.local/bin/kuytu-browser" "$HOME/.local/bin/kuytu"
