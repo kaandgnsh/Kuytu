@@ -18,6 +18,7 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-chromium-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-firefox-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxCookies.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-firefox-places.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxPlaces.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-chromium-places.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumPlaces.sys.mjs",
 }
 MARKER = "kuytu-migration-entrypoint"
 
@@ -76,6 +77,7 @@ def main() -> int:
         "        content/browser/kuytu-chromium-cookies.sys.mjs (content/kuytu-chromium-cookies.sys.mjs)",
         "        content/browser/kuytu-firefox-cookies.sys.mjs (content/kuytu-firefox-cookies.sys.mjs)",
         "        content/browser/kuytu-firefox-places.sys.mjs (content/kuytu-firefox-places.sys.mjs)",
+        "        content/browser/kuytu-chromium-places.sys.mjs (content/kuytu-chromium-places.sys.mjs)",
     ]
     if MARKER in jar_original:
         if not all(entry in jar_original for entry in jar_entries):
