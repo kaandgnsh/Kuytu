@@ -146,6 +146,12 @@ export function filterNewChromiumHistoryPageInfos(pageInfos, existingVisitKeys) 
   return result;
 }
 
+function countTree(node) {
+  return 1 + (Array.isArray(node.children)
+    ? node.children.reduce((count, child) => count + countTree(child), 0)
+    : 0);
+}
+
 function collectChromiumBookmarkURLs(nodes, output = []) {
   for (const node of nodes || []) {
     if (node.type === 1 && node.url) output.push(node.url);
