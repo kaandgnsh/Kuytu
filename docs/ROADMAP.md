@@ -69,7 +69,10 @@
 - [ ] Çalışma alanı başına oturum geri yükleme.
 - [ ] Uyuyan sekmeler ve bellek yönetimi.
 - [ ] Sekme arama ve komut paleti.
-- [ ] Özelleştirilebilir yeni sekme ve hızlı erişim.
+- [x] Kuytu yeni sekme WebExtension kaynağı: yerel arama API'si, profil içi kısayol saklama, kısayol ekleme/silme, tarih/saat selamlaması, klavye kısayolu ve açık/koyu tasarım.
+- [x] Yeni sekme XPI paketleyicisi ve manifest/izin/varlık statik doğrulamaları CI'ya eklendi.
+- [ ] XPI Mozilla imzası alıp dağıtım paketine güvenli biçimde entegre edildi; imza zorunluluğu atlatılmayacak.
+- [ ] Yeni sekme ESR binary üzerinde imzalı eklentiyle çalıştırılıp görsel/işlevsel kabul testlerinden geçti.
 - [ ] Klasik/görsel yer imi görünümleri.
 
 ### 4. Entegre araçlar
@@ -111,7 +114,7 @@
 
 **Kod tarafında:** İlk Gecko kaynak kilidi, derleme/kurulum betikleri, Kuytu markalama overlay'i, profil ayrımı, arama motorları, yerel sekme grupları/konteyner tercihleri ve temel eklenti politikaları depoda mevcut.
 
-**Derleme tarafında:** Gerçek Firefox kaynak ağacı bootstrap edilip derlenmiş değil. Yeni tema iyileştirmeleri ve sekme tercihleri yalnızca kaynak dosyalarında mevcut; ESR 153 üzerinde görsel/işlevsel uyumlulukları henüz test edilmedi. Bu yüzden tarayıcı arayüzü ve Gecko çalışma zamanı özelliklerinin çalıştığı iddia edilemez. İlk gerçek derleme kapısı geçilmeden Gecko içindeki tarayıcı arayüzünü kapsamlı biçimde değiştirmek doğru değil.
+**Derleme tarafında:** Gerçek Firefox kaynak ağacı bootstrap edilip derlenmiş değil. Yeni tema iyileştirmeleri, sekme tercihleri ve Kuytu yeni sekme eklentisi kaynakları depoda mevcut; ESR 153 üzerinde görsel/işlevsel uyumlulukları henüz test edilmedi. Yeni sekme XPI'si paketlenebilir; Firefox'un imza denetimini kapatmadan dağıtmak için Mozilla imzalama aşaması gerekiyor. Bu yüzden tarayıcı arayüzü ve Gecko çalışma zamanı özelliklerinin çalıştığı iddia edilemez. İlk gerçek derleme kapısı geçilmeden Gecko içindeki tarayıcı arayüzünü kapsamlı biçimde değiştirmek doğru değil.
 
 **Derlemeden yapılabilecekler:** Ürün tasarımı, yapılandırma, marka/tema dosyaları, build/CI betikleri, statik doğrulama, test senaryoları ve entegrasyon hazırlıkları.
 
