@@ -41,6 +41,28 @@
 
   let commandMap = Object.assign({}, DEFAULT_COMMANDS);
   let enabled = true;
+  let language = 'tr';
+  const ACTION_LABELS = {
+    tr: {
+      back: 'geri', forward: 'ileri', 'scroll-top': 'başa kaydır', 'scroll-bottom': 'sona kaydır',
+      reload: 'yenile', 'restore-tab': 'kapanan sekmeyi geri aç', 'close-tab': 'sekmeyi kapat',
+      'new-tab': 'yeni sekme', 'next-tab': 'sonraki sekme', 'previous-tab': 'önceki sekme',
+      'duplicate-tab': 'sekmeyi çoğalt', 'zoom-in': 'yakınlaştır', 'zoom-out': 'uzaklaştır',
+      'zoom-reset': 'yakınlaştırmayı sıfırla', 'toggle-pin': 'sekme sabitlemesini değiştir',
+      'mute-tab': 'sekmeyi sessize al', 'unmute-tab': 'sekme sesini aç',
+      'close-other-tabs': 'diğer sekmeleri kapat', 'split-workspace': '4 bölmeli alan',
+      'open-archive': 'arşivlenmiş sürümleri gör'
+    },
+    en: {
+      back: 'back', forward: 'forward', 'scroll-top': 'scroll to top', 'scroll-bottom': 'scroll to bottom',
+      reload: 'reload', 'restore-tab': 'restore closed tab', 'close-tab': 'close tab',
+      'new-tab': 'new tab', 'next-tab': 'next tab', 'previous-tab': 'previous tab',
+      'duplicate-tab': 'duplicate tab', 'zoom-in': 'zoom in', 'zoom-out': 'zoom out',
+      'zoom-reset': 'reset zoom', 'toggle-pin': 'toggle pin', 'mute-tab': 'mute tab',
+      'unmute-tab': 'unmute tab', 'close-other-tabs': 'close other tabs',
+      'split-workspace': 'four-pane workspace', 'open-archive': 'view archived versions'
+    }
+  };
   let activationButton = 'right';
   let wheelGesturesEnabled = true;
   let wheelAccumulator = 0;
@@ -81,6 +103,14 @@
 
   function showIndicator(text) {
     getOverlay().textContent = text;
+  }
+
+  function labelAction(action) {
+    return (ACTION_LABELS[language] || ACTION_LABELS.tr)[action] || action;
+  }
+
+  function labelDirections() {
+    return language === 'en' ? 'Kuytu' : 'Kuytu';
   }
 
   function hideIndicator() {
@@ -148,10 +178,10 @@
     const key = current.directions.join('');
     const action = commandMap[key];
     if (action) {
-      showIndicator('Kuytu  ·  ' + key + '  ·  ' + action);
+      showIndicator(labelDirections() + '  ·  ' + key + '  ·  ' + labelAction(action));
       dispatch(action);
     } else {
-      showIndicator('Kuytu  ·  ' + key + '  ·  eşleşme yok');
+      showIndicator(labelDirections() + '  ·  ' + key + '  ·  ' + (language === 'en' ? 'no match' : 'eşleşme yok'));
     }
     setTimeout(hideIndicator, 700);
   }
@@ -182,7 +212,7 @@
         setTimeout(() => { suppressContextMenu = false; suppressNextClick = false; }, 300);
         gesture = null;
         dispatch('back');
-        showIndicator('Kuytu  ·  rocker  ·  geri');
+        showIndicator(labelDirections() + '  ·  rocker  ·  ' + labelAction('back'));
         setTimeout(hideIndicator, 700);
         return;
       }
@@ -197,7 +227,7 @@
       setTimeout(() => { suppressContextMenu = false; suppressNextClick = false; }, 300);
       gesture = null;
       dispatch('forward');
-      showIndicator('Kuytu  ·  rocker  ·  ileri');
+      showIndicator(labelDirections() + '  ·  rocker  ·  ' + labelAction('forward'));
       setTimeout(hideIndicator, 700);
       return;
     }
@@ -265,11 +295,13 @@
   browser.storage.local.get({
     kuytu_gesture_enabled: true,
     kuytu_gesture_map: DEFAULT_COMMANDS,
+    kuytu_ui_lang: 'tr',
     kuytu_gesture_button: 'right',
     kuytu_gesture_wheel_enabled: true
   }).then((stored) => {
     enabled = stored.kuytu_gesture_enabled !== false;
     commandMap = cleanCommandMap(stored.kuytu_gesture_map);
+    language = stored.kuytu_ui_lang === 'en' ? 'en' : 'tr';
     activationButton = Object.prototype.hasOwnProperty.call(BUTTON_CODES, stored.kuytu_gesture_button)
       ? stored.kuytu_gesture_button : 'right';
     wheelGesturesEnabled = stored.kuytu_gesture_wheel_enabled !== false;
@@ -286,6 +318,9 @@
     }
     if (changes.kuytu_gesture_map) {
       commandMap = cleanCommandMap(changes.kuytu_gesture_map.newValue);
+    }
+    if (changes.kuytu_ui_lang) {
+      language = changes.kuytu_ui_lang.newValue === 'en' ? 'en' : 'tr';
     }
     if (changes.kuytu_gesture_button) {
       activationButton = Object.prototype.hasOwnProperty.call(BUTTON_CODES, changes.kuytu_gesture_button.newValue)
