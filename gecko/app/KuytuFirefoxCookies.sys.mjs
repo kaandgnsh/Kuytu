@@ -35,6 +35,7 @@ export async function importFirefoxCookies(databasePath) {
     const schema = await database.execute("PRAGMA table_info(moz_cookies)");
     const columns = new Set(schema.map(row => row.getResultByName("name")));
     const optional = (name, fallback) => columns.has(name) ? name : `${fallback} AS ${name}`;
+    const orderColumn = columns.has("creationTime") ? "creationTime" : "rowid";
     const rows = await database.execute(
       `SELECT host, name, value, path, expiry, isSecure, isHttpOnly,
               ${optional("sameSite", "-1")},
@@ -42,7 +43,7 @@ export async function importFirefoxCookies(databasePath) {
               ${optional("schemeMap", "0")},
               ${optional("isPartitioned", "0")}
          FROM moz_cookies
-        ORDER BY creationTime ASC
+        ORDER BY ${orderColumn} ASC
         LIMIT ${MAX_COOKIE_ROWS + 1}`
     );
 
