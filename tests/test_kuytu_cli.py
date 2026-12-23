@@ -90,6 +90,20 @@ class KuytuLauncherTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("signature", detail.lower())
 
+    def test_signed_xpi_rejects_missing_rsa_block(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = pathlib.Path(directory) / "partial.xpi"
+            with zipfile.ZipFile(package, "w") as archive:
+                archive.writestr("manifest.json", json.dumps({
+                    "version": "0.2.0",
+                    "browser_specific_settings": {"gecko": {"id": "kuytu@kuytu.local"}}
+                }))
+                archive.writestr("META-INF/manifest.mf", "Manifest-Version: 1.0\\n")
+                archive.writestr("META-INF/mozilla.sf", "Signature-Version: 1.0\\n")
+            ok, detail = verify_mozilla_signed_xpi(package)
+        self.assertFalse(ok)
+        self.assertIn(".rsa", detail)
+
     def test_signed_xpi_accepts_mozilla_meta_inf_signature_files(self):
         with tempfile.TemporaryDirectory() as directory:
             package = pathlib.Path(directory) / "signed.xpi"
