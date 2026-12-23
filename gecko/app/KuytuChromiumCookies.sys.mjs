@@ -343,7 +343,7 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
               ${optionalTimestamp("date_last_used")}, ${optional("times_used")},
               ${optional("blacklisted_by_user")}, ${optional("http_realm")}
          FROM logins
-        ORDER BY date_created ASC
+        ORDER BY logins.date_created ASC
         LIMIT ${MAX_COOKIE_ROWS + 1}`
     );
 
