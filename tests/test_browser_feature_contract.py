@@ -303,6 +303,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("createImageBitmap(file)", script)
         self.assertIn("file.size > 8 * 1024 * 1024", script)
         self.assertIn("kuytu_artwork_custom_enabled", script)
+        self.assertIn("kuytu_artwork_enabled: true, kuytu_artwork_custom_enabled: true", script)
         self.assertIn("kuytu_artwork_cache_at", script)
         self.assertIn("if (await loadCustomArtwork()) return;", script)
         self.assertIn("URL.revokeObjectURL(customArtworkObjectUrl)", script)
