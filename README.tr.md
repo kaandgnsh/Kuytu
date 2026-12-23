@@ -21,7 +21,7 @@ Kuytu, gizlilik odaklı yönlendirme ve güvenlik profesyonellerinin iş akışl
 - LibreWolf 140 veya üzeri kurulu Linux masaüstü (uzantı Manifest V2 kullanır).
 - Python 3.10 veya üzeri.
 - Kurulum/regresyon testleri için Node.js 18 veya üzeri.
-- Geliştirme oturumu başlatmak için `web-ext` (npm ile kurulabilir); kalıcı imzalı dağıtım için Mozilla AMO imza API kimlik bilgileri gerekir.
+- Geliştirme oturumu ve Mozilla imzalama için güncel `web-ext` (npm ile kurulabilir); `web-ext` 10.x, Node.js 22 veya üzerini gerektirir. Kurulumdaki JS testleri Node.js 18+ ile çalışır; `./kuytu run` ve `./kuytu sign` Node.js 22+ denetler.
 - Yalnızca trafik yakalama için mitmproxy paketinden mitmdump gerekir. Kurulum betiği bunu otomatik yüklemez.
 - Yalnızca yakalama CA sertifikasını ayrı Pentest profiline eklemek için NSS certutil gerekir.
 
