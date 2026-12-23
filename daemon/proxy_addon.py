@@ -40,7 +40,7 @@ _ADDON_DIR = str(Path(__file__).resolve().parent)
 if _ADDON_DIR not in sys.path:
     sys.path.insert(0, _ADDON_DIR)
 
-from scope import all_hosts_in_scope, host_in_scope, normalize_proxy_state
+from scope import host_in_scope, normalize_proxy_state, request_hosts_in_scope
 
 
 MAX_BODY_BYTES = int(os.environ.get("KUYTU_MAX_BODY_BYTES", str(2 * 1024 * 1024)))
@@ -789,7 +789,7 @@ class KuytuProxyAddon:
             # pretty_host/Host header intentionally remains the original virtual
             # host after an override and is not sufficient for scope enforcement.
             effective_host = str(flow.request.host or host)
-            in_scope = all_hosts_in_scope([host, effective_host], scope_rules, deny_rules)
+            in_scope = request_hosts_in_scope(host, effective_host, scope_rules, deny_rules)
         else:
             in_scope = True
         flow.metadata["kuytu_in_scope"] = in_scope
