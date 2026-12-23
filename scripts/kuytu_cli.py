@@ -79,6 +79,7 @@ def build_web_ext_command(
     browser: str,
     devtools: bool = False,
     browser_console: bool = False,
+    firefox_profile: str | None = None,
 ) -> list[str]:
     """Build a safe argv list; no shell is involved."""
     command = [
@@ -90,6 +91,8 @@ def build_web_ext_command(
         browser,
         "--no-reload",
     ]
+    if firefox_profile:
+        command.extend(["--firefox-profile", firefox_profile])
     if devtools:
         command.append("--devtools")
     if browser_console:
@@ -201,6 +204,16 @@ def run_dev(args: argparse.Namespace) -> int:
         print(f"Native Messaging daemon check failed: {ping_detail}", file=sys.stderr)
         return 1
 
+    if args.firefox_profile:
+        profile_arg = args.firefox_profile
+        if "/" in profile_arg or profile_arg.startswith("."):
+            profile_path = Path(profile_arg).expanduser()
+            if not profile_path.is_dir():
+                print(f"LibreWolf profile directory does not exist: {profile_path}", file=sys.stderr)
+                return 1
+            profile_arg = str(profile_path.resolve())
+        args.firefox_profile = profile_arg
+
     browser = resolve_browser(args.browser)
     if not browser:
         print("A native LibreWolf executable was not found. Kuytu's current Native Messaging installer does not support sandboxed Flatpak LibreWolf yet; install the native Linux package or pass --browser /absolute/path/to/librewolf.", file=sys.stderr)
@@ -226,7 +239,10 @@ def run_dev(args: argparse.Namespace) -> int:
         browser,
         devtools=args.devtools,
         browser_console=args.browser_console,
+        firefox_profile=args.firefox_profile,
     )
+    if args.firefox_profile:
+        print("The supplied LibreWolf profile is copied to a disposable development profile; source profile changes are not saved.")
     print("Starting Kuytu in LibreWolf's temporary extension-development mode.")
     print("The extension is removed when that browser session closes; this does not bypass Mozilla signing.")
     print("Command:", " ".join(command))
@@ -277,6 +293,7 @@ def main(argv: list[str] | None = None) -> int:
 
     run = sub.add_parser("run", help="Launch LibreWolf with Kuytu temporarily installed for testing")
     run.add_argument("--browser", help="LibreWolf executable name or absolute path")
+    run.add_argument("--firefox-profile", help="Existing LibreWolf profile to copy into a disposable development profile")
     run.add_argument("--npx", action="store_true", help="Download web-ext via npm/npx if it is not installed")
     run.add_argument("--devtools", action="store_true", help="Open extension developer tools")
     run.add_argument("--browser-console", action="store_true", help="Open the browser console")
