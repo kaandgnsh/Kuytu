@@ -182,6 +182,16 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("kuytu_gesture_button: $('gesture-button').value", settings)
         self.assertIn("kuytu_gesture_wheel_enabled: $('gesture-wheel').checked", settings)
 
+    def test_default_gesture_sequences_do_not_repeat_adjacent_directions(self):
+        source = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
+        block = source.split("const DEFAULT_COMMANDS = Object.freeze({", 1)[1].split("});", 1)[0]
+        import re
+        patterns = re.findall(r"^\\s*([LRUD]{1,4}):", block, re.MULTILINE)
+        self.assertTrue(patterns)
+        self.assertTrue(all(not any(a == b for a, b in zip(key, key[1:])) for key in patterns))
+        self.assertIn("LUR: 'split-workspace'", block)
+        self.assertIn("RDL: 'open-archive'", block)
+
     def test_gesture_commands_are_backed_by_browser_actions(self):
         content = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
         background = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
