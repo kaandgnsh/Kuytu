@@ -76,11 +76,8 @@ async function runCommand(commandName, args) {
 export async function getLinuxChromiumSafeStorageSecret(browserKey) {
   const identities = {
     brave: {
-      applications: ["brave", "chromium"],
-      wallets: [
-        ["Brave Keys", "Brave Safe Storage"],
-        ["Chromium Keys", "Chromium Safe Storage"],
-      ],
+      applications: ["brave"],
+      wallets: [["Brave Keys", "Brave Safe Storage"]],
     },
     chrome: {
       applications: ["chrome"],
@@ -96,14 +93,17 @@ export async function getLinuxChromiumSafeStorageSecret(browserKey) {
       wallets: [["Chrome Keys", "Chrome Safe Storage"]],
     },
     opera: {
-      // Opera's Linux OSCrypt identity uses the Chromium Safe Storage entry.
-      applications: ["chromium"],
-      wallets: [["Chromium Keys", "Chromium Safe Storage"]],
+      applications: ["opera"],
+      wallets: [["Opera Keys", "Opera Safe Storage"]],
     },
     edge: {
-      // Linux Edge uses the Chromium Safe Storage keyring identity.
-      applications: ["chromium"],
-      wallets: [["Chromium Keys", "Chromium Safe Storage"]],
+      // Edge uses its own Secret Service identity; KWallet may place the same
+      // browser-specific entry in either its own or Chromium's folder.
+      applications: ["msedge", "microsoft-edge"],
+      wallets: [
+        ["Microsoft Edge Keys", "Microsoft Edge Safe Storage"],
+        ["Chromium Keys", "Microsoft Edge Safe Storage"],
+      ],
     },
   };
   const identity = identities[browserKey];
