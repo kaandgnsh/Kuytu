@@ -188,25 +188,25 @@ class PermissionsDialog(QDialog):
         reset.clicked.connect(self.reset_selected)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
-        self.permission_by_item = {}
+        self.permissions = []
         self.refresh()
 
     def refresh(self):
         self.items.clear()
-        self.permission_by_item.clear()
+        self.permissions.clear()
         for permission in self.profile.listAllPermissions():
             origin = permission.origin().toString()
             feature = getattr(permission.permissionType(), "name", str(permission.permissionType()))
             state = getattr(permission.state(), "name", str(permission.state()))
             item = QListWidgetItem(f"{origin} — {feature} — {state}")
             self.items.addItem(item)
-            self.permission_by_item[id(item)] = permission
+            self.permissions.append(permission)
         if self.items.count() == 0:
             self.items.addItem("Kaydedilmiş site izni yok.")
 
     def reset_selected(self):
-        item = self.items.currentItem()
-        permission = self.permission_by_item.get(id(item)) if item else None
+        row = self.items.currentRow()
+        permission = self.permissions[row] if 0 <= row < len(self.permissions) else None
         if permission and permission.isValid():
             permission.reset()
             self.refresh()
