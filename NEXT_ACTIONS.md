@@ -44,9 +44,12 @@
 - [x] APT/Pacman için kullanıcıya gösterilen kurulum planı; otomatik komut çalıştırma yok.
 - [x] Hydra loopback lab komut önizlemesi; yalnızca localhost, placeholder kullanıcı/wordlist ve komut çalıştırmama.
 - [x] Sidebar Security Tools paneli ve regresyon testleri.
-- [ ] Kali ve BlackArch üzerinde gerçek test; paket isimlerini depolarla doğrula.
+- [x] Debian/Arch paket adı farklılıkları için eşlemeler ve BlackArch depo etkinlik uyarısı.
+- [x] Yerel dpkg/pacman veritabanından paket sürümü okuma; dış komut çalıştırma yok.
+- [x] Nmap, Masscan, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, TLS, John, Hashcat, DNS, ClamAV, tcpdump ve Hydra için rehber/komut önizleme yardımcısı.
+- [ ] Kali ve BlackArch üzerinde gerçek test; paket isimlerini canlı depolarla doğrula.
 - [ ] Güvenli VM/container laboratuvarı, araç başlatma adaptörleri, süreç denetimi ve loglar.
-- [ ] Aktif araçların her biri için açık kapsam/yetki kapısı.
+- [ ] Aktif araçların her biri için Scan Center ile ortak açık kapsam/yetki kapısı.
 
 ## Aşama 3 — Kullanıcı deneyimi
 
