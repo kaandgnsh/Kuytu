@@ -555,7 +555,6 @@ async function importFirefoxProfileAutomatically() {
   const placesPath = PathUtils.join(profilePath, "places.sqlite");
   const cookiesPath = PathUtils.join(profilePath, "cookies.sqlite");
   const sessionCandidates = [
-    // The primary sessionstore file is freshest after Firefox has been closed.
     PathUtils.join(profilePath, "sessionstore.jsonlz4"),
     PathUtils.join(profilePath, "sessionstore-backups", "recovery.jsonlz4"),
     PathUtils.join(profilePath, "sessionstore-backups", "recovery.baklz4"),
@@ -581,24 +580,28 @@ async function importFirefoxProfileAutomatically() {
     return;
   }
 
-  const accepted = Services.prompt.confirm(
-    window,
-    "Firefox profilini aktar",
-    `Profil: ${profile.name}\n\nBulunan veriler:\n• Yer imleri ve geçmiş: ${hasPlaces ? "var" : "yok"}\n• Çerezler: ${hasCookies ? "var" : "yok"}\n• Açık sekmeler ve gruplar: ${hasSession ? "var" : "yok"}\n\nFirefox tamamen kapalı olmalı. Veritabanları salt okunur açılacak. Yer imleri ve geçmiş tekrar aktarılırsa yinelenen kayıtlar oluşabilir. Firefox parolaları bu işlemde çözülmez; parola CSV aktarımını ayrıca kullan.\n\nDevam edilsin mi?`
-  );
-  if (!accepted) return;
+  const selected = chooseMigrationDataTypes({
+    title: "Firefox profilini aktar",
+    profile: `Profil: ${profile.name}\n${profile.path}`,
+    warning: "Kaynak Firefox tamamen kapalı olmalı. Kaynak dosyalar salt okunur açılır. Çerezler oturum açma bilgisi taşıyabilir; varsayılan olarak seçili değildir. Firefox parolaları doğrudan çözülmez; parola CSV aktarımını ayrıca kullan.",
+    items: [
+      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: "places.sqlite içindeki yer imleri", available: hasPlaces, checked: true },
+      { id: "history", label: "Gezinme geçmişi", detail: "Ziyaret zamanları ve geçiş türleri", available: hasPlaces, checked: true },
+      { id: "session", label: "Açık sekmeler ve sekme grupları", detail: "En yeni bulunan Firefox oturum yedeği", available: hasSession, checked: true },
+      { id: "cookies", label: "Çerezler", detail: "cookies.sqlite; oturum çerezleri dahil olabilir", available: hasCookies, checked: false },
+      { id: "passwords", label: "Kayıtlı parolalar", detail: "Doğrudan NSS aktarımı henüz yok; parola CSV aracını kullan", available: false, checked: false },
+    ],
+  });
+  if (!selected) return;
 
   const report = [];
-  if (hasPlaces) {
-    const placesInfo = await IOUtils.stat(placesPath);
-    if (placesInfo.size > 1024 * 1024 * 1024) {
-      report.push("Yer imi/geçmiş aktarımı başarısız: places.sqlite 1 GiB sınırını aşıyor.");
-    } else {
-      if (Services.prompt.confirm(
-        window,
-        "Firefox yer imlerini aktar",
-        "Yer imi klasörleri ve URL'ler Kuytu'ya eklenecek. Mevcut URL'ler atlanır; kaynak klasör yapısı korunur. Devam edilsin mi?"
-      )) {
+  if (selected.has("bookmarks") || selected.has("history")) {
+    try {
+      const placesInfo = await IOUtils.stat(placesPath);
+      if (placesInfo.size > 1024 * 1024 * 1024) {
+        throw new Error("places.sqlite 1 GiB sınırını aşıyor.");
+      }
+      if (selected.has("bookmarks")) {
         try {
           const bookmarks = await importFirefoxBookmarks(placesPath);
           report.push(`Yer imleri: ${bookmarks.imported}; yinelenen URL nedeniyle atlanan: ${bookmarks.skippedDuplicates || 0}`);
@@ -606,11 +609,7 @@ async function importFirefoxProfileAutomatically() {
           report.push(`Yer imi aktarımı başarısız: ${error.message}`);
         }
       }
-      if (Services.prompt.confirm(
-        window,
-        "Firefox geçmişini aktar",
-        "Ziyaret zamanları ve sayfa adresleri Kuytu geçmişine eklenecek. Aynı URL, ziyaret zamanı ve geçiş türündeki mevcut ziyaretler atlanır. Devam edilsin mi?"
-      )) {
+      if (selected.has("history")) {
         try {
           const history = await importFirefoxHistory(placesPath);
           report.push(`Geçmiş sayfası: ${history.imported}; ziyaret: ${history.visits}; yinelenen ziyaret nedeniyle atlanan: ${history.skippedDuplicates || 0}`);
@@ -618,25 +617,31 @@ async function importFirefoxProfileAutomatically() {
           report.push(`Geçmiş aktarımı başarısız: ${error.message}`);
         }
       }
-    }
-  }
-  if (hasCookies && Services.prompt.confirm(
-    window,
-    "Firefox çerezlerini aktar",
-    "Firefox çerezleri web oturumlarını açabilir. Private browsing ve konteyner çerezleri atlanır; aynı host/path/name çerezleri güncellenebilir. Devam edilsin mi?"
-  )) {
-    try {
-      const cookiesInfo = await IOUtils.stat(cookiesPath);
-      if (cookiesInfo.size > 512 * 1024 * 1024) {
-        throw new Error("Firefox cookies.sqlite exceeds the 512 MiB safety limit.");
-      }
-      const cookies = await importFirefoxCookies(cookiesPath);
-      report.push(`Çerez: ${cookies.imported}; atlanan: ${cookies.skipped}`);
     } catch (error) {
-      report.push(`Çerez aktarımı başarısız: ${error.message}`);
+      report.push(`Yer imi/geçmiş aktarımı başarısız: ${error.message}`);
     }
   }
-  if (hasSession) {
+  if (selected.has("cookies")) {
+    if (Services.prompt.confirm(
+      window,
+      "Firefox çerezlerini aktar",
+      "Çerezler web oturumlarını açabilir. Private browsing ve konteyner çerezleri atlanır; mevcut eşleşen çerezler güncellenebilir. Devam edilsin mi?"
+    )) {
+      try {
+        const cookiesInfo = await IOUtils.stat(cookiesPath);
+        if (cookiesInfo.size > 512 * 1024 * 1024) {
+          throw new Error("Firefox cookies.sqlite 512 MiB sınırını aşıyor.");
+        }
+        const cookies = await importFirefoxCookies(cookiesPath);
+        report.push(`Çerez: ${cookies.imported}; atlanan: ${cookies.skipped}`);
+      } catch (error) {
+        report.push(`Çerez aktarımı başarısız: ${error.message}`);
+      }
+    } else {
+      report.push("Çerez aktarımı kullanıcı tarafından iptal edildi.");
+    }
+  }
+  if (selected.has("session")) {
     try {
       const info = await IOUtils.stat(sessionPath);
       if (info.size > 64 * 1024 * 1024) throw new Error("Oturum dosyası 64 MiB sınırını aşıyor.");
@@ -654,12 +659,9 @@ async function importFirefoxProfileAutomatically() {
       report.push(`Oturum aktarımı başarısız: ${error.message}`);
     }
   }
-  if (!report.length) {
-    report.push("Hiçbir veri türü aktarılmadı; tüm işlemler iptal edilmiş olabilir.");
-  }
+  if (!report.length) report.push("Seçilen veri türlerinden hiçbiri aktarılmadı.");
   Services.prompt.alert(window, "Firefox profil aktarımı raporu", report.join("\n\n"));
 }
-
 
 const CHROMIUM_AUTO_PROFILE_MENU_IDS = {
   brave: "kuytu-import-brave-auto-profile",
