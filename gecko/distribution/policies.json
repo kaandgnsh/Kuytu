@@ -33,6 +33,18 @@
       "sponsorBlocker@ajay.app": {
         "installation_mode": "normal_installed",
         "install_url": "https://addons.mozilla.org/firefox/downloads/latest/sponsorBlocker@ajay.app/latest.xpi"
+      },
+      "{506e023c-7f2b-40a3-8066-bc5deb40aebe}": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/{506e023c-7f2b-40a3-8066-bc5deb40aebe}/latest.xpi"
+      },
+      "{d07ccf11-c0cd-4938-a265-2a4d6ad01189}": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/{d07ccf11-c0cd-4938-a265-2a4d6ad01189}/latest.xpi"
+      },
+      "{21f1ba12-47e1-4a9b-ad4e-3a0260bbeb26}": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/{21f1ba12-47e1-4a9b-ad4e-3a0260bbeb26}/latest.xpi"
       }
     }
   }
