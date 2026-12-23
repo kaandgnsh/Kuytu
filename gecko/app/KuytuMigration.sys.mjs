@@ -86,10 +86,22 @@ function safeGroupColor(color) {
 async function openAdditionalBrowserWindow() {
   const newWindow = OpenBrowserWindow({});
   if (!newWindow) throw new Error("Could not open a browser window.");
-  if (newWindow.delayedStartupPromise) {
-    await newWindow.delayedStartupPromise;
-  } else if (!newWindow.gBrowser) {
-    await new Promise(resolve => newWindow.addEventListener("load", resolve, { once: true }));
+  if (!newWindow.gBrowser) {
+    await new Promise((resolve, reject) => {
+      const topic = "browser-delayed-startup-finished";
+      const observer = subject => {
+        if (subject !== newWindow) return;
+        Services.obs.removeObserver(observer, topic);
+        newWindow.removeEventListener("unload", onUnload);
+        resolve();
+      };
+      const onUnload = () => {
+        Services.obs.removeObserver(observer, topic);
+        reject(new Error("Browser window closed before startup completed."));
+      };
+      Services.obs.addObserver(observer, topic);
+      newWindow.addEventListener("unload", onUnload, { once: true });
+    });
   }
   if (!newWindow.gBrowser) throw new Error("New browser window did not initialize.");
   return newWindow;
