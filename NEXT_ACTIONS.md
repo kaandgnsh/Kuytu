@@ -46,7 +46,10 @@
 - [x] `scripts/verify-gecko-profile.py` statik profil/tema/politika doğrulayıcısı eklendi ve Gecko CI adımına bağlandı; CI run #719 başarısız raporlandı; loglar alınamadı. Profil dosyaları üzerindeki eşdeğer statik kontroller bağımsız olarak geçti.
 - [x] Google varsayılanı, AI'sız DuckDuckGo, Brave Search ve Startpage Firefox'un yerel arama altyapısına eklendi; öneriler kapalı, adres çubuğundaki yerel motor seçimi kullanılabiliyor.
 - [ ] Kuytu'ya özgü arama öncesi motor seçici (adres çubuğunun altında) ve özel motor ekleme/yönetim ekranı.
-- [ ] Özelleştirilebilir yeni sekme; arama + hızlı erişim varsayılanı.
+- [x] Kuytu yeni sekme WebExtension: aktif arama motoru API'si, profil içi saklanan hızlı erişim, ekleme/silme, klavye odağı ve açık/koyu tasarım.
+- [x] `scripts/package-newtab.py` ile XPI paketleme ve statik manifest/varlık kontrolleri.
+- [ ] Mozilla imzalama ve imzalı XPI'nin dağıtım paketine entegrasyonu (imza kontrolü kapatılmayacak).
+- [ ] ESR binary üzerinde gerçek yeni sekme kabul testi.
 - [ ] Klasik ve görsel yer imi görünümleri; bileşenleri ayrı ayrı kapatma.
 - [ ] Sekme grupları, bağlantı sağ tık menüsü ve konteyner seçimi.
 
@@ -83,4 +86,4 @@
 4. Prism entegrasyonu, konteyner başına proxy/DNS izolasyonu ve imzalı güncelleme zinciri için teknik kanıt henüz yok.
 5. Kuytu marka overlay'i ve ayrı profil/launcher kodlandı; ancak ESR derlemesi yerel ortamda yapılmadığı için ürünün çalıştığı henüz doğrulanmadı.
 
-**Sıradaki mühendislik adımı:** `python3 scripts/verify-gecko-profile.py` ile profil yapılandırmasını denetle; ardından `bash scripts/gecko-doctor.sh` ile yerel ortam eksiklerini gör; ardından CachyOS üzerinde depo kökünden `bash scripts/gecko-setup.sh` çalıştır. Bu, kilitli kaynağı indirir, Mozilla bootstrap'i başlatır, Kuytu'yu derler, geçici profille açılış testi yapar ve bağımsız uygulama kopyasını kurar. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
+**Sıradaki mühendislik adımı:** `python3 scripts/verify-gecko-profile.py` ve `python3 scripts/package-newtab.py` ile profil/yeni sekme kaynaklarını doğrula ve XPI üret; ardından yeni sekme eklentisini Mozilla imzalama akışına al. `python3 scripts/verify-gecko-profile.py` ile profil yapılandırmasını denetle; ardından `bash scripts/gecko-doctor.sh` ile yerel ortam eksiklerini gör; ardından CachyOS üzerinde depo kökünden `bash scripts/gecko-setup.sh` çalıştır. Bu, kilitli kaynağı indirir, Mozilla bootstrap'i başlatır, Kuytu'yu derler, geçici profille açılış testi yapar ve bağımsız uygulama kopyasını kurar. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
