@@ -16,7 +16,7 @@ Normal, Sıkı, Pentest ve Gizli için ayrı uygulama başlatıcıları kurulur.
 ## Gecko sürümündeki varsayılan entegrasyonlar
 
 - uBlock Origin: AMO üzerinden normal kurulum; kullanıcı kapatabilir/kaldırabilir.
-- SponsorBlock: AMO üzerinden normal kurulum; YouTube sponsor bölümlerini atlamak için. GestureFly, Web Archive ve diğer sitelerde özel entegrasyon henüz doğrulanmadı.
+- SponsorBlock: AMO üzerinden normal kurulum; YouTube sponsor bölümlerini atlamak için.\n- Gesturefy: AMO üzerinden normal kurulum; fare ve rocker hareketleri için.\n- Web Archives: AMO üzerinden normal kurulum; sayfa ve bağlantıların arşiv kopyalarına erişmek için.\n- Rein: Remove YouTube Suggestions: AMO üzerinden normal kurulum; YouTube önerileri/Shorts ve arayüzünü özelleştirmek için.\n\nBu eklentiler Firefox’un resmi AMO dağıtımından indirilir, normal kurulum modundadır ve kullanıcı tarafından devre dışı bırakılabilir/kaldırılabilir. İlk açılışta internet gerekir; geniş site izinleri ve eklentilerin kendi gizlilik politikaları ayrıca gözden geçirilmelidir.
 - Google varsayılan arama; AI'sız DuckDuckGo, Brave Search ve Startpage seçenekleri.
 - Arama önerileri kapalı.
 
