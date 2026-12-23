@@ -10,7 +10,7 @@
 
   const MIN_DISTANCE = 24;
   const MAX_DIRECTIONS = 4;
-  const COMMANDS = Object.freeze({
+  const DEFAULT_COMMANDS = Object.freeze({
     L: 'back',
     R: 'forward',
     U: 'scroll-top',
@@ -23,7 +23,12 @@
     DL: 'next-tab',
     LR: 'duplicate-tab'
   });
+  const ALLOWED_COMMANDS = new Set([
+    'back', 'forward', 'scroll-top', 'scroll-bottom', 'reload',
+    'restore-tab', 'close-tab', 'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab'
+  ]);
 
+  let commandMap = Object.assign({}, DEFAULT_COMMANDS);
   let enabled = true;
   let gesture = null;
   let leftHeld = false;
@@ -122,7 +127,7 @@
     suppressContextMenu = true;
     setTimeout(() => { suppressContextMenu = false; }, 250);
     const key = current.directions.join('');
-    const action = COMMANDS[key];
+    const action = commandMap[key];
     if (action) {
       showIndicator('Kuytu  ·  ' + key + '  ·  ' + action);
       dispatch(action);
@@ -194,16 +199,36 @@
     suppressContextMenu = false;
   }, true);
 
-  browser.storage.local.get({ kuytu_gesture_enabled: true }).then((stored) => {
+  function cleanCommandMap(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return Object.assign({}, DEFAULT_COMMANDS);
+    const result = {};
+    for (const [pattern, action] of Object.entries(value)) {
+      if (/^[LRUD]{1,4}$/.test(pattern) && ALLOWED_COMMANDS.has(action)) {
+        result[pattern] = action;
+      }
+    }
+    return Object.keys(result).length ? result : Object.assign({}, DEFAULT_COMMANDS);
+  }
+
+  browser.storage.local.get({
+    kuytu_gesture_enabled: true,
+    kuytu_gesture_map: DEFAULT_COMMANDS
+  }).then((stored) => {
     enabled = stored.kuytu_gesture_enabled !== false;
+    commandMap = cleanCommandMap(stored.kuytu_gesture_map);
   }).catch(() => { enabled = false; });
 
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !changes.kuytu_gesture_enabled) return;
-    enabled = changes.kuytu_gesture_enabled.newValue !== false;
-    if (!enabled) {
-      gesture = null;
-      hideIndicator();
+    if (area !== 'local') return;
+    if (changes.kuytu_gesture_enabled) {
+      enabled = changes.kuytu_gesture_enabled.newValue !== false;
+      if (!enabled) {
+        gesture = null;
+        hideIndicator();
+      }
+    }
+    if (changes.kuytu_gesture_map) {
+      commandMap = cleanCommandMap(changes.kuytu_gesture_map.newValue);
     }
   });
 })();
