@@ -20,6 +20,18 @@ Availability is based on executable discovery in PATH. Where the local dpkg or p
 
 The Tools panel can inspect a remote Linux environment through a host alias already defined in the user's `~/.ssh/config`. The local daemon invokes OpenSSH with `BatchMode=yes`, `StrictHostKeyChecking=yes`, a short connection timeout and forwarding disabled. Host aliases are restricted to simple characters; credentials and private keys are never collected or persisted by Kuytu. The remote command is fixed and read-only: it reads `/etc/os-release` and checks whether curated executable names are present in PATH. It does not install packages, launch scanners, execute user-supplied shell text, or create a persistent session.
 
+Example SSH config entry (replace the documentation IP and key path with your own values):
+
+```sshconfig
+Host kali-lab
+    HostName 192.0.2.10
+    User kali
+    IdentityFile ~/.ssh/kali_lab_ed25519
+    IdentitiesOnly yes
+```
+
+Before using the panel, connect once with `ssh kali-lab` and verify the displayed host-key fingerprint against the VM console or another trusted channel. Do not accept an unexpected host-key change.
+
 This is an SSH inventory probe, not a VM manager or interactive remote shell. The user must provision the Kali/BlackArch VM, configure SSH access and verify its host key independently. Remote package installation and remote tool execution remain disabled.
 
 ## Tool Assistant
