@@ -55,6 +55,17 @@ class ScopeMatchingTests(unittest.TestCase):
         self.assertFalse(host_in_scope("bad host", ["example.com"]))
         self.assertFalse(host_in_scope("192.0.2.1", ["192.0.2.0/99"]))
 
+    def test_host_override_requires_both_original_and_effective_hosts_in_scope(self):
+        from scope import all_hosts_in_scope
+        self.assertTrue(all_hosts_in_scope(
+            ["example.com", "10.20.30.40"], ["example.com", "10.0.0.0/8"], []
+        ))
+        self.assertFalse(all_hosts_in_scope(
+            ["example.com", "10.20.30.40"], ["example.com"], []
+        ))
+        self.assertFalse(all_hosts_in_scope(
+            ["example.com", "10.20.30.40"], ["example.com", "10.0.0.0/8"], ["10.20.0.0/16"]
+        ))
     def test_repeater_three_argument_contract_and_empty_scope(self):
         # The daemon passes allowlist and denylist as separate arguments.
         self.assertTrue(host_in_scope("api.example.com", ["example.com"], []))

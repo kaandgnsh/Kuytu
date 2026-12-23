@@ -100,6 +100,15 @@ def host_in_scope(host: str, allow_rules: Any, deny_rules: Any = None) -> bool:
     return any(_rule_matches(clean_host, address, rule) for rule in allow)
 
 
+def all_hosts_in_scope(hosts: Any, allow_rules: Any, deny_rules: Any = None) -> bool:
+    """Require every relevant request/override host to pass the same scope policy."""
+    if not isinstance(hosts, (list, tuple, set)):
+        return False
+    clean_hosts = [host for host in hosts if isinstance(host, str) and host.strip()]
+    if not clean_hosts:
+        return False
+    return all(host_in_scope(host, allow_rules, deny_rules) for host in clean_hosts)
+
 def normalize_proxy_state(
     raw_state: Mapping[str, Any] | None,
     defaults: Mapping[str, Any] | None = None,

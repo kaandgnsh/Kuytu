@@ -40,7 +40,7 @@ _ADDON_DIR = str(Path(__file__).resolve().parent)
 if _ADDON_DIR not in sys.path:
     sys.path.insert(0, _ADDON_DIR)
 
-from scope import host_in_scope, normalize_proxy_state
+from scope import all_hosts_in_scope, host_in_scope, normalize_proxy_state
 
 
 MAX_BODY_BYTES = int(os.environ.get("KUYTU_MAX_BODY_BYTES", str(2 * 1024 * 1024)))
@@ -500,7 +500,10 @@ class KuytuProxyAddon:
         if self._state.get("scope_enforce", False):
             scope_rules = self._state.get("scope") or []
             deny_rules = self._state.get("scope_denylist") or []
-            in_scope = host_in_scope(host, scope_rules, deny_rules)
+            # Validate both the URL host and the effective upstream host after
+            # a host override; checking only the original URL can escape scope.
+            effective_host = flow.request.pretty_host
+            in_scope = all_hosts_in_scope([host, effective_host], scope_rules, deny_rules)
         else:
             in_scope = True
         flow.metadata["kuytu_in_scope"] = in_scope
