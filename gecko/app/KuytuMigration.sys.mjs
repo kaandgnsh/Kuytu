@@ -770,9 +770,9 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   let profile = profiles[0];
   if (profiles.length > 1) {
     const labels = profiles.map(item => `${item.name} — ${item.path}`);
-    const selected = { value: 0 };
-    if (!Services.prompt.select(window, `${browserLabel} profili seç`, "Aktarılacak profili seç:", labels.length, labels, selected)) return;
-    profile = profiles[selected.value];
+    const selectedProfile = { value: 0 };
+    if (!Services.prompt.select(window, `${browserLabel} profili seç`, "Aktarılacak profili seç:", labels.length, labels, selectedProfile)) return;
+    profile = profiles[selectedProfile.value];
     if (!profile) return;
   }
 
@@ -796,7 +796,6 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   }));
   sessionStats.sort((a, b) => b.modified - a.modified);
   const sessionPath = sessionStats[0]?.path || null;
-
   const cookieCandidates = [
     PathUtils.join(profile.path, "Network", "Cookies"),
     PathUtils.join(profile.path, "Cookies"),
@@ -810,51 +809,61 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   const hasLogins = await IOUtils.exists(loginPath);
   const hasBookmarks = await IOUtils.exists(bookmarksPath);
   const hasHistory = await IOUtils.exists(historyPath);
-
   if (!sessionPath && !cookiePath && !hasLogins && !hasBookmarks && !hasHistory) {
     Services.prompt.alert(window, "Profil verisi bulunamadı", "Seçilen profilde aktarılabilir yer imi, geçmiş, oturum, çerez veya parola verisi bulunamadı.");
     return;
   }
-  const accepted = Services.prompt.confirm(
-    window,
-    `${browserLabel} profilini aktar`,
-    `Profil: ${profile.name}\n\nBulunan veriler:\n• Yer imleri: ${hasBookmarks ? "var" : "yok"}\n• Geçmiş: ${hasHistory ? "var" : "yok"}\n• Oturum ve sekme grupları: ${sessionPath ? "var" : "yok"}\n• Çerezler: ${cookiePath ? "var" : "yok"}\n• Parolalar: ${hasLogins ? "veritabanı var" : "yok"}\n\nKaynak tarayıcı tamamen kapalı olmalı. Desteklenen şifreleme biçimleri ve OS anahtarlığı erişimi gereklidir. Yer imleri ve geçmiş tekrar aktarılırsa yinelenen kayıt/ziyaretler oluşabilir.\n\nDevam edilsin mi?`
-  );
-  if (!accepted) return;
 
-  if (hasBookmarks && Services.prompt.confirm(
-    window,
-    `${browserLabel} yer imlerini aktar`,
-    "Yer imi klasörleri ve URL'ler Kuytu'ya eklenecek. Mevcut URL'ler atlanır; kaynak klasör yapısı korunur. Devam edilsin mi?"
-  )) {
+  const selected = chooseMigrationDataTypes({
+    title: `${browserLabel} profilini aktar`,
+    profile: `Profil: ${profile.name}\n${profile.path}`,
+    warning: "Kaynak tarayıcı tamamen kapalı olmalı. Kaynak veritabanları salt okunur açılır. Çerezler ve parolalar hassas veridir ve varsayılan olarak seçili değildir. Yalnızca Linux OS anahtarlığında bulunan desteklenen v11 kayıtları çözülebilir; v12/v20 kayıtları atlanır.",
+    items: [
+      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: "Bookmarks JSON dosyası", available: hasBookmarks, checked: true },
+      { id: "history", label: "Gezinme geçmişi", detail: "History SQLite veritabanı", available: hasHistory, checked: true },
+      { id: "session", label: "Açık sekmeler ve sekme grupları", detail: "En yeni bulunan SNSS Session dosyası", available: Boolean(sessionPath), checked: true },
+      { id: "cookies", label: "Çerezler", detail: "Cookies SQLite veritabanı; web oturumlarını açabilir", available: Boolean(cookiePath), checked: false },
+      { id: "passwords", label: "Kayıtlı parolalar", detail: "Login Data SQLite veritabanı; OS anahtarlığı gerekir", available: hasLogins, checked: false },
+    ],
+  });
+  if (!selected) return;
+
+  const report = [];
+  if (selected.has("bookmarks")) {
     try {
       const info = await IOUtils.stat(bookmarksPath);
-      if (info.size > 64 * 1024 * 1024) throw new Error("Chromium Bookmarks exceeds the 64 MiB safety limit.");
+      if (info.size > 64 * 1024 * 1024) throw new Error("Bookmarks dosyası 64 MiB sınırını aşıyor.");
       const result = await importChromiumBookmarks(bookmarksPath, browserLabel);
-      Services.prompt.alert(window, "Yer imi aktarımı", `İçe aktarılan yer imi/klasör öğesi: ${result.imported}\nYinelenen URL nedeniyle atlanan: ${result.skippedDuplicates || 0}`);
+      report.push(`Yer imleri: ${result.imported}; yinelenen URL nedeniyle atlanan: ${result.skippedDuplicates || 0}`);
     } catch (error) {
-      Services.prompt.alert(window, "Yer imi aktarımı başarısız", error.message);
+      report.push(`Yer imi aktarımı başarısız: ${error.message}`);
     }
   }
-  if (hasHistory && Services.prompt.confirm(
-    window,
-    `${browserLabel} geçmişini aktar`,
-    "Ziyaret zamanları ve sayfa adresleri Kuytu geçmişine eklenecek. Aynı URL, ziyaret zamanı ve geçiş türündeki mevcut ziyaretler atlanır. Devam edilsin mi?"
-  )) {
+  if (selected.has("history")) {
     try {
       const info = await IOUtils.stat(historyPath);
-      if (info.size > 1024 * 1024 * 1024) throw new Error("Chromium History exceeds the 1 GiB safety limit.");
+      if (info.size > 1024 * 1024 * 1024) throw new Error("History veritabanı 1 GiB sınırını aşıyor.");
       const result = await importChromiumHistory(historyPath);
-      Services.prompt.alert(window, "Geçmiş aktarımı", `İçe aktarılan sayfa: ${result.imported}\nZiyaret kaydı: ${result.visits}\nYinelenen ziyaret nedeniyle atlanan: ${result.skippedDuplicates || 0}`);
+      report.push(`Geçmiş sayfası: ${result.imported}; ziyaret: ${result.visits}; yinelenen ziyaret nedeniyle atlanan: ${result.skippedDuplicates || 0}`);
     } catch (error) {
-      Services.prompt.alert(window, "Geçmiş aktarımı başarısız", error.message);
+      report.push(`Geçmiş aktarımı başarısız: ${error.message}`);
     }
   }
-  if (sessionPath) await importChromiumSession(browserKey, browserLabel, sessionPath);
-  if (cookiePath) await importChromiumCookies(browserKey, browserLabel, cookiePath);
-  if (hasLogins) await importChromiumLogins(browserKey, browserLabel, loginPath);
+  if (selected.has("session")) {
+    await importChromiumSession(browserKey, browserLabel, sessionPath);
+    report.push("Oturum aktarımı ayrı oturum raporunda ayrıntılandırıldı.");
+  }
+  if (selected.has("cookies")) {
+    await importChromiumCookies(browserKey, browserLabel, cookiePath);
+    report.push("Çerez aktarımı ayrı çerez raporunda ayrıntılandırıldı.");
+  }
+  if (selected.has("passwords")) {
+    await importLinuxChromiumLogins(loginPath, browserKey);
+    report.push("Parola aktarımı ayrı parola raporunda ayrıntılandırıldı.");
+  }
+  if (!report.length) report.push("Seçilen veri türlerinden hiçbiri aktarılmadı.");
+  Services.prompt.alert(window, `${browserLabel} profil aktarımı raporu`, report.join("\n\n"));
 }
-
 async function importFirefoxCookieDatabase() {
   const file = await chooseFile(
     "Firefox cookies.sqlite veritabanını seç",
