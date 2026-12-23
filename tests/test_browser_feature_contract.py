@@ -364,5 +364,15 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("https://tr.wikipedia.org/*", manifest["permissions"])
 
 
+    def test_newtab_packager_enforces_manifest_csp_and_document_contract(self):
+        package_script = (ROOT / "scripts" / "package-newtab.py").read_text(encoding="utf-8")
+        self.assertIn("EXPECTED_PERMISSIONS", package_script)
+        self.assertIn("class DocumentContract(HTMLParser)", package_script)
+        self.assertIn("document.duplicates", package_script)
+        self.assertIn("document.remote_scripts", package_script)
+        self.assertIn("validate_source(manifest)", package_script)
+        self.assertIn('source.count(\'$("artwork-reset").addEventListener("click"\') != 1', package_script)
+
+
 if __name__ == "__main__":
     unittest.main()
