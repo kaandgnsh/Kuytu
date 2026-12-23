@@ -47,7 +47,9 @@ export function buildFirefoxBookmarkTree(rows) {
     const lastModified = Number(row.lastModified || 0);
     const dates = {};
     if (dateAdded > 0) dates.dateAdded = new Date(Math.floor(dateAdded / 1000));
-    if (lastModified > 0) dates.lastModified = new Date(Math.floor(lastModified / 1000));
+    if (lastModified > 0 || dateAdded > 0) {
+      dates.lastModified = new Date(Math.floor(Math.max(lastModified, dateAdded) / 1000));
+    }
 
     if (type === 1) {
       const url = safeBookmarkURL(row.url || "");
