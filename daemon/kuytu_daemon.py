@@ -1595,7 +1595,10 @@ class KuytuDaemon:
         except (OSError, subprocess.TimeoutExpired) as exc:
             return {"available": False, "exists": False, "reason": str(exc)}
         if result.returncode != 0:
-            return {"available": True, "exists": False, "name": self.KUYTU_LAB_NETWORK}
+            error_text = (result.stderr or result.stdout or "").strip()
+            if "not found" in error_text.lower() or "no such network" in error_text.lower():
+                return {"available": True, "exists": False, "name": self.KUYTU_LAB_NETWORK}
+            raise RuntimeError((error_text or "Docker network inspection failed.")[:1200])
         try:
             rows = json.loads(result.stdout)
             network = rows[0] if isinstance(rows, list) and rows else {}
