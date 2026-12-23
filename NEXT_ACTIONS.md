@@ -69,9 +69,11 @@
 - [ ] Firefox kaynak profillerinden yer imleri, geçmiş, parolalar, çerezler ve açık sekmeleri ayrı ayrı doğrula; yerleşik migrator'ın gerçekten sunduğu kaynaklarla sınırlı kalma.
 - [x] Kilitli ESR 153.9.0 kaynağında Linux BraveProfileMigrator kaydı, Brave profil yolu ve anahtarlık tanımları doğrulandı; her derleme öncesi gecko-verify-migrators.py ile yeniden kontrol edilir. Bu migrator çerez/açık sekme aktarımı sağlamaz.
 - [ ] Brave/Chromium çerez aktarımını OS anahtarlığına bağlı yerel ve fail-closed uygulama.
-- [ ] Brave oturum verisinden sekme gruplarını (ad, renk, sıra) ve her grubun sekmelerini ayrı aktar; grup eşleşmesi başarısızsa sekmeleri kaybetmeden grup dışı aç.
+- [x] Firefox JSONLZ4/JSON oturum dosyalarından açık sekmeleri ve grup ad/renk/daraltılmış durumunu aktar; desteklenmeyen URL'leri atla.
+- [x] Chromium/Brave SNSS v1/v3 oturum dosyalarından sekmeleri ve grup metadata'sını aktar; grup oluşturulamazsa sekmeleri açık bırak ve raporla.
+- [ ] Chromium/Brave SNSS v5 OS-şifreli oturum dosyaları için güvenli OS anahtarlığı entegrasyonu.
 - [ ] Çerez ve parola aktarımını ayrı, varsayılan kapalı onaylara bağla; hiçbir hassas veriyi loglama veya ağa gönderme.
-- [ ] Firefox, Brave ve Chromium'un kopya profilleriyle aktarım/çakışma/bozuk oturum/anahtarlık kilitli testleri.
+- [ ] Firefox, Brave ve Chromium'un kopya profilleriyle runtime aktarım/çoklu pencere/bozuk oturum/şifreli SNSS testleri.
 - [ ] Aktarım tamamlanma raporu ve yinelenen kayıt davranışı.
 
 ## Aşama 3 — Kullanıcı deneyimi
