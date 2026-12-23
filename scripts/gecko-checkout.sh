@@ -12,7 +12,7 @@ usage() {
   cat <<'EOF'
 Usage: bash scripts/gecko-checkout.sh [--yes] [destination]
 
-Clones the reviewed Firefox ESR 153 source candidate into a separate directory,
+Clones the locked Firefox ESR 153.9.0 release into a separate directory,
 checks out the exact recorded commit, and verifies the resulting HEAD.
 
 Options:
