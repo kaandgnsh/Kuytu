@@ -8,14 +8,16 @@ icons="$data_home/icons/hicolor/scalable/apps"
 mkdir -p "$applications" "$icons"
 install -m 644 "$repo_root/icon/kuytu.svg" "$icons/kuytu.svg"
 
-cat > "$applications/kuytu.desktop" <<EOF
+write_desktop() {
+  local file="$1" name="$2" args="$3" comment="$4"
+  cat > "$applications/$file" <<EOF
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Kuytu
+Name=$name
 GenericName=Web Browser
-Comment=Kendi alanında, kendi web tarayıcın
-Exec=/bin/bash "$repo_root/scripts/gecko-run.sh" %U
+Comment=$comment
+Exec=/bin/bash "$repo_root/scripts/gecko-run.sh" $args %U
 Icon=kuytu
 Terminal=false
 Categories=Network;WebBrowser;
@@ -23,9 +25,15 @@ MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/
 StartupNotify=true
 StartupWMClass=firefox
 EOF
+}
+
+write_desktop "kuytu.desktop" "Kuytu" "--mode normal" "Günlük gezinme profili"
+write_desktop "kuytu-strict.desktop" "Kuytu — Sıkı" "--mode strict" "Ayrı ve daha katı gizlilik profili"
+write_desktop "kuytu-pentest.desktop" "Kuytu — Pentest" "--mode pentest" "Yetkili güvenlik testleri için ayrı profil"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$applications" || true
 fi
-printf 'Kuytu uygulama menüsüne eklendi. Başlatmak için Kuytu simgesini kullan.\n'
-printf 'Profil: %s/kuytu/profiles/default\n' "${XDG_CONFIG_HOME:-${HOME}/.config}"
+printf 'Kuytu, Kuytu — Sıkı ve Kuytu — Pentest uygulama menüsüne eklendi.\n'
+printf 'Profiller: %s/kuytu/profiles/\n' "${XDG_CONFIG_HOME:-${HOME}/.config}"
+printf 'Gizli oturum: bash scripts/gecko-run.sh --private\n'
