@@ -88,7 +88,11 @@ def main() -> int:
             path = SOURCE / name
             if not path.is_file():
                 raise SystemExit(f"Missing extension source: {path}")
-            archive.write(path, name)
+            entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     with zipfile.ZipFile(OUTPUT) as archive:
         if sorted(archive.namelist()) != sorted(FILES):
             raise SystemExit("XPI contents do not match the expected file set.")
