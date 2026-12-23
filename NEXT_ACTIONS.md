@@ -8,7 +8,7 @@
 - [x] Başlangıç adayı ESR 153.9.0 (23.12.2026); hareketli esr153 dalı commit'i aday olarak kaydedildi: gecko/UPSTREAM.candidate.
 - [ ] 153.9.0 resmi release tag'i ile esr153 dalının commit/patch ilişkisini kaynak checkout'unda karşılaştır; kullanıcı onayı olmadan kalıcı pin yapma.
 - [ ] Resmi kaynak commit SHA'sını ve indirilen kaynakların checksum'larını kaydet.
-- [ ] Kaynağı Kuytu deposunun içine gömmek yerine ayrı çalışma ağacına al; lisans ve upstream geçmişini koru.
+- [x] Kaynağı Kuytu deposunun içine gömmek yerine ayrı çalışma ağacına alacak güvenli checkout betiği eklendi (scripts/gecko-checkout.sh); henüz yerel olarak çalıştırılmadı.
 - [ ] CachyOS/Arch build bağımlılıklarını Mozilla'nın güncel build dokümanına göre doğrula.
 - [ ] Firefox bootstrap işlemini çalıştır ve ortam manifestini kaydet.
 - [ ] Temiz upstream ESR build'ini ve ./mach run smoke testini gerçekleştir.
