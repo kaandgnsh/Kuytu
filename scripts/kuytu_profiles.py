@@ -237,7 +237,7 @@ def adopt_profile_user_js(profiles_dir: pathlib.Path, mode: str) -> dict[str, An
         raise FileNotFoundError("Profile user.js is missing")
     metadata["user_js_sha256"] = hashlib.sha256(user_js_path.read_bytes()).hexdigest()
     metadata["user_js_adopted_utc"] = dt.datetime.now(dt.timezone.utc).isoformat()
-    _atomic_write(metadata_path, json.dumps(metadata, indent=2) + "\\n")
+    _atomic_write(metadata_path, json.dumps(metadata, indent=2) + "\n")
     return {"mode": mode, "path": str(target), "adopted": True}
 
 
