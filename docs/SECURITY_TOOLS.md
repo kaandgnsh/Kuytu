@@ -16,6 +16,12 @@ The panel discovers installed binaries for network discovery (Nmap, Masscan), pa
 
 Availability is based on executable discovery in PATH. Where the local dpkg or pacman database has a matching installed package, Kuytu also displays that package's installed version; manually installed binaries without package metadata are shown without a version. A missing binary does not imply the package is available in the configured repositories. Actual binary self-reported version compatibility, GUI launch and service lifecycle remain future work.
 
+## Remote Kali / BlackArch inventory over SSH
+
+The Tools panel can inspect a remote Linux environment through a host alias already defined in the user's `~/.ssh/config`. The local daemon invokes OpenSSH with `BatchMode=yes`, `StrictHostKeyChecking=yes`, a short connection timeout and forwarding disabled. Host aliases are restricted to simple characters; credentials and private keys are never collected or persisted by Kuytu. The remote command is fixed and read-only: it reads `/etc/os-release` and checks whether curated executable names are present in PATH. It does not install packages, launch scanners, execute user-supplied shell text, or create a persistent session.
+
+This is an SSH inventory probe, not a VM manager or interactive remote shell. The user must provision the Kali/BlackArch VM, configure SSH access and verify its host key independently. Remote package installation and remote tool execution remain disabled.
+
 ## Tool Assistant
 
 The Tools panel includes a curated helper for Nmap, Masscan, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, SSLScan, testssl.sh, John the Ripper, Hashcat, dig, WHOIS, ClamAV, tcpdump and Hydra. It returns short usage notes and a copyable argument-array preview; it never invokes a shell or launches a tool. Network-active examples are pinned to loopback lab services. Offline hash examples use explicit local file placeholders and warn that only owned or explicitly authorised hashes may be audited. Local file and packet-capture examples are also previews only.
