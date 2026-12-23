@@ -13,6 +13,12 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
+python3 - <<'PY'
+import sys
+if sys.version_info < (3, 10):
+    raise SystemExit("Kuytu için Python 3.10 veya üstü gerekli.")
+PY
+
 mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"
 python3 -m venv "$VENV"
 "$VENV/bin/python" -m pip install --upgrade pip
@@ -23,13 +29,16 @@ cat > "$BIN_DIR/kuytu-browser" <<EOF
 exec "$VENV/bin/kuytu-browser" "\$@"
 EOF
 chmod 755 "$BIN_DIR/kuytu-browser"
-
 install -m 644 "$ROOT/icon/kuytu.svg" "$ICON_DIR/kuytu.svg"
-cat > "$DESKTOP_DIR/kuytu.desktop" <<EOF
+
+write_desktop() {
+  local file="$1" name="$2" args="$3" comment="$4"
+  cat > "$DESKTOP_DIR/$file" <<EOF
 [Desktop Entry]
-Name=Kuytu
-Comment=Bağımsız masaüstü web tarayıcısı
-Exec=$BIN_DIR/kuytu-browser %U
+Version=1.0
+Name=$name
+Comment=$comment
+Exec=$BIN_DIR/kuytu-browser $args %U
 Icon=kuytu
 Terminal=false
 Type=Application
@@ -38,6 +47,11 @@ MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/
 StartupNotify=true
 StartupWMClass=Kuytu
 EOF
+}
+write_desktop "kuytu.desktop" "Kuytu" "" "Son kullanılan Kuytu modunda aç"
+write_desktop "kuytu-normal.desktop" "Kuytu — Normal" "--mode normal" "Günlük gezinme profili"
+write_desktop "kuytu-strict.desktop" "Kuytu — Sıkı" "--mode strict" "Geçici ve sıkı gizlilik profili"
+write_desktop "kuytu-pentest.desktop" "Kuytu — Pentest" "--mode pentest" "Yetkili güvenlik testleri profili"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$DESKTOP_DIR" || true
@@ -48,7 +62,7 @@ fi
 
 echo "Kuytu kuruldu."
 echo "Başlat: $BIN_DIR/kuytu-browser"
-echo "Masaüstü menüsünde: Kuytu"
+echo "Uygulama menüsünde Kuytu, Kuytu — Normal, Kuytu — Sıkı ve Kuytu — Pentest."
 if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
   echo "Not: ~/.local/bin PATH içinde değil. Oturumu yenile veya PATH'e ekle."
 fi
