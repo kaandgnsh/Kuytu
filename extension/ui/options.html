@@ -56,6 +56,20 @@
   <span><b data-i18n="gesturesEnable">Fare ve rocker hareketlerini etkinleştir</b><small data-i18n="gesturesMap">← geri • → ileri • ↑ başa • ↓ sona • ↓→ sekmeyi kapat • ↑→ yeni sekme</small></span>
   <input id="gestures-enabled" type="checkbox">
 </label>
+<label class="field-label" for="gesture-map" data-i18n="gestureMapLabel">Hareket eşlemeleri • her satıra bir kural</label>
+<textarea id="gesture-map" rows="7" spellcheck="false">L back
+R forward
+U scroll-top
+D scroll-bottom
+UD reload
+DU restore-tab
+DR close-tab
+UR new-tab
+UL previous-tab
+DL next-tab
+LR duplicate-tab</textarea>
+<p id="gesture-settings-status" class="status" role="status" aria-live="polite"></p>
+<button id="save-gestures" class="secondary" type="button" data-i18n="saveGestures">Hareket eşlemelerini kaydet</button>
 </section>
 <section class="card">
 <h2 data-i18n="sponsorTitle">YouTube SponsorBlock</h2>
