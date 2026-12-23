@@ -25,7 +25,7 @@ Depo ağacında 88 öğe incelendi. Mevcut çalışma zamanı ve eski prototip:
 
 - 23 Aralık 2026 itibarıyla Mozilla'nın güncel ESR ana hattı Firefox ESR 153; son görülen nokta sürümü 153.9.0 (8 Aralık 2026).
 - Bu sürüm yalnızca başlangıç adayıdır; kullanıcıya sorulmadan kalıcı taban/branch kilidi sayılmaz.
-- İlk gerçek kaynak checkout'unda resmi Mozilla release tag/branch, commit SHA, kaynak arşiv hash'i ve güvenlik güncelleme hattı doğrulanıp gecko/UPSTREAM.lock içinde sabitlenmelidir.
+- Mozilla'nın resmi GitHub aynasında esr153 dalı ve dal başı commit'i doğrulandı. Aday kayıt: [gecko/UPSTREAM.candidate](../gecko/UPSTREAM.candidate). Bu hareketli dal henüz kalıcı kilit değildir; ilk kaynak checkout'unda resmi 153.9.0 tag/branch ilişkisi, commit SHA, kaynak checksum'u ve güvenlik güncelleme hattı karşılaştırılmalıdır. Onaydan sonra gecko/UPSTREAM.lock oluşturulmalıdır.
 - ESR ana hattı ve güncel patch seviyesi ayrı kavramlardır: Kuytu, güvenlik düzeltmelerini takip etmek için ESR 153 nokta sürümlerini izlemelidir.
 
 Kaynaklar:
@@ -75,7 +75,8 @@ Kuytu geliştirme ortamı için:
 ## 5. Aşamalı uygulama
 
 ### G0 — Upstream sabitleme
-- [ ] Mozilla ESR 153 resmi source branch/tag doğrula.
+- [x] Mozilla ESR 153 upstream dalı esr153 ve dal başı commit'i GitHub API üzerinden doğrulandı (aday kaydı: gecko/UPSTREAM.candidate).
+- [ ] 153.9.0 release tag'i ile hareketli esr153 dalı arasındaki farkı ve tam patch seviyesini kaynak checkout'unda doğrula.
 - [ ] Commit SHA ve kaynak checksum kaydet.
 - [ ] Mozilla MPL-2.0 ve üçüncü taraf lisans bildirimlerini koruma akışını kur.
 - [ ] gecko/UPSTREAM.lock üret.
