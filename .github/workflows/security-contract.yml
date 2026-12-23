@@ -64,7 +64,8 @@ jobs:
       - name: Verify privileged message boundary
         run: node tests/test_message_guard.js
 
-      - name: Run security tool and scope contracts
-        run: |
-          python3 -m unittest discover -s tests -p 'test_security_tools.py' -v
-          python3 -m unittest discover -s tests -p 'test_scope_contract.py' -v
+      - name: Run security tool tests
+        run: python3 -m unittest discover -s tests -p 'test_security_tools.py' -v
+
+      - name: Run fail-closed scope tests
+        run: python3 -m unittest discover -s tests -p 'test_scope_contract.py' -v
