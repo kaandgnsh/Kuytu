@@ -66,3 +66,33 @@ h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.1px; }
 @media (max-width: 700px) { .shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .welcome { margin-top: 75px; } }
 @media (max-width: 520px) { .shell { width: min(100% - 28px, 980px); } .shortcut-form { grid-template-columns: 1fr; } .editor { padding: 16px; } .footer { gap: 10px; flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+
+/* Optional-to-disable, enabled-by-default Wikimedia Commons artwork. */
+.artwork-backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-position: center; background-size: cover; background-repeat: no-repeat; opacity: 0; transition: opacity .35s ease; }
+.shell { position: relative; z-index: 1; }
+body.has-artwork { background: #101612; color: #f2f5f2; }
+body.has-artwork .artwork-backdrop { opacity: 1; }
+body.has-artwork::after { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgb(8 13 10 / 58%), rgb(8 13 10 / 72%)); }
+body.has-artwork .brand, body.has-artwork h1, body.has-artwork h2, body.has-artwork .shortcut { color: #f2f5f2; }
+body.has-artwork .eyebrow { color: #b5d9bd; }
+body.has-artwork .subheading, body.has-artwork .footer { color: #d0d9d1; }
+body.has-artwork .search, body.has-artwork .shortcut:hover, body.has-artwork .editor { background: rgb(19 27 21 / 88%); border-color: rgb(226 239 228 / 22%); }
+body.has-artwork .search input, body.has-artwork .search-engine { color: #f2f5f2; }
+body.has-artwork .search input::placeholder { color: #bdc9bf; }
+body.has-artwork .search-engine { background: transparent; border-color: rgb(226 239 228 / 22%); }
+body.has-artwork .shortcut-icon { background: rgb(19 27 21 / 88%); border-color: rgb(226 239 228 / 22%); }
+body.has-artwork .artwork-credit { color: #e3ece5; }
+.appearance-settings { margin-bottom: 22px; padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg); }
+.appearance-settings h2 { margin-bottom: 12px; }
+.appearance-toggle { display: flex; align-items: flex-start; gap: 11px; cursor: pointer; }
+.appearance-toggle input { width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--accent); }
+.appearance-toggle span { display: grid; gap: 5px; }
+.appearance-toggle strong { font-size: 13px; }
+.appearance-toggle small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+#artwork-status { margin: 10px 0 0; }
+.artwork-credit { max-width: 48%; overflow: hidden; color: var(--muted); font-size: 10px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.artwork-credit[hidden] { display: none; }
+.search-engine { max-width: 126px; min-width: 88px; padding: 0 5px; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 12px; }
+@media (max-width: 700px) { .artwork-credit { max-width: 100%; } .search-engine { max-width: 104px; min-width: 78px; } }
+@media (prefers-reduced-motion: reduce) { .artwork-backdrop { transition: none; } }
