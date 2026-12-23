@@ -97,6 +97,8 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn('browser/base/content/kuytu-firefox-cookies.sys.mjs', prepare)
         self.assertIn('browser/base/content/kuytu-firefox-places.sys.mjs', prepare)
         self.assertIn('browser/base/content/kuytu-chromium-places.sys.mjs', prepare)
+        self.assertIn('browser/base/content/kuytu-migration-dialog.xhtml', prepare)
+        self.assertIn('browser/base/content/kuytu-migration-dialog.js', prepare)
         self.assertIn("release_commit:", (ROOT / "gecko" / "UPSTREAM.lock").read_text(encoding="utf-8"))
 
     def test_pinned_migrator_verifier_checks_brave_and_documents_session_limit(self):
@@ -112,6 +114,13 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn(".kuytu-migration-managed-files.json", prepare)
         self.assertIn("managed_hashes.get(relative) != current_hash", prepare)
         self.assertIn("Could not locate the final </window>", prepare)
+        self.assertIn("Could not locate the final </window>", prepare)
+        dialog = (ROOT / "gecko" / "app" / "kuytu-migration-dialog.xhtml").read_text(encoding="utf-8")
+        dialog_script = (ROOT / "gecko" / "app" / "kuytu-migration-dialog.js").read_text(encoding="utf-8")
+        self.assertIn("kuytu-migration-dialog.js", dialog)
+        self.assertIn("checkbox[data-kuytu-id]", dialog_script)
+        self.assertIn("item.checked && item.available", dialog_script)
+        self.assertIn("result.selected = selected", dialog_script)
 
 
 if __name__ == "__main__":
