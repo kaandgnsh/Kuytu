@@ -46,9 +46,11 @@
 - [x] Sidebar Security Tools paneli ve regresyon testleri.
 - [x] Debian/Arch paket adı farklılıkları için eşlemeler ve BlackArch depo etkinlik uyarısı.
 - [x] Yerel dpkg/pacman veritabanından paket sürümü okuma; dış komut çalıştırma yok.
+- [x] Kullanıcının SSH config takma adıyla Kali/BlackArch uzaktan envanter denetimi; strict host-key doğrulaması, forwarding kapalı, sabit salt-okunur komut.
 - [x] Nmap, Masscan, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, TLS, John, Hashcat, DNS, ClamAV, tcpdump ve Hydra için rehber/komut önizleme yardımcısı.
 - [ ] Kali ve BlackArch üzerinde gerçek test; paket isimlerini canlı depolarla doğrula.
-- [ ] Güvenli VM/container laboratuvarı, araç başlatma adaptörleri, süreç denetimi ve loglar.
+- [ ] VM/container yaşam döngüsü ve izole laboratuvar ağlarını yönetme; SSH envanter denetimi VM yönetimi değildir.
+- [ ] Uzak araçları çalıştırma için ayrı yetki/kapsam protokolü, süreç denetimi ve loglar.
 - [ ] Aktif araçların her biri için Scan Center ile ortak açık kapsam/yetki kapısı.
 
 ## Aşama 3 — Kullanıcı deneyimi
