@@ -174,6 +174,44 @@ class HistoryDialog(QDialog):
         return item.data(Qt.ItemDataRole.UserRole) if item else None
 
 
+class PermissionsDialog(QDialog):
+    def __init__(self, profile: QWebEngineProfile, parent=None):
+        super().__init__(parent)
+        self.profile = profile
+        self.setWindowTitle("Site izinleri")
+        self.resize(640, 420)
+        layout = QVBoxLayout(self)
+        self.items = QListWidget()
+        layout.addWidget(self.items)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        reset = buttons.addButton("Seçili izni sıfırla", QDialogButtonBox.ButtonRole.ActionRole)
+        reset.clicked.connect(self.reset_selected)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.permission_by_item = {}
+        self.refresh()
+
+    def refresh(self):
+        self.items.clear()
+        self.permission_by_item.clear()
+        for permission in self.profile.listAllPermissions():
+            origin = permission.origin().toString()
+            feature = getattr(permission.permissionType(), "name", str(permission.permissionType()))
+            state = getattr(permission.state(), "name", str(permission.state()))
+            item = QListWidgetItem(f"{origin} — {feature} — {state}")
+            self.items.addItem(item)
+            self.permission_by_item[id(item)] = permission
+        if self.items.count() == 0:
+            self.items.addItem("Kaydedilmiş site izni yok.")
+
+    def reset_selected(self):
+        item = self.items.currentItem()
+        permission = self.permission_by_item.get(id(item)) if item else None
+        if permission and permission.isValid():
+            permission.reset()
+            self.refresh()
+
+
 class DownloadsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -303,6 +341,10 @@ class KuytuWindow(QMainWindow):
                 QWebEngineProfile.PersistentCookiesPolicy.ForcePersistentCookies
             )
 
+        permission_policy = QWebEngineProfile.PersistentPermissionsPolicy
+        self.profile.setPersistentPermissionsPolicy(
+            permission_policy.StoreInMemory if self.ephemeral else permission_policy.StoreOnDisk
+        )
         self.interceptor = PrivacyHeaders(self)
         self.profile.setUrlRequestInterceptor(self.interceptor)
         self.profile.setDownloadPath(str(self.download_directory))
@@ -434,6 +476,7 @@ class KuytuWindow(QMainWindow):
 
         tools_menu = bar.addMenu("Araçlar")
         self._menu_action(tools_menu, "İndirmeler", self.show_downloads, "Ctrl+J")
+        self._menu_action(tools_menu, "Site izinlerini yönet…", self.show_permissions)
         self.freeze_action = QAction("Arka plan sekmelerini otomatik dondur", self)
         self.freeze_action.setCheckable(True)
         self.freeze_action.setChecked(self.auto_freeze_enabled)
@@ -693,6 +736,10 @@ class KuytuWindow(QMainWindow):
                 dialog.accept()
 
         dialog.items.itemDoubleClicked.connect(open_history_item)
+        dialog.exec()
+
+    def show_permissions(self):
+        dialog = PermissionsDialog(self.profile, self)
         dialog.exec()
 
     def show_downloads(self):
