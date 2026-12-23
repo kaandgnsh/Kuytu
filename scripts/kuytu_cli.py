@@ -55,7 +55,7 @@ def require_web_ext_node() -> bool:
 
 
 def resolve_browser(explicit: str | None = None, which=shutil.which) -> str | None:
-    """Resolve a native LibreWolf binary or a supported Flatpak target."""
+    """Resolve a native LibreWolf executable; sandboxed Flatpak is not supported yet."""
     if explicit:
         if "/" in explicit or explicit.startswith("."):
             path = Path(explicit).expanduser()
