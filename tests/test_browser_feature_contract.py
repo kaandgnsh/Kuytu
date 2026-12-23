@@ -39,6 +39,8 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("credentials: 'omit'", source)
         self.assertIn("referrerPolicy: 'no-referrer'", source)
         self.assertIn("actionTypes: JSON.stringify(['skip'])", source)
+        self.assertIn("videoDuration: Number(item.videoDuration) || null", source)
+        self.assertIn("difference / segmentLength) < 0.05", source)
         self.assertNotIn("videoID: videoId", source)
 
     def test_sponsorblock_targets_youtube_only(self):
