@@ -9,7 +9,7 @@ const TEXT = {
     requestHeaders:'İstek başlıkları',responseHeaders:'Yanıt başlıkları',requestBody:'İstek gövdesi',responseBody:'Yanıt gövdesi',
     redactionNote:'Detaylar hassas başlıklar ve bilinen token biçimleri maskelenerek istenir.',
     findingsTitle:'Pasif güvenlik bulguları',findingsHint:'Bulgular, yakalama proxy’sinin gözlemlediği yanıtlardan üretilir; manuel doğrulama gerekir.',
-    exportSarif:'SARIF indir',exportFindingsMd:'Markdown indir',findingsExportReady:'Bulgular raporu indirme listesine eklendi.',
+    exportSarif:'SARIF indir',exportFindingsMd:'Markdown indir',exportFindingsJson:'JSON indir',exportFindingsHtml:'HTML indir',findingsExportReady:'Bulgular raporu indirme listesine eklendi.',
     close:'Kapat',footer:'Yerel çalışma alanı • Veriler bu cihazda tutulur',
     emptyTraffic:'Henüz yakalanmış trafik yok.',emptyFindings:'Henüz pasif bulgu yok.',
     loadError:'Veriler yüklenemedi: {error}',exportReady:'HAR dosyası indirme listesine eklendi.',
@@ -36,7 +36,7 @@ const TEXT = {
     requestHeaders:'Request headers',responseHeaders:'Response headers',requestBody:'Request body',responseBody:'Response body',
     redactionNote:'Details are requested with sensitive headers and known token formats redacted.',
     findingsTitle:'Passive security findings',findingsHint:'Findings are generated from responses observed by the capture proxy and require manual verification.',
-    exportSarif:'Download SARIF',exportFindingsMd:'Download Markdown',findingsExportReady:'Findings report was added to downloads.'
+    exportSarif:'Download SARIF',exportFindingsMd:'Download Markdown',exportFindingsJson:'Download JSON',exportFindingsHtml:'Download HTML',findingsExportReady:'Findings report was added to downloads.'
     close:'Close',footer:'Local workspace • Data stays on this device',
     emptyTraffic:'No traffic captured yet.',emptyFindings:'No passive findings yet.',
     loadError:'Could not load data: {error}',exportReady:'HAR file was added to downloads.',
@@ -371,5 +371,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('export-warc').addEventListener('click', exportWarc);
   $('export-sarif').addEventListener('click', () => exportFindings('sarif'));
   $('export-findings-md').addEventListener('click', () => exportFindings('markdown'));
+  $('export-findings-json').addEventListener('click', () => exportFindings('json'));
+  $('export-findings-html').addEventListener('click', () => exportFindings('html'));
   await refreshAll();
 });

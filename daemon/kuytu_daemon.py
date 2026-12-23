@@ -37,6 +37,7 @@ import time
 import urllib.parse
 import uuid
 from typing import Any
+from html import escape as html_escape
 
 DAEMON_DIR = pathlib.Path(__file__).resolve().parent
 if str(DAEMON_DIR) not in sys.path:
@@ -617,8 +618,8 @@ class KuytuDaemon:
     ) -> dict[str, Any]:
         """Export redacted passive findings as SARIF 2.1.0 or Markdown."""
         fmt = str(report_format).strip().lower()
-        if fmt not in {"sarif", "markdown"}:
-            raise ValueError("Finding report format must be 'sarif' or 'markdown'")
+        if fmt not in {"sarif", "markdown", "json", "html"}:
+            raise ValueError("Finding report format must be 'sarif', 'markdown', 'json' or 'html'")
         limit = max(1, min(int(limit), 200))
         result = self.list_findings(limit=limit, host=host, severity=severity)
         findings = result["findings"]
@@ -689,7 +690,7 @@ class KuytuDaemon:
             report = json.dumps(document, ensure_ascii=False, indent=2)
             filename = "kuytu-findings.sarif"
             mime_type = "application/sarif+json"
-        else:
+        elif fmt == "markdown":
             counts = {
                 level: sum(
                     1 for item in findings
@@ -734,6 +735,83 @@ class KuytuDaemon:
             report = "\n".join(lines)
             filename = "kuytu-findings.md"
             mime_type = "text/markdown; charset=utf-8"
+        elif fmt == "json":
+            counts = {
+                level: sum(
+                    1 for item in findings
+                    if str(item.get("severity") or "info").lower() == level
+                )
+                for level in ("high", "medium", "low", "info")
+            }
+            document = {
+                "schemaVersion": "1.0",
+                "tool": {"name": "Kuytu", "version": DAEMON_VERSION},
+                "generatedAt": utc_now_iso(),
+                "summary": counts,
+                "includedFindings": len(findings),
+                "totalFindings": total,
+                "truncated": total > len(findings),
+                "findings": findings,
+            }
+            report = json.dumps(document, ensure_ascii=False, indent=2)
+            filename = "kuytu-findings.json"
+            mime_type = "application/json"
+        elif fmt == "html":
+            counts = {
+                level: sum(
+                    1 for item in findings
+                    if str(item.get("severity") or "info").lower() == level
+                )
+                for level in ("high", "medium", "low", "info")
+            }
+            cards: list[str] = []
+            for item in findings:
+                level = str(item.get("severity") or "info").lower()
+                title = html_escape(str(item.get("title") or item.get("rule_id") or "Finding"))
+                rule_id = html_escape(str(item.get("rule_id") or "KUYTU-UNKNOWN"))
+                host_value = html_escape(str(item.get("host") or "—"))
+                status = html_escape(str(item.get("status") or "new"))
+                detail = html_escape(str(item.get("detail") or "No additional detail."))
+                url = str(item.get("url") or "")
+                parsed_url = urllib.parse.urlsplit(url)
+                if parsed_url.scheme in {"http", "https"} and parsed_url.netloc:
+                    escaped_url = html_escape(url, quote=True)
+                    url_view = f'<a href="{escaped_url}" rel="noreferrer noopener">{html_escape(url)}</a>'
+                else:
+                    url_view = html_escape(url or "—")
+                cards.append(
+                    f'<article class="finding {html_escape(level, quote=True)}">'
+                    f'<div class="heading"><span class="severity">{html_escape(level.upper())}</span>'
+                    f'<span class="status">{status}</span></div>'
+                    f'<h2>{title}</h2><p class="meta">{rule_id} · {host_value}</p>'
+                    f'<p class="url">{url_view}</p><pre>{detail}</pre></article>'
+                )
+            summary = " · ".join(
+                f"{level.title()}: {counts[level]}" for level in ("high", "medium", "low", "info")
+            )
+            truncation = (
+                f"<p class=\"note\">Showing {len(findings)} of {total} findings.</p>"
+                if total > len(findings) else ""
+            )
+            report = (
+                "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+                "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+                "<title>Kuytu Passive Findings</title><style>"
+                "body{margin:0;padding:2rem;background:#11151a;color:#e8edf2;font:14px/1.55 system-ui,sans-serif}"
+                "main{max-width:1000px;margin:auto}h1{font-size:1.6rem}h2{font-size:1.05rem;margin:.5rem 0}"
+                ".summary,.finding{border:1px solid #303944;border-radius:10px;padding:1rem;margin:1rem 0;background:#191f27}"
+                ".heading{display:flex;gap:.75rem;align-items:center}.severity{font-weight:700;text-transform:uppercase}"
+                ".high .severity{color:#ff9a9a}.medium .severity{color:#f2c879}.low .severity{color:#b9d5ef}.info .severity{color:#a9d9bb}"
+                ".status,.meta,.url,.note{color:#a7b1bd;font-size:.9rem}.url{overflow-wrap:anywhere}a{color:#9bc7ef}"
+                "pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0c1015;padding:.75rem;border-radius:6px}"
+                "</style></head><body><main><h1>Kuytu Passive Findings</h1>"
+                f"<p>Generated: {html_escape(utc_now_iso())}</p>"
+                f"<section class=\"summary\"><strong>{html_escape(summary)}</strong>"
+                f"<p>{len(findings)} included / {total} total</p></section>"
+                f"{truncation}{''.join(cards)}</main></body></html>"
+            )
+            filename = "kuytu-findings.html"
+            mime_type = "text/html; charset=utf-8"
 
         encoded = report.encode("utf-8")
         if len(encoded) > 700 * 1024:

@@ -484,8 +484,42 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertIn("## Severity summary", result["report"])
         self.assertIn("Test finding", result["report"])
 
+    def test_findings_export_creates_machine_readable_json(self):
+        result = self.daemon.export_findings_report("json")
+        document = json.loads(result["report"])
+        self.assertEqual(result["filename"], "kuytu-findings.json")
+        self.assertEqual(document["tool"]["name"], "Kuytu")
+        self.assertEqual(document["includedFindings"], 1)
+        self.assertEqual(document["findings"][0]["rule_id"], "TEST-001")
+
+    def test_findings_export_html_escapes_untrusted_fields_and_rejects_script_urls(self):
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            conn.execute(
+                """
+                INSERT INTO findings (
+                    id, ts, flow_id, host, url, rule_id, severity, title, detail, status, source, fingerprint
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "finding-html-001", 1700000300.0, self.flow_id, "example.com",
+                    "javascript:alert(1)", "XSS-HTML-001", "high",
+                    "<script>alert(1)</script>", "<img src=x onerror=alert(1)>",
+                    "new", "passive", "fingerprint-html-001",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        result = self.daemon.export_findings_report("html")
+        self.assertEqual(result["filename"], "kuytu-findings.html")
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", result["report"])
+        self.assertIn("&lt;img src=x onerror=alert(1)&gt;", result["report"])
+        self.assertNotIn('href="javascript:alert(1)"', result["report"])
+        self.assertNotIn("<script>alert(1)</script>", result["report"])
+
     def test_findings_export_rejects_unknown_formats(self):
-        with self.assertRaisesRegex(ValueError, "must be 'sarif' or 'markdown'"):
+        with self.assertRaisesRegex(ValueError, "must be 'sarif', 'markdown', 'json' or 'html'"):
             self.daemon.export_findings_report("html")
 
     def test_findings_list_total_respects_active_filters(self):
