@@ -1,0 +1,97 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import json
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+EXT = ROOT / "extension"
+
+
+class BrowserFeatureContractTests(unittest.TestCase):
+    def test_manifest_registers_all_local_feature_assets(self):
+        manifest = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
+        scripts = {
+            name
+            for entry in manifest.get("content_scripts", [])
+            for name in entry.get("js", [])
+        }
+        css = {
+            name
+            for entry in manifest.get("content_scripts", [])
+            for name in entry.get("css", [])
+        }
+        self.assertIn("content/gestures.js", scripts)
+        self.assertIn("content/energy-saver.js", scripts)
+        self.assertIn("content/sponsorblock.js", scripts)
+        self.assertIn("content/energy-saver.css", css)
+        for relative in scripts | css:
+            self.assertTrue((EXT / relative).is_file(), relative)
+
+    def test_sponsorblock_is_opt_in_and_uses_prefix_hash_api(self):
+        source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
+        self.assertIn("enabled: false", source)
+        self.assertIn("digest('SHA-256'", source)
+        self.assertIn(".slice(0, 4)", source)
+        self.assertIn("const API = 'https://sponsor.ajay.app/api/skipSegments/'", source)
+        self.assertIn("credentials: 'omit'", source)
+        self.assertIn("referrerPolicy: 'no-referrer'", source)
+        self.assertIn("actionTypes: JSON.stringify(['skip'])", source)
+        self.assertNotIn("videoID: videoId", source)
+
+    def test_sponsorblock_targets_youtube_only(self):
+        manifest = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
+        entry = next(
+            item for item in manifest["content_scripts"]
+            if "content/sponsorblock.js" in item.get("js", [])
+        )
+        self.assertTrue(all("youtube" in match for match in entry["matches"]))
+
+    def test_energy_saver_never_discards_active_pinned_audible_or_dirty_tabs(self):
+        source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
+        for guard in (
+            "tab.active",
+            "tab.pinned",
+            "tab.audible",
+            "tab.discarded",
+            "dirtyTabs.has(tab.id)",
+            "tab.lastAccessed > cutoff",
+            "browser.tabs.discard(tab.id)",
+        ):
+            self.assertIn(guard, source)
+
+    def test_energy_saver_defaults_to_automatic_local_linux_status(self):
+        routing = (EXT / "routing.js").read_text(encoding="utf-8")
+        daemon = (ROOT / "daemon" / "kuytu_daemon.py").read_text(encoding="utf-8")
+        self.assertIn("mode: 'auto'", routing)
+        self.assertIn("callDaemon('power_status'", (ROOT / "extension" / "background.js").read_text(encoding="utf-8"))
+        self.assertIn('elif cmd == "power_status":', daemon)
+        self.assertIn('"/sys/class/power_supply"', daemon)
+
+    def test_split_workspace_has_four_sandboxed_panes_and_only_http_urls(self):
+        html = (EXT / "ui" / "split.html").read_text(encoding="utf-8")
+        script = (EXT / "ui" / "split.js").read_text(encoding="utf-8")
+        self.assertEqual(html.count('class="pane" data-pane='), 4)
+        self.assertIn('sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-downloads"', html)
+        self.assertIn("['http:', 'https:'].includes(parsed.protocol)", script)
+        self.assertIn("kuytu_open_routed_url", script)
+
+    def test_archive_actions_are_routed_through_the_source_tab(self):
+        source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
+        self.assertIn("https://web.archive.org/save/", source)
+        self.assertIn("https://web.archive.org/web/*/", source)
+        self.assertIn("browser.contextMenus.onClicked", source)
+        self.assertIn("openArchivePage('versions'", source)
+
+    def test_gestures_ignore_editable_fields_and_have_rocker_actions(self):
+        source = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
+        self.assertIn("input, textarea, select, [contenteditable", source)
+        self.assertIn("dispatch('back')", source)
+        self.assertIn("dispatch('forward')", source)
+        self.assertIn("kuytu_gesture_enabled", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
