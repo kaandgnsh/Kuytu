@@ -124,6 +124,9 @@ class KuytuProfileTests(unittest.TestCase):
         self.assertEqual(len(written), 3)
         normal = (applications / "kuytu-normal.desktop").read_text(encoding="utf-8")
         self.assertIn("X-Kuytu-Managed=true", normal)
+        self.assertEqual(normal.splitlines()[0], "[Desktop Entry]")
+        self.assertIn("Name=Kuytu Normal", normal)
+        self.assertEqual(normal.splitlines()[-1], "X-Kuytu-Profile=normal")
         self.assertNotIn("--no-remote", normal)  # the CLI applies this when launching
         self.assertIn("--profiles-dir", normal)
         self.assertIn("Profiles With Spaces", normal)
