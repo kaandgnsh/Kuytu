@@ -269,7 +269,7 @@ async function addCustomSearchEngine(name, template) {
   const stored = await browser.storage.local.get({ customSearchEngines: [] });
   const engines = Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : [];
   if (engines.length >= 12) throw new Error("En fazla 12 özel arama motoru ekleyebilirsin.");
-  if (engines.some(item => item.name.toLocaleLowerCase("tr-TR") === validated.name.toLocaleLowerCase("tr-TR"))) throw new Error("Bu isimde bir arama motoru zaten var.");
+  if (engines.some(item => item && typeof item.name === "string" && item.name.toLocaleLowerCase("tr-TR") === validated.name.toLocaleLowerCase("tr-TR"))) throw new Error("Bu isimde bir arama motoru zaten var.");
   const engine = { id: crypto.randomUUID(), ...validated };
   engines.push(engine);
   await browser.storage.local.set({ customSearchEngines: engines });
@@ -280,6 +280,7 @@ async function addCustomSearchEngine(name, template) {
 
 async function populateSearchEngines() {
   const select = $("search-engine");
+  while (select.options.length > 1) select.remove(1);
   try {
     const engines = await browser.search.get();
     for (const engine of engines) { const option = document.createElement("option"); option.value = "engine:" + engine.name; option.textContent = engine.name; select.append(option); }
@@ -470,8 +471,8 @@ async function init() {
   $("artwork-prev").addEventListener("click", () => renderArtwork(artworkIndex - 1));
   $("artwork-next").addEventListener("click", () => renderArtwork(artworkIndex + 1));
   void loadArtworkSettings();
-  void populateSearchEngines();
-  void renderCustomSearchEngines();
+  await populateSearchEngines();
+  await renderCustomSearchEngines();
   $("custom-engine-form").addEventListener("submit", async event => {
     event.preventDefault();
     try {
