@@ -63,6 +63,13 @@ const { createStore, normalizeState, safePersistedUrl, STORAGE_KEY } = require('
   const afterRestart = await reloaded.load();
   assert.equal(afterRestart.workspaces.length, 1);
   assert.equal(afterRestart.activeWorkspaceId, 'main');
+
+  const futureStorage = {
+    async get(key) { return { [key]: { schemaVersion: 2, workspaces: [] } }; },
+    async set() { throw new Error('future schema must not be overwritten'); }
+  };
+  const futureStore = createStore(futureStorage);
+  await assert.rejects(() => futureStore.load(), /Unsupported or corrupt workspace state/);
   console.log('Kuytu workspace core: all tests passed');
 })().catch((error) => {
   console.error(error);
