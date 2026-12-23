@@ -180,24 +180,27 @@ let torHealthCheckInFlight = false;
 let torHealthLastAttemptAt = 0;
 const TOR_HEALTH_MIN_INTERVAL_MS = 10000;
 
-async function refreshTorHealth() {
+async function refreshTorHealth(force = false) {
   const now = Date.now();
-  if (torHealthCheckInFlight || now - torHealthLastAttemptAt < TOR_HEALTH_MIN_INTERVAL_MS) return;
+  if (torHealthCheckInFlight) return runtimeStats.torReachable === true;
+  if (!force && now - torHealthLastAttemptAt < TOR_HEALTH_MIN_INTERVAL_MS) return runtimeStats.torReachable === true;
   torHealthCheckInFlight = true;
   torHealthLastAttemptAt = now;
   try {
-    const response = await callDaemon('tor_status', {}, 5000);
+    const response = await callDaemon('tor_status', { host: routingState.torHost || '127.0.0.1', port: routingState.torPort || 9050 }, 5000);
     const data = response && response.ok && response.data ? response.data : {};
     const healthy = Boolean(response && response.ok && data.installed && data.reachable);
     routingState.torAlive = healthy;
     runtimeStats.torReachable = healthy;
     runtimeStats.torHealthError = healthy
       ? null
-      : (data.installed === false ? 'Tor executable not found' : 'Tor SOCKS endpoint is not reachable');
+      : (data.installed === false ? 'Tor executable not found' : 'Tor SOCKS5 endpoint is not reachable');
+    return healthy;
   } catch (error) {
     routingState.torAlive = false;
     runtimeStats.torReachable = false;
     runtimeStats.torHealthError = String(error && error.message ? error.message : error);
+    return false;
   } finally {
     runtimeStats.lastTorHealthCheck = Date.now();
     torHealthCheckInFlight = false;
@@ -248,6 +251,13 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   switch (msg.type) {
     case 'kuytu_get_state':
       return Promise.resolve({ state: routingState, stats: runtimeStats });
+    case 'kuytu_check_tor':
+      return refreshTorHealth(true).then((reachable) => ({
+        ok: true,
+        reachable,
+        error: runtimeStats.torHealthError,
+        checkedAt: runtimeStats.lastTorHealthCheck,
+      }));
     case 'kuytu_set_mode': {
       if (!['normal', 'strict', 'pentest'].includes(msg.mode)) {
         return Promise.resolve({ ok: false, error: 'Invalid mode' });
