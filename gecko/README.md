@@ -7,21 +7,21 @@ Bu klasör Firefox kaynak kodunu içermez. Mozilla kaynak kodu Kuytu deposuna ve
 Depo kökünden:
 
 ```bash
-bash scripts/prepare-gecko-worktree.sh
+bash scripts/gecko-checkout.sh
 ```
 
 İsteğe bağlı olarak farklı bir hedef dizin verilebilir:
 
 ```bash
-bash scripts/prepare-gecko-worktree.sh /path/to/gecko-esr153
+bash scripts/gecko-checkout.sh /path/to/gecko-esr153
 ```
 
 Hazırlayıcı:
 - `gecko/UPSTREAM.candidate` içindeki incelenmiş tam commit SHA'sını kullanır; hareketli dalın güncel ucunu körlemesine checkout etmez.
 - Mozilla'nın resmi GitHub aynasından yalnızca ayrı bir çalışma dizinine checkout yapar.
 - Hedef dizin zaten varsa üzerine yazmaz.
-- 30 GB altı boş disk alanında durur.
-- Checkout SHA'sını doğrular ve çalışma dizinine `KUYTU_UPSTREAM_CANDIDATE.lock` yazar.
+- 45 GiB altı boş disk alanında çalışmayı reddeder.
+- Checkout SHA'sını doğrular 
 
 **Önemli:** Bu yalnızca aday kaynak ağacını hazırlar. ESR 153.9.0 release tag'i ile karşılaştırma, kalıcı pin onayı, bootstrap, derleme ve çalışma testi henüz tamamlanmış sayılmaz.
 
