@@ -286,6 +286,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
           try { await callDaemon('proxy_state_set', { operating_mode: msg.mode }); } catch (_e) { /* daemon remains restrictive */ }
           try { await callDaemon('scan_stop_all'); } catch (_e) { /* stop scans before leaving Pentest */ }
           try { await callDaemon('proxy_stop'); } catch (_e) { /* daemon exits with its native port */ }
+        } else if (msg.mode === 'pentest' && nativePort) {
+          try { await syncScopeToDaemon(); } catch (_e) { /* scan start will retry the sync */ }
         }
         return { ok: true, mode: routingState.mode };
       });
@@ -324,6 +326,17 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case 'kuytu_daemon_call': {
       if (typeof msg.cmd !== 'string' || !msg.cmd.trim()) {
         return Promise.resolve({ ok: false, error: 'Invalid daemon command' });
+      }
+      if (msg.cmd === 'scan_start') {
+        if (routingState.mode !== 'pentest') {
+          return Promise.resolve({ ok: false, error: 'Active scans are available only in Pentest mode' });
+        }
+        return syncScopeToDaemon()
+          .then(() => callDaemon('scan_start', msg.params || {}))
+          .catch((error) => ({
+            ok: false,
+            error: String(error && error.message ? error.message : error),
+          }));
       }
       if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send' || msg.cmd === 'engagement_set' || msg.cmd === 'scan_start') {
         if (routingState.mode !== 'pentest') {
