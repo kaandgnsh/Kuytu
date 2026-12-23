@@ -9,7 +9,7 @@
 - `scripts/gecko-build.sh` derlemeden önce bu hazırlığı otomatik uygular.
 - Sabitlenen Firefox ESR 153.9.0 commit'inde `MigrationUtils.sys.mjs` Linux için `BraveProfileMigrator` kaydını içeriyor; `ChromeProfileMigrator.sys.mjs` içinde Brave profil yolu ve anahtarlık adları tanımlı. `scripts/gecko-verify-migrators.py` her derleme öncesinde bunu kontrol ediyor. Araçlar menüsüne yerleşik migrasyon sihirbazı, Firefox oturum dosyası içe aktarma, Brave/Chromium oturum içe aktarma ve Linux OS anahtarlığına bağlı Chromium çerez/parola içe aktarma komutları eklendi.
 
-Kuytu, ilk kurulumda veya Ayarlar > İçe/Dışa Aktar bölümünden başka tarayıcılardaki verileri kullanıcı onayıyla içe aktarabilmelidir. Kaynak tarayıcılar en azından Brave, Firefox ve Chromium tabanlı tarayıcılar olmalıdır. Kaynak tarayıcı algılama yalnızca öneri üretir; aktarım başlamadan önce kullanıcı kaynak profili ve veri türlerini kendisi seçer.
+Kuytu, ilk kurulumda veya Ayarlar > İçe/Dışa Aktar bölümünden başka tarayıcılardaki verileri kullanıcı onayıyla içe aktarabilmelidir. Kaynak tarayıcılar en azından Brave, Firefox ve Chromium tabanlı tarayıcılar olmalıdır. Linux'ta Kuytu kaynak profilleri otomatik bulur ve birden fazla profil varsa seçim sunar. Profil aktarımında bulunan veri türleri ayrı ayrı onaylanır; yerleşik Gecko sihirbazı da kendi veri türü seçim ekranını sağlar. Kuytu'nun tüm veri türlerini tek ekranda gösteren birleşik önizleme/checkbox arayüzü henüz tamamlanmadı.
 
 ### Veri türleri
 
@@ -22,7 +22,7 @@ Kuytu, ilk kurulumda veya Ayarlar > İçe/Dışa Aktar bölümünden başka tara
 - Brave/Chromium SNSS `Session_*` dosyalarından açık sekmeler ve sekme grupları: grup başlığı, renk, daraltılmış durumu ve sekme eşleşmesi. Kaynak pencereler ayrı Kuytu pencereleri olarak yeniden oluşturulur.
 - Destekleniyorsa form otomatik doldurma verileri ve arama motorları.
 
-Her veri türü ayrı bir onay kutusu olmalı. Önizleme; kaynak tarayıcı/profil, aktarılacak öğe sayıları ve atlanacak/uyumsuz kayıtları göstermeli. Aynı aktarım tekrar çalıştırılırsa yer imleri ve geçmiş için yinelenen kayıtları azaltmalı; çerez/parola birleştirme davranışı açıkça gösterilmeli.
+Hedef arayüz: her veri türü ayrı bir onay kutusuna sahip olmalı. Birleşik önizleme; kaynak tarayıcı/profil, aktarılacak öğe sayıları ve atlanacak/uyumsuz kayıtları göstermeli. Aynı aktarım tekrar çalıştırılırsa yer imleri ve geçmiş için yinelenen kayıtları azaltmalı; çerez/parola birleştirme davranışı açıkça gösterilmeli.
 
 ## Güvenlik ve gizlilik şartları
 
