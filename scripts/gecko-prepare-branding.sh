@@ -40,7 +40,7 @@ if [[ ! -d "$brand_dir" ]]; then
   tmp_brand_dir="$(mktemp -d "$(dirname "$brand_dir")/.kuytu-branding.XXXXXX")"
   trap 'rm -rf -- "$tmp_brand_dir"' EXIT
   cp -a "$upstream_brand/." "$tmp_brand_dir/"
-  printf "Kuytu overlay initialized from Firefox %s\\n" "$expected" > "$tmp_brand_dir/.kuytu-branding-overlay"
+  printf '%s\n' "Kuytu overlay initialized from Firefox $expected" > "$tmp_brand_dir/.kuytu-branding-overlay"
   mv "$tmp_brand_dir" "$brand_dir"
   trap - EXIT
 fi
