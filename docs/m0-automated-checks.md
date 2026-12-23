@@ -15,6 +15,17 @@ LibreWolf session, mitmproxy installation, Tor daemon, or desktop environment.
 - The daemon's persisted `scope_enabled` / `scope_allowlist` /
   `scope_denylist` / `capture_enabled` keys are translated into the proxy
   addon's canonical settings.
+- Host overrides must keep both the originally requested host and the
+  effective upstream destination inside the allowlist; deny rules apply to both.
+- Capture proxy startup requires enabled scope enforcement and a non-empty
+  allowlist. A running proxy refuses attempts to disable or empty its scope.
+- Daemon and mitmproxy share one SQLite schema; capture list/detail, UUID-based
+  finding updates and HAR/WARC export use that schema.
+- Native Messaging manifest rendering validates the executable path and fixed
+  extension ID; the daemon remains importable when mitmproxy is not installed.
+- Secret redaction covers common API tokens, provider-key formats, private-key
+  blocks, Bearer values and personal email addresses.
+- HAR exports encode binary bodies as base64; WARC exports preserve their bytes.
 
 ## Running locally
 
@@ -32,3 +43,8 @@ that Native Messaging is registered correctly, or that mitmproxy captures real
 TLS and response bodies. Those machine-level checks remain open in
 `NEXT_ACTIONS.md` and must be recorded in `docs/m0-verify.md` after execution
 on the target desktop.
+
+GitHub Actions jobs for the current branch have repeatedly failed before a
+runner was allocated (`runner_id=0`, no executed steps and no job logs). This
+is not a green CI result and does not identify a failing test. Run the commands
+above locally until the hosted runner can execute the workflow.
