@@ -280,7 +280,7 @@ async function importPasswordCSV() {
   const accepted = Services.prompt.confirm(
     window,
     "Parolaları CSV'den aktar",
-    "CSV dosyası parolaları düz metin içerebilir. Dosyayı kaynağın tarayıcısındaki parola dışa aktarma özelliğiyle oluşturduğundan emin ol. Kuytu dosyayı yerel olarak okuyup parola kasasına aktaracak.\n\nAktarımdan sonra CSV dosyasını güvenli biçimde sil.\n\nDevam edilsin mi?"
+    "CSV dosyası parolaları düz metin içerebilir. Dosyayı kaynağın tarayıcısındaki parola dışa aktarma özelliğiyle oluşturduğundan emin ol. Kuytu dosyayı yerel olarak okuyup parola kasasına aktaracak.\n\nAktarımdan sonra CSV dosyasını sil. SSD'lerde güvenli silme garantisi yoktur; mümkünse şifreli geçici konum kullan.\n\nDevam edilsin mi?"
   );
   if (!accepted) return;
   try {
@@ -300,7 +300,7 @@ async function importPasswordCSV() {
     Services.prompt.alert(
       window,
       "Parola aktarımı tamamlandı",
-      `İşlenen kayıt: ${report.length}\n${summary || "Rapor boş."}\n\nCSV dosyasını güvenli biçimde silmeyi unutma.`
+      `İşlenen kayıt: ${report.length}\n${summary || "Rapor boş."}\n\nCSV dosyasını silmeyi unutma; SSD'de güvenli silme garantisi yoktur.`
     );
   } catch (error) {
     Services.prompt.alert(window, "Parola aktarımı başarısız", error.message);
