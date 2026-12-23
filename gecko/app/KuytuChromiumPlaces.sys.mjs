@@ -222,10 +222,11 @@ export async function importChromiumBookmarks(bookmarksPath, sourceLabel = "Chro
   const bookmarks = JSON.parse(raw);
   const tree = buildChromiumBookmarkTree(bookmarks, sourceLabel);
   if (!tree.length) return { imported: 0, skippedDuplicates: 0 };
-  const uniqueURLs = [...new Set(collectChromiumBookmarkURLs(tree))];
+  const sourceBookmarkURLs = collectChromiumBookmarkURLs(tree);
+    const uniqueURLs = [...new Set(sourceBookmarkURLs)];
   const existingURLs = await queryExistingChromiumBookmarkURLs(PlacesUtils, uniqueURLs);
   const filteredTree = filterNewChromiumBookmarkTree(tree, existingURLs);
-  if (!filteredTree.length) return { imported: 0, skippedDuplicates: uniqueURLs.length };
+  if (!filteredTree.length) return { imported: 0, skippedDuplicates: sourceBookmarkURLs.length };
   const wrapperTitle = filteredTree[0].title;
   const menuChildren = await fetchChromiumBookmarkChildren(
     PlacesUtils,
@@ -258,7 +259,7 @@ export async function importChromiumBookmarks(bookmarksPath, sourceLabel = "Chro
   }
   return {
     imported,
-    skippedDuplicates: uniqueURLs.length - collectChromiumBookmarkURLs(filteredTree).length,
+    skippedDuplicates: sourceBookmarkURLs.length - collectChromiumBookmarkURLs(filteredTree).length,
   };
 }
 
