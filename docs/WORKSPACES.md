@@ -10,7 +10,7 @@
 
 - Bu dosya çerez, parola, oturum belirteci, HTTP kimlik doğrulama verisi veya site depolaması içermez.
 - Gerçek oturum verisi Gecko profilinde kalır. Çalışma alanı kaydı yalnızca URL, görünen başlık, container identity numarası ve sabitlenmiş durumu saklar.
-- `gecko/app/workspaces.js`, HTTP(S) dışı adresleri, URL içine gömülü kullanıcı/parolaları ve token/auth/session/code/secret/password/API-key benzeri sorgu veya fragment içeren URL'leri kaydetmez; güvenli olmayan URL sekme kaydından atlanır.
+- `extension/workspaces.js`, HTTP(S) dışı adresleri, URL içine gömülü kullanıcı/parolaları ve token/auth/session/code/secret/password/API-key benzeri sorgu veya fragment içeren URL'leri kaydetmez; güvenli olmayan URL sekme kaydından atlanır.
 - Container ID'nin varlığı veya aynı kalacağı garanti edilmez. Yükleme sırasında Gecko'da yeniden doğrulanmalı; geçersiz kimlik varsayılan konteynere sessizce yönlendirilmemeli.
 - Çalışma alanı değiştirmek sekmeleri taşımak/yeniden açmak anlamına gelebilir. Kaydedilmemiş form verisi kaybı için kullanıcıya uyarı/geri alma akışı gerekir.
 - Daha yeni veya bozuk şema sürümü yüklenirken hata verilir; store bu verinin üzerine yazmayı reddeder. Kullanıcıya yedek/kurtarma arayüzü henüz eklenmedi.
@@ -28,7 +28,7 @@
 
 ## Durum çekirdeği
 
-`gecko/app/workspaces.js` şu işlemleri saf bir durum katmanı olarak sağlar: yükleme/normalleştirme, alan oluşturma, yeniden adlandırma, renk ve sabitleme değiştirme, aktif alanı seçme, son sabitlenmemiş alanı silme, sıralama ve sekme metaverisini kaydetme. Depolama adaptörü `browser.storage.local` ile uyumludur; çekirdek henüz tarayıcı arayüzünden çağrılmıyor.
+`extension/workspaces.js` şu işlemleri saf bir durum katmanı olarak sağlar: yükleme/normalleştirme, alan oluşturma, yeniden adlandırma, renk ve sabitleme değiştirme, aktif alanı seçme, son sabitlenmemiş alanı silme, sıralama ve sekme metaverisini kaydetme. Depolama adaptörü `browser.storage.local` ile uyumludur; çekirdek henüz tarayıcı arayüzünden çağrılmıyor.
 
 `tests/test_workspaces.js` şu güvenlik ve veri davranışlarını kapsar: URL protokol/kimlik bilgisi/token filtreleme, yinelenen kimlikleri ayıklama, seçili sekme indeksini sınırlama, özel pencere sekmelerini kaydetmeme, sabitli/son çalışma alanını silmeme, yeniden sıralama ve gelecek şema sürümünü ezmeme.
 

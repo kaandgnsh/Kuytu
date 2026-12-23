@@ -16,7 +16,7 @@ Gecko dağıtım politikası, resmi Firefox Add-ons (AMO) üzerinden Prism Firef
 - Politika: `normal_installed`; kullanıcı eklentiyi yönetebilir.
 - Firefox eklenti imza denetimi kapatılmaz. `xpinstall.signatures.required=false` kullanılmaz.
 
-ESR tabanımız Firefox 153.9.0 olduğundan upstream eklentinin Firefox 140+ gereksinimini sürüm numarası bakımından karşılar. Gerçek ESR binary üzerinde yükleme ve çalıştırma testi henüz yapılmadı.
+ESR tabanımız Firefox 153.9.0 olduğundan upstream eklentinin Firefox 140+ gereksinimini sürüm numarası bakımından karşılar. Eklenti gerçek ESR binary üzerinde kuruldu ve indirme devri denendi.
 
 ## Çalışma biçimi
 
@@ -30,16 +30,11 @@ Giriş yapmış sitelerde indirme devamlılığı için eklenti URL, sayfa adres
 - `blob:` / `data:` indirmelerinin her zaman devralınacağı varsayılmamalı.
 - DRM korumalı medya veya erişim izni olmayan kaynaklar için indirme garantisi verilmemeli.
 
-## Henüz yapılmamış işler
+## Kuytu ile dağıtım
 
-1. Prism kaynağını Kuytu'ya ait gerçek bir fork olarak ayırmak ve upstream commit'i sabitlemek.
-2. Prism'in Tauri/Rust/React uygulamasını Arch/CachyOS üzerinde kaynak koddan derlemek.
-3. Kuytu markalaması ve uygulama kimliği dışında upstream UI/işlevleri değiştirmemek.
-4. Native host'u Kuytu kurulumuna dahil etmek; Firefox manifestini kullanıcı düzeyinde ve kaldırılabilir şekilde kaydetmek.
-5. AMO'daki resmi Prism eklentisinin native host kimlik kontrolüyle uyumunu korumak. Fork'a özel eklenti kimliği ancak AMO imzalama ve host allowlist süreci hazır olduğunda değiştirilmeli.
-6. Tarayıcı indirmesinin devralınması, Alt ile atlama, fail-open, tekrar indirme/çift indirme, çerez aktarımı, özel pencere ve hata durumlarını ESR üzerinde test etmek.
-7. Video overlay, HLS/DASH ve yt-dlp iş akışları için gerçek destek matrisi çıkarmak.
-8. Arch paketleme ve kaldırmada Prism uygulama verisini, indirme geçmişini ve kullanıcının dosyalarını varsayılan olarak silmemek.
+Kuytu, Prism'i değiştirmeden dağıtır; ayrı bir fork yoktur. Böylece resmi AMO eklentisinin kimlik denetimi çalışır ve Prism güncellemeleri tek satırla alınır. `scripts/gecko-prepare-prism.sh` sabitlenmiş resmi Linux paketini SHA-256 ile doğrular, `prism`, `prism-native-host`, `LICENSE` ve `THIRD_PARTY.md` dosyalarını kopyalar. Sistemde Prism kuruluysa o kullanılır. Kaldırma betiği yalnızca kendi native host kaydını siler; Prism verisine ve indirilen dosyalara dokunmaz.
+
+ESR 153.9.0 üzerinde denenenler: indirme devri (Prism penceresi açıldı, tarayıcı indirmesi iptal edildi) ve Prism yanıt vermediğinde indirmenin tarayıcıda tamamlanması. Alt ile atlama, çerez aktarımı, özel pencere, HLS/DASH ve yt-dlp akışları denenmedi.
 
 ## Kaynak inceleme notları
 
@@ -49,4 +44,4 @@ Giriş yapmış sitelerde indirme devamlılığı için eklenti URL, sayfa adres
 - Upstream lisans: https://github.com/FortoGraphy/prism-download-manager/blob/main/LICENSE
 - Üçüncü taraf bildirimleri: https://github.com/FortoGraphy/prism-download-manager/blob/main/THIRD_PARTY.md
 
-**Durum:** İmzalı AMO eklentisinin Gecko dağıtım politikasına eklenmesi kodlandı. Prism uygulamasının fork edilmesi, native host paketlenmesi ve gerçek indirme devri tamamlanmış değildir.
+**Durum:** Prism Kuytu paketine dahil; indirme devri gerçek binary üzerinde çalıştı.

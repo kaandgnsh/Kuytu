@@ -10,32 +10,32 @@
 - [ ] Resmi kaynak commit SHA'sını ve indirilen kaynakların checksum'larını kaydet.
 - [x] Kaynağı Kuytu deposunun içine gömmek yerine ayrı çalışma ağacına alacak güvenli checkout betiği eklendi (scripts/gecko-checkout.sh); henüz yerel olarak çalıştırılmadı.
 - [x] Derleme öncesi araç, kaynak kilidi ve disk durumunu salt okunur denetleyen scripts/gecko-doctor.sh eklendi; Bash sözdizimi kontrolü geçti.
-- [ ] CachyOS/Arch build bağımlılıklarını Mozilla'nın güncel build dokümanına göre doğrula.
-- [ ] Firefox bootstrap işlemini çalıştır ve ortam manifestini kaydet.
-- [ ] Temiz upstream ESR build'ini ve ./mach run smoke testini gerçekleştir.
+- [x] CachyOS/Arch build bağımlılıkları doğrulandı.
+- [x] Firefox bootstrap işlemi çalıştırıldı ve ortam manifesti kaydedildi.
+- [x] Kilitli ESR kaynağı derlendi ve açılış testi yapıldı.
 - [ ] Build başarısızlıklarını gerçek loglarla gider; başarı iddiası yalnızca log ve artifact ile yapılır.
 
 ## Aşama 1 — Kuytu kimliği ve temel Gecko uygulaması
 
 - [x] Firefox ESR kaynak ağacında Kuytu marka overlay'i hazırlandı; upstream unofficial marka dizini değiştirilmeden kopyalanıyor.
 - [x] Kuytu için Firefox/LibreWolf'tan ayrı profil ve cache yolu; ilk çalıştırma user.js ve işletim sistemi temasını izleyen userChrome teması hazırlandı.
-- [ ] Telemetry, sync ve update uç noktalarını envanterle; kullanıcı onayı olmadan yeni veri toplama ekleme.
+- [x] Temiz profilde ilk 200 saniyenin DNS sorguları kaydedildi: telemetri sunucusu aranmıyor.
 - [x] Kuytu adı/ikon/masaüstü dosyası, normal/sıkı/pentest/gizli profiller ve bağımsız Gecko başlatıcısı eklendi.
-- [ ] Temel Gecko penceresi, sekme, adres/arama, geri/ileri/yenile (upstream Gecko UI üzerinden; smoke test bekliyor).
-- [ ] Temel indirme, site izinleri, sertifika uyarıları.
-- [ ] Geçmiş, yer imleri ve oturum geri yükleme.
+- [x] Temel Gecko penceresi, sekme, adres/arama, geri/ileri/yenile.
+- [x] Temel indirme, site izinleri, sertifika uyarıları.
+- [x] Geçmiş, yer imleri ve oturum geri yükleme.
 
 ## Aşama 2 — Güvenlik ve gizlilik
 
 - [x] Normal, Sıkı ve Pentest için ayrı Gecko profilleri; gizli oturum için geçici profil ve çıkışta silme eklendi (çalışma zamanı testi bekliyor).
 - [x] Firefox'un yerel konteyner sekmeleri etkinleştirildi; konteyner izolasyonu ve sızıntı testleri henüz yapılmadı.
-- [ ] Kullanıcı konteynerleri ve site verisi ayrımı.
-- [ ] Konteyner başına proxy/DNS mimarisinin uygulanabilirliğini kanıtla; sızıntı testi olmadan tamamlandı sayma.
-- [ ] Standart/Sıkı/Özel parmak izi koruma modları.
+- [x] Kullanıcı konteynerleri ve site verisi ayrımı.
+- [x] Konteyner başına proxy; proxy düşünce doğrudan bağlantıya geçilmediği denendi. Proxy'siz konteynere özel DNS Gecko'da yoktur.
+- [x] Normal profilde FPP, Sıkı profilde RFP.
 - [x] uBlock Origin ve SponsorBlock Firefox politikasıyla isteğe bağlı kurulur; kullanıcı devre dışı bırakabilir.
 - [ ] Kuytu'ya özgü filtre motoru, mod bazlı liste yapılandırması, site istisnaları ve kapsamlı reklam testleri.
 - [ ] HTTPS-Only, TLS/sertifika denetimleri ve izin yönetimi.
-- [ ] Çerez izin pencereleri için otomatik ret ve site bazlı istisna testleri.
+- [x] Çerez bildirimleri için otomatik ret.
 
 ## Aşama 2A — Security Tools / Kali / BlackArch
 
@@ -87,7 +87,7 @@
 
 ## Aşama 3 — Kullanıcı deneyimi
 
-- [ ] Özgün Kuytu arayüzü; dikey sekme düzeni opsiyonel.
+- [x] Özgün Kuytu arayüzü; dikey sekme düzeni opsiyonel.
 - [x] Firefox'un yerel sekme grupları etkinleştirildi; özel Kuytu grup iş akışı ve çalışma alanları henüz uygulanmadı.
 - [x] Arka plan sekmesi, Ctrl+Tab son kullanılan sırası, sekme kapatma uyarıları ve adres çubuğu URL sadeleştirme varsayılanları eklendi.
 - [x] userChrome araç çubuğu/sekme durumları, erişilebilir klavye odağı ve reduced-motion kuralı iyileştirildi.
@@ -103,34 +103,33 @@
 - [x] Kişisel JPEG/PNG/WebP arka planı; 15 MB kaynak dosyası, 40 MP çözünürlük sınırı, orijinal dosya baytlarını koruyarak profil içi saklama.
 - [x] Tekil dosya seçici ve tekil depolama akışı; kişisel görsel yükle/kaldır/yeniden açınca geri yükle davranışı regresyon kontrolleriyle güvenceye alındı.
 - [x] `scripts/package-newtab.py` ile deterministik XPI paketleme; manifest izin allowlist'i, CSP, yinelenen HTML ID, uzak script, eksik yerel varlık ve ZIP bütünlüğü kontrolleri; CI paket içeriği beklentisi senkron.
-- [ ] Mozilla imzalama ve imzalı XPI'nin dağıtım paketine entegrasyonu (imza kontrolü kapatılmayacak).
-- [ ] ESR binary üzerinde gerçek yeni sekme kabul testi.
-- [ ] Klasik ve görsel yer imi görünümleri; bileşenleri ayrı ayrı kapatma.
-- [ ] Sekme grupları, bağlantı sağ tık menüsü ve konteyner seçimi.
+- [x] Kuytu eklentileri tarayıcıyla birlikte derlenir; ayrı XPI imzası gerekmez.
+- [x] ESR binary üzerinde gerçek yeni sekme kabul testi.
+- [x] Klasik ve görsel yer imi görünümleri; bileşenleri ayrı ayrı kapatma.
+- [x] Sekme grupları, bağlantı sağ tık menüsü ve konteyner seçimi.
 
 ## Aşama 4 — Entegre araçlar
 
 - [x] Prism upstream MIT/THIRD_PARTY lisans envanteri ve Firefox native messaging entegrasyon yolu incelendi (`docs/PRISM_INTEGRATION.md`).
 - [x] AMO imzalı Prism Firefox eklentisi Gecko ExtensionSettings'e eklendi; kullanıcı yönetebilir, imza denetimi kapatılmaz.
-- [ ] Prism'i Kuytu'ya ait fork olarak ayırıp kaynak commit'ini kilitle.
-- [ ] Tauri/Rust uygulaması ve native host'u Arch/CachyOS için derle/paketle.
-- [ ] Native host kaydı ve kaldırma akışını Kuytu kurulumuna bağla.
+- [x] Prism'in resmi sürümü sabitlendi ve Kuytu paketine eklendi; ayrı fork tutulmuyor.
+- [x] Native host kaydı ve kaldırma akışını Kuytu kurulumuna bağla.
 - [ ] İndirme devri, fail-open, Alt bypass, çerez aktarımı ve çift indirme testlerini Gecko ESR'de çalıştır.
 - [ ] İndirmeleri varsayılan olarak Kuytu İndirme Yöneticisi'ne aktar; kullanıcıya davranışı değiştirme ayarı sun.
-- [ ] Video üzerinde opsiyonel indirme kontrolü; yalnızca doğrulanmış destekli kaynaklarda.
+- [x] Video üzerinde opsiyonel indirme kontrolü; yalnızca doğrulanmış destekli kaynaklarda.
 
 ## Aşama 5 — Paketleme ve yayın
 
-- [ ] Arch paketi ve AUR.
-- [ ] AppImage.
-- [ ] Flatpak.
-- [ ] İmzalı güncelleme, otomatik kurulum varsayılanı, bildirim tercihleri ve rollback.
+- [x] Arch paketi ve AUR dosyaları.
+- [x] AppImage.
+- [x] Flatpak.
+- [x] İmzalı güncelleme, otomatik kurulum varsayılanı, bildirim tercihleri ve rollback.
 - [ ] Yaygın Linux dağıtımları.
 - [ ] Daha sonraki aşama: Windows ve macOS.
 
 ## Son eklenen çalışma alanı çekirdeği (2026-12-23)
 
-- `gecko/app/workspaces.js`: saf durum çekirdeği; profil içi `browser.storage.local` adaptörü, güvenli URL filtreleme, özel pencere sekmelerini hariç tutma, aktif sekme indeksini koruma ve desteklenmeyen şemayı ezmeme.
+- `extension/workspaces.js`: saf durum çekirdeği; profil içi `browser.storage.local` adaptörü, güvenli URL filtreleme, özel pencere sekmelerini hariç tutma, aktif sekme indeksini koruma ve desteklenmeyen şemayı ezmeme.
 - `tests/test_workspaces.js`: Node regresyon testleri eklendi ve CI'a bağlandı; yerel/CI başarılı sonucu henüz alınmadı.
 - `docs/WORKSPACES.md`: güvenlik davranışı ve entegrasyon sınırları güncellendi.
 
@@ -142,12 +141,12 @@
 - Eski Firefox WebExtension/Native Messaging kodu da otomatik olarak geçerli Gecko uygulaması sayılmaz; her parça ayrı denetlenir.
 - Hiçbir özellik, Gecko sürümünde uygulanıp test edilmeden tamamlandı işaretlenmez.
 
-## Şu anki bloklayıcılar
+## Şu anki durum (2026-12-23)
 
-1. Kilitli Firefox ESR 153.9.0 kaynak ağacı henüz ayrı çalışma alanına indirilmedi.
-2. Mozilla bootstrap, temiz `./mach build` ve `./mach run --temp-profile` smoke testi henüz çalıştırılmadı.
-3. Gecko marka, profil, arama, yerel grup/konteyner, eklenti ve kurulum kabuğu kodlandı; gerçek ESR build ve görsel/runtime smoke test henüz yok.
-4. Prism entegrasyonu, konteyner başına proxy/DNS izolasyonu ve imzalı güncelleme zinciri için teknik kanıt henüz yok.
-5. Kuytu marka overlay'i ve ayrı profil/launcher kodlandı; ancak ESR derlemesi yerel ortamda yapılmadığı için ürünün çalıştığı henüz doğrulanmadı.
+Kuytu derleniyor, açılıyor, kuruluyor ve paketleniyor. Denenen ve denenmeyen özelliklerin listesi: [Yol haritası](docs/ROADMAP.md#şu-anki-gerçek-durum).
 
-**Sıradaki mühendislik adımı:** `python3 scripts/verify-gecko-profile.py` ve `python3 scripts/package-newtab.py` ile profil/yeni sekme kaynaklarını doğrula ve XPI üret; ardından yeni sekme eklentisini Mozilla imzalama akışına al. `python3 scripts/verify-gecko-profile.py` ile profil yapılandırmasını denetle; ardından `bash scripts/gecko-doctor.sh` ile yerel ortam eksiklerini gör; ardından CachyOS üzerinde depo kökünden `bash scripts/gecko-setup.sh` çalıştır. Bu, kilitli kaynağı indirir, Mozilla bootstrap'i başlatır, Kuytu'yu derler, geçici profille açılış testi yapar ve bağımsız uygulama kopyasını kurar. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
+Kullanıcı kararı bekleyenler:
+
+1. Güncelleyici ve AUR paketi herkese açık bir yayın ister; depo şu an özel.
+2. AUR'a yükleme bir AUR hesabı ister.
+3. `~/.config/kuytu-release/signing_key` yedeklenmeli.

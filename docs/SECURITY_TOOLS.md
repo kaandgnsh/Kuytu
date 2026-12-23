@@ -40,6 +40,12 @@ The Tools panel includes a curated helper for Nmap, Masscan, Wireshark, Burp Sui
 
 The helper is deliberately a curated starting point, not a complete man-page replacement. It does not yet validate installed versions, dynamically inspect each tool's capabilities, execute jobs, or supervise cancellation and output.
 
+## Scan Center
+
+Scan Center runs the official Nuclei image in Docker. It needs pentest mode, an enabled scope list and an engagement record that is valid today. The first scan downloads the image and the public templates into `nuclei/` under the Kuytu data directory; later scans reuse them. The container runs as the current user, at 20 requests per second with 10 at a time, and leaves out templates tagged DoS, fuzz or intrusive. For a loopback target it uses the host network; otherwise the bridge network. Findings are imported into the Findings list. Verify them by hand.
+
+A tool that stops idle containers can end a scan early. Exclude containers whose name starts with `kuytu-` in such a tool.
+
 ## Hydra Lab Helper
 
 The current helper is deliberately a **command preview only**. It accepts loopback addresses only (`127.0.0.1`, `::1`, `localhost`), a bounded service allowlist and a valid port. It inserts placeholders for the lab username and wordlist; the HTTP POST form option also includes an editable sample login path, form fields and failure marker. It never executes Hydra. It is intended for an isolated local training target, not real accounts or external hosts.
@@ -58,7 +64,8 @@ The helper is not a credential testing engine. For approved engagement work, use
 - [ ] Add structured job output, cancellation and audit logs.
 - [x] Add curated tool-specific usage guidance and loopback-only network command previews.
 - [ ] Add tool-specific authorization policies before any active tool can run.
-- [ ] Runtime-test Native Messaging on CachyOS, Kali and BlackArch.
+- [x] Runtime-test Native Messaging on an Arch-based system.
+- [ ] Runtime-test Native Messaging on Kali and BlackArch.
 
 No tool is considered runtime-integrated merely because it appears in the catalogue.
 
@@ -77,7 +84,7 @@ The current `kuytu-lab` feature manages an empty Docker internal network only. I
 
 ## Docker environment preflight
 
-The Security Tools panel can run a read-only `docker info --format` inspection and display the daemon/server version, kernel, storage driver, cgroup configuration, and whether Docker reports rootless, seccomp and AppArmor security options. It does not change daemon settings, pull images, or create/start containers. Missing indicators are shown as review warnings, not as proof that the host is insecure: distributions may enforce other controls, and Docker's reported options are not a complete security audit. A successful preflight does not certify container isolation or make the current lab network a sandbox. Mock-based regression tests cover the parser, warning cases, missing Docker CLI and UI wiring; these tests have been added but not run.
+The Security Tools panel can run a read-only `docker info --format` inspection and display the daemon/server version, kernel, storage driver, cgroup configuration, and whether Docker reports rootless, seccomp and AppArmor security options. It does not change daemon settings, pull images, or create/start containers. Missing indicators are shown as review warnings, not as proof that the host is insecure: distributions may enforce other controls, and Docker's reported options are not a complete security audit. A successful preflight does not certify container isolation or make the current lab network a sandbox. Mock-based regression tests cover the parser, warning cases, missing Docker CLI and UI wiring.
 
 The lab network controls and host preflight now refuse Docker contexts whose endpoint is not a local Unix socket. Commands are pinned to the verified context with `--context`, so a configured SSH/TCP Docker context is not silently used for Kuytu lab operations.
 

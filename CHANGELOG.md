@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0 — Gecko browser (not stable)
+
+Kuytu is now its own Firefox ESR 153.9.0 build. The Qt shell below is legacy code.
+
+### Added
+- New tab page with random classic paintings, landscapes, architecture and nature from Wikimedia Commons; search bar at the top or bottom; optional darkening, quick links and bookmarks.
+- Workspaces, containers with their own proxy or Tor route, and disposable containers.
+- Tor for one tab, one container or all private windows. Kuytu starts its own Tor when none is running.
+- Site permission page, single-file HTML and MHTML saving, archive lookup for missing pages, tab sleeping, power saving and a four-pane split page.
+- Import from Firefox and Chromium-based browsers: bookmarks, history, cookies, passwords and open tabs.
+- Strict and pentest profiles; traffic capture, Repeater, Scan Center, findings with export, and an isolated Docker lab network.
+- Bundled Prism download manager.
+- Signed updates with rollback, and Arch, AppImage and Flatpak packages.
+- Turkish and English user interface.
+
+### Known limitations
+- Firefox passwords are imported through a CSV file.
+- Chromium cookies and passwords need the v11 format, which is encrypted with the system keyring.
+- Containers without a proxy share the system DNS, and there is no download folder per container.
+- The Flatpak contains neither Prism nor Tor, mitmproxy and Docker.
+- GPU video decoding, DRM and broad privacy-leak tests are still open. There was no independent security audit.
+- The updater and the AUR package need a public release; there is none yet.
+
 ## 0.2.0 — Standalone browser development milestone (not stable)
 
 ### Added

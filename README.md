@@ -9,7 +9,7 @@
 
 Kuytu, Firefox/LibreWolf eklentisi veya başka bir tarayıcının teması değildir. Mozilla Firefox kaynak kodundan derlenen, kendi adı ve kullanıcı profilleri bulunan bağımsız bir tarayıcı projesidir. Hedef motor **Gecko**'dur.
 
-> **Geliştirme durumu:** Gecko kaynak kodu sabit bir ESR sürümüne kilitlenmiştir; kurulum, derleme, doğrulama ve paketleme betikleri depodadır. Hazır, imzalanmış bir tarayıcı ikilisi veya yayımlanmış resmî Kuytu paketi henüz sunulmuyor. Gerçek web gezinme, gizlilik sızıntısı ve eklenti uyumluluğu testleri tamamlanmadan Kuytu kararlı veya güvenlik denetiminden geçmiş kabul edilmemelidir.
+> **Geliştirme durumu:** Gecko kaynak kodu sabit bir ESR sürümüne kilitlenmiştir; kurulum, derleme, doğrulama ve paketleme betikleri depodadır. Özellikler gerçek tarayıcıda denendi; neyin denendiği [Yol haritasında](docs/ROADMAP.md#şu-anki-gerçek-durum) yazılıdır. Herkese açık bir yayın henüz yoktur ve Kuytu bağımsız güvenlik denetiminden geçmemiştir.
 > **Kilitli upstream:** Firefox ESR `153.9.0` · `FIREFOX_153_9_0esr_RELEASE` · commit `ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1` (`gecko/UPSTREAM.lock`).
 
 ## İçindekiler
@@ -30,38 +30,36 @@ Kuytu, Firefox/LibreWolf eklentisi veya başka bir tarayıcının teması değil
 
 Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](docs/ROADMAP.md) dosyasına bak.
 
-### Gecko sürümünde yapılandırılmış olanlar
+![Kuytu yeni sekme](docs/images/kuytu-yeni-sekme.png)
 
-- Firefox ESR/Gecko kaynak kodu ve sürümü sabitlenmiş upstream commit.
-- Kuytu markalama dosyaları, koyu arayüz CSS'i ve uygulama ikonu.
-- Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri.
-- Kapanışta geçici profil dizini silinen **Gizli** oturum başlatıcısı.
-- Normal, Sıkı, Pentest ve Gizli için masaüstü menüsü girdileri.
-- DNT/GPC ve diğer temel profil tercihleri; Sıkı profil için ek gizlilik tercihleri.
-- Yerel Firefox sekme grupları ve konteyner sekmeleri.
-- İlk kurulumda AMO üzerinden kurulacak eklentiler:
-  - **uBlock Origin** — içerik/reklam engelleme.
-  - **SponsorBlock** — YouTube sponsor bölümlerini atlama.
-  - **Gesturefy** — fare hareketleri.
-  - **Web Archives** — arşivlenmiş sayfa kopyalarına erişim.
-  - **Rein: Remove YouTube Suggestions** — YouTube öneri arayüzünü özelleştirme.
-  - **Prism Download Manager** — resmi AMO eklentisi imzalı olarak normal kurulumla sunulur; native host ve Kuytu'ya ait Prism uygulama fork'u henüz tamamlanmadı.
+### Gecko sürümünde olanlar
 
-Eklentiler Firefox'un resmi Add-ons sitesi üzerinden normal kurulum yöntemiyle yüklenir; kullanıcı bunları kapatabilir veya kaldırabilir. Prism eklentisi de aynı şekilde AMO'dan imzalı kurulur; Firefox imza denetimi devre dışı bırakılmaz. İlk açılışta internet bağlantısı gerekir. Eklentilerin istediği site izinlerini ve gizlilik politikalarını ayrıca incele. Kuytu bu eklentilerin geliştiricisi değildir.
+- **Yeni sekme:** Wikimedia Commons'tan rastgele tablo, manzara, mimari veya doğa görseli; tam ekran görsel; üstte ya da altta arama çubuğu; hızlı erişim; isteğe bağlı görsel yer imleri. Her bölüm ayrı ayrı kapatılabilir. Ayrıntı: [Yeni Sekme](docs/NEW_TAB.md).
+- **Görünüm:** Vurgu rengi masaüstünden gelir; açık ve koyu tema; Türkçe ve İngilizce menüler; isteğe bağlı dikey sekmeler (ana menü).
+- **Çalışma alanları:** Sekmeleri ayrı alanlarda tutar, geçişte gizler ve oturumla geri yükler. Ayrıntı: [Çalışma Alanları](docs/WORKSPACES.md).
+- **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner.
+- **Tor:** Bir sekmeyi, bir konteyneri veya bütün gizli pencereleri Tor üzerinden açar. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve kapanırken durdurur; Tor'a ulaşamazsa sayfa açılmaz.
+- **Site izinleri:** Ana menü > Site izinleri, bütün kayıtlı izinleri gösterir, değiştirir ve kaldırır.
+- **Fare hareketleri ve bölünmüş ekran:** Hareketler paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma. Bölünmüş ekran dört panele kadar destekler.
+- **Güç tasarrufu:** Pilde veya düşük şarjda sayfa hareketlerini azaltır; bir saat bakılmayan sekmeleri uyutur.
+- **Sağ tık menüsü:** Sekme grubunda aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
+- **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı profil HTTPS-Only kullanır ve uBlock Origin'de daha çok filtre listesi açar.
+- **Gizlilik:** Mozilla telemetrisi, deneyleri, çökme bildirimi ve güncelleyicisi yoktur. Çerez bildirimleri, site izin veriyorsa reddedilir.
+- **Veri aktarımı:** Ana menü > Başka tarayıcıdan veri aktar; Firefox ve Chromium tabanlı tarayıcılardan yer imi, geçmiş, çerez, parola ve açık sekmeler. Firefox parolaları CSV dosyasıyla aktarılır.
+- **İndirmeler:** Prism indirme yöneticisi paketle gelir. Prism çalışmazsa indirme tarayıcıda kalır.
+- **Güncellemeler:** İmzalı; davranışı seçilebilir ve geri alınabilir. Ayrıntı: [Güncelleme ve Paketler](docs/UPDATES.md).
+- İlk kurulumda AMO üzerinden kurulacak eklentiler: **uBlock Origin**, **SponsorBlock**, **Gesturefy**, **Web Archives**, **Rein: Remove YouTube Suggestions**, **Prism Download Manager**.
+
+Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapatabilir veya kaldırabilirsin. İmza denetimi açık kalır. İlk açılışta internet bağlantısı gerekir. Kuytu bu eklentilerin geliştiricisi değildir.
 
 ### Yerel Siber Güvenlik Araçları
 
 Security Tools paneli Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Yerel paket veritabanından sürüm bilgisi gösterebilir; eksik araçlar için APT/Pacman komutunu yalnızca önizler. Araç Yardımcısı seçili araç için kısa rehber ve güvenli başlangıç komutu üretir; aktif ağ örnekleri loopback ile sınırlıdır ve hiçbir komut çalıştırılmaz. Hydra için ayrıca loopback laboratuvar yardımcısı bulunur. Kali/BlackArch SSH envanter denetimi, kullanıcının SSH config takma adı ve strict host-key doğrulamasıyla kullanılabilir; bu bir VM yöneticisi veya uzak araç çalıştırma sistemi değildir. Kali/BlackArch gerçek sistem testi, VM yaşam döngüsü ve araçları güvenli çalıştırma henüz tamamlanmamıştır. Ayrıntılar: [Security Tools mimarisi](docs/SECURITY_TOOLS.md).
 
-### Henüz tamamlanmamış veya doğrulanmamış olanlar
+### Sınırlar
 
-- Prism uygulamasının Kuytu fork'u, native host kurulumu ve gerçek indirme devri. AMO eklentisinin imzalı kurulum politikası eklendi; tek başına çalışan entegrasyon değildir.
-- Konteyner başına proxy/DNS/indirme konumu ve tek kullanımlık konteyner temizliği.
-- Dört bölmeli çalışma alanı.
-- İşletim sistemi güç tasarrufu durumunu algılayıp otomatik enerji tasarrufu açma.
-- Kuytu'ya özel imzalı güncelleme ve güvenlik güncellemesi akışı.
-- Gecko üzerinde özel Kuytu uzantı/özelliklerinin tamamının entegrasyonu.
-- Gerçek kullanım, GPU/video hızlandırma, DRM/codec, sandbox, TLS/CA ve gizlilik sızıntısı testleri.
+- Gecko'da konteynere özel DNS yoktur: proxy veya Tor seçilen konteyner adresleri proxy'de çözer, doğrudan bağlananlar ortak DNS'i kullanır. Konteyner başına indirme klasörü de yoktur.
+- DRM/codec, GPU ile video çözme ve gizlilik sızıntısı testleri yapılmadı. Bağımsız güvenlik denetimi yoktur.
 
 Aşağıdaki eski Qt prototipinin özellik listesi Gecko sürümünün özelliği olarak değerlendirilmemelidir.
 
@@ -269,7 +267,7 @@ Kaynak ve derleme dizinini, kurulumun başarılı olduğunu doğrulamadan silme.
 | Pentest | Normal profilden ayrı, kalıcı profil |
 | Gizli | Geçici profil dizini; tarayıcı süreci kapandığında silinir |
 
-Gizli mod, ağ trafiğini anonimleştirmez; internet servis sağlayıcısından, ziyaret edilen sitelerden veya ağ yöneticisinden etkinliği gizlemez. Pentest profili otomatik proxy başlatmaz, trafik yakalamaz veya hedef kapsamını denetlemez. Yalnızca izinli testlerde ayrı tarayıcı profili olarak kullanılmalıdır.
+Gizli mod, ağ trafiğini anonimleştirmez; internet servis sağlayıcısından, ziyaret edilen sitelerden veya ağ yöneticisinden etkinliği gizlemez. Pentest profili trafiği kendiliğinden yakalamaz: önce izinli hedefleri ve tarihli yetki kaydını girer, sonra yakalamayı açarsın. Repeater ve Scan Center kapsam dışındaki hedefleri reddeder. Yalnızca izinli testlerde kullan.
 
 ### Profillerin konumu ve yedeklenmesi
 
@@ -304,18 +302,18 @@ bash scripts/gecko-package.sh "$HOME/kuytu-release"
 Arşivi alan kullanıcı:
 
 ```bash
-tar -xzf Kuytu-Linux-x86_64-Firefox-ESR-*.tar.gz
-cd Kuytu-Linux-x86_64-Firefox-ESR-*
+tar -xzf Kuytu-Linux-x86_64-*-ESR-*.tar.gz
+cd Kuytu-Linux-x86_64-*-ESR-*
 bash install.sh
 ```
 
 SHA-256 doğrulaması için arşivin bulunduğu dizinde:
 
 ```bash
-sha256sum -c Kuytu-Linux-x86_64-Firefox-ESR-*.tar.gz.sha256
+sha256sum -c Kuytu-Linux-x86_64-*-ESR-*.tar.gz.sha256
 ```
 
-Paketleme betiği Firefox'u yeniden derlemez; makinede önceden derlenmiş ve kurulmuş uygulamayı arşivler. Üretilen arşiv şu an otomatik CI yayını veya imzalanmış resmi sürüm değildir.
+Paketleme betiği Firefox'u yeniden derlemez; makinede önceden derlenmiş ve kurulmuş uygulamayı arşivler. Arch, AppImage ve Flatpak paketleri için [Güncelleme ve Paketler](docs/UPDATES.md) belgesine bak.
 
 ### Kuytu'yu kaldırma
 
@@ -394,7 +392,7 @@ python3 scripts/check-gecko-docs.py
 
 Normal CI, yardımcı betiklerin sözdizimi ve sahte tarayıcı ikilisiyle yapılan bazı kurulum/başlatıcı/paketleme testlerini çalıştırır. Bu testler gerçek Firefox derlemesi, web gezinme, eklenti uyumluluğu, gizlilik sızıntısı veya güvenlik denetimi değildir. Tam kaynak derlemesi ayrı `.github/workflows/gecko-build.yml` workflow'unda, hazırlanmış self-hosted runner üzerinde elle başlatılır. Güncel CI durumunu GitHub Actions sekmesinden kontrol et.
 
-Eski `extension/`, XPI, `web-ext`, Native Messaging ve QtWebEngine kodları hedef Gecko uygulamasına entegre edilmiş tamamlanmış özellikler olarak değerlendirilmemelidir. Ürün kapsamı ve onaylanmış teknik kararlar için [Ürün Kararları](docs/PRODUCT_DECISIONS.md) belgesine bak.
+`extension/` ve `gecko/newtab/` tarayıcıyla birlikte derlenen yerleşik eklentilerdir; `daemon/` onların Native Messaging hizmetidir. Eski QtWebEngine kodu hedef uygulamanın parçası değildir. Ürün kapsamı ve onaylanmış teknik kararlar için [Ürün Kararları](docs/PRODUCT_DECISIONS.md) belgesine bak.
 
 ## Lisans
 

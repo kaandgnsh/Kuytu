@@ -91,9 +91,13 @@ The workflow verifies the pinned commit, compiles Gecko, verifies the installati
 
 ## Feature and security status
 
-Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary Private session, Kuytu branding and a Gecko-based browser shell. Real-world browsing, GPU/video acceleration, DRM/codecs, extension compatibility, TLS/CA handling, sandboxing and privacy-leak tests must not be considered complete. Kuytu is not yet presented as a stable or independently security-audited browser.
+Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary Private session, Kuytu branding and a Gecko-based browser shell. The features were tried in the real browser; the [roadmap](docs/ROADMAP.md) lists what was and was not tested. GPU video decoding, DRM and broad privacy-leak tests are still open, and there was no independent security audit.
 
-The Prism download-manager application fork/native-host integration, per-container network isolation and a dedicated signed update service are not complete features. See the main [README](README.md) and [Development Roadmap](docs/ROADMAP.md) for the detailed status.
+Kuytu ships workspaces, per-container proxy or Tor routes, disposable containers, a site permission page, single-file page saving, the bundled Prism download manager, signed updates with rollback, import from Firefox and Chromium-based browsers, and Tor for a tab, a container or all private windows.
+
+![Kuytu new tab page](docs/images/kuytu-yeni-sekme.png)
+
+Gecko has no per-container DNS without a proxy and no per-container download folder. See the main [README](README.md) and [Development Roadmap](docs/ROADMAP.md) for the detailed status.
 
 ## Documentation check
 

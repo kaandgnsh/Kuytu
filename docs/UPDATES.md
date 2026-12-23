@@ -1,0 +1,30 @@
+# Güncelleme ve Paketler
+
+## Kullanıcı kurulumunun güncellenmesi
+
+```bash
+kuytu --update                # şimdi güncelle
+kuytu --update mode           # seçili davranışı göster
+kuytu --update mode notify    # yalnızca haber ver
+kuytu --update mode ask       # indir, kurmadan önce sor
+kuytu --update mode auto      # indir, sonraki açılışta kur (varsayılan)
+kuytu --update mode off       # hiç denetleme
+kuytu --update rollback       # önceki sürüme dön
+```
+
+Kuytu açılırken günde en fazla bir kez GitHub yayınlarını denetler. İndirilen arşivin `ssh-keygen` imzası, kurulu sürümdeki `gecko/update/allowed_signers` anahtarıyla doğrulanır. İmza yanlışsa veya sürüm daha yeni değilse hiçbir dosya değişmez. Kurulum klasör adlarını değiştirerek yapılır; yarıda kalırsa eski sürüm geri konur. Kuytu açıkken dosyalar değişmez. `rollback`, aynı güncelleme yeniden kurulmasın diye davranışı `notify` yapar.
+
+Sistem paketleri (Arch, AppImage, Flatpak) bu güncelleyiciyi içermez; kendi paket yöneticileriyle güncellenir.
+
+## Yeni sürüm hazırlama
+
+1. `gecko/VERSION` numarasını artır ve `bash scripts/gecko-build.sh` ile derleyip kur.
+2. `bash scripts/gecko-package.sh <klasör>` arşivi, SHA-256 dosyasını ve `.sig` imzasını üretir. İmza anahtarı `~/.config/kuytu-release/signing_key` dosyasıdır (`KUYTU_SIGNING_KEY` ile değişir). **Anahtarı yedekle ve kimseyle paylaşma:** kaybolursa kurulu Kuytu'lar yeni sürümü kabul etmez.
+3. `bash scripts/gecko-package-linux.sh <arşiv> <klasör>` Arch paketi, AUR dosyaları, AppImage ve Flatpak üretir. AppImage için `appimagetool` gerekir (`APPIMAGETOOL` ile yolu verilebilir).
+4. Arşivi, `.sha256` ve `.sig` dosyalarıyla `v<sürüm>` etiketli bir GitHub yayınına ekle.
+
+Güncelleyici ve AUR paketi dosyaları herkese açık yayından indirir. Depo özel olduğu sürece ikisi de çalışmaz.
+
+## Prism
+
+`scripts/gecko-prepare-prism.sh`, Prism'in sabitlenmiş resmi Linux sürümünü SHA-256 ile doğrular ve lisans dosyalarıyla `runtime/prism` altına koyar. Sistemde Prism kuruluysa o kullanılır. Prism, WebKitGTK 4.1 ister; Flatpak çalışma ortamında bu olmadığından Flatpak paketinde Prism yoktur. Flatpak ayrıca sistemdeki Tor, mitmproxy ve Docker'a erişemez; Tor sekmesi ve pentest araçları için kullanıcı kurulumunu veya Arch paketini kullan.

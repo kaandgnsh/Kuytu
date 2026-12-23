@@ -91,9 +91,9 @@ Workflow sabitlenmiş commit'i doğrular, gerçek Gecko derlemesini çalıştır
 
 ## Özellik ve güvenlik durumu
 
-Kuytu; ayrı Normal, Sıkı ve Pentest profilleri, geçici Gizli oturum, Kuytu markalaması ve Gecko tabanlı tarayıcı kabuğu üzerine kuruludur. Bununla birlikte gerçek gezinme, GPU/video hızlandırma, DRM/codec, eklenti uyumluluğu, TLS/CA, sandbox ve gizlilik sızıntısı testleri tamamlanmış kabul edilmemelidir. Kuytu henüz kararlı veya bağımsız güvenlik denetiminden geçmiş bir tarayıcı olarak sunulmaz.
+Kuytu; ayrı Normal, Sıkı ve Pentest profilleri, geçici Gizli oturum, Kuytu markalaması ve Gecko tabanlı tarayıcı kabuğu üzerine kuruludur. Özellikler gerçek tarayıcıda denendi; neyin denendiğini ve denenmediğini [yol haritası](docs/ROADMAP.md) listeler. GPU ile video çözme, DRM ve kapsamlı gizlilik sızıntısı testleri yapılmadı; bağımsız güvenlik denetimi yoktur.
 
-Prism indirme yöneticisi uygulama fork'u/native host entegrasyonu, konteyner başına ağ ayrımı ve özel imzalı güncelleme akışı tamamlanmış özellikler değildir. Ayrıntılı özellik durumu için ana [README](README.md) ve [Geliştirme Yol Haritası](docs/ROADMAP.md) dosyalarına bak.
+Ayrıntılı özellik durumu için ana [README](README.md) ve [Geliştirme Yol Haritası](docs/ROADMAP.md) dosyalarına bak.
 
 ## Dokümantasyon kontrolü
 

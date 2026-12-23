@@ -6,6 +6,7 @@ __pycache__/
 # Packaging & build outputs
 dist/
 build/
+build-reports/
 *.xpi
 
 # Runtime state, test profiles, captures & secrets
@@ -23,4 +24,3 @@ build/
 
 # Local user overrides
 *.local
-PARK-CLAUDE-OKUMAYACAK.md

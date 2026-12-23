@@ -4,10 +4,11 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 
 ## 1. Architecture & Trust Boundaries
 
-- **Unprivileged web content** runs inside LibreWolf's Fission-isolated content processes.
+- **Unprivileged web content** runs inside Gecko's Fission-isolated content processes.
 - **Kuytu WebExtension (`kuytu@kuytu.local`)** handles UI, per-request proxy routing (`proxy.onRequest`), DOM inspection, and user-approved actions. It communicates with the companion daemon exclusively over Mozilla Native Messaging (`stdio`, length-prefixed JSON).
 - **Companion daemon (`daemon/kuytu_daemon.py`)** runs as the current desktop user (never root). It exposes **zero network listeners**. Every action is dispatched via an explicit allowlist of commands.
-- **Embedded interception proxy (`mitmdump` + `daemon/proxy_addon.py`)** binds strictly to `127.0.0.1` on an ephemeral or configured local port, and is **started only when the pentest profile/mode is active** (or explicitly enabled by the user).
+- **Embedded interception proxy (`mitmdump` + `daemon/proxy_addon.py`)** binds strictly to `127.0.0.1` on an ephemeral or configured local port, and is **started only in pentest mode, when the user presses Start**.
+- **Tor.** When a Tor tab, container or private window needs Tor and nothing answers on the local Tor port, the daemon starts its own `tor` process with an empty configuration and its own data directory. That process ends with the browser. An already running Tor is used as it is and never stopped.
 - **Optional capture-data consent**: HTTP request activity and content are forwarded from the extension to the local companion daemon only after the browser grants the optional `websiteActivity` and `websiteContent` data-collection permissions. The background script independently checks the grant before proxy startup and stops the proxy when the permission is revoked. Captures are stored locally; Kuytu does not send them to a cloud service.
 
 ## 2. Primary Threats & Mitigations
@@ -15,14 +16,15 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 | Threat | Mitigation |
 |---|---|
 | Malicious website invokes daemon commands | The background message guard requires an extension-page URL for state changes and native-daemon calls. Content scripts are limited to two narrow tab-scoped signals (energy dirty state and the fixed gesture-action allowlist); their messages cannot invoke the native daemon or change routing/security mode. Node regression tests cover this boundary. |
-| Another local process connects to the daemon | Native messaging uses private stdio pipes inherited from LibreWolf; no TCP/UDP or Unix control socket is opened by the daemon. |
+| Another local process connects to the daemon | Native messaging uses private stdio pipes inherited from the browser; no TCP/UDP or Unix control socket is opened by the daemon. |
 | Interception CA compromises daily browsing | The mitmproxy CA certificate is installed **only** into the isolated `pentest` profile's NSS `cert9.db` via `certutil`. Normal and strict profiles never trust it. |
+| Silent Tor bypass when Tor is down | Requests for Tor tabs, containers and private windows wait for a health check and are blocked if Tor cannot be reached; they never go out directly. |
 | Silent Tor bypass when `cookieStoreId` is missing | `routing.js` enforces fail-closed routing: if `cookieStoreId` is missing/unknown on startup, redirect, or subresource, requests route to a blackhole proxy (`127.0.0.1:1`) instead of direct egress. |
-| Accidental out-of-scope or Tor active scanning | `scanner.py` requires (1) pentest profile, (2) a non-empty scope allowlist, and (3) a signed-off engagement record before executing any active Docker scanner. Active scans explicitly prohibit Tor routing. |
-| Command injection in Tool Bridge (`TB6`–`TB9`) | Tool bridge builds commands as argument arrays and displays the exact editable command for user review (`TB8`); nothing runs without explicit confirmation, and Docker runs with `--rm --network=bridge` without host mounts unless explicitly selected. |
-| Sensitive data leaked in exported evidence | HAR/WARC/screenshot exports automatically redact `Cookie`, `Set-Cookie`, `Authorization`, `Proxy-Authorization`, bearer tokens, API keys, and email addresses unless the user explicitly opts to retain them (`Z7`). |
-| Secrets exposed on disk | Captured credentials, notes, API keys, and full-text search indexes are stored encrypted with Argon2id + AES-256-GCM (`vault.py`). Brave import decrypts in memory or `/dev/shm` tmpfs only (`I2`) and requires a Primary Password (`I1`). |
-| Stale/rogue daemon left running | The daemon exits automatically on stdin EOF when LibreWolf closes, and terminates any child `mitmdump` process it spawned. |
+| Accidental out-of-scope or Tor active scanning | The daemon requires a non-empty scope allowlist and a current engagement record before it starts a Docker scan, and the panel offers scans only in pentest mode. Scans run at 20 requests per second with 10 at a time, and never through Tor. |
+| Command injection through tool helpers | The tool helpers only build argument arrays and show them; the daemon never runs them. The Nuclei container runs as the current user with `--rm`, limited resources and two private mounts (targets and templates). It uses the bridge network; only a loopback target switches it to the host network, because `127.0.0.1` inside a bridge container is the container itself. |
+| Sensitive data leaked in exported evidence | HAR, WARC and finding exports redact `Cookie`, `Set-Cookie`, `Authorization`, `Proxy-Authorization`, bearer tokens, API keys, and email addresses. |
+| Secrets exposed on disk | The capture database is **not encrypted**. It stays in the private state directory (mode 0700) of the current user. Treat it as sensitive, and use disk encryption if the device can be lost. Imported passwords go to the Firefox password store; a Primary Password protects them only if the user sets one. |
+| Stale/rogue daemon left running | The daemon exits automatically on stdin EOF when the browser closes, and terminates the `mitmdump` and `tor` processes it spawned. |
 
 ## Scan evidence storage
 
