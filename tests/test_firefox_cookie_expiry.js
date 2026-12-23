@@ -7,6 +7,7 @@ async function main() {
   } = await import("../gecko/app/KuytuFirefoxCookies.sys.mjs");
 
   assert.equal(firefoxCookieExpiryToUnixMilliseconds(1893456000), 1893456000000);
+  assert.equal(firefoxCookieExpiryToUnixMilliseconds(1893456000000), 1893456000000);
   assert.equal(firefoxCookieExpiryToUnixMilliseconds(0), 0);
   assert.equal(firefoxCookieExpiryToUnixMilliseconds(-1), 0);
   assert.equal(firefoxCookieExpiryToUnixMilliseconds("invalid"), 0);
