@@ -12,7 +12,7 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 - Optional mitmproxy/mitmdump capture pipeline bound to loopback.
 - Pentest scope guard with allow/deny rules, empty-allowlist fail-closed behavior, IPv4/IPv6 CIDR matching, domain/subdomain matching and IDN normalization.
 - Capture proxy startup requires scope enforcement plus at least one allowlist entry; enforcement cannot be disabled or emptied while the proxy is running. Host overrides must keep both the requested host and upstream destination in scope.
-- Local popup, scope settings and a traffic/findings sidebar (Turkish by default, English toggle); the sidebar opens captured requests with redacted details, updates passive-finding status, and downloads HAR plus size-bounded WARC exports.
+- Local popup, scope settings and a traffic/findings sidebar (Turkish by default, English toggle); the sidebar opens captured requests with redacted details, updates passive-finding status, downloads HAR plus size-bounded WARC exports, and exports findings as SARIF 2.1.0 or Markdown.
 - HAR/WARC export with text redaction and base64 preservation for binary bodies.
 - User-scoped installer and safe uninstall command.
 
@@ -58,7 +58,7 @@ GitHub Actions runs syntax and regression checks on pushes and pull requests.
 
 ## Passive HTTP security analysis
 
-The capture addon evaluates HTML response security headers and applies CORS/referrer checks to API responses too. It checks CSP directives (unsafe-inline/eval and object-source wildcards), HSTS max-age/subdomain coverage, frame embedding restrictions, X-Content-Type-Options, CORS wildcard/credentials combinations, reflected credentialed origins, Vary: Origin and Referrer-Policy, and Set-Cookie Secure/HttpOnly/SameSite plus __Host-/__Secure- prefix constraints. Findings are heuristic and require manual validation; CSP nonce/hash-aware handling reduces common false positives. Finding URLs and details are redacted before storage and again before display.
+The findings panel can export the newest 200 filtered findings as SARIF 2.1.0 (rule catalogue, severity mapping, fingerprints and redacted locations) or a Markdown summary. The capture addon evaluates HTML response security headers and applies CORS/referrer checks to API responses too. It checks CSP directives (unsafe-inline/eval and object-source wildcards), HSTS max-age/subdomain coverage, frame embedding restrictions, X-Content-Type-Options, CORS wildcard/credentials combinations, reflected credentialed origins, Vary: Origin and Referrer-Policy, and Set-Cookie Secure/HttpOnly/SameSite plus __Host-/__Secure- prefix constraints. Findings are heuristic and require manual validation; CSP nonce/hash-aware handling reduces common false positives. Finding URLs and details are redacted before storage and again before display.
 
 ## Security boundaries and open verification
 
