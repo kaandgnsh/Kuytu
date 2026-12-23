@@ -10,7 +10,14 @@ for file in kuytu.desktop kuytu-strict.desktop kuytu-pentest.desktop kuytu-priva
   rm -f -- "$applications/$file"
 done
 rm -f -- "$icons/kuytu.svg" "$bin_dir/kuytu"
-rm -rf -- "$data_home/kuytu/runtime" "$data_home/kuytu/app"
+host="$HOME/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"
+# Another Kuytu install may own this file; remove it only if it points here.
+if grep -qF "$data_home/kuytu/runtime/" "$host" 2>/dev/null; then rm -f -- "$host"; fi
+prism_host="$HOME/.mozilla/native-messaging-hosts/dev.prism.host.json"
+if grep -qF "$data_home/kuytu/runtime/" "$prism_host" 2>/dev/null; then rm -f -- "$prism_host"; fi
+for item in runtime app previous next outgoing unpack download .lock; do
+  rm -rf -- "$data_home/kuytu/$item"
+done
 
 if command -v update-desktop-database >/dev/null 2>&1 && [[ -d "$applications" ]]; then
   update-desktop-database "$applications" || true

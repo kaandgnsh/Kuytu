@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+export KUYTU_BUNDLE_PRISM=0  # no network in tests
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 tmp="$(mktemp -d)"
@@ -31,7 +32,7 @@ MOCK
 chmod 755 "$app/firefox"
 
 HOME="$home" XDG_DATA_HOME="$data" bash "$repo_root/scripts/gecko-package.sh" "$out"
-archive="$(find "$out" -maxdepth 1 -name 'Kuytu-Linux-x86_64-Firefox-ESR-*.tar.gz' -print -quit)"
+archive="$(find "$out" -maxdepth 1 -name 'Kuytu-Linux-x86_64-*-ESR-*.tar.gz' -print -quit)"
 [[ -f "$archive" && -f "$archive.sha256" ]]
 (cd "$out" && sha256sum -c "$(basename "$archive").sha256")
 mkdir "$tmp/extract"

@@ -13,8 +13,17 @@ Usage: bash scripts/gecko-run.sh [--mode normal|strict|pentest] [--private] [URL
   --mode strict   Separate strict privacy profile
   --mode pentest  Separate profile for authorized security testing
   --private       Temporary profile removed when the browser exits
+  --update [mode notify|ask|auto|off | rollback]
+                  Update now, or change how updates work
 EOF
 }
+
+updater="$repo_root/scripts/kuytu_update.py"
+if [[ "${1:-}" == --update ]]; then
+  shift
+  [[ -f "$updater" ]] || { echo 'This Kuytu is not a user install; update it the way it was installed.' >&2; exit 1; }
+  exec python3 "$updater" "$@"
+fi
 
 mode="normal"
 private=0
@@ -30,6 +39,16 @@ while (($#)); do
   esac
 done
 case "$mode" in normal|strict|pentest) ;; *) echo "Unknown Kuytu mode: $mode" >&2; usage >&2; exit 2 ;; esac
+
+# Only a user install has the updater. A failed update must never stop the browser.
+install_root="${XDG_DATA_HOME:-${HOME}/.local/share}/kuytu"
+if [[ -f "$updater" && "$repo_root" == "$install_root/runtime" ]]; then
+  python3 "$updater" launch || true
+  # Held until the browser exits, so an update never replaces files in use.
+  exec 9>>"$install_root/.lock"
+  flock -s 9
+  (exec 9>&-; setsid python3 "$updater" background >/dev/null 2>&1 &)
+fi
 
 binary="${KUYTU_FIREFOX_BIN:-}"
 if [[ -n "$binary" ]]; then
@@ -47,7 +66,7 @@ else
   }
   while IFS= read -r candidate; do
     if [[ -x "$candidate" ]]; then binary="$candidate"; break; fi
-  done < <(find "$source_dir" -maxdepth 6 -path '*/dist/bin/firefox' -print)
+  done < <(find "$source_dir" -maxdepth 6 \( -path '*/dist/firefox/firefox' -o -path '*/dist/bin/firefox' \) -print | sort -r)
   [[ -n "$binary" && -x "$binary" ]] || {
     echo 'Kuytu has not been built yet. Run bash scripts/gecko-build.sh first.' >&2
     exit 1
@@ -55,9 +74,45 @@ else
 fi
 
 distribution_dir="$(dirname "$binary")/distribution"
-mkdir -p "$distribution_dir"
-if [[ ! -f "$distribution_dir/policies.json" ]] || ! cmp -s "$repo_root/gecko/distribution/policies.json" "$distribution_dir/policies.json"; then
-  install -m 644 "$repo_root/gecko/distribution/policies.json" "$distribution_dir/policies.json"
+# The strict profile also turns on more uBlock Origin filter lists.
+policies="$repo_root/gecko/distribution/policies.json"
+[[ "$mode" != strict ]] || policies="$repo_root/gecko/distribution/policies-strict.json"
+# A read-only package brings a second application folder with the strict policies.
+if [[ "$mode" == strict && ! -w "$(dirname "$binary")" && -x "$(dirname "$binary")-strict/firefox" ]]; then
+  binary="$(dirname "$binary")-strict/firefox"
+  distribution_dir="$(dirname "$binary")/distribution"
+fi
+if ! cmp -s "$policies" "$distribution_dir/policies.json"; then
+  # A system package is read-only and already holds the standard policies.
+  if [[ -w "$(dirname "$binary")" ]]; then
+    install -D -m 644 "$policies" "$distribution_dir/policies.json"
+  else
+    echo 'Kuytu: the application folder is read-only, so the packaged policies are used.' >&2
+  fi
+fi
+
+# Connect the Prism add-on to the bundled app, unless another Prism is registered.
+prism="$repo_root/prism/prism-native-host"
+prism_manifest="$HOME/.mozilla/native-messaging-hosts/dev.prism.host.json"
+if [[ -x "$prism" ]] && ! command -v prism-native-host >/dev/null; then
+  registered="$(sed -n 's/.*"path": *"\([^"]*\)".*/\1/p' "$prism_manifest" 2>/dev/null || true)"
+  if [[ ! -x "$registered" ]]; then
+    mkdir -p "$(dirname "$prism_manifest")"
+    printf '{\n  "name": "dev.prism.host",\n  "description": "Prism download manager",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_extensions": ["prism@prismdl.site"]\n}\n' \
+      "$prism" > "$prism_manifest"
+  fi
+fi
+
+# An AppImage or Flatpak has no fixed system folder that Firefox searches for the
+# daemon, so register it here unless a working one is already known.
+daemon="$repo_root/daemon/kuytu_daemon.py"
+daemon_manifest="$HOME/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"
+if [[ -x "$daemon" && ! -e /usr/lib/mozilla/native-messaging-hosts/org.kuytu.daemon.json ]]; then
+  registered="$(sed -n 's/.*"path": *"\([^"]*\)".*/\1/p' "$daemon_manifest" 2>/dev/null || true)"
+  if [[ ! -x "$registered" ]]; then
+    mkdir -p "$(dirname "$daemon_manifest")"
+    sed "s#@KUYTU_DAEMON_PATH@#$daemon#" "$repo_root/daemon/org.kuytu.daemon.json" > "$daemon_manifest"
+  fi
 fi
 
 launch_args=()
@@ -74,17 +129,20 @@ else
 fi
 
 mkdir -p "$profile_dir/chrome"
-if [[ ! -e "$profile_dir/user.js" ]]; then
-  install -m 644 "$repo_root/gecko/profile/user.js" "$profile_dir/user.js"
-  if [[ "$mode" == "strict" ]]; then
-    cat "$repo_root/gecko/profile/strict.js" >> "$profile_dir/user.js"
-  fi
-fi
-for file in chrome/userChrome.css chrome/userContent.css; do
+# Updates replace these files only while the user has not edited them: the last
+# shipped copy is kept beside the profile files for that comparison.
+for file in user.js chrome/userChrome.css chrome/userContent.css; do
   target="$profile_dir/$file"
-  if [[ ! -e "$target" ]]; then
+  shipped="$profile_dir/.kuytu-shipped/${file##*/}"
+  if [[ ! -e "$target" ]] || cmp -s "$target" "$shipped"; then
     install -D -m 644 "$repo_root/gecko/profile/$file" "$target"
+    if [[ "$file" == user.js && "$mode" != normal ]]; then
+      cat "$repo_root/gecko/profile/$mode.js" >> "$target"
+    fi
+    install -D -m 644 "$target" "$shipped"
   fi
 done
 
+# The add-on asks the daemon, which inherits this, so its tools match the profile.
+export KUYTU_MODE="$mode" KUYTU_PROFILE="$profile_dir"
 "$binary" --profile "$profile_dir" "${launch_args[@]}" "$@"

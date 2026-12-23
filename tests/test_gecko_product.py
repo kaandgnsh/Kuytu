@@ -1,7 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+import importlib.util
 import json
+import tempfile
 from pathlib import Path
 import unittest
 
@@ -17,6 +19,9 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         config = self.read("gecko/mozconfig")
         self.assertIn("--enable-project=browser", config)
         self.assertIn("--with-branding=browser/branding/kuytu", config)
+        self.assertIn("--disable-debug-symbols", config)
+        self.assertIn("--disable-updater", config)
+        self.assertIn("--disable-crashreporter", config)
         self.assertNotIn("--enable-application=browser", config)
 
     def test_branding_overlay_has_product_identity(self):
@@ -24,6 +29,12 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         logo = self.read("gecko/branding/content/about-logo.svg")
         wordmark = self.read("gecko/branding/content/about-wordmark.svg")
         self.assertIn("MOZ_APP_DISPLAYNAME=Kuytu", configure)
+        self.assertIn("MOZ_APP_REMOTINGNAME=kuytu", configure)
+        self.assertIn("StartupWMClass=kuytu", self.read("scripts/gecko-install.sh"))
+        for name in ("brand.ftl", "brand.properties"):
+            brand = self.read(f"gecko/branding/locales/en-US/{name}")
+            self.assertIn("Kuytu", brand)
+            self.assertNotRegex(brand, r"= ?(Nightly|Firefox|Mozilla)")
         self.assertEqual(self.read("icon/kuytu.svg"), logo)
         self.assertIn("KUYTU", wordmark)
 
@@ -51,7 +62,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn('normal) profile_dir="$config_root/profiles/default"', launcher)
         self.assertIn('strict) profile_dir="$config_root/profiles/strict"', launcher)
         self.assertIn('pentest) profile_dir="$config_root/profiles/pentest"', launcher)
-        self.assertIn('cat "$repo_root/gecko/profile/strict.js" >> "$profile_dir/user.js"', launcher)
+        self.assertIn('cat "$repo_root/gecko/profile/$mode.js" >> "$target"', launcher)
         self.assertIn('profiles/default/chrome', installer)
         self.assertIn('profiles/strict/chrome', installer)
         self.assertIn('profiles/pentest/chrome', installer)
@@ -83,8 +94,37 @@ class GeckoProductScaffoldTests(unittest.TestCase):
 
     def test_launcher_refreshes_kuytu_distribution_policy(self):
         launcher = self.read("scripts/gecko-run.sh")
-        self.assertIn('cmp -s "$repo_root/gecko/distribution/policies.json"', launcher)
-        self.assertIn('install -m 644 "$repo_root/gecko/distribution/policies.json"', launcher)
+        self.assertIn('policies="$repo_root/gecko/distribution/policies.json"', launcher)
+        self.assertIn('install -D -m 644 "$policies" "$distribution_dir/policies.json"', launcher)
+
+    def test_strict_policies_only_add_filter_lists(self):
+        normal = json.loads(self.read("gecko/distribution/policies.json"))["policies"]
+        strict = json.loads(self.read("gecko/distribution/policies-strict.json"))["policies"]
+        settings = strict.pop("3rdparty")["Extensions"]["uBlock0@raymondhill.net"]
+        self.assertEqual(strict, normal)
+        self.assertIn("fanboy-cookiemonster", settings["toOverwrite"]["filterLists"])
+
+    def test_kuytu_addons_become_builtin_once(self):
+        spec = importlib.util.spec_from_file_location("prepare_addons", ROOT / "scripts/gecko-prepare-addons.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            build_file = source / "browser/extensions/moz.build"
+            build_file.parent.mkdir(parents=True)
+            build_file.write_text('DIRS += [\n    "newtab",\n]\n')
+            module.prepare(source)
+            module.prepare(source)
+            for name, (_, files) in module.addon_files().items():
+                self.assertEqual(build_file.read_text().count(f'"{name}"'), 1)
+                self.assertIn("manifest.json", files)
+                jar = (build_file.parent / name / "jar.mn").read_text()
+                for file in files:
+                    self.assertIn(f"builtin-addons/{name}/{file} ({file})", jar)
+                    self.assertTrue((build_file.parent / name / file).is_file())
+            build_file.write_text("DIRS += []\n")
+            with self.assertRaises(RuntimeError):
+                module.prepare(source)
 
     def test_build_prepares_branding_before_compile(self):
         build = self.read("scripts/gecko-build.sh")
@@ -102,13 +142,13 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("runtime/scripts/gecko-run.sh", desktop)
         self.assertIn("runtime/gecko/profile", desktop)
         self.assertIn("$bin_dir/kuytu", desktop)
-        self.assertIn('cp -a "$dist_bin/." "$app_dir/"', desktop)
+        self.assertIn('cp -rL --preserve=mode,timestamps "$dist_bin/." "$app_dir/"', desktop)
         self.assertIn('KUYTU_FIREFOX_BIN="$app_dir/firefox"', desktop)
         self.assertIn('config_home="${XDG_CONFIG_HOME:-${HOME}/.config}"', desktop)
         self.assertIn('profiles/default/chrome', desktop)
         self.assertIn('profiles/strict/chrome', desktop)
         self.assertIn('profiles/pentest/chrome', desktop)
-        self.assertIn('gecko/profile/strict.js', desktop)
+        self.assertIn('gecko/profile/$profile.js', desktop)
 
     def test_uninstaller_preserves_user_profiles(self):
         uninstall = self.read("scripts/gecko-uninstall.sh")

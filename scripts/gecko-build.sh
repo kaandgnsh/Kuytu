@@ -60,9 +60,13 @@ cd "$source_dir"
 
 bash "$repo_root/scripts/gecko-prepare-branding.sh" "$source_dir"
 python3 "$repo_root/scripts/gecko-prepare-migration.py" "$source_dir"
+python3 "$repo_root/scripts/gecko-prepare-addons.py" "$source_dir"
 python3 "$repo_root/scripts/gecko-verify-migrators.py" "$source_dir"
+bash "$repo_root/scripts/gecko-prepare-l10n.sh" "$source_dir"
 export MOZCONFIG="$repo_root/gecko/mozconfig"
 ./mach build
+# The packaged directory is self-contained; dist/bin only links into the source tree.
+./mach package-multi-locale --locales en-US tr
 
 manifest_dir="$repo_root/build-reports"
 mkdir -p "$manifest_dir"
@@ -82,7 +86,7 @@ manifest="$manifest_dir/gecko-build-manifest.txt"
   echo "Python: $(python3 --version)"
   echo 'Build result: SUCCESS (mach build exited 0)'
 } > "$manifest"
-printf 'Build manifest written: %s\\n' "$manifest"
+printf 'Build manifest written: %s\n' "$manifest"
 
 if (( build_only )); then
   echo 'Build completed. Runtime launch skipped by --build-only.'

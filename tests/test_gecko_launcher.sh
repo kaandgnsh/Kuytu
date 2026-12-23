@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+export KUYTU_BUNDLE_PRISM=0  # no network in tests
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 tmp="$(mktemp -d)"
@@ -11,18 +12,18 @@ config_home="$tmp/config"
 mkdir -p "$test_home" "$data_home/kuytu/app/distribution" "$data_home/kuytu/runtime/scripts" "$data_home/kuytu/runtime/gecko/profile/chrome" "$data_home/kuytu/runtime/gecko/distribution" "$config_home"
 cp "$repo_root/scripts/gecko-run.sh" "$data_home/kuytu/runtime/scripts/gecko-run.sh"
 cp "$repo_root/gecko/profile/user.js" "$data_home/kuytu/runtime/gecko/profile/user.js"
-cp "$repo_root/gecko/profile/strict.js" "$data_home/kuytu/runtime/gecko/profile/strict.js"
+cp "$repo_root"/gecko/profile/{strict,pentest}.js "$data_home/kuytu/runtime/gecko/profile/"
 cp "$repo_root/gecko/profile/chrome/userChrome.css" "$data_home/kuytu/runtime/gecko/profile/chrome/userChrome.css"
 cp "$repo_root/gecko/profile/chrome/userContent.css" "$data_home/kuytu/runtime/gecko/profile/chrome/userContent.css"
 cp "$repo_root/gecko/UPSTREAM.lock" "$data_home/kuytu/runtime/gecko/UPSTREAM.lock"
-cp "$repo_root/gecko/distribution/policies.json" "$data_home/kuytu/runtime/gecko/distribution/policies.json"
+cp "$repo_root"/gecko/distribution/policies*.json "$data_home/kuytu/runtime/gecko/distribution/"
 printf '%s\n' '{"policies":{"DisableAppUpdate":true}}' > "$data_home/kuytu/app/distribution/policies.json"
 
 expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$repo_root/gecko/UPSTREAM.lock")"
 printf '%s\n' "$expected" > "$data_home/kuytu/app/.kuytu-upstream-commit"
 cat > "$data_home/kuytu/app/firefox" <<'MOCK'
 #!/usr/bin/env bash
-printf '%s\n' "$@" > "${KUYTU_TEST_ARGS}"
+printf '%s\n' "$@" "mode-env=$KUYTU_MODE" > "${KUYTU_TEST_ARGS}"
 profile=""
 previous=""
 for arg in "$@"; do
@@ -49,13 +50,39 @@ grep -q "$normal_profile" "$tmp/args"
 grep -q 'https://example.org' "$tmp/args"
 [[ -f "$normal_profile/user.js" ]]
 
+# An update refreshes an untouched profile file and keeps an edited one.
+printf '\n/* new release */\n' >> "$data_home/kuytu/runtime/gecko/profile/chrome/userChrome.css"
+printf '\n// new release\n' >> "$data_home/kuytu/runtime/gecko/profile/user.js"
+printf '\n// mine\n' >> "$normal_profile/user.js"
+run_kuytu --mode normal
+grep -q 'new release' "$normal_profile/chrome/userChrome.css"
+grep -q 'mine' "$normal_profile/user.js"
+! grep -q 'new release' "$normal_profile/user.js"
+
+# An AppImage mount moves on every start: a dead daemon path is replaced, a working one kept.
+if [[ ! -e /usr/lib/mozilla/native-messaging-hosts/org.kuytu.daemon.json ]]; then
+  manifest="$test_home/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"
+  daemon="$data_home/kuytu/runtime/daemon/kuytu_daemon.py"
+  install -D -m 755 "$repo_root/daemon/kuytu_daemon.py" "$daemon"
+  cp "$repo_root/daemon/org.kuytu.daemon.json" "$data_home/kuytu/runtime/daemon/"
+  mkdir -p "$(dirname "$manifest")"
+  echo '{"path": "/nonexistent/kuytu_daemon.py"}' > "$manifest"
+  run_kuytu --mode normal
+  grep -q "\"path\": \"$daemon\"" "$manifest"
+  echo '{"path": "/bin/true"}' > "$manifest"
+  run_kuytu --mode normal
+  grep -q '/bin/true' "$manifest"
+fi
+
 run_kuytu --mode strict https://example.org
 strict_profile="$config_home/kuytu/profiles/strict"
+cmp -s "$repo_root/gecko/distribution/policies-strict.json" "$data_home/kuytu/app/distribution/policies.json"
 grep -q 'privacy.resistFingerprinting' "$strict_profile/user.js"
 grep -q -- '--profile' "$tmp/args"
 grep -q "$strict_profile" "$tmp/args"
 grep -q 'https://example.org' "$tmp/args"
 [[ "$strict_profile" != "$normal_profile" ]]
+grep -qx 'mode-env=strict' "$tmp/args"
 
 run_kuytu --mode pentest https://example.org
 pentest_profile="$config_home/kuytu/profiles/pentest"
@@ -64,6 +91,8 @@ grep -q "$pentest_profile" "$tmp/args"
 [[ "$pentest_profile" != "$normal_profile" && "$pentest_profile" != "$strict_profile" ]]
 [[ -f "$pentest_profile/user.js" ]]
 ! grep -q 'privacy.resistFingerprinting' "$pentest_profile/user.js"
+grep -q 'allow_hijacking_localhost' "$pentest_profile/user.js"
+! grep -q 'allow_hijacking_localhost' "$normal_profile/user.js"
 
 run_kuytu --private https://example.org
 private_profile="$(awk 'previous == "--profile" {print; exit} {previous=$0}' "$tmp/args")"

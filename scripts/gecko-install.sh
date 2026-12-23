@@ -18,7 +18,7 @@ binary="${KUYTU_FIREFOX_BIN:-}"
 if [[ -z "$binary" ]]; then
   while IFS= read -r candidate; do
     if [[ -x "$candidate" ]]; then binary="$candidate"; break; fi
-  done < <(find "$source_dir" -maxdepth 6 -path '*/dist/bin/firefox' -print)
+  done < <(find "$source_dir" -maxdepth 6 \( -path '*/dist/firefox/firefox' -o -path '*/dist/bin/firefox' \) -print | sort -r)
 fi
 [[ -n "$binary" && -x "$binary" ]] || {
   echo 'Built Kuytu Firefox binary not found. Run scripts/gecko-build.sh first.' >&2
@@ -29,28 +29,49 @@ applications="$data_home/applications"
 icons="$data_home/icons/hicolor/scalable/apps"
 
 mkdir -p "$bin_dir" "$runtime/scripts" "$runtime/gecko/profile" "$runtime/gecko/distribution" "$app_dir" "$applications" "$icons"
-cp -a "$dist_bin/." "$app_dir/"
+# Links would break as soon as the build tree changes, so copy what they point to.
+cp -rL --preserve=mode,timestamps "$dist_bin/." "$app_dir/"
 printf '%s\n' "$expected" > "$app_dir/.kuytu-upstream-commit"
+install -D -m 644 "$repo_root/gecko/distribution/policies.json" "$app_dir/distribution/policies.json"
 
 install -m 644 "$repo_root/gecko/UPSTREAM.lock" "$runtime/gecko/UPSTREAM.lock"
-install -m 644 "$repo_root/gecko/distribution/policies.json" "$runtime/gecko/distribution/policies.json"
+install -m 644 "$repo_root/gecko/VERSION" "$runtime/gecko/VERSION"
+install -D -m 644 "$repo_root/gecko/update/allowed_signers" "$runtime/gecko/update/allowed_signers"
+install -m 644 "$repo_root/scripts/kuytu_update.py" "$runtime/scripts/kuytu_update.py"
+install -m 644 "$repo_root"/gecko/distribution/policies*.json "$runtime/gecko/distribution/"
 cp -a "$repo_root/gecko/profile/." "$runtime/gecko/profile/"
 mkdir -p "$config_home/kuytu/profiles/default/chrome" "$config_home/kuytu/profiles/strict/chrome" "$config_home/kuytu/profiles/pentest/chrome"
 for profile in default strict pentest; do
   target="$config_home/kuytu/profiles/$profile"
   if [[ ! -e "$target/user.js" ]]; then
     install -m 644 "$repo_root/gecko/profile/user.js" "$target/user.js"
-    if [[ "$profile" == strict ]]; then
-      cat "$repo_root/gecko/profile/strict.js" >> "$target/user.js"
+    if [[ "$profile" != default ]]; then
+      cat "$repo_root/gecko/profile/$profile.js" >> "$target/user.js"
     fi
+    # gecko-run.sh compares this copy to see whether the user edited the file.
+    install -D -m 644 "$target/user.js" "$target/.kuytu-shipped/user.js"
   fi
   for css in chrome/userChrome.css chrome/userContent.css; do
     if [[ ! -e "$target/$css" ]]; then
       install -D -m 644 "$repo_root/gecko/profile/$css" "$target/$css"
+      install -D -m 644 "$target/$css" "$target/.kuytu-shipped/${css##*/}"
     fi
   done
 done
 install -m 644 "$repo_root/icon/kuytu.svg" "$icons/kuytu.svg"
+# The panel reads battery, Tor and security-tool state through this local helper.
+mkdir -p "$runtime/daemon"
+install -m 644 "$repo_root"/daemon/*.py "$repo_root"/daemon/*.json "$repo_root/scripts/render_native_host.py" "$runtime/daemon/"
+chmod 755 "$runtime/daemon/kuytu_daemon.py"
+python3 "$runtime/daemon/render_native_host.py" \
+  --template "$runtime/daemon/org.kuytu.daemon.json" \
+  --daemon "$runtime/daemon/kuytu_daemon.py" \
+  --output "$HOME/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"
+# A Prism the system already has is used as it is.
+if ! command -v prism-native-host >/dev/null && [[ "${KUYTU_BUNDLE_PRISM:-1}" != 0 ]]; then
+  bash "$repo_root/scripts/gecko-prepare-prism.sh" "$runtime/prism" ||
+    echo 'Prism could not be downloaded; downloads stay in the browser.' >&2
+fi
 install -m 755 "$repo_root/scripts/gecko-run.sh" "$runtime/scripts/gecko-run.sh"
 
 cat > "$bin_dir/kuytu" <<EOF
@@ -75,7 +96,7 @@ Terminal=false
 Categories=Network;WebBrowser;
 MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
 StartupNotify=true
-StartupWMClass=firefox
+StartupWMClass=kuytu
 EOF
 }
 

@@ -10,7 +10,8 @@ installed="$data_home/kuytu"
 app="$installed/app"
 runtime="$installed/runtime"
 lock="$repo_root/gecko/UPSTREAM.lock"
-version="$(awk -F': ' '/^release_version: / {print $2; exit}' "$lock")"
+esr="$(awk -F': ' '/^release_version: / {print $2; exit}' "$lock")"
+version="$(cat "$repo_root/gecko/VERSION")"
 commit="$(awk -F': ' '/^release_commit: / {print $2; exit}' "$lock")"
 arch="$(uname -m)"
 output_dir="${1:-$repo_root/release}"
@@ -21,7 +22,7 @@ output_dir="${1:-$repo_root/release}"
 [[ -f "$runtime/gecko/UPSTREAM.lock" ]] || { echo "Runtime upstream lock missing." >&2; exit 1; }
 runtime_commit="$(awk -F': ' '/^release_commit: / {print $2; exit}' "$runtime/gecko/UPSTREAM.lock")"
 [[ "$runtime_commit" == "$commit" ]] || { echo "Runtime lock does not match installed binary." >&2; exit 1; }
-for required in gecko/distribution/policies.json gecko/profile/user.js gecko/profile/strict.js gecko/profile/chrome/userChrome.css gecko/profile/chrome/userContent.css scripts/gecko-run.sh; do
+for required in gecko/distribution/policies.json gecko/profile/user.js gecko/profile/strict.js gecko/profile/pentest.js gecko/profile/chrome/userChrome.css gecko/profile/chrome/userContent.css scripts/gecko-run.sh; do
   [[ -f "$runtime/$required" ]] || { echo "Required runtime file missing: $required" >&2; exit 1; }
 done
 [[ -f "$repo_root/icon/kuytu.svg" && -f "$repo_root/LICENSE" ]] || { echo "Kuytu icon or license missing." >&2; exit 1; }
@@ -30,12 +31,14 @@ mkdir -p "$output_dir"
 output_dir="$(cd "$output_dir" && pwd -P)"
 stage="$(mktemp -d)"
 trap 'rm -rf -- "$stage"' EXIT
-bundle="Kuytu-Linux-x86_64-Firefox-ESR-$version"
+bundle="Kuytu-Linux-x86_64-$version-ESR-$esr"
 mkdir -p "$stage/$bundle"
 cp -a "$app" "$stage/$bundle/app"
 cp -a "$runtime" "$stage/$bundle/runtime"
+[[ "${KUYTU_BUNDLE_PRISM:-1}" == 0 ]] || bash "$repo_root/scripts/gecko-prepare-prism.sh" "$stage/$bundle/runtime/prism"
 cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"
 cp "$repo_root/icon/kuytu.svg" "$stage/$bundle/kuytu.svg"
+cp "$repo_root/packaging/stage.sh" "$repo_root/packaging/launcher.sh" "$stage/$bundle/"
 cat > "$stage/$bundle/INSTALL.md" <<'EOF'
 # Kuytu Linux user install bundle
 
@@ -82,21 +85,28 @@ icons="$data_home/icons/hicolor/scalable/apps"
 mkdir -p "$data_home/kuytu" "$bin_dir" "$applications" "$icons" "$config_home/kuytu/profiles"
 cp -a "$root/app" "$data_home/kuytu/"
 cp -a "$root/runtime" "$data_home/kuytu/"
+daemon="$data_home/kuytu/runtime/daemon"
+if [[ -f "$daemon/render_native_host.py" ]]; then
+  python3 "$daemon/render_native_host.py" --template "$daemon/org.kuytu.daemon.json" \
+    --daemon "$daemon/kuytu_daemon.py" --output "$HOME/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"
+fi
 for profile in default strict pentest; do
   target="$config_home/kuytu/profiles/$profile"
   mkdir -p "$target/chrome"
   if [[ ! -e "$target/user.js" ]]; then
     install -m 644 "$root/runtime/gecko/profile/user.js" "$target/user.js"
-    if [[ "$profile" == strict ]]; then
-      cat "$root/runtime/gecko/profile/strict.js" >> "$target/user.js"
+    if [[ "$profile" != default ]]; then
+      cat "$root/runtime/gecko/profile/$profile.js" >> "$target/user.js"
     fi
+    # gecko-run.sh compares this copy to see whether the user edited the file.
+    install -D -m 644 "$target/user.js" "$target/.kuytu-shipped/user.js"
   fi
-  if [[ ! -e "$target/chrome/userChrome.css" ]]; then
-    install -m 644 "$root/runtime/gecko/profile/chrome/userChrome.css" "$target/chrome/userChrome.css"
-  fi
-  if [[ ! -e "$target/chrome/userContent.css" ]]; then
-    install -m 644 "$root/runtime/gecko/profile/chrome/userContent.css" "$target/chrome/userContent.css"
-  fi
+  for css in chrome/userChrome.css chrome/userContent.css; do
+    if [[ ! -e "$target/$css" ]]; then
+      install -D -m 644 "$root/runtime/gecko/profile/$css" "$target/$css"
+      install -D -m 644 "$target/$css" "$target/.kuytu-shipped/${css##*/}"
+    fi
+  done
 done
 install -m 644 "$root/kuytu.svg" "$icons/kuytu.svg"
 cat > "$bin_dir/kuytu" <<EOF
@@ -120,6 +130,7 @@ Terminal=false
 Categories=Network;WebBrowser;
 MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
 StartupNotify=true
+StartupWMClass=kuytu
 EOF
 }
 write_desktop kuytu.desktop "Kuytu" "--mode normal" "Günlük gezinme profili"
@@ -136,6 +147,13 @@ tar -C "$stage" -czf "$output_dir/$bundle.tar.gz" "$bundle"
   cd "$output_dir"
   sha256sum "$bundle.tar.gz" > "$bundle.tar.gz.sha256"
 )
+signing_key="${KUYTU_SIGNING_KEY:-${XDG_CONFIG_HOME:-${HOME}/.config}/kuytu-release/signing_key}"
+if [[ -f "$signing_key" ]]; then
+  rm -f -- "$output_dir/$bundle.tar.gz.sig"
+  ssh-keygen -q -Y sign -f "$signing_key" -n kuytu-update "$output_dir/$bundle.tar.gz"
+else
+  echo 'No signing key: the updater will refuse this archive.' >&2
+fi
 printf 'Release archive: %s/%s.tar.gz\n' "$output_dir" "$bundle"
 printf 'SHA256: %s/%s.tar.gz.sha256\n' "$output_dir" "$bundle"
 echo 'Archive created from the installed binary. This is packaging, not a runtime/security certification.'
