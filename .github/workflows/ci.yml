@@ -74,6 +74,7 @@ jobs:
         run: |
           python kuytu --help
           python scripts/kuytu_cli.py --help
+          python scripts/verify-xpi.py --help
           python kuytu sign --help
           python kuytu release --help
 
