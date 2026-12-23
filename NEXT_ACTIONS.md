@@ -8,6 +8,8 @@
 - [x] Türkçe ana README, İngilizce README ve mimari geçiş belgesi güncellendi.
 - [x] CI'ya yeni tarayıcı kodu için Python derleme ve launcher sözdizimi kontrolleri eklendi.
 - [x] Bağımsız tarayıcı kabuğu için statik sözleşme testleri eklendi.
+- [x] Eski uzantı kurulum betikleri yanlışlıkla tarayıcı kurmasın diye güvenli uyarıyla durduruldu.
+- [x] Ana CI akışından Mozilla web-ext lint ve XPI yayın artefaktı kaldırıldı; CI artık bağımsız tarayıcı paketini ve Python kabuğunu doğruluyor.
 - [ ] PySide6/QtWebEngine bağımlılıklarını temiz ortamda kurup uygulamayı gerçekten açma.
 - [ ] Gerçek sayfa yükleme, sekme, geri/ileri, kalıcı çerez ve yeniden başlatma testleri.
 - [ ] Güvenli indirme onayı ve dosya adı/path traversal koruması.
@@ -27,7 +29,7 @@
 ## Eski CI durumu
 
 - [ ] Son bilinen GitHub Actions çalışmaları başarısız. GitHub job özetinde step/log verisi dönmediği için başarısızlığın kök nedeni henüz belirlenemedi; yeniden üretip logları incele.
-- [ ] Eski uzantı doğrulama adımlarını legacy test grubu olarak ayır; bağımsız tarayıcı testlerini ana yayın kapısı yap.
+- [ ] Legacy WebExtension testlerini ayrı workflow/manuel bakım grubuna ayır; kalan JS/Python testlerinin bağımsız tarayıcı yayın kapısına etkisini netleştir.
 
 ## Yayın engelleri
 
