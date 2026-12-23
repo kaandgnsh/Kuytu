@@ -31,7 +31,7 @@ class SecurityToolsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             status = pathlib.Path(temp) / "status"
             status.write_text(
-                "Package: nmap\\nStatus: install ok installed\\nVersion: 7.95+dfsg-1\\n",
+                "Package: nmap\nStatus: install ok installed\nVersion: 7.95+dfsg-1\n",
                 encoding="utf-8",
             )
             self.assertEqual(
@@ -44,7 +44,7 @@ class SecurityToolsTests(unittest.TestCase):
             package_dir = pathlib.Path(temp) / "nmap-7.95-1"
             package_dir.mkdir()
             (package_dir / "desc").write_text(
-                "%NAME%\\nnmap\\n\\n%VERSION%\\n7.95-1\\n",
+                "%NAME%\nnmap\n\n%VERSION%\n7.95-1\n",
                 encoding="utf-8",
             )
             self.assertEqual(
@@ -85,10 +85,10 @@ class SecurityToolsTests(unittest.TestCase):
 
     def test_ssh_probe_detects_blackarch_without_running_security_tools(self):
         fake_output = (
-            "---KUYTU_OS_RELEASE---\\n"
-            'ID=blackarch\\nPRETTY_NAME="BlackArch Linux"\\n'
-            "---KUYTU_TOOLS---\\n"
-            "nmap=/usr/bin/nmap\\n"
+            "---KUYTU_OS_RELEASE---\n"
+            'ID=blackarch\nPRETTY_NAME="BlackArch Linux"\n'
+            "---KUYTU_TOOLS---\n"
+            "nmap=/usr/bin/nmap\n"
         )
         completed = mock.Mock(returncode=0, stdout=fake_output, stderr="")
         with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/ssh"), \\
