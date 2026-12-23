@@ -1,8 +1,21 @@
-# Gecko çalışma ağacı
+# Gecko çalışma ağacı ve ilk derleme
 
-Bu klasör Firefox kaynak kodunu içermez. Mozilla kaynak kodu Kuytu deposuna vendored/subtree olarak kopyalanmamalıdır.
+Bu klasör Mozilla kaynak kodunu içermez. Kaynak, Kuytu deposunun dışında ayrı çalışma ağacına alınır.
 
-## Hazırlama
+## Sabitlenen upstream
+
+- Firefox ESR 153.9.0
+- Tag: `FIREFOX_153_9_0esr_RELEASE`
+- Commit: `ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1`
+- Yetkili kayıt: [UPSTREAM.lock](UPSTREAM.lock)
+
+23 Aralık 2026'da kaydedilen hareketli `esr153` dalı, 153.9.0 release tag'inden 320 commit ilerideydi. Bu commitler sonraki ESR nokta sürümüne ait olabileceğinden başlangıç derlemesine sessizce dahil edilmedi. Güvenlik güncellemeleri yeni resmi ESR sürümleri yayımlandıkça kontrollü alınacak. [Mozilla ESR 153.9.0 sürüm notları](https://www.firefox.com/en-US/firefox/153.9.0/releasenotes/).
+
+## Gereksinimler
+
+Mozilla Linux kılavuzu 64-bit Linux, en az 4 GB RAM (8 GB+ önerilir) ve en az 30 GB boş alan belirtir. Kuytu betikleri güvenli pay bırakmak için checkout'ta 45 GiB, build aşamasında 20 GiB ek boş alan ister. CachyOS/Arch, Mozilla'nın birinci sınıf bootstrap hedeflerinden biri değildir; bootstrap eksik paketleri bildirebilir. [Resmî Linux build guide](https://source.firefox.dev/docs/setup/linux_build.html).
+
+## Checkout
 
 Depo kökünden:
 
@@ -10,31 +23,33 @@ Depo kökünden:
 bash scripts/gecko-checkout.sh
 ```
 
-İsteğe bağlı olarak farklı bir hedef dizin verilebilir:
+Varsayılan hedef `~/src/kuytu-firefox-esr153`. Hedef mevcutsa üzerine yazılmaz. Tag ve commit eşleşmesi doğrulanır.
+
+## Bootstrap
 
 ```bash
-bash scripts/gecko-checkout.sh /path/to/gecko-esr153
-```
-
-Hazırlayıcı:
-- `gecko/UPSTREAM.candidate` içindeki incelenmiş tam commit SHA'sını kullanır; hareketli dalın güncel ucunu körlemesine checkout etmez.
-- Mozilla'nın resmi GitHub aynasından yalnızca ayrı bir çalışma dizinine checkout yapar.
-- Hedef dizin zaten varsa üzerine yazmaz.
-- 45 GiB altı boş disk alanında çalışmayı reddeder.
-- Checkout SHA'sını doğrular 
-
-**Önemli:** Bu yalnızca aday kaynak ağacını hazırlar. ESR 153.9.0 release tag'i ile karşılaştırma, kalıcı pin onayı, bootstrap, derleme ve çalışma testi henüz tamamlanmış sayılmaz.
-
-## Derleme
-
-Derlemeden önce Mozilla'nın güncel [Linux build guide](https://source.firefox.dev/docs/setup/linux_build.html) belgesini izle. Build host bağımlılıklarını kurduktan sonra Firefox kaynak ağacında:
-
-```bash
+cd ~/src/kuytu-firefox-esr153
 ./mach bootstrap
-./mach build
-./mach run
 ```
 
-İlk tam derleme uzun sürebilir ve 30 GB minimumun üzerinde boş alan gerektirebilir. Başarılı sayılması için `./mach build` çıktısında başarı mesajı ve `./mach run` ile açılan gerçek uygulama doğrulanmalıdır. Build logu, mozconfig, compiler/Rust/Python sürümleri ve commit SHA birlikte saklanmalıdır.
+Etkileşimli seçimde Firefox for Desktop seç. Mozilla'nın lisanslarını ve paket yöneticisi işlemlerini okuyup onaylamadan devam etme. Bootstrap başarısız olursa tam hata çıktısını sakla; dağıtım paketlerini rastgele kurma.
 
-Mozilla kaynak kodunun MPL-2.0 ve üçüncü taraf lisans bildirimleri upstream çalışma ağacında korunmalıdır.
+## Build ve smoke test
+
+Depo kökünden:
+
+```bash
+bash scripts/gecko-build.sh
+```
+
+Yalnızca derlemek için:
+
+```bash
+bash scripts/gecko-build.sh --build-only
+```
+
+İlk derleme uzun sürebilir. Başarı ölçütü `Your build was successful!` çıktısıdır; normal modda ardından `./mach run --temp-profile` ile uygulama açılmalıdır. Bu ilk smoke test upstream Firefox'tur; Kuytu markası, uygulama kimliği, profil yolu veya Kuytu özellikleri henüz eklenmiş değildir.
+
+## Lisans
+
+Mozilla kaynak kodunun MPL-2.0 lisansını ve tüm üçüncü taraf lisans bildirimlerini kaynak çalışma ağacında koru. Kuytu'ya ait yamalar ayrı commitlerde tutulmalı; upstream dosyalarındaki lisans bildirimleri silinmemelidir.
