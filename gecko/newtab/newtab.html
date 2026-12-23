@@ -84,6 +84,20 @@
           <small class="muted">JPEG, PNG veya WebP · en fazla 15 MB. Görsel küçültülerek bu tarayıcı profiline kaydedilir.</small>
         </div>
       </div>
+      <div class="custom-engines">
+        <div class="section-heading">
+          <div>
+            <h2>Özel arama motorları</h2>
+            <p class="muted">HTTPS arama adresi kullan; arama terimi için {searchTerms} yer tutucusunu ekle.</p>
+          </div>
+        </div>
+        <form id="custom-engine-form" class="custom-engine-form">
+          <label>Motor adı<input id="custom-engine-name" maxlength="30" required placeholder="Örn. DuckDuckGo Lite"></label>
+          <label>Arama URL şablonu<input id="custom-engine-template" type="url" required placeholder="https://example.com/search?q={searchTerms}"></label>
+          <button class="primary-button" type="submit">Motor ekle</button>
+        </form>
+        <ul id="custom-engine-list" class="manage-list" aria-live="polite"></ul>
+      </div>
       <div class="section-heading">
         <div>
           <h2 id="editor-title">Kısayollarını düzenle</h2>
