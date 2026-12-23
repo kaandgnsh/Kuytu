@@ -52,6 +52,9 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         names = {engine["Name"] for engine in engines["Add"]}
         self.assertEqual(names, {"DuckDuckGo (AI olmadan)", "Brave Search", "Startpage"})
         self.assertFalse(policy["SearchSuggestEnabled"])
+        extensions = policy["ExtensionSettings"]
+        self.assertEqual(extensions["uBlock0@raymondhill.net"]["installation_mode"], "normal_installed")
+        self.assertEqual(extensions["sponsorBlocker@ajay.app"]["installation_mode"], "normal_installed")
 
     def test_build_prepares_branding_before_compile(self):
         build = self.read("scripts/gecko-build.sh")
