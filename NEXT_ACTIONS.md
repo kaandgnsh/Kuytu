@@ -1,4 +1,6 @@
-# Kuytu — Bağımsız QtWebEngine Tarayıcısı
+# Kuytu — Geçiş ve Uygulama Takip Listesi
+
+> **Mimari yön değişikliği (2026-12-23):** Bu dosyadaki QtWebEngine/Chromium işleri eski prototipin tarihsel kayıtlarıdır. Güncel hedef Firefox ESR kaynak kodu fork'u + Gecko'dur. Güncel kararlar ve kapsam için [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md) esas alınmalıdır. Gecko geçiş planı çıkarılmadan eski Qt görevleri yeni mimarinin işi olarak sürdürülmemelidir.
 
 ## Tarayıcı çekirdeği
 
