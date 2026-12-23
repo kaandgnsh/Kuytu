@@ -183,7 +183,7 @@ Decided (O5): our own engine, with a per-site off switch.
 | B3 | DNS: use the system resolver (siper's DNS) in normal mode, not the browser's own DoH, to avoid two filters fighting | Proposed | In Tor mode DNS goes through Tor. |
 | B4 | Per-site JavaScript toggle in strict mode (through uBO) | Proposed | |
 | B5 | YouTube SponsorBlock integration for community-marked segments | Partial | Explicit opt-in; queries the public API with the recommended four-character SHA-256 video-ID prefix and only auto-skips segments whose action type is `skip`. |
-| B6 | Mouse and rocker gestures | Partial | Original built-in gesture engine with direction mappings; editable/media fields are excluded. Command customization and broader browser-chrome gestures remain future work. |
+| B6 | Mouse, rocker and wheel gestures | Partial | Independent engine with selectable left/middle/right activation, wheel and right-button rocker support, user-editable four-direction command mappings, and exclusions for editable/media elements. Browser-chrome actions remain future work. |
 
 ### 3.10 Migration and packaging
 
@@ -346,7 +346,7 @@ From a review of Zen, Floorp, Vivaldi and Firefox power-user features (2026-12-2
 | N1 | **Split view**: 2-4 tabs side by side in one window, no window-manager tiling | Partial | Built-in 2/3/4-pane workspace uses isolated iframes and opens the source URL in a new tab when frame embedding is refused. Some sites block framing through CSP or X-Frame-Options; these cannot be forced into a pane. |
 | N2 | **Workspaces**: named sets of tabs (and containers) switched in one window | Pair each workspace with a container and an accent tint. |
 | N3 | **Tree-style / vertical tabs** with collapsible parent-child nesting | `sidebar.verticalTabs` exists; nesting needs our sidebar. |
-| N4 | **Mouse gestures** and **rocker gestures** | Partial | Native right-button path and rocker gestures with per-user mapping editor are implemented; browser-chrome actions remain future work. |
+| N4 | **Mouse gestures** and **rocker gestures** | Partial | Selectable left/middle/right activation, wheel gestures, right-button rocker and per-user command map are implemented; browser-chrome actions remain future work. |
 | N5 | **Tab search / command palette** (quick-switch, run actions by typing) | Vivaldi "quick commands" style. |
 | N6 | **Sleep idle tabs** on a timer, not only on low memory | Partial | When Energy Saver is active, tabs idle for 30+ minutes are discarded unless active, pinned, audible or marked as having unsaved form edits. |
 | N7 | **Session manager**: name, save and restore window/tab sets; crash recovery | |
