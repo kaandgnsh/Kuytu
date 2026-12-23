@@ -74,6 +74,12 @@ Close LibreWolf, then start a disposable development session copied from that pr
 
 This is a development session: the temporary extension installation ends when that browser session closes. Persistent daily use requires a Mozilla-signed XPI, which requires an AMO account and API credentials. Kuytu does not disable extension-signature enforcement or weaken browser policy.
 
+After you have a signed XPI in `dist/`, install the production runtime without Node.js:
+
+    ./install-release.sh dist/kuytu-signed.xpi
+
+This validates the package and Mozilla signature metadata, installs the companion daemon and user-scoped Native Messaging manifests, then asks you to install the XPI from LibreWolf's **about:addons → gear → Install Add-on From File** menu. LibreWolf verifies the signature trust chain at installation. Uninstall the companion payload with `./install.sh --geri`.
+
 To request a Mozilla-signed unlisted XPI for self-distribution, set the AMO API credentials in the current shell only (never commit or store them in the repository):
 
     export WEB_EXT_API_KEY='AMO_JWT_ISSUER'
