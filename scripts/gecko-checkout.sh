@@ -6,7 +6,6 @@ set -Eeuo pipefail
 
 readonly UPSTREAM_URL="https://github.com/mozilla-firefox/firefox.git"
 readonly UPSTREAM_BRANCH="esr153"
-readonly UPSTREAM_COMMIT="7449844e030b0ccc15f06f4e708043eb1eceb073"
 readonly MIN_FREE_GIB=45
 
 usage() {
@@ -26,6 +25,10 @@ EOF
 
 yes=0
 destination="${HOME}/src/kuytu-firefox-esr153"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+candidate_file="$repo_root/gecko/UPSTREAM.candidate"
+UPSTREAM_COMMIT="$(awk -F': ' '/^Candidate branch commit: / { print $2; exit }' "$candidate_file")"
+[[ "$UPSTREAM_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid or missing candidate commit in $candidate_file" >&2; exit 1; }
 while (($#)); do
   case "$1" in
     --yes) yes=1; shift ;;
@@ -39,7 +42,6 @@ command -v git >/dev/null 2>&1 || { echo 'git is required.' >&2; exit 1; }
 command -v df >/dev/null 2>&1 || { echo 'df is required.' >&2; exit 1; }
 
 destination="$(realpath -m -- "$destination")"
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 case "$destination/" in
   "$repo_root/"*) echo 'Destination must be outside the Kuytu repository.' >&2; exit 1 ;;
 esac
