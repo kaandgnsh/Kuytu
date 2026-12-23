@@ -13,9 +13,11 @@ SOURCE = ROOT / "gecko" / "newtab"
 OUTPUT = ROOT / "dist" / "kuytu-newtab.xpi"
 FILES = ("manifest.json", "newtab.html", "newtab.css", "newtab.js", "wikipedia-opensearch.xml")
 EXPECTED_PERMISSIONS = {
+    "bookmarks",
     "storage", "search", "unlimitedStorage",
     "https://commons.wikimedia.org/*",
     "https://upload.wikimedia.org/*",
+    "https://thumb.wikimedia.org/*",
     "https://tr.wikipedia.org/*",
 }
 
