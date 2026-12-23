@@ -1,0 +1,24 @@
+# Gecko upstream candidate — not locked
+
+Status: CANDIDATE ONLY. This file records a verified upstream candidate; it is not an approved permanent pin and does not include Mozilla source code.
+
+Upstream repository: https://github.com/mozilla-firefox/firefox
+Candidate branch: esr153
+Candidate branch commit: 7449844e030b0ccc15f06f4e708043eb1eceb073
+Commit date: 2026-12-23T02:42:09Z
+Commit author: Andy Leiserson
+Commit message: Bug 2096280 - Update wgpu to 78c5b7a7 a=RyanVM
+Candidate ESR release: 153.9.0 (Mozilla release notes dated 2026-12-08)
+Verified against GitHub API on: 2026-12-23
+
+Important:
+- The esr153 branch is a moving branch. Reproducible builds must use the exact commit SHA above or a later reviewed SHA.
+- Before locking the base, compare this branch head with the official 153.9.0 release tag/source and confirm the expected patch level.
+- Do not run git pull in a release build without reviewing and recording the new commit.
+- This candidate has not yet been cloned, bootstrapped, built or runtime-tested by Kuytu.
+- No Mozilla source files are vendored in this repository.
+
+References:
+- https://github.com/mozilla-firefox/firefox/tree/esr153
+- https://github.com/mozilla-firefox/firefox/commit/7449844e030b0ccc15f06f4e708043eb1eceb073
+- https://www.firefox.com/en-US/firefox/153.9.0/releasenotes/
