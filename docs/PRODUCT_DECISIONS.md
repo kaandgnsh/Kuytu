@@ -292,13 +292,16 @@ Her aşama test, güvenlik incelemesi ve kullanıcı onayıyla tamamlanmalıdır
 - `docs/standalone-browser-architecture.md` de QtWebEngine/Chromium mimarisini tarif ediyor.
 - Bu mevcut uygulama, bu belgede onaylanan **Firefox ESR + Gecko kaynak kodu fork'u** kararıyla çelişiyor.
 - Bu gereksinim belgesinin eklenmesi mevcut kodu Gecko'ya dönüştürmez.
-- Bir sonraki mühendislik işi, mevcut özellik/kod envanterini çıkarmak; hangi modüllerin taşınabileceğini, hangilerinin Gecko/Firefox fork içinde yeniden yazılacağını belirlemek ve kullanıcıya geçiş planı sunmaktır.
+- İlk envanter ve geçiş planı [GECKO_MIGRATION_PLAN.md](GECKO_MIGRATION_PLAN.md) içinde oluşturuldu. Sonraki mühendislik adımı Mozilla ESR upstream branch/commit'ini doğrulayıp ayrı bir çalışma ağacında bootstrap ve temiz build smoke testidir.
 - Bu geçiş kararı uygulanıp test edilene kadar mevcut QtWebEngine uygulaması hedef mimariye uygun veya tamamlanmış Kuytu sürümü olarak tanıtılmamalıdır.
 
 ## 19. Açık kalan sorular
 
+Güncel upstream araştırması (23.12.2026): Mozilla'nın son ESR sürüm notlarında Firefox ESR 153.9.0 (08.12.2026) yer alıyor; ESR 153 başlangıç adayı olarak teknik geçiş planına işlendi, ancak kesin taban/branch seçimi açık karar olarak bırakıldı. Mozilla Linux build dokümanı 30 GB boş disk alanını asgari, 8 GB+ RAM'i önerilen seviye olarak belirtiyor. Tam derleme için daha fazla alan ve kontrollü paralellik gerekebilir. Kaynak: [ESR 153.9.0](https://www.firefox.com/en-US/firefox/153.9.0/releasenotes/), [Linux build guide](https://source.firefox.dev/docs/setup/linux_build.html).
+
+
 Aşağıdakiler bu görüşmede karara bağlanmadı; varsayım yapılmamalı:
-- Tam olarak hangi Firefox ESR ana sürümü ve ilk temel commit kullanılacak?
+- Tam olarak hangi Firefox ESR ana sürümü ve ilk temel commit kullanılacak? 23.12.2026 itibarıyla ESR 153.9.0 güncel adaydır; bu henüz kullanıcı tarafından kalıcı taban olarak onaylanmadı.
 - Kuytu'nun kendi sürüm numarası/kanal adları ve yayın sıklığı.
 - Güncelleme imzalama anahtarı, dağıtım sunucusu ve geri alma tasarımı.
 - Arama motoru listesinde kullanıcı tarafından eklenen motorların yönetim/ithalat biçimi.
