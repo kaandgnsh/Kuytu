@@ -428,6 +428,12 @@ function parseFirefoxProfilesIni(contents, profilesRoot) {
 
   return profiles.flatMap(profile => {
     const relative = profile.IsRelative !== "0";
+    if (
+      relative &&
+      (profile.Path.startsWith("/") || profile.Path.split("/").includes(".."))
+    ) {
+      return [];
+    }
     const candidate = relative
       ? PathUtils.join(profilesRoot, profile.Path)
       : profile.Path;
