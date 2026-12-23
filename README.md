@@ -19,10 +19,13 @@ Kuytu, Firefox/LibreWolf eklentisi veya başka bir tarayıcının teması değil
 - [Kurulumu doğrulama ve paketleme](#kurulumu-doğrulama-ve-paketleme)
 - [Sorun giderme](#sorun-giderme)
 - [Eski Qt prototipi](#eski-qt-prototipi)
+- [Geliştirme yol haritası](docs/ROADMAP.md)
 - [Geliştirme ve mimari](#geliştirme-ve-mimari)
 - [Lisans](#lisans)
 
 ## Özellikler ve mevcut durum
+
+Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](docs/ROADMAP.md) dosyasına bak.
 
 ### Gecko sürümünde yapılandırılmış olanlar
 
