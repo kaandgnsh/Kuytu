@@ -42,6 +42,14 @@ Bu özellik sıradan WebExtension API'leriyle gerçekleştirilemez: uzantı baş
 
 ESR 153.9.0 kaynağı üzerinde yapılan incelemede Chromium/Brave `ChromeProfileMigrator.getResources()` yer imleri, geçmiş, form otomatik doldurma, desteklenen platformlarda parolalar ve ödeme yöntemleri gibi kaynakları hazırlıyor; bu fonksiyonda `COOKIES` veya `SESSION` kaynağı yok. Bu nedenle çerez aktarımı hâlâ ayrı, OS anahtarlığına bağlı güvenli bir okuyucu gerektiriyor. Kuytu'nun Chromium oturum okuyucusu SNSS sürüm 1 ve 3 dosyalarını işler; güncel Chromium'da kullanılan şifreli SNSS sürüm 5'i çözmez ve bunu açıkça reddeder. Kaynak tarayıcı kapalı olmalı; oturum dosyası salt okunur açılır. Firefox oturum okuyucusu `.jsonlz4` (IOUtils LZ4 decompression) ve düz JSON/JS dosyalarını işler. İki okuyucu da yalnızca HTTP/HTTPS sekmelerini ve grup metadata'sını açar; parola/çerez aktarımı yapmaz. Oturum dosyaları kaynakta çerez alanları barındırabileceği için Firefox JSON parse aşamasında dosya belleğe alınır, ancak bu alanlar kullanılmaz, dışarı yazılmaz veya loglanmaz.
 
+### Açık sekmeleri içe aktarma
+
+- **Firefox:** Araçlar > Firefox açık sekmelerini ve gruplarını aktar. Kaynak profilin `sessionstore-backups/recovery.jsonlz4` (tarayıcı açıkken) veya `sessionstore.jsonlz4` (tarayıcı kapandıktan sonra) dosyasını seç. Düz `sessionstore.js` / JSON yedekleri de kabul edilir. LZ4 çözme Gecko'nun `IOUtils` mekanizmasıyla yapılır.
+- **Brave / Chromium:** Araçlar > Brave / Chromium açık sekmelerini ve gruplarını aktar. Kaynak profilindeki `Sessions/Session_*` dosyasını seç. Linux'ta Brave profili çoğunlukla `~/.config/BraveSoftware/Brave-Browser/Default/Sessions/` altındadır; farklı profillerde `Default` yerine ilgili profil klasörünü seç.
+- Dosya seçmeden önce kaynak tarayıcıyı tamamen kapatmak tutarlı bir oturum kopyası sağlar. Kuytu dosyayı salt okunur açar, en fazla 64 MiB ve 500 sekme kabul eder. Yalnızca HTTP/HTTPS adresleri açılır.
+- Chromium SNSS v1/v3 desteklenir. SNSS v5 şifreli dosyalar için okuyucu henüz OS anahtarlığı çözümlemesi yapmaz; güvenli biçimde hata verir. Bu durumda yerleşik migrasyon sihirbazı kullanılabilir verileri aktarır; açık sekme/grup içe aktarımı tamamlanmış sayılmaz.
+- Firefox kaynak pencereleri tek Kuytu penceresinde birleştirilir. Sekme gruplarının adı, rengi ve daraltılmış durumu korunur; grup yeniden oluşturulamazsa sekmeler açık ve gruplandırılmamış kalır.
+
 ### Kaynak tarayıcı matrisi
 
 | Kaynak | Standart profil verisi | Açık sekmeler | Sekme grupları |
