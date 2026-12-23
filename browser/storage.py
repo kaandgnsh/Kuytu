@@ -6,8 +6,6 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-from typing import Iterable
-
 
 class BrowserStore:
     def __init__(self, database: str | Path):
@@ -72,7 +70,7 @@ class BrowserStore:
         pattern = "%" + query.replace("%", "\\%").replace("_", "\\_") + "%"
         return list(self.connection.execute(
             "SELECT id, url, title, visited_at FROM history "
-            "WHERE title LIKE ? ESCAPE '\\\\' OR url LIKE ? ESCAPE '\\\\' "
+            "WHERE title LIKE ? ESCAPE '\\' OR url LIKE ? ESCAPE '\\' "
             "ORDER BY id DESC LIMIT ?",
             (pattern, pattern, max(1, min(int(limit), 1000))),
         ))
@@ -126,6 +124,12 @@ class BrowserStore:
             self.connection.execute(
                 "INSERT INTO downloads(url, path, state) VALUES (?, ?, ?)",
                 (url, path, state[:80]),
+            )
+
+    def update_download(self, download_id: int, state: str) -> None:
+        with self.connection:
+            self.connection.execute(
+                "UPDATE downloads SET state=? WHERE id=?", (state[:80], int(download_id))
             )
 
     def downloads(self, limit: int = 200) -> list[sqlite3.Row]:
