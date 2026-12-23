@@ -40,7 +40,10 @@ bundle="$(find "$tmp/extract" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 bash -n "$bundle/install.sh"
 grep -q 'runtime/scripts/gecko-run.sh' "$bundle/install.sh"
 grep -q 'kuytu-private.desktop' "$bundle/install.sh"
+mkdir -p "$config/kuytu/profiles/default/chrome"
+printf '/* user customization */\n' > "$config/kuytu/profiles/default/chrome/userChrome.css"
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$bundle/install.sh"
+grep -q 'user customization' "$config/kuytu/profiles/default/chrome/userChrome.css"
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode normal https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode strict https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode pentest https://example.org
