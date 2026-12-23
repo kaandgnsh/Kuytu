@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }
  };
  $('check').onclick=async()=>{try{const d=await daemon('proxy_status');const state=tr('daemon',{host:d.host||'127.0.0.1',port:d.port||'?',state:d.running?'running':'stopped'});const ca=d.ca_cert_exists?(tr('caLabel')+': '+(d.ca_cert_path||'')):tr('caMissing');$('daemon').textContent=state+' • '+ca;}catch(e){$('daemon').textContent=tr('failed',{e:e.message||e});}};
- $('start').onclick=async()=>{try{if(state.mode!=='pentest')throw new Error(tr('onlyPentest'));const permitted=await browser.permissions.request({data_collection:['websiteActivity']});if(!permitted){say(tr('captureConsentDenied'),true);return;}const d=await daemon('proxy_start',{port:18080});$('daemon').textContent=tr('daemon',{host:d.host||'127.0.0.1',port:d.port||18080,state:d.running?'running':'stopped'});}catch(e){say(tr('failed',{e:e.message||e}),true);}};
+ $('start').onclick=async()=>{try{if(state.mode!=='pentest')throw new Error(tr('onlyPentest'));const permitted=await browser.permissions.request({data_collection:['websiteActivity','websiteContent']});if(!permitted){say(tr('captureConsentDenied'),true);return;}const d=await daemon('proxy_start',{port:18080});$('daemon').textContent=tr('daemon',{host:d.host||'127.0.0.1',port:d.port||18080,state:d.running?'running':'stopped'});}catch(e){say(tr('failed',{e:e.message||e}),true);}};
  $('stop').onclick=async()=>{try{const d=await daemon('proxy_stop');$('daemon').textContent=tr('daemon',{host:d.host||'127.0.0.1',port:d.port||18080,state:d.running?'running':'stopped'});}catch(e){say(tr('failed',{e:e.message||e}),true);}};
  $('settings').onclick=()=>browser.runtime.openOptionsPage();
  try{await refresh();}catch(e){say(tr('failed',{e:e.message||e}),true);}
