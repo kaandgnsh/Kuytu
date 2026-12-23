@@ -22,14 +22,29 @@ permissions:
   contents: read
 
 jobs:
-  python-syntax:
-    name: Compile Python sources
+  package-script-syntax:
+    name: Compile XPI packager
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Compile changed Python sources
-        run: python3 -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py tests/test_browser_feature_contract.py
+      - run: python3 -m py_compile scripts/package-newtab.py
+
+  profile-script-syntax:
+    name: Compile Gecko profile verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile scripts/verify-gecko-profile.py
+
+  test-script-syntax:
+    name: Compile feature contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile tests/test_browser_feature_contract.py
 
   javascript-syntax:
     name: Parse new-tab JavaScript
@@ -37,22 +52,20 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Check JavaScript syntax
-        run: node --check gecko/newtab/newtab.js
+      - run: node --check gecko/newtab/newtab.js
 
   profile:
     name: Validate Gecko profile and new-tab manifest
-    needs: [python-syntax]
+    needs: [profile-script-syntax]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Run static profile verifier
-        run: python3 scripts/verify-gecko-profile.py
+      - run: python3 scripts/verify-gecko-profile.py
 
   package:
     name: Build deterministic new-tab XPI
-    needs: [python-syntax, javascript-syntax, profile]
+    needs: [package-script-syntax, profile, javascript-syntax]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -83,10 +96,9 @@ jobs:
 
   contract-tests:
     name: Run browser feature contract tests
-    needs: [python-syntax, profile]
+    needs: [test-script-syntax, profile]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Run contract tests
-        run: python3 -m unittest discover -s tests -p "test_browser_feature_contract.py" -v
+      - run: python3 -m unittest discover -s tests -p "test_browser_feature_contract.py" -v
