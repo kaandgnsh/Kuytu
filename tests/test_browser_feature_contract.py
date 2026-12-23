@@ -263,7 +263,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("wikipedia-opensearch.xml", package_script)
 
 
-    def test_newtab_local_artwork_picker_is_validated_compressed_and_profile_local(self):
+    def test_newtab_local_artwork_picker_preserves_original_quality_and_profile_local(self):
         root = ROOT / "gecko" / "newtab"
         html = (root / "newtab.html").read_text(encoding="utf-8")
         script = (root / "newtab.js").read_text(encoding="utf-8")
@@ -272,8 +272,12 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('accept="image/jpeg,image/png,image/webp"', html)
         self.assertIn('id="artwork-reset"', html)
         self.assertIn("MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024", script)
-        self.assertIn("MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 3500000", script)
-        self.assertIn('canvas.toDataURL("image/webp", 0.82)', script)
+        self.assertIn("MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 21 * 1024 * 1024", script)
+        self.assertIn("reader.readAsDataURL(file)", script)
+        self.assertIn("resolve(dataUrl)", script)
+        self.assertNotIn("canvas.toDataURL", script)
+        self.assertIn("renderLocalArtwork(dataUrl)", script)
+        self.assertIn("unlimitedStorage", manifest["permissions"])
         self.assertIn("kuytu_artwork_custom_image", script)
         self.assertIn("browser.storage.local.remove", script)
         self.assertIn("img-src 'self' data: https://upload.wikimedia.org", manifest["content_security_policy"])
@@ -315,6 +319,8 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('id="artwork-refresh"', html)
         self.assertIn('id="artwork-reset"', html)
         self.assertIn("function readAndCompressLocalImage(file)", script)
+        self.assertIn("no canvas, resize, conversion, or re-encoding", script)
+        self.assertNotIn("canvas.toDataURL", script)
         self.assertIn("function chooseLocalArtwork(file)", script)
         self.assertIn("function renderLocalArtwork(dataUrl)", script)
         self.assertIn("if (stored.kuytu_artwork_custom_image)", script)
