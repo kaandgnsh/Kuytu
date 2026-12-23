@@ -365,10 +365,10 @@ function homeDirectoryPath() {
 function parseFirefoxProfilesIni(contents, profilesRoot) {
   const profiles = [];
   let current = null;
-  for (const rawLine of contents.split(/\\r?\\n/)) {
+  for (const rawLine of contents.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith("#") || line.startsWith(";")) continue;
-    const section = /^\\[([^\\]]+)\\]$/.exec(line);
+    const section = /^\[([^\]]+)\]$/.exec(line);
     if (section) {
       if (current?.Path) profiles.push(current);
       current = section[1].startsWith("Profile") ? {} : null;
@@ -426,7 +426,7 @@ async function discoverFirefoxProfiles() {
         for (const child of await IOUtils.getChildren(root)) {
           if (seen.has(child)) continue;
           const name = PathUtils.filename(child);
-          if (!/\\.(?:default|default-release|default-esr|release)(?:-[^/]*)?$/i.test(name)) continue;
+          if (!/\.(?:default|default-release|default-esr|release)(?:-[^/]*)?$/i.test(name)) continue;
           if (await IOUtils.exists(PathUtils.join(child, "places.sqlite"))) {
             seen.add(child);
             found.push({ name, path: child, isDefault: false });
@@ -559,7 +559,7 @@ async function discoverChromiumProfiles(browserKey) {
     try {
       for (const child of await IOUtils.getChildren(root)) {
         const name = PathUtils.filename(child);
-        if (/^Profile \\d+$/.test(name)) candidates.push(child);
+        if (/^Profile \d+$/.test(name)) candidates.push(child);
       }
     } catch (error) {
       console.warn("Kuytu: could not enumerate Chromium profiles.", error);
