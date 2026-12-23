@@ -70,8 +70,10 @@ jobs:
           node --check gecko/app/KuytuFirefoxPlaces.sys.mjs
           node --check tests/test_chromium_sessions.js
           node --check tests/test_chromium_cookie_crypto.js
+          node --check tests/test_firefox_cookie_expiry.js
           node tests/test_chromium_sessions.js
           node tests/test_chromium_cookie_crypto.js
+          node tests/test_firefox_cookie_expiry.js
           node --check extension/message_guard.js
           node --check extension/background.js
           node --check extension/ui/sidebar.js
