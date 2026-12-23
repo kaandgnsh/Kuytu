@@ -94,7 +94,8 @@ jobs:
         run: |
           bash -n scripts/gecko-checkout.sh
           bash -n scripts/gecko-build.sh
-          shellcheck scripts/gecko-checkout.sh scripts/gecko-build.sh
+          bash -n scripts/gecko-prepare-branding.sh
+          shellcheck scripts/gecko-checkout.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh
           bash scripts/gecko-checkout.sh --help
           bash scripts/gecko-build.sh --help
 
@@ -116,4 +117,6 @@ jobs:
           [[ "$release_sha" =~ ^[0-9a-f]{40}$ ]]
           grep -q 'release_tag: FIREFOX_153_9_0esr_RELEASE' gecko/UPSTREAM.lock
           grep -q 'release_commit: ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1' gecko/UPSTREAM.lock
-          grep -q 'ac_add_options --enable-application=browser' gecko/mozconfig
+          grep -q 'ac_add_options --enable-project=browser' gecko/mozconfig
+          grep -q 'ac_add_options --with-branding=browser/branding/kuytu' gecko/mozconfig
+          grep -q 'MOZ_APP_DISPLAYNAME=Kuytu' gecko/branding/configure.sh
