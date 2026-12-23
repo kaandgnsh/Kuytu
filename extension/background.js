@@ -417,8 +417,13 @@ browser.alarms.onAlarm.addListener((alarm) => {
 });
 
 browser.permissions.onRemoved.addListener((removed) => {
-  const revoked = removed && Array.isArray(removed.data_collection)
-    && (removed.data_collection.includes('websiteActivity') || removed.data_collection.includes('websiteContent'));
+  const removedCollections = removed && Array.isArray(removed.data_collection)
+    ? removed.data_collection : [];
+  if (removedCollections.includes('websiteActivity')) {
+    // SponsorBlock is opt-in and must stop querying as soon as its activity consent is revoked.
+    void browser.storage.local.set({ kuytu_sponsorblock_enabled: false }).catch(() => {});
+  }
+  const revoked = removedCollections.includes('websiteActivity') || removedCollections.includes('websiteContent');
   if (revoked && nativePort) {
     // Stop collecting immediately when the user revokes the optional consent.
     void callDaemon('proxy_stop').catch(() => {});
