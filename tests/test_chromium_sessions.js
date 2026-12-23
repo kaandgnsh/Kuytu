@@ -165,6 +165,16 @@ assert.equal(firefox.ignoredUnsafeOrEmptyTabs, 1);
 
 
 
+
+const firefoxOriginAttributes = parseOriginAttributes(
+  "^privateBrowsingId=0&userContextId=0&partitionKey=%28https%2Cexample.com%29&firstPartyDomain=example.com"
+);
+assert.equal(firefoxOriginAttributes.privateBrowsingId, 0);
+assert.equal(firefoxOriginAttributes.userContextId, 0);
+assert.equal(firefoxOriginAttributes.partitionKey, "(https,example.com)");
+assert.equal(firefoxOriginAttributes.firstPartyDomain, "example.com");
+assert.throws(() => parseOriginAttributes("^addonId=unexpected"), /Unsupported Firefox origin attribute/);
+
 const bookmarkTree = buildFirefoxBookmarkTree([
   { id: 2, parent: 1, position: 0, type: 2, title: "Bookmarks Menu", guid: "menu________" },
   { id: 3, parent: 1, position: 1, type: 2, title: "Bookmarks Toolbar", guid: "toolbar_____" },
