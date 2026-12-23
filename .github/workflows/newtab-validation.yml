@@ -22,23 +22,27 @@ permissions:
   contents: read
 
 jobs:
-  syntax:
-    name: Check Python and JavaScript syntax
+  python-syntax:
+    name: Compile Python sources
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Report runner toolchain
-        run: |
-          python3 --version
-          node --version
-      - name: Compile Python sources
-        run: python -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py tests/test_browser_feature_contract.py
-      - name: Parse new-tab JavaScript
+      - name: Compile changed Python sources
+        run: python3 -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py tests/test_browser_feature_contract.py
+
+  javascript-syntax:
+    name: Parse new-tab JavaScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check JavaScript syntax
         run: node --check gecko/newtab/newtab.js
 
   profile:
     name: Validate Gecko profile and new-tab manifest
+    needs: [python-syntax]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -48,7 +52,7 @@ jobs:
 
   package:
     name: Build deterministic new-tab XPI
-    needs: [syntax, profile]
+    needs: [python-syntax, javascript-syntax, profile]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -79,7 +83,7 @@ jobs:
 
   contract-tests:
     name: Run browser feature contract tests
-    needs: [syntax]
+    needs: [python-syntax, profile]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
