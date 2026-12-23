@@ -74,7 +74,7 @@ Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Microsoft Edge içi
 | Firefox | `places.sqlite` yer imi/klasör/geçmiş + `cookies.sqlite` + resmi parola CSV içe aktarıcısı; logins.json/key4.db doğrudan çözme yok | Destekleniyor; güvenli HTTP/HTTPS URL'leri | Destekleniyor; ad/renk/daraltılmış durumu |
 | Brave | Yerleşik migrator: yer imleri/geçmiş/form verisi; Linux'ta parola/çerez için özel `v11` OS-keyring okuyucusu | SNSS v1/v3 + v5/v11 OS-keyring | SNSS v1/v3 + v5/v11 metadata |
 | Chromium / Chrome | Yerleşik migrator + Linux `v11` OS-keyring çerez/parola okuyucusu | SNSS v1/v3 + v5/v11 okuyucu | SNSS v1/v3 + v5/v11 metadata |
-| Vivaldi / Opera / Microsoft Edge | Linux otomatik profil keşfi; Bookmarks/History içe aktarma; v11 OS-keyring çerez/parola okuyucusu (Edge için Secret Service) | SNSS v1/v3 + v5/v11 | SNSS grup metadata'sı; doğrulanmış kaynak dosyası bulunduğunda |
+| Vivaldi / Opera / Microsoft Edge | Linux otomatik profil keşfi; Bookmarks/History içe aktarma; v11 Secret Service/KWallet OS-keyring çerez/parola okuyucusu | SNSS v1/v3 + v5/v11 | SNSS grup metadata'sı; doğrulanmış kaynak dosyası bulunduğunda |
 
 ## Uygulama sırası ve kabul kriterleri
 
