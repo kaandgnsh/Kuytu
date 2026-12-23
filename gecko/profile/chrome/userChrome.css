@@ -54,8 +54,39 @@
 .tabbrowser-tab .tab-background { border-radius: 9px 9px 0 0 !important; }
 .tabbrowser-tab[selected="true"] .tab-background {
   background: var(--kuytu-tab-active) !important;
+  box-shadow: inset 0 2px 0 var(--kuytu-accent) !important;
+}
+.tabbrowser-tab:not([selected="true"]):hover .tab-background {
+  background: var(--kuytu-urlbar-hover) !important;
+}
+#nav-bar .toolbarbutton-1 {
+  border-radius: 10px !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
+}
+#nav-bar .toolbarbutton-1:not([disabled="true"]):hover {
+  background: var(--kuytu-urlbar-hover) !important;
+}
+#nav-bar .toolbarbutton-1[open="true"],
+#nav-bar .toolbarbutton-1[checked="true"] {
+  background: var(--kuytu-tab-active) !important;
+  color: var(--kuytu-accent) !important;
+}
+#urlbar-container {
+  min-width: 180px !important;
 }
 #navigator-toolbox { border-bottom: 1px solid var(--kuytu-border) !important; }
+:root {
+  --kuytu-focus-ring: 0 0 0 2px var(--kuytu-toolbar-bg), 0 0 0 4px var(--kuytu-accent);
+}
+:where(#nav-bar, #TabsToolbar) :where(button, toolbarbutton, .tabbrowser-tab):focus-visible {
+  outline: 2px solid var(--kuytu-accent) !important;
+  outline-offset: -2px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #nav-bar .toolbarbutton-1 {
+    transition: none !important;
+  }
+}
 #statuspanel-label {
   background: var(--kuytu-status-bg) !important;
   color: var(--kuytu-toolbar-fg) !important;
