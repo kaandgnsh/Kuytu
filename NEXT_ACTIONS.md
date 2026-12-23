@@ -43,7 +43,7 @@
 - [x] Firefox'un yerel sekme grupları etkinleştirildi; özel Kuytu grup iş akışı ve çalışma alanları henüz uygulanmadı.
 - [x] Arka plan sekmesi, Ctrl+Tab son kullanılan sırası, sekme kapatma uyarıları ve adres çubuğu URL sadeleştirme varsayılanları eklendi.
 - [x] userChrome araç çubuğu/sekme durumları, erişilebilir klavye odağı ve reduced-motion kuralı iyileştirildi.
-- [x] `scripts/verify-gecko-profile.py` statik profil/tema/politika doğrulayıcısı eklendi ve Gecko CI adımına bağlandı; Actions sonucu henüz görülmedi.
+- [x] `scripts/verify-gecko-profile.py` statik profil/tema/politika doğrulayıcısı eklendi ve Gecko CI adımına bağlandı; CI run #719 başarısız raporlandı; loglar alınamadı. Profil dosyaları üzerindeki eşdeğer statik kontroller bağımsız olarak geçti.
 - [x] Google varsayılanı, AI'sız DuckDuckGo, Brave Search ve Startpage Firefox'un yerel arama altyapısına eklendi; öneriler kapalı, adres çubuğundaki yerel motor seçimi kullanılabiliyor.
 - [ ] Kuytu'ya özgü arama öncesi motor seçici (adres çubuğunun altında) ve özel motor ekleme/yönetim ekranı.
 - [ ] Özelleştirilebilir yeni sekme; arama + hızlı erişim varsayılanı.
