@@ -611,7 +611,9 @@ async function discoverChromiumProfiles(browserKey) {
   const seen = new Set();
   for (const root of chromiumProfileRoots(browserKey)) {
     if (!(await IOUtils.exists(root))) continue;
-    const candidates = [PathUtils.join(root, "Default")];
+    // Opera commonly stores its active profile directly in the user-data root;
+    // Chromium, Brave, Edge, and Vivaldi usually use Default/Profile N.
+    const candidates = [root, PathUtils.join(root, "Default")];
     try {
       for (const child of await IOUtils.getChildren(root)) {
         const name = PathUtils.filename(child);
