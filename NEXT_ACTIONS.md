@@ -47,6 +47,8 @@
 - [x] Debian/Arch paket adı farklılıkları için eşlemeler ve BlackArch depo etkinlik uyarısı.
 - [x] Yerel dpkg/pacman veritabanından paket sürümü okuma; dış komut çalıştırma yok.
 - [x] Kullanıcının SSH config takma adıyla Kali/BlackArch uzaktan envanter denetimi; strict host-key doğrulaması, forwarding kapalı, sabit salt-okunur komut.
+- [x] Content script'lerin native daemon komutlarına erişimi engellendi; yalnızca iki dar kapsamlı sekme sinyali açık bırakıldı.
+- [x] Scan Center hedef/kanıt dizinleri 0700 izinle sınırlandı.
 - [x] Nmap, Masscan, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, TLS, John, Hashcat, DNS, ClamAV, tcpdump ve Hydra için rehber/komut önizleme yardımcısı.
 - [ ] Kali ve BlackArch üzerinde gerçek test; paket isimlerini canlı depolarla doğrula.
 - [ ] VM/container yaşam döngüsü ve izole laboratuvar ağlarını yönetme; SSH envanter denetimi VM yönetimi değildir.
