@@ -255,6 +255,14 @@ class KuytuWindow(QMainWindow):
         self.mode = mode
         self.private = private
         self.ephemeral = private or mode == "strict"
+        self.profile_lock = None
+        if not self.ephemeral:
+            lock_dir = data_directory() / "locks"
+            lock_dir.mkdir(parents=True, exist_ok=True)
+            self.profile_lock = QLockFile(str(lock_dir / f"{mode}.lock"))
+            self.profile_lock.setStaleLockTime(30000)
+            if not self.profile_lock.tryLock(0):
+                raise RuntimeError(f"The Kuytu {mode} profile is already open in another process.")
         self.initial_urls = initial_urls or []
         self.setWindowTitle(self._window_title("Kuytu"))
         self.resize(1280, 840)
@@ -936,6 +944,8 @@ class KuytuWindow(QMainWindow):
         if self.store:
             self.store.close()
             self.store = None
+        if self.profile_lock and self.profile_lock.isLocked():
+            self.profile_lock.unlock()
         event.accept()
 
 
@@ -956,24 +966,12 @@ def main() -> int:
     if mode not in MODES:
         mode = "normal"
 
-    # A persistent Chromium profile must not be opened by two independent
-    # processes at once. Private and Strict contexts are memory-only.
-    profile_lock = None
-    if not args.private and mode in {"normal", "pentest"}:
-        lock_dir = data_directory() / "locks"
-        lock_dir.mkdir(parents=True, exist_ok=True)
-        profile_lock = QLockFile(str(lock_dir / f"{mode}.lock"))
-        profile_lock.setStaleLockTime(30000)
-        if not profile_lock.tryLock(0):
-            QMessageBox.warning(
-                None, "Kuytu zaten açık",
-                f"{MODE_LABELS[mode]} profili başka bir Kuytu sürecinde açık. "
-                "Mevcut pencereyi kullan veya önce onu kapat.",
-            )
-            return 2
-
     initial_urls = [resolve_input(value).toString() for value in args.urls if value.strip()]
-    window = KuytuWindow(mode=mode, private=args.private, initial_urls=initial_urls)
+    try:
+        window = KuytuWindow(mode=mode, private=args.private, initial_urls=initial_urls)
+    except RuntimeError as error:
+        QMessageBox.warning(None, "Kuytu profili kullanımda", str(error))
+        return 2
     geometry = window.settings.value("window/geometry")
     if geometry:
         window.restoreGeometry(geometry)
