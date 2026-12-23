@@ -374,22 +374,99 @@ async function handleGestureAction(action, sender) {
   }
 }
 
+const archivePromptTargets = new Map();
+const archivePromptCooldown = new Map();
+const ARCHIVE_PROMPT_COOLDOWN_MS = 30000;
+
+async function offerArchivedCopy(details, reason) {
+  if (!details || details.type !== 'main_frame' || !Number.isInteger(details.tabId)
+    || !isHttpUrl(details.url) || /(^|\.)web\.archive\.org\//i.test(details.url)) {
+    return;
+  }
+  const key = details.tabId + ':' + details.url;
+  const now = Date.now();
+  if (now - (archivePromptCooldown.get(key) || 0) < ARCHIVE_PROMPT_COOLDOWN_MS) return;
+  archivePromptCooldown.set(key, now);
+
+  let sourceTab;
+  try {
+    sourceTab = await browser.tabs.get(details.tabId);
+  } catch (_error) {
+    return;
+  }
+
+  const notificationId = 'kuytu-archive-' + details.tabId + '-' + now;
+  archivePromptTargets.set(notificationId, {
+    tabId: details.tabId,
+    url: details.url,
+  });
+  try {
+    await browser.notifications.create(notificationId, {
+      type: 'basic',
+      iconUrl: browser.runtime.getURL('ui/kuytu-icon.svg'),
+      title: 'Kuytu • Web Archives',
+      message: reason + ' Wayback Machine arşivini görmek için bildirime tıkla.',
+    });
+  } catch (_error) {
+    archivePromptTargets.delete(notificationId);
+  }
+  // Keep the in-memory cooldown bounded during long browser sessions.
+  if (archivePromptCooldown.size > 500) {
+    const oldest = archivePromptCooldown.keys().next().value;
+    archivePromptCooldown.delete(oldest);
+  }
+}
+
+browser.webRequest.onCompleted.addListener((details) => {
+  if (details.statusCode === 404 || details.statusCode === 410) {
+    void offerArchivedCopy(details, 'Sayfa HTTP ' + details.statusCode + ' döndürdü.');
+  }
+}, { urls: ['<all_urls>'], types: ['main_frame'] });
+
+browser.webRequest.onErrorOccurred.addListener((details) => {
+  const error = String(details.error || '');
+  if (/UNKNOWN_HOST|NAME_NOT_RESOLVED|NET_TIMEOUT|CONNECTION_TIMED_OUT|CONNECTION_REFUSED|OFFLINE/i.test(error)) {
+    void offerArchivedCopy(details, 'Sayfaya ulaşılamadı.');
+  }
+}, { urls: ['http://*/*', 'https://*/*'], types: ['main_frame'] });
+
+browser.notifications.onClicked.addListener(async (notificationId) => {
+  const target = archivePromptTargets.get(notificationId);
+  archivePromptTargets.delete(notificationId);
+  if (!target) return;
+  let sourceTab = null;
+  try {
+    sourceTab = await browser.tabs.get(target.tabId);
+  } catch (_error) {
+    // The original tab may have been closed; open the archive without source routing.
+  }
+  try {
+    await openArchivePage('versions', target.url, sourceTab);
+  } catch (_error) {
+    // The user can still use the context-menu archive command.
+  }
+});
+
+browser.notifications.onClosed.addListener((notificationId) => {
+  archivePromptTargets.delete(notificationId);
+});
+
 function installArchiveContextMenus() {
   if (!browser.contextMenus) return;
   void browser.contextMenus.removeAll().then(() => {
     browser.contextMenus.create({
       id: 'kuytu-archive-versions',
-      title: 'Kuytu: View archived versions',
+      title: 'Kuytu: Arşivlenmiş sürümleri gör',
       contexts: ['page', 'link']
     });
     browser.contextMenus.create({
       id: 'kuytu-archive-save',
-      title: 'Kuytu: Save to Wayback Machine',
+      title: 'Kuytu: Wayback arşivine kaydet',
       contexts: ['page', 'link']
     });
     browser.contextMenus.create({
       id: 'kuytu-split-workspace',
-      title: 'Kuytu: Open 4-pane workspace',
+      title: 'Kuytu: 4 bölmeli çalışma alanını aç',
       contexts: ['page']
     });
   }).catch(() => {});
