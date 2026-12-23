@@ -243,7 +243,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         opensearch = (root / "wikipedia-opensearch.xml").read_text(encoding="utf-8")
         self.assertIn("https://commons.wikimedia.org/*", manifest["permissions"])
         self.assertIn("https://upload.wikimedia.org/*", manifest["permissions"])
-        self.assertIn("img-src 'self' https://upload.wikimedia.org", manifest["content_security_policy"])
+        self.assertIn("img-src 'self' blob: data: https://upload.wikimedia.org", manifest["content_security_policy"])
         self.assertIn('id="artwork-enabled"', html)
         self.assertIn('id="artwork-credit"', html)
         self.assertIn('id="artwork-image"', html)
@@ -280,7 +280,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("unlimitedStorage", manifest["permissions"])
         self.assertIn("kuytu_artwork_custom_image", script)
         self.assertIn("browser.storage.local.remove", script)
-        self.assertIn("img-src 'self' data: https://upload.wikimedia.org", manifest["content_security_policy"])
+        self.assertIn("img-src 'self' blob: data: https://upload.wikimedia.org", manifest["content_security_policy"])
 
     def test_newtab_wikipedia_suggestions_and_artwork_navigation(self):
         root = ROOT / "gecko" / "newtab"
