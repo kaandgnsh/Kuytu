@@ -93,6 +93,17 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertNotIn("profiles", uninstall)
         self.assertIn("Kullanıcı profilleri", uninstall)
 
+    def test_root_installer_targets_gecko_not_legacy_qt(self):
+        installer = self.read("install.sh")
+        legacy = self.read("scripts/install-legacy-qt.sh")
+        uninstall = self.read("uninstall.sh")
+        self.assertIn("scripts/gecko-setup.sh", installer)
+        self.assertNotIn("PySide6", installer)
+        self.assertIn("PySide6", legacy)
+        self.assertIn("scripts/gecko-uninstall.sh", uninstall)
+        self.assertIn("profiles", uninstall)
+        self.assertIn("preserves browser profiles", uninstall.lower())
+
     def test_one_command_setup_runs_checkout_bootstrap_and_build(self):
         setup = self.read("scripts/gecko-setup.sh")
         self.assertIn("gecko-checkout.sh", setup)
