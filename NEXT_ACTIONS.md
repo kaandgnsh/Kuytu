@@ -72,11 +72,11 @@
 - [x] Firefox yer imleri/klasörleri ve geçmişini `places.sqlite` salt-okunur kaynağından içe aktar; içe alınan yer imleri ayrı klasörde gruplanır.
 - [x] Firefox ve diğer tarayıcıların resmi parola CSV dışa aktarımlarını `LoginCSVImport` ile içe aktar; düz metin CSV uyarısı ve sonuç raporu göster.
 - [ ] Firefox `logins.json` + `key4.db` dosyalarını doğrudan NSS ile çözerek CSV gerektirmeden içe aktar.
-- [ ] Chromium v12/Secret Portal ve v20/App-Bound şifreleme biçimleri; partitioned Chromium cookies desteği.
+- [ ] Chromium v12/Secret Portal ve v20/App-Bound şifreleme biçimleri için resmi OS anahtarlığı entegrasyonu.
 - [ ] Windows/macOS için özel Chromium OS-keyring çözümleyicileri; bu platformlarda native Gecko migrator kullanılabilir.
 - [ ] Secret Service/KWallet anahtar kimliklerini gerçek Brave/Chrome/Chromium/Vivaldi/Opera/Edge profilleriyle runtime doğrula.
 - [x] Kilitli ESR 153.9.0 kaynağında Linux BraveProfileMigrator kaydı, Brave profil yolu ve anahtarlık tanımları doğrulandı; her derleme öncesi gecko-verify-migrators.py ile yeniden kontrol edilir. Bu migrator çerez/açık sekme aktarımı sağlamaz.
-- [x] Linux Chromium ailesi çerez aktarımı: read-only SQLite + Secret Service/KWallet Safe Storage + yalnızca v11 çözme; v10 sabit anahtarı, bilinmeyen sürümler ve partitioned çerezler güvenli biçimde reddedilir.
+- [x] Linux Chromium ailesi çerez aktarımı: read-only SQLite + Secret Service/KWallet Safe Storage + yalnızca v11 çözme; v10 sabit anahtarı ve bilinmeyen şifreleme sürümleri reddedilir; partitioned çerezlerin schemeful-site/ancestor bilgisi Gecko partitionKey alanlarına korunarak aktarılır.
 - [x] Chromium ailesi Bookmarks JSON ve History SQLite içe aktarma; klasör ağacı, URL güvenlik kontrolleri, ziyaret zamanları ve desteklenen geçiş türleri korunur.
 - [x] Firefox JSONLZ4/JSON oturum dosyalarından açık sekmeleri ve grup ad/renk/daraltılmış durumunu aktar; kaynak pencereleri ayrı Kuytu pencereleri olarak yeniden oluştur; desteklenmeyen URL'leri atla.
 - [x] Chromium ailesi SNSS v1/v3 ve Linux v5/v11 oturum dosyalarından sekmeleri/grup metadata'sını aktar; grup oluşturulamazsa sekmeleri açık bırak ve raporla.
