@@ -32,7 +32,7 @@ The installer does not change system packages, browser signature policy, existin
 For Arch Linux/CachyOS, install the development and optional capture tools, then install the current `web-ext` CLI:
 
     sudo pacman -S --needed nodejs npm mitmproxy nss
-    npm install --global web-ext@10@10
+    npm install --global web-ext@10
 
 `nodejs`/`npm` are used for development and tests, `mitmproxy` provides HTTP capture, and `nss` provides `certutil` for installing the interception CA into the Pentest profile. The Kuytu installer does not install system packages.
 Kuytu currently targets a native Linux LibreWolf package. Flatpak LibreWolf is not supported by the current installer because its sandboxed Native Messaging daemon bridge has not been implemented.
@@ -51,7 +51,7 @@ The installer copies the daemon into the user data directory, registers the Nati
 After installation, run from the repository root:
 
     ./kuytu doctor
-    npm install --global web-ext
+    npm install --global web-ext@10
     ./kuytu run
 
 The launcher starts LibreWolf with the extension temporarily installed in a disposable development profile. Use `./kuytu run --npx` to download `web-ext@10` through npm on first use, or pass `--browser /absolute/path/to/librewolf` to select a browser binary.
