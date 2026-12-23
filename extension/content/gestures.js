@@ -75,15 +75,18 @@
       : (dy < 0 ? 'U' : 'D');
   }
 
-  function addDirection(dx, dy) {
+  function addDirection(event) {
+    if (!gesture) return;
+    const dx = event.clientX - gesture.lastX;
+    const dy = event.clientY - gesture.lastY;
     const direction = directionFrom(dx, dy);
-    if (!direction || !gesture) return;
+    if (!direction) return;
     if (gesture.directions[gesture.directions.length - 1] !== direction) {
       gesture.directions.push(direction);
       if (gesture.directions.length > MAX_DIRECTIONS) gesture.directions.shift();
     }
-    gesture.lastX = gesture.startX + dx;
-    gesture.lastY = gesture.startY + dy;
+    gesture.lastX = event.clientX;
+    gesture.lastY = event.clientY;
     showIndicator('Kuytu  ·  ' + gesture.directions.join(' → '));
   }
 
@@ -117,6 +120,7 @@
       return;
     }
     suppressContextMenu = true;
+    setTimeout(() => { suppressContextMenu = false; }, 250);
     const key = current.directions.join('');
     const action = COMMANDS[key];
     if (action) {
@@ -147,6 +151,7 @@
       if (gesture && gesture.button === 2) {
         event.preventDefault();
         suppressContextMenu = true;
+        setTimeout(() => { suppressContextMenu = false; }, 250);
         gesture = null;
         dispatch('back');
         showIndicator('Kuytu  ·  rocker  ·  geri');
@@ -157,6 +162,7 @@
     if (event.button === 2 && leftHeld && !isEditable(event.target)) {
       event.preventDefault();
       suppressContextMenu = true;
+      setTimeout(() => { suppressContextMenu = false; }, 250);
       gesture = null;
       dispatch('forward');
       showIndicator('Kuytu  ·  rocker  ·  ileri');
@@ -171,11 +177,9 @@
 
   document.addEventListener('mousemove', (event) => {
     if (!enabled || !gesture || !(event.buttons & 2)) return;
-    const dx = event.clientX - gesture.startX;
-    const dy = event.clientY - gesture.startY;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < MIN_DISTANCE) return;
+    if (Math.max(Math.abs(event.clientX - gesture.lastX), Math.abs(event.clientY - gesture.lastY)) < MIN_DISTANCE) return;
     gesture.moved = true;
-    addDirection(dx, dy);
+    addDirection(event);
   }, true);
 
   document.addEventListener('mouseup', (event) => {
