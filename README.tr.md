@@ -87,6 +87,14 @@ Profilleri ayrı LibreWolf süreçlerinde başlat:
 
 Ayarlar her profilin kendi `user.js` dosyasına yazılır ve her başlangıçta yeniden uygulanır. Komut dolu profilleri ezmez; üretilen yapılandırması değiştirilmiş profili başlatmayı reddeder. Strict modu RFP ve letterboxing'i açar, WebRTC'yi kapatır; bazı siteleri ve görüntülü görüşmeleri etkileyebilir. Pentest modu sabit proxy tanımlamaz; yönlendirmeyi Kuytu uzantısı yapar ve yakalama öncesi kapsam koruması gerektirir. CA yüklemeden önce Pentest profilini bir kez açarak `prefs.js` dosyasını oluşturt.
 
+Ortak varsayılan katmanı, LibreWolf yapılandırma dosyasına açıkça verdiğin yola kurabilirsin. İşaretli blok yalnızca `defaultPref` kullanır; profil bazlı `user.js` tercihleri mod ayarlarını geçersiz kılabilir. Var olan kullanıcı içeriği korunur:
+
+    python scripts/kuytu-profile overrides install --path ~/.librewolf/librewolf.overrides.cfg
+    python scripts/kuytu-profile overrides status --path ~/.librewolf/librewolf.overrides.cfg
+    python scripts/kuytu-profile overrides remove --path ~/.librewolf/librewolf.overrides.cfg
+
+LibreWolf'un yeni XDG yerleşiminde `$XDG_CONFIG_HOME/librewolf/librewolf/librewolf.overrides.cfg` yolunu kullan. Komut açık dosya yolu ister; sembolik bağlantılara veya bozuk işaret bloklarına dokunmaz.
+
 Üç profili de oluşturduktan sonra masaüstü başlatıcılarını kullanıcı uygulamaları dizinine kurup kaldırabilirsin:
 
     python scripts/kuytu-profile desktop install

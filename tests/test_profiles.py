@@ -11,7 +11,12 @@ from unittest.mock import Mock
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from kuytu_profiles import (
+    OVERRIDES_BEGIN,
+    OVERRIDES_END,
     PROFILE_DIRECTORY_NAMES,
+    global_overrides_status,
+    install_global_overrides,
+    remove_global_overrides,
     adopt_profile_user_js,
     create_profile,
     install_desktop_launchers,
@@ -115,6 +120,42 @@ class KuytuProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(FileExistsError, "unowned"):
             install_desktop_launchers(self.root, applications_dir=applications)
         self.assertIn("Personal launcher", foreign.read_text(encoding="utf-8"))
+
+    def test_global_overrides_add_and_update_only_the_marked_block(self):
+        path = self.root / 'librewolf.overrides.cfg'
+        original = '// user-owned defaults\ndefaultPref("browser.startup.homepage", "https://example.test");\n'
+        path.write_text(original, encoding='utf-8')
+        install_global_overrides(path)
+        first = path.read_text(encoding='utf-8')
+        self.assertIn(original.strip(), first)
+        self.assertIn('defaultPref("dom.security.https_only_mode", true);', first)
+        install_global_overrides(path)
+        second = path.read_text(encoding='utf-8')
+        self.assertEqual(second.count(OVERRIDES_BEGIN), 1)
+        self.assertEqual(second.count(OVERRIDES_END), 1)
+        self.assertIn('defaultPref("browser.startup.homepage", "https://example.test");', second)
+
+    def test_global_overrides_remove_preserves_user_content(self):
+        path = self.root / 'librewolf.overrides.cfg'
+        original = '// personal override\ndefaultPref("browser.startup.homepage", "https://example.test");\n'
+        path.write_text(original, encoding='utf-8')
+        install_global_overrides(path)
+        result = remove_global_overrides(path)
+        self.assertTrue(result['removed'])
+        self.assertEqual(path.read_text(encoding='utf-8'), original)
+
+    def test_global_overrides_refuse_malformed_markers_and_symlinks(self):
+        path = self.root / 'librewolf.overrides.cfg'
+        path.write_text(OVERRIDES_BEGIN + '\n', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'malformed'):
+            install_global_overrides(path)
+        target = self.root / 'target.cfg'
+        target.write_text('// untouched', encoding='utf-8')
+        link = self.root / 'link.cfg'
+        link.symlink_to(target)
+        with self.assertRaisesRegex(FileExistsError, 'symlinked'):
+            install_global_overrides(link)
+        self.assertEqual(target.read_text(encoding='utf-8'), '// untouched')
 
     def test_launch_refuses_profile_without_kuytu_metadata(self):
         (self.root / PROFILE_DIRECTORY_NAMES["strict"]).mkdir(parents=True)

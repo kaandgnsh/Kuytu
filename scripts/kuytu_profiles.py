@@ -13,6 +13,7 @@ import json
 import os
 import pathlib
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -309,6 +310,83 @@ def remove_desktop_launchers(applications_dir: pathlib.Path | None = None) -> li
     return removed
 
 
+OVERRIDES_BEGIN = "// >>> KUYTU MANAGED DEFAULTS BEGIN >>>"
+OVERRIDES_END = "// <<< KUYTU MANAGED DEFAULTS END <<<"
+
+
+def render_global_overrides() -> str:
+    """Shared defaults only; per-profile user.js can override these values."""
+    return "\n".join([
+        OVERRIDES_BEGIN,
+        'defaultPref("privacy.trackingprotection.enabled", true);',
+        'defaultPref("privacy.trackingprotection.pbmode.enabled", true);',
+        'defaultPref("dom.security.https_only_mode", true);',
+        OVERRIDES_END,
+        "",
+    ])
+
+
+def _managed_block_bounds(content: str) -> tuple[int, int] | None:
+    begins = [i for i in range(len(content)) if content.startswith(OVERRIDES_BEGIN, i)]
+    ends = [i for i in range(len(content)) if content.startswith(OVERRIDES_END, i)]
+    if not begins and not ends:
+        return None
+    if len(begins) != 1 or len(ends) != 1 or begins[0] >= ends[0]:
+        raise ValueError("LibreWolf overrides file has malformed or duplicate Kuytu markers")
+    end = ends[0] + len(OVERRIDES_END)
+    if end < len(content) and content[end:end + 1] == "\n":
+        end += 1
+    return begins[0], end
+
+
+def install_global_overrides(path: pathlib.Path) -> dict[str, Any]:
+    """Insert or update the managed defaultPref block without replacing user content."""
+    target = path.expanduser()
+    if target.is_symlink():
+        raise FileExistsError(f"Refusing to edit a symlinked LibreWolf overrides file: {target}")
+    existing = target.read_text(encoding="utf-8") if target.exists() else ""
+    block = render_global_overrides()
+    bounds = _managed_block_bounds(existing)
+    if bounds is None:
+        separator = "" if not existing or existing.endswith("\n") else "\n"
+        updated = existing + separator + block
+    else:
+        start, end = bounds
+        updated = existing[:start] + block + existing[end:]
+    mode = stat.S_IMODE(target.stat().st_mode) if target.exists() else 0o600
+    _atomic_write(target, updated, mode=mode)
+    return {"path": str(target.resolve()), "installed": True, "managed_block": True}
+
+
+def remove_global_overrides(path: pathlib.Path) -> dict[str, Any]:
+    """Remove only Kuytu's marked block; preserve the rest of the user's file."""
+    target = path.expanduser()
+    if target.is_symlink():
+        raise FileExistsError(f"Refusing to edit a symlinked LibreWolf overrides file: {target}")
+    if not target.exists():
+        return {"path": str(target), "removed": False, "reason": "file_missing"}
+    content = target.read_text(encoding="utf-8")
+    bounds = _managed_block_bounds(content)
+    if bounds is None:
+        return {"path": str(target.resolve()), "removed": False, "reason": "kuytu_block_missing"}
+    start, end = bounds
+    updated = content[:start] + content[end:]
+    if not updated.strip():
+        target.unlink()
+    else:
+        _atomic_write(target, updated, mode=stat.S_IMODE(target.stat().st_mode))
+    return {"path": str(target.resolve()), "removed": True}
+
+
+def global_overrides_status(path: pathlib.Path) -> dict[str, Any]:
+    target = path.expanduser()
+    if not target.is_file():
+        return {"path": str(target), "exists": False, "installed": False}
+    content = target.read_text(encoding="utf-8")
+    bounds = _managed_block_bounds(content)
+    return {"path": str(target.resolve()), "exists": True, "installed": bounds is not None}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kuytu-profile", description="Create and launch isolated Kuytu LibreWolf profiles.")
     parser.add_argument("--profiles-dir", type=pathlib.Path, default=default_profiles_dir(), help="Profile root (default: ~/.librewolf/Kuytu Profiles)")
@@ -325,6 +403,15 @@ def main(argv: list[str] | None = None) -> int:
     desktop_actions = desktop.add_subparsers(dest="desktop_action", required=True)
     desktop_actions.add_parser("install", help="Install Normal, Strict and Pentest launchers")
     desktop_actions.add_parser("remove", help="Remove only Kuytu-managed launchers")
+    overrides = sub.add_parser("overrides", help="Manage shared LibreWolf default preferences")
+    override_actions = overrides.add_subparsers(dest="override_action", required=True)
+    for action_name, help_text in (
+        ("install", "Insert or update Kuytu's marked defaults block"),
+        ("remove", "Remove only Kuytu's marked defaults block"),
+        ("status", "Check whether the defaults block is installed"),
+    ):
+        action_parser = override_actions.add_parser(action_name, help=help_text)
+        action_parser.add_argument("--path", type=pathlib.Path, required=True, help="Explicit librewolf.overrides.cfg path")
     args = parser.parse_args(argv)
 
     try:
@@ -338,6 +425,13 @@ def main(argv: list[str] | None = None) -> int:
             result = {"written" if args.desktop_action == "install" else "removed":
                       install_desktop_launchers(args.profiles_dir) if args.desktop_action == "install"
                       else remove_desktop_launchers()}
+        elif args.action == "overrides":
+            if args.override_action == "install":
+                result = install_global_overrides(args.path)
+            elif args.override_action == "remove":
+                result = remove_global_overrides(args.path)
+            else:
+                result = global_overrides_status(args.path)
         else:
             result = {"profiles": list_profiles(args.profiles_dir)}
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

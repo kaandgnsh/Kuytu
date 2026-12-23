@@ -87,6 +87,14 @@ Launch a dedicated profile in a separate LibreWolf process:
 
 Defaults live in each profile's own `user.js` and are reapplied at startup. The command refuses to overwrite non-empty profiles or launch profiles whose generated configuration has changed. Strict mode enables Resist Fingerprinting, letterboxing and disables WebRTC, which can affect site compatibility and calls. Pentest mode does not set a static proxy: Kuytu's extension controls routing and requires the scope guard before capture. Launch the Pentest profile once before importing its CA so LibreWolf creates `prefs.js`.
 
+An optional shared defaults layer can be installed into an explicit LibreWolf configuration path. It uses `defaultPref`, so per-profile `user.js` values remain user-level overrides. Existing user content is preserved:
+
+    python scripts/kuytu-profile overrides install --path ~/.librewolf/librewolf.overrides.cfg
+    python scripts/kuytu-profile overrides status --path ~/.librewolf/librewolf.overrides.cfg
+    python scripts/kuytu-profile overrides remove --path ~/.librewolf/librewolf.overrides.cfg
+
+For LibreWolf's newer XDG layout, pass `$XDG_CONFIG_HOME/librewolf/librewolf/librewolf.overrides.cfg` instead. The command requires an explicit path and refuses symlinked or malformed files.
+
 After all three profiles have been created, desktop launchers can be installed or removed under the user's XDG applications directory:
 
     python scripts/kuytu-profile desktop install
