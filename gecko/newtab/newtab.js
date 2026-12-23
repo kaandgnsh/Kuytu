@@ -308,6 +308,59 @@ async function resetLocalArtwork() {
   else clearArtwork("Yerel görsel kaldırıldı. Arka plan kapalı.");
 }
 
+
+function validateCustomSearchEngine(name, template) {
+  const cleanName = name.trim().replace(/\s+/g, " ");
+  if (cleanName.length < 2 || cleanName.length > 30) throw new Error("Motor adı 2–30 karakter olmalı.");
+  const matches = template.match(/\{searchTerms\}/g) || [];
+  if (matches.length !== 1) throw new Error("URL şablonunda {searchTerms} tam bir kez bulunmalı.");
+  const probe = template.replace("{searchTerms}", "kuytu-test-query");
+  let parsed;
+  try { parsed = new URL(probe); } catch { throw new Error("Geçerli bir arama URL'si gir."); }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("Yalnızca kimlik bilgisi içermeyen HTTPS adresleri kabul edilir.");
+  if (parsed.hostname.length < 3) throw new Error("Arama motoru alan adı geçersiz.");
+  return { name: cleanName, template };
+}
+
+async function renderCustomSearchEngines() {
+  const stored = await browser.storage.local.get({ customSearchEngines: [] });
+  const list = Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : [];
+  const root = $("custom-engine-list");
+  root.replaceChildren();
+  list.forEach(engine => {
+    const item = document.createElement("li");
+    const label = document.createElement("span");
+    label.textContent = engine.name + " · " + new URL(engine.template.replace("{searchTerms}", "x")).hostname;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Kaldır";
+    remove.setAttribute("aria-label", engine.name + " arama motorunu kaldır");
+    remove.addEventListener("click", async () => {
+      const current = await browser.storage.local.get({ customSearchEngines: [] });
+      const updated = current.customSearchEngines.filter(entry => entry.id !== engine.id);
+      await browser.storage.local.set({ customSearchEngines: updated });
+      await populateSearchEngines();
+      await renderCustomSearchEngines();
+    });
+    item.append(label, remove);
+    root.append(item);
+  });
+}
+
+async function addCustomSearchEngine(name, template) {
+  const validated = validateCustomSearchEngine(name, template);
+  const stored = await browser.storage.local.get({ customSearchEngines: [] });
+  const engines = Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : [];
+  if (engines.length >= 12) throw new Error("En fazla 12 özel arama motoru ekleyebilirsin.");
+  if (engines.some(item => item.name.toLocaleLowerCase("tr-TR") === validated.name.toLocaleLowerCase("tr-TR"))) throw new Error("Bu isimde bir arama motoru zaten var.");
+  const engine = { id: crypto.randomUUID(), ...validated };
+  engines.push(engine);
+  await browser.storage.local.set({ customSearchEngines: engines });
+  await populateSearchEngines();
+  await renderCustomSearchEngines();
+  $("search-engine").value = "custom:" + engine.id;
+}
+
 async function populateSearchEngines() {
   const select = $("search-engine");
   try {
@@ -319,11 +372,28 @@ async function populateSearchEngines() {
   dedicated.value = "wikipedia";
   dedicated.textContent = WIKIPEDIA_ENGINE_LABEL + " (Türkçe)";
   select.insertBefore(dedicated, select.options[1] || null);
+  const stored = await browser.storage.local.get({ customSearchEngines: [] });
+  const customEngines = Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : [];
+  for (const engine of customEngines) {
+    if (!engine || typeof engine.id !== "string" || typeof engine.name !== "string" || typeof engine.template !== "string") continue;
+    const option = document.createElement("option");
+    option.value = "custom:" + engine.id;
+    option.textContent = engine.name;
+    select.append(option);
+  }
 }
 
 async function submitSearch(query) {
   const selected = $("search-engine").value;
   if (selected === "wikipedia") { window.location.assign("https://tr.wikipedia.org/w/index.php?search=" + encodeURIComponent(query)); return; }
+  if (selected.startsWith("custom:")) {
+    const stored = await browser.storage.local.get({ customSearchEngines: [] });
+    const engine = (Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : []).find(item => item.id === selected.slice(7));
+    if (!engine) return;
+    const validated = validateCustomSearchEngine(engine.name, engine.template);
+    window.location.assign(validated.template.replace("{searchTerms}", encodeURIComponent(query)));
+    return;
+  }
   if (selected.startsWith("engine:")) { await browser.search.search({ query, engine: selected.slice(7) }); return; }
   await browser.search.search({ query, disposition: "CURRENT_TAB" });
 }
@@ -491,6 +561,17 @@ async function init() {
   $("artwork-next").addEventListener("click", () => renderArtwork(artworkIndex + 1));
   void loadArtworkSettings();
   void populateSearchEngines();
+  void renderCustomSearchEngines();
+  $("custom-engine-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+      await addCustomSearchEngine($("custom-engine-name").value, $("custom-engine-template").value.trim());
+      $("custom-engine-form").reset();
+      $("artwork-status").textContent = "Özel arama motoru eklendi.";
+    } catch (error) {
+      $("artwork-status").textContent = error.message || String(error);
+    }
+  });
 
   const now = new Date();
   $("date").textContent = new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long" }).format(now);
