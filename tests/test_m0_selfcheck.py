@@ -62,7 +62,7 @@ class M0SelfCheckTests(unittest.TestCase):
         import zipfile
         manifest = {
             "manifest_version": 2,
-            "version": "0.1.0",
+            "version": "0.2.0",
             "browser_specific_settings": {"gecko": {"id": "kuytu@kuytu.local"}},
             "background": {"scripts": ["routing.js", "background.js"]},
             "content_scripts": [
