@@ -49,6 +49,36 @@ QToolButton {
 QToolButton:hover { background: #26342b; color: #f1fff4; }
 QToolButton:pressed { background: #345640; }
 QToolButton:disabled { color: #56635a; }
+QComboBox {
+    background: #171f19;
+    color: #dce7df;
+    border: 1px solid #344238;
+    border-radius: 8px;
+    padding: 6px 10px;
+    min-width: 150px;
+}
+QComboBox:hover { border-color: #58745e; }
+QComboBox:focus { border-color: #6caa7b; }
+QComboBox QAbstractItemView {
+    background: #171e19;
+    color: #e7ece8;
+    selection-background-color: #294332;
+    border: 1px solid #344238;
+    padding: 4px;
+}
+QCheckBox { color: #aebbb1; spacing: 8px; padding: 4px 8px; }
+QCheckBox::indicator {
+    width: 15px; height: 15px; border-radius: 4px;
+    border: 1px solid #536357; background: #0d110e;
+}
+QCheckBox::indicator:checked { background: #477b58; border-color: #79a984; }
+QLabel { color: #93a197; padding: 0 5px; }
+QToolBar#KuytuSearchToolbar {
+    background: #111713;
+    border-bottom: 1px solid #252e28;
+    spacing: 8px;
+    padding: 5px 13px;
+}
 QLineEdit {
     background: #0d110e;
     color: #f1f5f2;
