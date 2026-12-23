@@ -57,19 +57,6 @@ def require_web_ext_node() -> bool:
 def resolve_browser(explicit: str | None = None, which=shutil.which) -> str | None:
     """Resolve a native LibreWolf binary or a supported Flatpak target."""
     if explicit:
-        if explicit.startswith("flatpak:"):
-            flatpak = which("flatpak")
-            app_id = explicit.split(":", 1)[1]
-            if not flatpak or not app_id:
-                return None
-            result = subprocess.run(
-                [flatpak, "info", app_id],
-                capture_output=True,
-                text=True,
-                timeout=8,
-                check=False,
-            )
-            return explicit if result.returncode == 0 else None
         if "/" in explicit or explicit.startswith("."):
             path = Path(explicit).expanduser()
             return str(path.resolve()) if path.is_file() and os.access(path, os.X_OK) else None
@@ -83,17 +70,6 @@ def resolve_browser(explicit: str | None = None, which=shutil.which) -> str | No
         if path.is_file() and os.access(path, os.X_OK):
             return str(path)
 
-    flatpak = which("flatpak")
-    if flatpak:
-        result = subprocess.run(
-            [flatpak, "info", "io.gitlab.librewolf-community"],
-            capture_output=True,
-            text=True,
-            timeout=8,
-            check=False,
-        )
-        if result.returncode == 0:
-            return "flatpak:io.gitlab.librewolf-community"
     return None
 
 
@@ -227,7 +203,7 @@ def run_dev(args: argparse.Namespace) -> int:
 
     browser = resolve_browser(args.browser)
     if not browser:
-        print("LibreWolf was not found. Install the native or supported Flatpak build, or pass --browser /absolute/path/to/librewolf.", file=sys.stderr)
+        print("A native LibreWolf executable was not found. Kuytu's current Native Messaging installer does not support sandboxed Flatpak LibreWolf yet; install the native Linux package or pass --browser /absolute/path/to/librewolf.", file=sys.stderr)
         return 1
 
     web_ext = shutil.which("web-ext")
