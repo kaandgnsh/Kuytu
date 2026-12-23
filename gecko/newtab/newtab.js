@@ -17,6 +17,9 @@ let suggestionItems = [];
 let suggestionActiveIndex = -1;
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const DEFAULT_ARTWORK_ENABLED = true;
+const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
+const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 3500000;
+const MAX_LOCAL_IMAGE_DIMENSION = 2560;
 const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
 const ARTWORK_CATEGORIES = {
   paintings: "Category:Quality images of paintings",
