@@ -398,5 +398,15 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("if-no-files-found: error", workflow)
 
 
+    def test_newtab_has_isolated_ci_validation_and_artifact_workflow(self):
+        workflow = (ROOT / ".github" / "workflows" / "newtab-validation.yml").read_text(encoding="utf-8")
+        self.assertIn("name: New Tab Validation", workflow)
+        self.assertIn("node --check gecko/newtab/newtab.js", workflow)
+        self.assertIn("python3 scripts/verify-gecko-profile.py", workflow)
+        self.assertIn("python3 scripts/package-newtab.py", workflow)
+        self.assertIn('test_browser_feature_contract.py', workflow)
+        self.assertIn("name: kuytu-newtab-xpi", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
