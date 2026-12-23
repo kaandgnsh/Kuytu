@@ -25,7 +25,7 @@ The default launcher remembers the last selected mode. Modes are also available 
 - [x] Site permission prompts and a manager to view/reset stored permissions; deny non-HTTPS origins except localhost. Strict mode denies all site permissions.
 - [x] DNT/GPC headers, mixed-content blocking, WebRTC public-interface restriction, disabled DNS prefetch and hyperlink auditing.
 - [x] Built-in PDF viewing and print-to-PDF.
-- [x] Explicit local-file opening, keyboard shortcuts, find-in-page and zoom.
+- [x] Explicit local-file opening, user-initiated fullscreen video, keyboard shortcuts, find-in-page and zoom.
 - [x] Automatic background-tab freezing after five minutes, respecting the engine's `recommendedState`.
 - [x] Optional automatic tab discard, disabled by default.
 - [x] CachyOS/Arch user install, four desktop launchers and uninstaller.
