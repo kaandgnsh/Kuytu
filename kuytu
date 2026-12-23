@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
-set -euo pipefail
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-exec "$ROOT/kuytu-browser" "$@"
+set -Eeuo pipefail
+
+installed="${HOME}/.local/bin/kuytu"
+if [[ -x "$installed" ]]; then
+  exec "$installed" "$@"
+fi
+
+echo "Gecko tabanlı Kuytu henüz kurulmamış. Depo kökünde bash install.sh çalıştır." >&2
+echo "Eski Qt prototipini açmak için ./kuytu-browser kullan (hedef tarayıcı değildir)." >&2
+exit 1
