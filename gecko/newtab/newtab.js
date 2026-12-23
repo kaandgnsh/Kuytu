@@ -9,6 +9,12 @@ const DEFAULT_SHORTCUTS = [
 const $ = (id) => document.getElementById(id);
 let shortcuts = [];
 let artworkRequestId = 0;
+let artworkItems = [];
+let artworkIndex = -1;
+let suggestionTimer = null;
+let suggestionController = null;
+let suggestionItems = [];
+let suggestionActiveIndex = -1;
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const DEFAULT_ARTWORK_ENABLED = true;
 const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
@@ -31,7 +37,12 @@ function cleanMetadata(value) {
 function clearArtwork(statusText) {
   artworkRequestId += 1;
   document.body.classList.remove("has-artwork");
+  document.body.classList.remove("artwork-ready");
   $("artwork-image").removeAttribute("src");
+  artworkItems = [];
+  artworkIndex = -1;
+  $("artwork-prev").disabled = true;
+  $("artwork-next").disabled = true;
   $("artwork-credit").hidden = true;
   $("artwork-credit").removeAttribute("href");
   if (statusText) $("artwork-status").textContent = statusText;
@@ -44,7 +55,7 @@ function randomIndex(length) {
   return value[0] % length;
 }
 
-async function fetchFeaturedPainting(lastTitle) {
+async function fetchFeaturedPaintings(lastTitle) {
   const params = new URLSearchParams({ action: "query", generator: "categorymembers", gcmtitle: "Category:Quality images of paintings", gcmtype: "file", gcmnamespace: "6", gcmlimit: "50", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "2560", format: "json", formatversion: "2", origin: "*" });
   const response = await fetch(COMMONS_API + "?" + params.toString(), { method: "GET", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Wikimedia yanıt vermedi (" + response.status + ").");
@@ -64,7 +75,30 @@ async function fetchFeaturedPainting(lastTitle) {
   if (!candidates.length) throw new Error("Lisansı ve çözünürlüğü uygun tablo bulunamadı.");
   const alternatives = candidates.filter(item => item.title !== lastTitle);
   const pool = alternatives.length ? alternatives : candidates;
-  return pool[randomIndex(pool.length)];
+  const first = randomIndex(pool.length);
+  return pool.slice(first).concat(pool.slice(0, first));
+}
+
+
+function renderArtwork(index) {
+  if (!artworkItems.length) return;
+  artworkIndex = (index + artworkItems.length) % artworkItems.length;
+  const artwork = artworkItems[artworkIndex];
+  const image = $("artwork-image");
+  document.body.classList.remove("artwork-ready");
+  image.onload = () => { if (artworkItems[artworkIndex] === artwork) document.body.classList.add("artwork-ready"); };
+  image.onerror = () => { if (artworkItems[artworkIndex] === artwork) $("artwork-status").textContent = "Bu görsel yüklenemedi; diğer tabloya geçebilirsin."; };
+  image.src = artwork.imageUrl;
+  document.body.classList.add("has-artwork");
+  const credit = $("artwork-credit");
+  credit.href = artwork.sourceUrl;
+  credit.textContent = "Görselin Wiki sayfası · " + artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license;
+  credit.title = credit.textContent;
+  credit.hidden = false;
+  $("artwork-status").textContent = "Açık. " + (artworkIndex + 1) + " / " + artworkItems.length + " · Kaynak ve lisans bilgisi bağlantıda.";
+  $("artwork-prev").disabled = artworkItems.length < 2;
+  $("artwork-next").disabled = artworkItems.length < 2;
+  void browser.storage.local.set({ kuytu_artwork_last_title: artwork.title });
 }
 
 async function loadRandomArtwork() {
@@ -73,18 +107,10 @@ async function loadRandomArtwork() {
   try {
     const stored = await browser.storage.local.get({ kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED, kuytu_artwork_last_title: "" });
     if (stored.kuytu_artwork_enabled !== true) return;
-    const artwork = await fetchFeaturedPainting(stored.kuytu_artwork_last_title);
+    artworkItems = await fetchFeaturedPaintings(stored.kuytu_artwork_last_title);
     const latest = await browser.storage.local.get("kuytu_artwork_enabled");
     if (requestId !== artworkRequestId || latest.kuytu_artwork_enabled === false) return;
-    $("artwork-image").src = artwork.imageUrl;
-    document.body.classList.add("has-artwork");
-    const credit = $("artwork-credit");
-    credit.href = artwork.sourceUrl;
-    credit.textContent = "Görselin Wiki sayfası · " + artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license;
-    credit.title = credit.textContent;
-    credit.hidden = false;
-    $("artwork-status").textContent = "Açık. Yeni tablo yüklendi; kaynak ve lisans bilgisi sayfanın altında.";
-    await browser.storage.local.set({ kuytu_artwork_last_title: artwork.title });
+    renderArtwork(0);
   } catch (error) { if (requestId === artworkRequestId) clearArtwork("Tablo yüklenemedi; sade arka plan korunuyor. " + (error.message || String(error))); }
 }
 
@@ -119,6 +145,84 @@ async function submitSearch(query) {
   if (selected === "wikipedia") { window.location.assign("https://tr.wikipedia.org/w/index.php?search=" + encodeURIComponent(query)); return; }
   if (selected.startsWith("engine:")) { await browser.search.search({ query, engine: selected.slice(7) }); return; }
   await browser.search.search({ query, disposition: "CURRENT_TAB" });
+}
+
+
+function closeSuggestions() {
+  suggestionItems = [];
+  suggestionActiveIndex = -1;
+  $("search-suggestions").replaceChildren();
+  $("search-suggestions").hidden = true;
+  $("query").setAttribute("aria-expanded", "false");
+  $("query").removeAttribute("aria-activedescendant");
+}
+
+function renderSuggestions(items) {
+  const root = $("search-suggestions");
+  suggestionItems = items.slice(0, 7);
+  suggestionActiveIndex = -1;
+  root.replaceChildren();
+  suggestionItems.forEach((value, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "search-suggestion-" + index;
+    button.role = "option";
+    button.setAttribute("aria-selected", "false");
+    button.textContent = value;
+    button.addEventListener("pointerdown", event => event.preventDefault());
+    button.addEventListener("click", () => {
+      $("query").value = value;
+      closeSuggestions();
+      $("query").focus();
+      void submitSearch(value);
+    });
+    root.append(button);
+  });
+  root.hidden = suggestionItems.length === 0;
+  $("query").setAttribute("aria-expanded", String(suggestionItems.length > 0));
+}
+
+async function fetchWikipediaSuggestions(query) {
+  if (suggestionController) suggestionController.abort();
+  suggestionController = new AbortController();
+  const params = new URLSearchParams({ action: "opensearch", search: query, limit: "7", namespace: "0", format: "json", origin: "*" });
+  const response = await fetch("https://tr.wikipedia.org/w/api.php?" + params.toString(), {
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    signal: suggestionController.signal,
+    headers: { Accept: "application/json" }
+  });
+  if (!response.ok) throw new Error("Wikipedia önerileri alınamadı.");
+  const payload = await response.json();
+  return Array.isArray(payload[1]) ? payload[1].filter(item => typeof item === "string") : [];
+}
+
+function scheduleSuggestions() {
+  clearTimeout(suggestionTimer);
+  if ($("search-engine").value !== "wikipedia") { closeSuggestions(); return; }
+  const query = $("query").value.trim();
+  if (query.length < 2) { closeSuggestions(); return; }
+  suggestionTimer = setTimeout(async () => {
+    try {
+      const values = await fetchWikipediaSuggestions(query);
+      if ($("search-engine").value === "wikipedia" && $("query").value.trim() === query) renderSuggestions(values);
+    } catch (error) {
+      if (error.name !== "AbortError") closeSuggestions();
+    }
+  }, 220);
+}
+
+function moveSuggestionSelection(direction) {
+  if (!suggestionItems.length) return false;
+  suggestionActiveIndex = (suggestionActiveIndex + direction + suggestionItems.length) % suggestionItems.length;
+  const options = $("search-suggestions").querySelectorAll("button");
+  options.forEach((option, index) => {
+    const active = index === suggestionActiveIndex;
+    option.setAttribute("aria-selected", String(active));
+    if (active) $("query").setAttribute("aria-activedescendant", option.id);
+  });
+  $("query").value = suggestionItems[suggestionActiveIndex];
+  return true;
 }
 
 function renderShortcuts() {
@@ -180,10 +284,18 @@ async function init() {
   const hour = now.getHours();
   $("greeting").textContent = hour < 6 ? "Geceye sakin bir başlangıç." : hour < 12 ? "Güne sakin bir başlangıç." : hour < 18 ? "İyi çalışmalar." : "Günün temposunu geride bırak.";
 
+  $("search-engine").addEventListener("change", () => { closeSuggestions(); scheduleSuggestions(); });
+  $("query").addEventListener("input", scheduleSuggestions);
+  $("query").addEventListener("keydown", event => {
+    if (event.key === "ArrowDown" && suggestionItems.length) { event.preventDefault(); moveSuggestionSelection(1); }
+    else if (event.key === "ArrowUp" && suggestionItems.length) { event.preventDefault(); moveSuggestionSelection(-1); }
+    else if (event.key === "Escape") closeSuggestions();
+  });
+  document.addEventListener("pointerdown", event => { if (!event.target.closest(".search-wrap")) closeSuggestions(); });
   $("search").addEventListener("submit", async event => {
     event.preventDefault();
     const query = $("query").value.trim();
-    if (query) await submitSearch(query);
+    if (query) { closeSuggestions(); await submitSearch(query); }
   });
   $("manage").addEventListener("click", () => {
     const open = $("editor").hidden;
