@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """Cross-distro tool discovery and loopback-only helper tests."""
 
+import json
 import pathlib
 import subprocess
 import sys
@@ -214,7 +215,7 @@ class SecurityToolsTests(unittest.TestCase):
         }
         completed = subprocess.CompletedProcess(
             args=["docker", "info"], returncode=0,
-            stdout=__import__("json").dumps(payload), stderr="",
+            stdout=json.dumps(payload), stderr="",
         )
         with mock.patch("kuytu_daemon.shutil.which", return_value="/usr/bin/docker"), \
              mock.patch("kuytu_daemon.subprocess.run", return_value=completed) as run:
