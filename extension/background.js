@@ -732,7 +732,7 @@ loadRoutingState().then(async () => {
     lastStatus: null,
     lastCheckedAt: 0,
   }, routingState.energySaver || {});
-  await browser.alarms.create(ENERGY_ALARM, { periodInMinutes: 5 });
+  await browser.alarms.create(ENERGY_ALARM, { periodInMinutes: 1 });
   await refreshEnergySaver();
   // Never trust a health result persisted by an earlier browser session.
   // A Tor-routed request must trigger a fresh on-demand probe first.
