@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Create a relocatable user-install archive from a verified local Kuytu Gecko build.
+# This packages the built application; it does not compile Firefox or certify runtime behavior.
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+installed="$data_home/kuytu"
+app="$installed/app"
+runtime="$installed/runtime"
+lock="$repo_root/gecko/UPSTREAM.lock"
+version="$(awk -F': ' '/^release_version: / {print $2; exit}' "$lock")"
+commit="$(awk -F': ' '/^release_commit: / {print $2; exit}' "$lock")"
+arch="$(uname -m)"
+output_dir="${1:-$repo_root/release}"
+
+[[ "$arch" == x86_64 ]] || { echo "Only x86_64 Linux release archives are currently supported (host: $arch)." >&2; exit 1; }
+[[ -x "$app/firefox" ]] || { echo "Built/installed Gecko app missing: $app/firefox. Run gecko-build.sh first." >&2; exit 1; }
+[[ "$(cat "$app/.kuytu-upstream-commit" 2>/dev/null || true)" == "$commit" ]] || { echo "Installed app does not match pinned upstream commit." >&2; exit 1; }
+[[ -f "$runtime/gecko/distribution/policies.json" && -f "$runtime/scripts/gecko-run.sh" ]] || { echo "Kuytu runtime files are incomplete." >&2; exit 1; }
+
+mkdir -p "$output_dir"
+output_dir="$(cd "$output_dir" && pwd -P)"
+stage="$(mktemp -d)"
+trap 'rm -rf -- "$stage"' EXIT
+bundle="Kuytu-Linux-x86_64-Firefox-ESR-$version"
+mkdir -p "$stage/$bundle"
+cp -a "$app" "$stage/$bundle/app"
+cp -a "$runtime" "$stage/$bundle/runtime"
+cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"
+cat > "$stage/$bundle/INSTALL.md" <<'EOF'
+# Kuytu Linux user install bundle
+
+This archive contains a locally built Firefox ESR/Gecko binary with Kuytu branding.
+It is not an official Mozilla Firefox distribution and has not been independently security-audited.
+
+## Install
+
+Extract this archive, then run:
+
+```bash
+bash install.sh
+```
+
+The installer places the app/runtime in `~/.local/share/kuytu`, creates `~/.local/bin/kuytu`,
+and adds desktop menu launchers for normal, strict, pentest and private profiles.
+No root access is required. Existing Kuytu profiles are preserved.
+
+## Launch
+
+```bash
+~/.local/bin/kuytu
+~/.local/bin/kuytu --mode strict
+~/.local/bin/kuytu --mode pentest
+~/.local/bin/kuytu --private
+```
+
+## Remove
+
+Run the source repository's `scripts/gecko-uninstall.sh` or manually remove the installed
+app/runtime and launchers. User profile data is intentionally kept.
+
+This build is pinned to the Firefox ESR commit recorded in runtime/gecko/UPSTREAM.lock.
+EOF
+cat > "$stage/$bundle/install.sh" <<'INSTALL'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+config_home="${XDG_CONFIG_HOME:-${HOME}/.config}"
+bin_dir="$HOME/.local/bin"
+applications="$data_home/applications"
+icons="$data_home/icons/hicolor/scalable/apps"
+mkdir -p "$data_home/kuytu" "$bin_dir" "$applications" "$icons" "$config_home/kuytu/profiles"
+cp -a "$root/app" "$data_home/kuytu/"
+cp -a "$root/runtime" "$data_home/kuytu/"
+install -m 644 "$root/runtime/gecko/profile/user.js" "$config_home/kuytu/profiles/default/user.js"
+install -m 644 "$root/runtime/gecko/profile/strict.js" "$config_home/kuytu/profiles/strict.js"
+install -m 644 "$root/runtime/gecko/profile/chrome/userChrome.css" "$config_home/kuytu/profiles/default/chrome-userChrome.css"
+install -m 644 "$root/runtime/gecko/profile/chrome/userContent.css" "$config_home/kuytu/profiles/default/chrome-userContent.css"
+cat > "$bin_dir/kuytu" <<EOF
+#!/usr/bin/env bash
+export KUYTU_FIREFOX_BIN="$data_home/kuytu/app/firefox"
+exec /bin/bash "$data_home/kuytu/runtime/scripts/gecko-run.sh" "\$@"
+EOF
+chmod 755 "$bin_dir/kuytu"
+if [[ -f "$root/runtime/gecko/profile/chrome/userChrome.css" ]]; then
+  install -m 644 "$root/runtime/gecko/profile/chrome/userChrome.css" "$icons/kuytu.svg" 2>/dev/null || true
+fi
+write_desktop() {
+  local file="$1" name="$2" args="$3" comment="$4"
+  cat > "$applications/$file" <<EOF
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=$name
+GenericName=Web Browser
+Comment=$comment
+Exec="$bin_dir/kuytu" $args %U
+Icon=kuytu
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+EOF
+}
+write_desktop kuytu.desktop "Kuytu" "--mode normal" "Günlük gezinme profili"
+write_desktop kuytu-strict.desktop "Kuytu — Sıkı" "--mode strict" "Ayrı gizlilik profili"
+write_desktop kuytu-pentest.desktop "Kuytu — Pentest" "--mode pentest" "Yetkili güvenlik testleri profili"
+write_desktop kuytu-private.desktop "Kuytu — Gizli" "--private" "Geçici gizli oturum"
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$applications" || true
+echo "Kuytu installed at $data_home/kuytu"
+echo "Launch with: $bin_dir/kuytu"
+INSTALL
+chmod 755 "$stage/$bundle/install.sh"
+tar -C "$stage" -czf "$output_dir/$bundle.tar.gz" "$bundle"
+(
+  cd "$output_dir"
+  sha256sum "$bundle.tar.gz" > "$bundle.tar.gz.sha256"
+)
+printf 'Release archive: %s/%s.tar.gz\n' "$output_dir" "$bundle"
+printf 'SHA256: %s/%s.tar.gz.sha256\n' "$output_dir" "$bundle"
+echo 'Archive created from the installed binary. This is packaging, not a runtime/security certification.'
