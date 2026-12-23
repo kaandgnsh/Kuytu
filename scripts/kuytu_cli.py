@@ -415,6 +415,8 @@ def run_release(args: argparse.Namespace) -> int:
         [*executable, "lint", "--source-dir", str(EXTENSION_DIR)],
         [sys.executable, str(REPO_ROOT / "scripts" / "build-xpi.py"),
          "--out", str(REPO_ROOT / "dist" / "kuytu-unsigned.xpi")],
+        [sys.executable, str(REPO_ROOT / "scripts" / "verify-xpi.py"),
+         str(REPO_ROOT / "dist" / "kuytu-unsigned.xpi")],
     ]
     for command in checks:
         print("[release check] " + " ".join(command))
