@@ -98,11 +98,14 @@
 
 ## Aşama 4 — Entegre araçlar
 
-- [ ] Prism Download Manager fork/entegrasyonunun lisans ve Gecko uyumluluk denetimi.
-- [ ] Video üstü opsiyonel indirme kontrolü; yalnızca doğrulanmış destekli kaynaklarda göster.
-- [ ] Ekran görüntüsü, tam sayfa/bölge yakalama ve PDF.
-- [ ] HTML, MHTML ve WARC web arşivi.
-- [ ] Mozilla çevirisi, harici servisler ve çevrimdışı yerel çeviri.
+- [x] Prism upstream MIT/THIRD_PARTY lisans envanteri ve Firefox native messaging entegrasyon yolu incelendi (`docs/PRISM_INTEGRATION.md`).
+- [x] AMO imzalı Prism Firefox eklentisi Gecko ExtensionSettings'e eklendi; kullanıcı yönetebilir, imza denetimi kapatılmaz.
+- [ ] Prism'i Kuytu'ya ait fork olarak ayırıp kaynak commit'ini kilitle.
+- [ ] Tauri/Rust uygulaması ve native host'u Arch/CachyOS için derle/paketle.
+- [ ] Native host kaydı ve kaldırma akışını Kuytu kurulumuna bağla.
+- [ ] İndirme devri, fail-open, Alt bypass, çerez aktarımı ve çift indirme testlerini Gecko ESR'de çalıştır.
+- [ ] İndirmeleri varsayılan olarak Kuytu İndirme Yöneticisi'ne aktar; kullanıcıya davranışı değiştirme ayarı sun.
+- [ ] Video üzerinde opsiyonel indirme kontrolü; yalnızca doğrulanmış destekli kaynaklarda.
 
 ## Aşama 5 — Paketleme ve yayın
 
