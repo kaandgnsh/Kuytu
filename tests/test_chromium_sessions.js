@@ -75,6 +75,8 @@ function fixture() {
     command(0, Buffer.concat([i32(2), i32(12)])),
     command(2, Buffer.concat([i32(12), i32(0)])),
     command(6, navigation(12, 0, "https://second-window.example/", "Second window")),
+    command(25, groupAssociation(12, 0x3333, 0x4444)),
+    command(26, groupMetadata(0x3333, 0x4444, "Legacy", 0xff0000ff, false)),
   ];
   return Buffer.concat([Buffer.from("SNSS"), u32(1), ...commands]);
 }
@@ -91,10 +93,13 @@ assert.equal(parsed.tabs[0].groupId, null);
 assert.ok(parsed.tabs[1].groupId);
 assert.equal(parsed.tabs[0].pinned, true);
 assert.equal(parsed.tabs[0].sourceWindowId, 1);
-assert.equal(parsed.groups.length, 1);
-assert.equal(parsed.groups[0].label, "Research");
-assert.equal(parsed.groups[0].color, "blue");
-assert.equal(parsed.groups[0].collapsed, true);
+assert.equal(parsed.groups.length, 2);
+const currentGroup = parsed.groups.find(group => group.label === "Research");
+const legacyGroup = parsed.groups.find(group => group.label === "Legacy");
+assert.equal(currentGroup.color, "blue");
+assert.equal(currentGroup.collapsed, true);
+assert.equal(legacyGroup.color, "gray");
+assert.equal(legacyGroup.collapsed, false);
 
 const unsafe = Buffer.concat([
   Buffer.from("SNSS"), u32(1),
