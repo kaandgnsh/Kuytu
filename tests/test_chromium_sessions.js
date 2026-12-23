@@ -61,6 +61,11 @@ function groupMetadata(high, low, title, color, collapsed) {
     u64(high), u64(low), pickleString16(title), u32(color), bool(collapsed),
   ]));
 }
+function groupMetadataLegacy(high, low, title, color) {
+  return pickle(Buffer.concat([
+    u64(high), u64(low), pickleString16(title), u32(color),
+  ]));
+}
 function fixture() {
   const commands = [
     command(0, Buffer.concat([i32(1), i32(10)])),
@@ -76,7 +81,7 @@ function fixture() {
     command(2, Buffer.concat([i32(12), i32(0)])),
     command(6, navigation(12, 0, "https://second-window.example/", "Second window")),
     command(25, groupAssociation(12, 0x3333, 0x4444)),
-    command(26, groupMetadata(0x3333, 0x4444, "Legacy", 0xff0000ff, false)),
+    command(26, groupMetadataLegacy(0x3333, 0x4444, "Legacy", 0xff0000ff)),
   ];
   return Buffer.concat([Buffer.from("SNSS"), u32(1), ...commands]);
 }
