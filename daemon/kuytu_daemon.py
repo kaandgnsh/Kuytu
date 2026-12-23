@@ -533,13 +533,21 @@ class KuytuDaemon:
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             raise ValueError("URL must be http or https")
         pstate = self._load_proxy_state()
-        if pstate.get("scope_enabled"):
-            if not proxy_addon.host_in_scope(
-                parsed.hostname,
-                pstate.get("scope_allowlist", []),
-                pstate.get("scope_denylist", []),
-            ):
-                raise PermissionError(f"Host {parsed.hostname} is outside active scope guard")
+        allowlist = pstate.get("scope_allowlist")
+        if (
+            not pstate.get("scope_enabled")
+            or not isinstance(allowlist, list)
+            or not any(isinstance(rule, str) and rule.strip() for rule in allowlist)
+        ):
+            raise PermissionError(
+                "Repeater requires an enabled scope guard and at least one authorized allowlist rule"
+            )
+        if not proxy_addon.host_in_scope(
+            parsed.hostname,
+            allowlist,
+            pstate.get("scope_denylist", []),
+        ):
+            raise PermissionError(f"Host {parsed.hostname} is outside active scope guard")
 
         headers = params.get("headers", {})
         if not isinstance(headers, dict):

@@ -9,7 +9,7 @@ import pathlib
 import sqlite3
 import sys
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import tempfile
 import unittest
 
@@ -305,6 +305,37 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         (nested / "prefs.js").write_text("// not a named Pentest profile", encoding="utf-8")
         with self.assertRaises(PermissionError):
             self.daemon.install_pentest_ca(str(nested))
+
+    def test_repeater_fails_closed_when_scope_is_disabled(self):
+        with patch('kuytu_daemon.http.client.HTTPSConnection') as connection:
+            with self.assertRaisesRegex(PermissionError, 'requires an enabled scope guard'):
+                self.daemon.repeater_send({'url': 'https://example.com/'})
+            connection.assert_not_called()
+
+    def test_repeater_rejects_hosts_outside_the_active_allowlist(self):
+        self.daemon._save_proxy_state({
+            'scope_enabled': True,
+            'scope_allowlist': ['example.com'],
+            'scope_denylist': [],
+        })
+        with patch('kuytu_daemon.http.client.HTTPSConnection') as connection:
+            with self.assertRaisesRegex(PermissionError, 'outside active scope guard'):
+                self.daemon.repeater_send({'url': 'https://not-example.com/'})
+            connection.assert_not_called()
+
+    def test_repeater_allows_an_explicitly_allowlisted_host(self):
+        self.daemon._save_proxy_state({
+            'scope_enabled': True,
+            'scope_allowlist': ['example.com'],
+            'scope_denylist': [],
+        })
+        response = SimpleNamespace(status=200, reason='OK', read=lambda _limit: b'ok', getheaders=lambda: [])
+        connection = SimpleNamespace(getresponse=lambda: response, request=Mock(), close=Mock())
+        with patch('kuytu_daemon.http.client.HTTPSConnection', return_value=connection) as connector:
+            result = self.daemon.repeater_send({'url': 'https://api.example.com/health'})
+        connector.assert_called_once()
+        self.assertEqual(result['status'], 200)
+        self.assertEqual(result['body'], 'ok')
 
     def test_proxy_start_requires_an_enabled_nonempty_scope(self):
         with self.assertRaisesRegex(ValueError, "enabled scope guard"):
