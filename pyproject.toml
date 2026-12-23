@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kuytu-browser"
+version = "0.1.0"
+description = "Kuytu bağımsız masaüstü web tarayıcısı"
+requires-python = ">=3.10"
+dependencies = ["PySide6>=6.8,<7"]
+
+[project.scripts]
+kuytu-browser = "browser.main:main"
+
+[tool.setuptools]
+packages = ["browser"]
