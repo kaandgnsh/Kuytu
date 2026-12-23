@@ -17,8 +17,8 @@ from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QUrl, QSettings, QTim
 from PySide6.QtGui import QAction, QKeySequence, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QDialog, QDialogButtonBox, QInputDialog, QFileDialog,
-    QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QSizePolicy,
-    QTabWidget, QToolBar, QVBoxLayout,
+    QCheckBox, QComboBox, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
+    QMenu, QMessageBox, QSizePolicy, QTabWidget, QToolBar, QVBoxLayout,
 )
 from PySide6.QtWebEngineCore import (
     QWebEnginePage, QWebEngineProfile, QWebEngineSettings, QWebEnginePermission,
@@ -522,6 +522,31 @@ class KuytuWindow(QMainWindow):
         self.bookmark_action.triggered.connect(self.toggle_bookmark)
         toolbar.addAction(self.bookmark_action)
 
+        self.search_toolbar = QToolBar("Arama tercihleri")
+        self.search_toolbar.setObjectName("KuytuSearchToolbar")
+        self.search_toolbar.setMovable(False)
+        self.addToolBarBreak(Qt.ToolBarArea.TopToolBarArea)
+        self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self.search_toolbar)
+        self.search_toolbar.addWidget(QLabel("Arama motoru"))
+        self.search_engine_combo = QComboBox()
+        for engine_name, template in SEARCH_ENGINES.items():
+            self.search_engine_combo.addItem(engine_name, template)
+        configured_index = self.search_engine_combo.findData(self.search_template())
+        if configured_index >= 0:
+            self.search_engine_combo.setCurrentIndex(configured_index)
+        self.search_engine_combo.setToolTip("Yalnızca bu aramada kullanılacak motor")
+        self.search_toolbar.addWidget(self.search_engine_combo)
+        self.choose_engine_per_search = QCheckBox("Her aramada motor seç")
+        self.choose_engine_per_search.setChecked(
+            self.settings.value("search/choose_per_search", False, type=bool)
+        )
+        self.search_engine_combo.setVisible(self.choose_engine_per_search.isChecked())
+        self.choose_engine_per_search.toggled.connect(self.search_engine_combo.setVisible)
+        self.choose_engine_per_search.toggled.connect(
+            lambda enabled: self.settings.setValue("search/choose_per_search", enabled)
+        )
+        self.search_toolbar.addWidget(self.choose_engine_per_search)
+
         self.bookmarks_toolbar = QToolBar("Yer imleri çubuğu")
         self.bookmarks_toolbar.setMovable(False)
         self.addToolBarBreak(Qt.ToolBarArea.TopToolBarArea)
@@ -694,7 +719,10 @@ class KuytuWindow(QMainWindow):
             self.current_view().setUrl(url)
 
     def navigate(self):
-        self.current_view().setUrl(resolve_input(self.address.text(), self.search_template()))
+        template = self.search_template()
+        if self.choose_engine_per_search.isChecked():
+            template = self.search_engine_combo.currentData() or template
+        self.current_view().setUrl(resolve_input(self.address.text(), template))
 
     def search_template(self) -> str:
         return self.settings.value("search/template", DEFAULT_SEARCH, type=str)
@@ -1135,8 +1163,12 @@ class KuytuWindow(QMainWindow):
         name, ok = QInputDialog.getItem(self, "Arama motoru", "Varsayılan arama motoru:", names,
                                         names.index(current), False)
         if ok and name:
-            self.settings.setValue("search/template", SEARCH_ENGINES[name])
-            self.statusBar().showMessage(f"Arama motoru: {name}", 3000)
+            template = SEARCH_ENGINES[name]
+            self.settings.setValue("search/template", template)
+            combo_index = self.search_engine_combo.findData(template)
+            if combo_index >= 0:
+                self.search_engine_combo.setCurrentIndex(combo_index)
+            self.statusBar().showMessage(f"Varsayılan arama motoru: {name}", 3000)
 
     def choose_mode(self):
         choices = [MODE_LABELS[mode] for mode in MODES]
