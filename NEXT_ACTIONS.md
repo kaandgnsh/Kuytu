@@ -26,7 +26,8 @@
 
 ## Aşama 2 — Güvenlik ve gizlilik
 
-- [ ] Normal, gizli ve tek kullanımlık oturumların veri izolasyonu.
+- [x] Normal, Sıkı ve Pentest için ayrı Gecko profilleri; gizli oturum için geçici profil ve çıkışta silme eklendi (çalışma zamanı testi bekliyor).
+- [x] Firefox'un yerel konteyner sekmeleri etkinleştirildi; konteyner izolasyonu ve sızıntı testleri henüz yapılmadı.
 - [ ] Kullanıcı konteynerleri ve site verisi ayrımı.
 - [ ] Konteyner başına proxy/DNS mimarisinin uygulanabilirliğini kanıtla; sızıntı testi olmadan tamamlandı sayma.
 - [ ] Standart/Sıkı/Özel parmak izi koruma modları.
@@ -37,7 +38,7 @@
 ## Aşama 3 — Kullanıcı deneyimi
 
 - [ ] Özgün Kuytu arayüzü; dikey sekme düzeni opsiyonel.
-- [ ] Klasik yatay sekmeler varsayılan; sekme grupları ve çalışma alanları.
+- [x] Firefox'un yerel sekme grupları etkinleştirildi; özel Kuytu grup iş akışı ve çalışma alanları henüz uygulanmadı.
 - [ ] Arama motoru seçimi ve arama öncesi isteğe bağlı motor seçici.
 - [ ] Özelleştirilebilir yeni sekme; arama + hızlı erişim varsayılanı.
 - [ ] Klasik ve görsel yer imi görünümleri; bileşenleri ayrı ayrı kapatma.
