@@ -8,7 +8,7 @@ The local daemon detects Linux distribution metadata from `/etc/os-release` and 
 - **BlackArch / Arch / CachyOS / Manjaro:** Pacman.
 - Other distributions: read-only binary discovery remains available; no package command is proposed.
 
-This is detection and command planning, not a promise that every package name exists in every derivative. The user reviews and runs any suggested package command. Kuytu never invokes sudo or a package manager automatically.
+This is detection and command planning, not a promise that every package name exists in every derivative. Package names have separate Debian/Arch overrides for known differences (including Metasploit and DNS utilities). On Arch derivatives Kuytu checks whether a `[blackarch]` section is enabled in `/etc/pacman.conf`; if not, the panel warns that BlackArch-only packages may not resolve. Kuytu does not add repositories, import keys, refresh package databases, invoke sudo, or run a package manager automatically. The user reviews and runs any suggested package command.
 
 ## Tool catalogue
 
@@ -24,8 +24,10 @@ The helper is not a credential testing engine. For approved engagement work, use
 
 ## Next engineering gates
 
-- [ ] Validate Kali and BlackArch package names against their live repositories.
-- [ ] Add distro-specific package metadata and package version reporting.
+- [x] Add distro-specific package overrides for known Debian/Arch package-name differences.
+- [x] Detect a configured BlackArch repository and warn when it is absent.
+- [ ] Validate the full catalogue against live Kali and BlackArch repositories.
+- [ ] Add installed package version reporting.
 - [ ] Add safe GUI launch adapters and lifecycle supervision for supported tools.
 - [ ] Add VM/container lab profiles with explicit network isolation.
 - [ ] Add structured job output, cancellation and audit logs.
