@@ -80,3 +80,10 @@ The current `kuytu-lab` feature manages an empty Docker internal network only. I
 The Security Tools panel can run a read-only `docker info --format` inspection and display the daemon/server version, kernel, storage driver, cgroup configuration, and whether Docker reports rootless, seccomp and AppArmor security options. It does not change daemon settings, pull images, or create/start containers. Missing indicators are shown as review warnings, not as proof that the host is insecure: distributions may enforce other controls, and Docker's reported options are not a complete security audit. A successful preflight does not certify container isolation or make the current lab network a sandbox. Mock-based regression tests cover the parser, warning cases, missing Docker CLI and UI wiring; these tests have been added but not run.
 
 The lab network controls and host preflight now refuse Docker contexts whose endpoint is not a local Unix socket. Commands are pinned to the verified context with `--context`, so a configured SSH/TCP Docker context is not silently used for Kuytu lab operations.
+
+
+## Kuytu lab image catalogue (metadata foundation)
+
+The daemon exposes a read-only catalogue status command backed by `daemon/lab_image_catalog.json`. The catalogue currently contains **zero approved images** on purpose: no Kali or BlackArch digest and publisher-provenance record has been independently verified for this release. Kuytu does not guess digests or treat mutable tags such as `:latest` as trusted identities.
+
+The offline validator rejects mutable tags, malformed/non-pinned references, unsupported architectures, missing publisher/digest verification flags, non-HTTPS source URLs and invalid review dates. A passing record is still marked `launchable: false`; image pull and container execution remain disabled. The validator makes no network request and does not itself prove that the recorded evidence is genuine. A human review process and independently reproducible provenance verification are still required before adding an entry.
