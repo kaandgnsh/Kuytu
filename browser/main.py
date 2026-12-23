@@ -170,6 +170,9 @@ class DownloadsDialog(QDialog):
         layout = QVBoxLayout(self)
         self.items = QListWidget()
         self.items.itemDoubleClicked.connect(self.open_download)
+        self.items.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.items.customContextMenuRequested.connect(self.show_download_menu)
+        self.download_objects = {}
         layout.addWidget(self.items)
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(self.reject)
@@ -179,6 +182,7 @@ class DownloadsDialog(QDialog):
         item = QListWidgetItem(f"Başlatılıyor: {download.downloadFileName()}")
         item.setData(Qt.ItemDataRole.UserRole, str(target))
         self.items.insertItem(0, item)
+        self.download_objects[id(item)] = download
 
         def update():
             state = download.state()
@@ -200,6 +204,28 @@ class DownloadsDialog(QDialog):
         path = Path(item.data(Qt.ItemDataRole.UserRole) or "")
         if path.is_file():
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+
+    def show_download_menu(self, position):
+        item = self.items.itemAt(position)
+        if item is None:
+            return
+        download = self.download_objects.get(id(item))
+        if download is None:
+            return
+        menu = QMenu(self)
+        if not download.isFinished():
+            if download.isPaused():
+                menu.addAction("Devam et", download.resume)
+            else:
+                menu.addAction("Duraklat", download.pause)
+            menu.addAction("İptal et", download.cancel)
+        menu.addAction("Dosya konumunu aç", lambda: self.reveal_download(item))
+        menu.exec(self.items.mapToGlobal(position))
+
+    def reveal_download(self, item: QListWidgetItem):
+        path = Path(item.data(Qt.ItemDataRole.UserRole) or "")
+        if path.exists():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
 
 
 class KuytuWindow(QMainWindow):
