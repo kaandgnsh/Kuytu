@@ -402,17 +402,17 @@ async function importPasswordCSV() {
     "Password CSV",
     "*.csv"
   );
-  if (!file) return;
+  if (!file) return { cancelled: true };
   if (!/\.csv$/i.test(file.leafName)) {
     Services.prompt.alert(window, "Kuytu", "Yalnızca CSV parola dışa aktarım dosyası seçilebilir.");
-    return;
+    return { error: "Yalnızca CSV parola dışa aktarım dosyası seçilebilir." };
   }
   const accepted = Services.prompt.confirm(
     window,
     "Parolaları CSV'den aktar",
     "CSV dosyası parolaları düz metin içerebilir. Dosyayı kaynağın tarayıcısındaki parola dışa aktarma özelliğiyle oluşturduğundan emin ol. Kuytu dosyayı yerel olarak okuyup parola kasasına aktaracak.\n\nAktarımdan sonra CSV dosyasını sil. SSD'lerde güvenli silme garantisi yoktur; mümkünse şifreli geçici konum kullan.\n\nDevam edilsin mi?"
   );
-  if (!accepted) return;
+  if (!accepted) return { cancelled: true };
   try {
     const info = await IOUtils.stat(file.path);
     if (info.size > 64 * 1024 * 1024) {
@@ -432,8 +432,10 @@ async function importPasswordCSV() {
       "Parola aktarımı tamamlandı",
       `İşlenen kayıt: ${report.length}\n${summary || "Rapor boş."}\n\nCSV dosyasını silmeyi unutma; SSD'de güvenli silme garantisi yoktur.`
     );
+    return { processed: report.length, counts: Object.fromEntries(counts) };
   } catch (error) {
     Services.prompt.alert(window, "Parola aktarımı başarısız", error.message);
+    return { error: error.message };
   }
 }
 
@@ -677,7 +679,7 @@ async function importFirefoxProfileAutomatically() {
       { id: "history", label: "Gezinme geçmişi", detail: placesPreview, available: hasPlaces, checked: true },
       { id: "session", label: "Açık sekmeler ve sekme grupları", detail: sessionPreview, available: hasSession, checked: true },
       { id: "cookies", label: "Çerezler", detail: cookiesPreview, available: hasCookies, checked: false },
-      { id: "passwords", label: "Kayıtlı parolalar", detail: "Doğrudan NSS aktarımı henüz yok", unavailableDetail: "Bu sürümde parola CSV aracını kullan", available: false, checked: false },
+      { id: "passwords", label: "Kayıtlı parolalar (CSV)", detail: "Firefox'tan dışa aktarılan CSV dosyasını seçmen istenecek", available: true, checked: false },
     ],
   });
   if (!selected) return;
@@ -728,6 +730,12 @@ async function importFirefoxProfileAutomatically() {
     } else {
       report.push("Çerez aktarımı kullanıcı tarafından iptal edildi.");
     }
+  }
+  if (selected.has("passwords")) {
+    const passwords = await importPasswordCSV();
+    if (passwords?.cancelled) report.push("Parola CSV aktarımı kullanıcı tarafından iptal edildi.");
+    else if (passwords?.error) report.push(`Parola CSV aktarımı başarısız: ${passwords.error}`);
+    else report.push(`Parola CSV: ${passwords?.processed || 0} kayıt işlendi.`);
   }
   if (selected.has("session")) {
     try {
