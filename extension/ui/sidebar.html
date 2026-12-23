@@ -159,6 +159,14 @@
         <button id="tools-install-copy" class="secondary full" type="button" hidden>Kurulum komutunu kopyala</button>
       </div>
       <div class="panel scan-panel">
+        <h2>İzole Laboratuvar Ağı</h2>
+        <p class="privacy-note">Kuytu yalnızca Docker üzerinde internete çıkışı olmayan (<code>--internal</code>) bir ağ oluşturur. Konteyner veya hedef başlatmaz. Var olan, Kuytu etiketi taşımayan ağlara dokunmaz.</p>
+        <p id="lab-network-status" class="scope-hint" role="status" aria-live="polite">Laboratuvar ağı durumu denetleniyor…</p>
+        <button id="lab-network-refresh" class="secondary full" type="button">Durumu yenile</button>
+        <button id="lab-network-create" class="secondary full" type="button">İzole laboratuvar ağı oluştur</button>
+        <button id="lab-network-remove" class="secondary full" type="button" disabled>Ağı kaldır</button>
+      </div>
+      <div class="panel scan-panel">
         <h2>Kali / BlackArch SSH Bağlantısı</h2>
         <p class="privacy-note">Yerel ~/.ssh/config içindeki host takma adını kullanır. Host anahtarı doğrulaması zorunludur; parola veya özel anahtar Kuytu'ya kaydedilmez. Bu işlem yalnızca dağıtım ve kurulu araç envanterini okur, araç çalıştırmaz.</p>
         <label class="field-label" for="security-ssh-alias">SSH host takma adı</label>
