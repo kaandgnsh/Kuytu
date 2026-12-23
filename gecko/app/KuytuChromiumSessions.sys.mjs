@@ -293,6 +293,34 @@ export async function parseChromiumSession(input, decryptCommand = null) {
           tab.selectedNavigation = Math.max(0, tab.selectedNavigation - pruneCount);
         }
       }
+    } else if (command === 12) {
+      if (payloadLength < 5) fail("invalid pinned-state record.");
+      const tabId = payloadView.getInt32(0, true);
+      const tab = tabs.get(tabId) || { id: tabId, navigations: [] };
+      tab.pinned = payloadView.getUint8(4) !== 0;
+      tabs.set(tabId, tab);
+    } else if (command === 24) {
+      if (payloadLength < 12) fail("invalid navigation prune record.");
+      const tabId = payloadView.getInt32(0, true);
+      const pruneFrom = payloadView.getInt32(4, true);
+      const pruneCount = payloadView.getInt32(8, true);
+      if (pruneFrom < 0 || pruneCount <= 0) fail("invalid navigation prune range.");
+      const tab = tabs.get(tabId);
+      if (tab) {
+        const pruneEnd = pruneFrom + pruneCount;
+        tab.navigations = tab.navigations
+          .filter(item => item.index < pruneFrom || item.index >= pruneEnd)
+          .map(item => item.index >= pruneEnd
+            ? { ...item, index: item.index - pruneCount }
+            : item);
+        if (Number.isInteger(tab.selectedNavigation)) {
+          if (tab.selectedNavigation >= pruneFrom && tab.selectedNavigation < pruneEnd) {
+            tab.selectedNavigation = Math.max(0, pruneFrom - 1);
+          } else if (tab.selectedNavigation >= pruneEnd) {
+            tab.selectedNavigation -= pruneCount;
+          }
+        }
+      }
     } else if (command === 16) {
       if (payloadLength < 4) fail("invalid tab-close record.");
       tabs.delete(payloadView.getInt32(0, true));
@@ -326,6 +354,7 @@ export async function parseChromiumSession(input, decryptCommand = null) {
       order: Number.isInteger(tab.order) ? tab.order : Number.MAX_SAFE_INTEGER,
       groupId: tab.groupId || null,
       sourceWindowId: Number.isInteger(tab.windowId) ? tab.windowId : null,
+      pinned: Boolean(tab.pinned),
     });
   }
   result.sort((a, b) => a.order - b.order);
