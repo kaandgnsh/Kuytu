@@ -57,6 +57,29 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertTrue(result["warnings"])
         self.assertIn("BlackArch repository", result["warnings"][0])
 
+    def test_tool_assistant_returns_reviewable_preview_only_examples(self):
+        for tool in ("nmap", "ffuf", "sqlmap", "nuclei", "john", "hashcat", "clamav"):
+            result = self.daemon.tool_assist({"tool": tool})
+            self.assertTrue(result["preview_only"])
+            self.assertTrue(result["command"])
+            self.assertIn("komutu çalıştırmaz", result["warning"])
+
+    def test_tool_assistant_rejects_unknown_tools(self):
+        with self.assertRaises(ValueError):
+            self.daemon.tool_assist({"tool": "arbitrary-shell"})
+
+    def test_tool_assistant_active_network_examples_are_loopback_only(self):
+        active_tools = ("nmap", "masscan", "ffuf", "gobuster", "sqlmap",
+                        "nuclei", "nikto", "whatweb", "sslscan", "testssl", "hydra")
+        for tool in active_tools:
+            result = self.daemon.tool_assist({"tool": tool})
+            command = " ".join(result["command"])
+            self.assertNotIn("example.com", command)
+            self.assertTrue(
+                "127.0.0.1" in command or tool in {"sslscan", "testssl"},
+                f"{tool} example must be loopback-only"
+            )
+
     def test_dispatcher_exposes_security_tool_commands(self):
         inventory = self.daemon.handle({"id": 1, "cmd": "tools_inventory"})
         hydra = self.daemon.handle({"id": 2, "cmd": "hydra_lab_helper",
