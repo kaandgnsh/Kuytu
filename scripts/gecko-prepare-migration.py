@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import pathlib
 import re
 import subprocess
@@ -65,13 +66,45 @@ def main() -> int:
         updated = original[:closing.start()] + insertion + original[closing.start():]
         browser_xhtml.write_text(updated, encoding="utf-8")
 
+    manifest_path = source / ".kuytu-migration-managed-files.json"
+    if manifest_path.exists():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            managed_hashes = manifest.get("managed_files", {})
+            if not isinstance(managed_hashes, dict):
+                raise ValueError("managed_files is not an object")
+        except (json.JSONDecodeError, ValueError) as exc:
+            raise RuntimeError(f"Invalid Kuytu migration ownership manifest: {manifest_path}") from exc
+    else:
+        managed_hashes = {}
+
+    next_hashes = {}
     for target_module, source_module in target_modules.items():
         target_module.parent.mkdir(parents=True, exist_ok=True)
         payload = source_module.read_bytes()
-        if target_module.exists() and target_module.read_bytes() != payload:
-            raise RuntimeError(f"Refusing to overwrite a different local file: {target_module}")
-        target_module.write_bytes(payload)
-        print(f"  installed {target_module.relative_to(source)} sha256: {hashlib.sha256(payload).hexdigest()}")
+        relative = target_module.relative_to(source).as_posix()
+        new_hash = hashlib.sha256(payload).hexdigest()
+        if target_module.exists():
+            current = target_module.read_bytes()
+            current_hash = hashlib.sha256(current).hexdigest()
+            if current != payload and managed_hashes.get(relative) != current_hash:
+                raise RuntimeError(
+                    f"Refusing to overwrite an unmanaged or locally modified file: {target_module}"
+                )
+        if not target_module.exists() or target_module.read_bytes() != payload:
+            target_module.write_bytes(payload)
+        next_hashes[relative] = new_hash
+        print(f"  installed {relative} sha256: {new_hash}")
+
+    manifest_payload = json.dumps(
+        {"format": 1, "managed_files": next_hashes},
+        ensure_ascii=False,
+        indent=2,
+        sort_keys=True,
+    ) + "\\n"
+    temporary_manifest = manifest_path.with_suffix(".json.tmp")
+    temporary_manifest.write_text(manifest_payload, encoding="utf-8")
+    temporary_manifest.replace(manifest_path)
     print(f"Installed Kuytu migration entry points into {source}")
     print("  Native migration wizard and Kuytu local importers are installed.")
     return 0
