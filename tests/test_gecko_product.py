@@ -54,6 +54,8 @@ class GeckoProductScaffoldTests(unittest.TestCase):
     def test_build_prepares_branding_before_compile(self):
         build = self.read("scripts/gecko-build.sh")
         self.assertLess(build.index("gecko-prepare-branding.sh"), build.index("./mach build"))
+        self.assertIn("gecko-run.sh", build)
+        self.assertIn("--private", build)
         self.assertIn("gecko-install.sh", build)
 
     def test_desktop_install_includes_each_profile_mode(self):
