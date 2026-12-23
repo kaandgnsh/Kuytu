@@ -61,8 +61,7 @@ async function main() {
   const filteredTree = filterNewChromiumBookmarkTree(tree, new Set([
     "https://developer.mozilla.org/",
   ]));
-  assert.equal(filteredTree.length, 1);
-  assert.equal(filteredTree[0].children[0].children.length, 0);
+  assert.equal(filteredTree.length, 0);
   const freshTree = filterNewChromiumBookmarkTree(tree, new Set());
   assert.equal(freshTree[0].children[0].children[0].children.length, 1);
 
