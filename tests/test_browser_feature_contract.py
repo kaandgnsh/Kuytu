@@ -106,6 +106,17 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("dispatch('forward')", source)
         self.assertIn("kuytu_gesture_enabled", source)
 
+    def test_gesture_map_is_user_configurable_and_validated(self):
+        content = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
+        settings = (EXT / "ui" / "options.js").read_text(encoding="utf-8")
+        self.assertIn("kuytu_gesture_map", content)
+        self.assertIn("cleanCommandMap", content)
+        self.assertIn("ALLOWED_COMMANDS.has(action)", content)
+        self.assertIn("save-gestures", settings)
+        self.assertIn("^[LRUD]{1,4}$", settings)
+        self.assertIn("kuytu_gesture_map: result", settings)
+
+
 
 if __name__ == "__main__":
     unittest.main()
