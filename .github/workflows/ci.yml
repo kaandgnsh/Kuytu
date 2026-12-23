@@ -55,7 +55,10 @@ jobs:
           bash -n install-release.sh
 
       - name: Check Python syntax
-        run: python -m compileall -q daemon scripts tests
+        run: python -m compileall -q browser daemon scripts tests
+
+      - name: Check standalone browser launcher syntax
+        run: bash -n kuytu-browser
 
       - name: Run Python regression tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
