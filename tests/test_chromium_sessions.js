@@ -1,6 +1,9 @@
 const assert = require("node:assert/strict");
+const { webcrypto } = require("node:crypto");
 async function main() {
 const { parseChromiumSession, parseFirefoxSessionState } = await import("../gecko/app/KuytuChromiumSessions.sys.mjs");
+const { deriveLinuxCookieKey, decryptLinuxChromiumSessionCommand } = await import("../gecko/app/KuytuChromiumCookies.sys.mjs");
+global.crypto = webcrypto;
 
 function pad4(buffer) {
   const size = (buffer.length + 3) & ~3;
