@@ -53,9 +53,11 @@ if [[ ! -e "$distribution_dir/policies.json" ]]; then
   install -m 644 "$repo_root/gecko/distribution/policies.json" "$distribution_dir/policies.json"
 fi
 
+launch_args=()
 if (( private )); then
   profile_dir="$(mktemp -d "${TMPDIR:-/tmp}/kuytu-private.XXXXXX")"
   trap 'rm -rf -- "$profile_dir"' EXIT
+  launch_args+=(--private-window)
 else
   case "$mode" in
     normal) profile_dir="$config_root/profiles/default" ;;
@@ -78,4 +80,4 @@ for file in chrome/userChrome.css chrome/userContent.css; do
   fi
 done
 
-"$binary" --profile "$profile_dir" "$@"
+"$binary" --profile "$profile_dir" "${launch_args[@]}" "$@"
