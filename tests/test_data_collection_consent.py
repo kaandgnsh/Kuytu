@@ -37,7 +37,9 @@ class DataCollectionConsentTests(unittest.TestCase):
 
     def test_both_popup_locales_explain_local_capture_storage(self):
         source = (ROOT / "extension" / "ui" / "popup.js").read_text(encoding="utf-8")
+        self.assertIn("istek/yanıt başlıklarını ve gövdelerini", source)
         self.assertIn("yerel kaydeder; buluta göndermez", source)
+        self.assertIn("HTTP request/response headers and bodies", source)
         self.assertIn("stores them locally; nothing is sent to a cloud service", source)
 
 
