@@ -17,7 +17,7 @@ from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QUrl, QSettings, QTim
 from PySide6.QtGui import QAction, QKeySequence, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QDialog, QDialogButtonBox, QInputDialog, QFileDialog,
-    QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
+    QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QSizePolicy,
     QTabWidget, QToolBar, QVBoxLayout,
 )
 from PySide6.QtWebEngineCore import (
@@ -515,6 +515,7 @@ class KuytuWindow(QMainWindow):
         self.address.setClearButtonEnabled(True)
         self.address.returnPressed.connect(self.navigate)
         self.address.setMinimumWidth(360)
+        self.address.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         toolbar.addWidget(self.address)
         self.bookmark_action = QAction("☆", self)
         self.bookmark_action.setToolTip("Bu sayfayı yer imlerine ekle")
