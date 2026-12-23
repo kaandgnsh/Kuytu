@@ -291,5 +291,23 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("search-suggestions[hidden]", styles)
 
 
+    def test_newtab_custom_artwork_and_preferences_contract(self):
+        root = ROOT / "gecko" / "newtab"
+        html = (root / "newtab.html").read_text(encoding="utf-8")
+        script = (root / "newtab.js").read_text(encoding="utf-8")
+        self.assertIn('id="artwork-category"', html)
+        self.assertIn('id="artwork-refresh"', html)
+        self.assertIn('id="artwork-file"', html)
+        self.assertIn('id="artwork-clear-custom"', html)
+        self.assertIn("indexedDB.open(CUSTOM_ARTWORK_DB, 1)", script)
+        self.assertIn("createImageBitmap(file)", script)
+        self.assertIn("file.size > 8 * 1024 * 1024", script)
+        self.assertIn("kuytu_artwork_custom_enabled", script)
+        self.assertIn("kuytu_artwork_cache_at", script)
+        self.assertIn("Category:Quality images of landscapes", script)
+        self.assertIn("Category:Quality images of architecture", script)
+        self.assertIn("Category:Quality images of nature", script)
+
+
 if __name__ == "__main__":
     unittest.main()
