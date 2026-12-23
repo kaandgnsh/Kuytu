@@ -9,6 +9,13 @@ user_pref("browser.startup.homepage", "about:home");
 user_pref("browser.newtabpage.enabled", true);
 user_pref("browser.uidensity", 0);
 user_pref("browser.tabs.insertAfterCurrent", true);
+// Predictable tab behavior: new tabs stay in the background and Ctrl+Tab
+// follows recently used tabs instead of only the visual tab order.
+user_pref("browser.tabs.loadInBackground", true);
+user_pref("browser.ctrlTab.recentlyUsedOrder", true);
+user_pref("browser.tabs.warnOnClose", true);
+user_pref("browser.tabs.warnOnCloseOtherTabs", true);
+user_pref("browser.urlbar.trimURLs", true);
 user_pref("browser.tabs.groups.enabled", true);
 user_pref("browser.tabs.groups.alternateMenu", true);
 user_pref("browser.tabs.groups.smart.enabled", false);
