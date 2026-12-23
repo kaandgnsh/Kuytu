@@ -22,7 +22,7 @@ Kuytu, ilk kurulumda veya Ayarlar > İçe/Dışa Aktar bölümünden başka tara
 - Brave/Chromium SNSS `Session_*` dosyalarından açık sekmeler ve sekme grupları: grup başlığı, renk, daraltılmış durumu ve sekme eşleşmesi. Kaynak pencereler ayrı Kuytu pencereleri olarak yeniden oluşturulur.
 - Destekleniyorsa form otomatik doldurma verileri ve arama motorları.
 
-Hedef arayüz: her veri türü ayrı bir onay kutusuna sahip olmalı. Birleşik önizleme; kaynak tarayıcı/profil, aktarılacak öğe sayıları ve atlanacak/uyumsuz kayıtları göstermeli. Aynı aktarım tekrar çalıştırılırsa yer imleri ve geçmiş için yinelenen kayıtları azaltmalı; çerez/parola birleştirme davranışı açıkça gösterilmeli.
+Hedef arayüz: her veri türü ayrı bir onay kutusuna sahip olmalı. Birleşik önizleme; kaynak tarayıcı/profil, aktarılacak öğe sayıları ve atlanacak/uyumsuz kayıtları göstermeli. Aynı aktarım tekrar çalıştırılırsa mevcut yer imi URL'leri ve aynı URL-zaman-geçiş türündeki geçmiş ziyaretleri atlanır; çerez/parola birleştirme davranışı açıkça gösterilir.
 
 ## Güvenlik ve gizlilik şartları
 
@@ -44,7 +44,7 @@ ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` �
 
 ### Chromium yer imleri ve geçmişi
 
-Brave, Chrome, Chromium, Vivaldi, Opera ve Edge otomatik profil aktarımı `Bookmarks` JSON dosyasından klasör/yer imi ağacını; `History` SQLite veritabanından ziyaret zamanlarını ve desteklenen geçiş türlerini içe aktarır. Kaynak dosyalar salt okunur açılır. Tekrar içe aktarma yinelenen yer imleri/ziyaretler oluşturabilir.
+Brave, Chrome, Chromium, Vivaldi, Opera ve Edge otomatik profil aktarımı `Bookmarks` JSON dosyasından klasör/yer imi ağacını; `History` SQLite veritabanından ziyaret zamanlarını ve desteklenen geçiş türlerini içe aktarır. Kaynak dosyalar salt okunur açılır. Tekrar içe aktarmada mevcut yer imi URL'leri atlanır; aynı URL, ziyaret zamanı ve geçiş türüne sahip geçmiş ziyaretleri yeniden eklenmez. Kaynak klasör ağacı mevcut Kuytu içe aktarma klasörleriyle birleştirilir.
 
 ### Çerez ve parola aktarımı
 
