@@ -25,7 +25,7 @@ Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsü
 - [x] Site izin istemleri ve Araçlar menüsünden kayıtlı izinleri görüntüleme/sıfırlama; HTTPS ve localhost dışındaki izin istekleri reddedilir. Sıkı mod tüm site izinlerini reddeder.
 - [x] DNT/GPC başlıkları, mixed-content engeli, WebRTC public-interface kısıtı, DNS prefetch ve hyperlink auditing kapalı.
 - [x] Dahili PDF görüntüleme ve sayfayı PDF olarak kaydetme.
-- [x] Yerel dosya açma, klavye kısayolları, sayfada bulma ve yakınlaştırma.
+- [x] Yerel dosya açma, kullanıcı etkileşimli tam ekran video, klavye kısayolları, sayfada bulma ve yakınlaştırma.
 - [x] Arka plan sekmelerini 5 dakika sonra otomatik dondurma; motorun `recommendedState` önerisine uyulur.
 - [x] Otomatik bellek boşaltma (Discarded) isteğe bağlı ve varsayılan olarak kapalı.
 - [x] CachyOS/Arch yerel kurulum, dört masaüstü başlatıcısı ve kaldırma.
