@@ -11,8 +11,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCK = ROOT / "gecko" / "UPSTREAM.lock"
-SOURCE_MODULE = ROOT / "gecko" / "app" / "KuytuMigration.sys.mjs"
-TARGET_RELATIVE = pathlib.Path("browser/content/kuytu-migration.js")
+SOURCE_MODULES = {
+    pathlib.Path("browser/content/kuytu-migration.js"): ROOT / "gecko" / "app" / "KuytuMigration.sys.mjs",
+    pathlib.Path("browser/content/kuytu-chromium-sessions.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumSessions.sys.mjs",
+}
 MARKER = "kuytu-migration-entrypoint"
 
 
@@ -38,7 +40,7 @@ def main() -> int:
         raise RuntimeError(f"Gecko source SHA mismatch: expected {expected}, got {actual}")
 
     browser_xhtml = source / "browser" / "base" / "content" / "browser.xhtml"
-    target_module = source / TARGET_RELATIVE
+    target_modules = {source / relative: payload for relative, payload in SOURCE_MODULES.items()}
     if not browser_xhtml.is_file():
         raise RuntimeError(f"Expected browser chrome document is missing: {browser_xhtml}")
 
@@ -60,13 +62,14 @@ def main() -> int:
         updated = original[:closing.start()] + insertion + original[closing.start():]
         browser_xhtml.write_text(updated, encoding="utf-8")
 
-    target_module.parent.mkdir(parents=True, exist_ok=True)
-    payload = SOURCE_MODULE.read_bytes()
-    if target_module.exists() and target_module.read_bytes() != payload:
-        raise RuntimeError(f"Refusing to overwrite a different local file: {target_module}")
-    target_module.write_bytes(payload)
-    print(f"Installed Kuytu migration entry point into {source}")
-    print(f"  module sha256: {hashlib.sha256(payload).hexdigest()}")
+    for target_module, source_module in target_modules.items():
+        target_module.parent.mkdir(parents=True, exist_ok=True)
+        payload = source_module.read_bytes()
+        if target_module.exists() and target_module.read_bytes() != payload:
+            raise RuntimeError(f"Refusing to overwrite a different local file: {target_module}")
+        target_module.write_bytes(payload)
+        print(f"  installed {target_module.relative_to(source)} sha256: {hashlib.sha256(payload).hexdigest()}")
+    print(f"Installed Kuytu migration entry points into {source}")
     print("  Gecko's built-in migration wizard remains responsible for importing data.")
     return 0
 
