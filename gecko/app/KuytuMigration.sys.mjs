@@ -516,11 +516,21 @@ async function importFirefoxProfileAutomatically() {
   const placesPath = PathUtils.join(profilePath, "places.sqlite");
   const cookiesPath = PathUtils.join(profilePath, "cookies.sqlite");
   const sessionCandidates = [
+    // The primary sessionstore file is freshest after Firefox has been closed.
+    PathUtils.join(profilePath, "sessionstore.jsonlz4"),
     PathUtils.join(profilePath, "sessionstore-backups", "recovery.jsonlz4"),
     PathUtils.join(profilePath, "sessionstore-backups", "recovery.baklz4"),
-    PathUtils.join(profilePath, "sessionstore.jsonlz4"),
     PathUtils.join(profilePath, "sessionstore-backups", "previous.jsonlz4"),
   ];
+  try {
+    for (const child of await IOUtils.getChildren(profilePath)) {
+      if (/^upgrade\\.jsonlz4(?:-[A-Za-z0-9_-]+)?$/i.test(PathUtils.filename(child))) {
+        sessionCandidates.push(child);
+      }
+    }
+  } catch (error) {
+    console.warn("Kuytu: could not enumerate Firefox upgrade sessions.", error);
+  }
   const sessionPath = (await Promise.all(sessionCandidates.map(async path =>
     await IOUtils.exists(path) ? path : null
   ))).find(Boolean);
