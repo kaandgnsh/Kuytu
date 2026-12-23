@@ -281,6 +281,8 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("aria-activedescendant", script)
         self.assertIn("(direction > 0 ? 0 : suggestionItems.length - 1)", script)
         self.assertIn("function renderArtwork(index)", script)
+        self.assertIn("const items = await fetchFeaturedPaintings", script)
+        self.assertIn("artworkItems = items;", script)
         self.assertIn('$("artwork-prev").addEventListener("click"', script)
         self.assertIn('$("artwork-next").addEventListener("click"', script)
         self.assertIn("artworkIndex - 1", script)
