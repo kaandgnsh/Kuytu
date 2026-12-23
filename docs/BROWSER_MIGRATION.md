@@ -42,6 +42,10 @@ Bu özellik sıradan WebExtension API'leriyle gerçekleştirilemez: uzantı baş
 
 ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` çerez veya oturum kaynağı sağlamıyor; Linux'ta yerleşik migrator parola aktarımını da etkinleştirmiyor. Kuytu bu nedenle Linux'ta ayrı `Cookies` ve `Login Data` SQLite okuyucuları ekliyor. Bunlar yalnızca ilgili tarayıcının Secret Service/KWallet `Safe Storage` girdisini kullanır, yalnızca `v11` AES-CBC kayıtlarını çözer ve kaynak veritabanını salt okunur açar. Varsayılan parola, şifreleme atlatma veya keyring dışı anahtar arama yoktur. `v12`/`v20` ve tanınmayan biçimler atlanır; partitioned çerezler yanlışlıkla birinci taraf çerezi yapılmaması için atlanır. Kuytu'nun Chromium oturum okuyucusu SNSS v1/v3 dosyalarını ve Linux Safe Storage anahtarlığıyla şifrelenmiş SNSS v5/v11 kayıtlarını işler. `v12` Secret Portal ile şifrelenmiş v5 kayıtları henüz desteklenmez. Firefox oturum okuyucusu `.jsonlz4` ve düz JSON/JS dosyalarını işler; yalnızca sekme URL'leri/grup metadata'sı kullanılır. Firefox JSON dosyası belleğe alınırken diğer alanlar kullanılmaz, dışarı yazılmaz veya loglanmaz.
 
+### Chromium yer imleri ve geçmişi
+
+Brave, Chrome, Chromium, Vivaldi, Opera ve Edge otomatik profil aktarımı `Bookmarks` JSON dosyasından klasör/yer imi ağacını; `History` SQLite veritabanından ziyaret zamanlarını ve desteklenen geçiş türlerini içe aktarır. Kaynak dosyalar salt okunur açılır. Tekrar içe aktarma yinelenen yer imleri/ziyaretler oluşturabilir.
+
 ### Çerez ve parola aktarımı
 
 - **Firefox parolaları:** Araçlar > Parola CSV dosyasını aktar. Kaynak Firefox'ta `about:logins` üzerinden parolaları CSV olarak dışa aktar, ardından dosyayı seç. Kuytu Gecko'nun resmi `LoginCSVImport` akışını kullanır; rapordaki eklenen/atlanan kayıt sayılarını gösterir. CSV düz metin parola içerdiğinden aktarım bitince dosyayı güvenli biçimde sil. Doğrudan `logins.json`/`key4.db` NSS çözümü henüz yoktur.
@@ -69,7 +73,7 @@ Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Microsoft Edge içi
 | Firefox | `places.sqlite` yer imi/klasör/geçmiş + `cookies.sqlite` + resmi parola CSV içe aktarıcısı; logins.json/key4.db doğrudan çözme yok | Destekleniyor; güvenli HTTP/HTTPS URL'leri | Destekleniyor; ad/renk/daraltılmış durumu |
 | Brave | Yerleşik migrator: yer imleri/geçmiş/form verisi; Linux'ta parola/çerez için özel `v11` OS-keyring okuyucusu | SNSS v1/v3 + v5/v11 OS-keyring | SNSS v1/v3 + v5/v11 metadata |
 | Chromium / Chrome | Yerleşik migrator + Linux `v11` OS-keyring çerez/parola okuyucusu | SNSS v1/v3 + v5/v11 okuyucu | SNSS v1/v3 + v5/v11 metadata |
-| Vivaldi / Opera / Microsoft Edge | Linux otomatik profil keşfi; v11 OS-keyring çerez/parola okuyucusu (Edge için Secret Service) | SNSS v1/v3 + v5/v11 | SNSS grup metadata'sı; doğrulanmış kaynak dosyası bulunduğunda |
+| Vivaldi / Opera / Microsoft Edge | Linux otomatik profil keşfi; Bookmarks/History içe aktarma; v11 OS-keyring çerez/parola okuyucusu (Edge için Secret Service) | SNSS v1/v3 + v5/v11 | SNSS grup metadata'sı; doğrulanmış kaynak dosyası bulunduğunda |
 
 ## Uygulama sırası ve kabul kriterleri
 
@@ -84,7 +88,7 @@ Tamamlandı sayılması için her kaynak tarayıcıda yer imleri, geçmiş, paro
 
 ## Automatic Firefox profile discovery
 
-On Linux, Kuytu can discover Firefox profiles from the standard Mozilla and Flatpak profile roots and offer a profile selector. Brave, Google Chrome, and Chromium profile discovery is also available for their standard native and Flatpak locations; the selected profile's newest detected SNSS session, cookie database, and Login Data database are offered to the corresponding safe importers. The automatic importer reads the selected profile's Places and cookie databases read-only, then imports the most recent available session backup (recovery, recovery backup, sessionstore, or previous session). Firefox must be fully closed before importing. Repeating a Places import can create duplicate bookmarks/history entries.
+On Linux, Kuytu can discover Firefox profiles from the standard Mozilla and Flatpak profile roots and offer a profile selector. Brave, Google Chrome, Chromium, Vivaldi, Opera, and Microsoft Edge profile discovery is also available for standard native and Flatpak locations; the selected profile's Bookmarks/History files, newest detected SNSS session, cookie database, and Login Data database are offered to the corresponding safe importers. The automatic importer reads the selected profile's Places and cookie databases read-only, then imports the most recent available session backup (recovery, recovery backup, sessionstore, or previous session). Firefox must be fully closed before importing. Repeating a Places import can create duplicate bookmarks/history entries.
 
 Firefox passwords are deliberately not decrypted from a copied `logins.json`/ `key4.db` pair: the NSS Secret Decoder Ring must be initialized against the source profile's key database. The current-profile SDR service cannot safely decrypt a different profile's ciphertext. Use Firefox's password CSV export and Kuytu's CSV importer until a dedicated source-profile NSS context is implemented.
 
