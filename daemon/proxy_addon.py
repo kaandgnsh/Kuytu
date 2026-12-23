@@ -312,10 +312,24 @@ def analyze_security_headers(
             "Browsers reject credentialed CORS responses with wildcard origin; use an explicit origin allowlist.",
         )
 
-    referrer_policy = [part.strip() for part in normalized.get("referrer-policy", "").lower().split(",") if part.strip()]
-    # Referrer-Policy permits a comma-separated fallback list; the last
-    # recognized policy is the one browsers use.
-    if referrer_policy and referrer_policy[-1] == "unsafe-url":
+    referrer_values = [part.strip() for part in normalized.get("referrer-policy", "").lower().split(",") if part.strip()]
+    valid_referrer_policies = {
+        "no-referrer",
+        "no-referrer-when-downgrade",
+        "origin",
+        "origin-when-cross-origin",
+        "same-origin",
+        "strict-origin",
+        "strict-origin-when-cross-origin",
+        "unsafe-url",
+    }
+    # Unknown tokens are ignored by browsers; select the last recognized
+    # value from the comma-separated fallback list.
+    effective_referrer_policy = next(
+        (value for value in reversed(referrer_values) if value in valid_referrer_policies),
+        None,
+    )
+    if effective_referrer_policy == "unsafe-url":
         add(
             "SC1-REFERRER-UNSAFE-URL",
             "low",

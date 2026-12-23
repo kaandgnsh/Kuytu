@@ -245,6 +245,19 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertNotIn("SC1-REFERRER-UNSAFE-URL", {item[0] for item in safe_fallback})
         self.assertIn("SC1-REFERRER-UNSAFE-URL", {item[0] for item in unsafe})
 
+    def test_referrer_policy_ignores_unknown_trailing_fallback_tokens(self):
+        findings = proxy_addon.analyze_security_headers(
+            {
+                "content-security-policy": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+                "x-content-type-options": "nosniff",
+                "strict-transport-security": "max-age=31536000; includeSubDomains",
+                "referrer-policy": "strict-origin-when-cross-origin, unsafe-url, unknown-policy",
+            },
+            is_https=True,
+            is_html=True,
+        )
+        self.assertIn("SC1-REFERRER-UNSAFE-URL", {item[0] for item in findings})
+
     def test_security_header_analyser_skips_html_policy_for_non_html(self):
         findings = proxy_addon.analyze_security_headers(
             {"server": "nginx/1.24"},
