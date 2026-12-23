@@ -309,6 +309,7 @@ export function parseFirefoxSessionState(state) {
   const tabs = [];
   const groups = [];
   let order = 0;
+  let ignoredUnsafeOrEmptyTabs = 0;
   state.windows.forEach((win, windowIndex) => {
     if (!win || !Array.isArray(win.tabs)) return;
     const groupMap = new Map();
@@ -324,13 +325,19 @@ export function parseFirefoxSessionState(state) {
       });
     }
     for (const tab of win.tabs) {
-      if (!tab || !Array.isArray(tab.entries) || !tab.entries.length) continue;
+      if (!tab || !Array.isArray(tab.entries) || !tab.entries.length) {
+        ignoredUnsafeOrEmptyTabs++;
+        continue;
+      }
       const selected = Number.isInteger(tab.index) && tab.index > 0
         ? tab.index - 1
         : tab.entries.length - 1;
       const entry = tab.entries[selected] || tab.entries[tab.entries.length - 1];
       const url = safeURL(entry?.url || "");
-      if (!url) continue;
+      if (!url) {
+        ignoredUnsafeOrEmptyTabs++;
+        continue;
+      }
       const groupId = tab.groupId ? groupMap.get(tab.groupId) || null : null;
       tabs.push({
         url,
@@ -345,7 +352,7 @@ export function parseFirefoxSessionState(state) {
   return {
     tabs,
     groups: groups.filter(group => usedGroups.has(group.id)),
-    ignoredUnsafeOrEmptyTabs: 0,
+    ignoredUnsafeOrEmptyTabs,
   };
 }
 
