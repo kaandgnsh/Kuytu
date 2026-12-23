@@ -64,7 +64,7 @@ Yalnızca derlemek için:
 bash scripts/gecko-build.sh --build-only
 ```
 
-İlk derleme uzun sürebilir. Başarı ölçütü `Your build was successful!` çıktısıdır. Betik ardından Kuytu markalı Gecko uygulamasını geçici profille açar. Pencereyi kapattığında `scripts/gecko-install.sh` masaüstü başlatıcısını ekler. Sonraki açılışlar uygulama menüsündeki Kuytu, Kuytu — Sıkı, Kuytu — Pentest veya Kuytu — Gizli simgesiyle yapılır. Komut satırı: `bash scripts/gecko-run.sh --mode strict`, `--mode pentest` veya `--private`. Bu ilk sürüm Firefox ESR/Gecko üzerinde Kuytu markası, ayrı profil/tema, yerel sekme grupları, yerel konteyner sekmeleri ve arama motorlarını sağlar. Özel Kuytu grup iş akışları, tek kullanımlık konteynerler, konteyner ağı, Prism indirme yöneticisi ve özel imzalı güncelleme servisi henüz yoktur.
+İlk derleme uzun sürebilir. Başarı ölçütü `Your build was successful!` çıktısıdır. Betik ardından Kuytu markalı Gecko uygulamasını geçici profille açar. Pencereyi kapattığında `scripts/gecko-install.sh` masaüstü başlatıcısını ekler. Sonraki açılışlar uygulama menüsündeki Kuytu, Kuytu — Sıkı, Kuytu — Pentest veya Kuytu — Gizli simgesiyle yapılır. Komut satırı: `bash scripts/gecko-run.sh --mode strict`, `--mode pentest` veya `--private`. Başlatıcıları kaldırmak için `bash scripts/gecko-uninstall.sh`; bu işlem profilleri ve derleme dosyalarını korur. Bu ilk sürüm Firefox ESR/Gecko üzerinde Kuytu markası, ayrı profil/tema, yerel sekme grupları, yerel konteyner sekmeleri ve arama motorlarını sağlar. Özel Kuytu grup iş akışları, tek kullanımlık konteynerler, konteyner ağı, Prism indirme yöneticisi ve özel imzalı güncelleme servisi henüz yoktur.
 
 ## Lisans
 
