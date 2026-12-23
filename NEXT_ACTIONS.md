@@ -37,6 +37,17 @@
 - [ ] HTTPS-Only, TLS/sertifika denetimleri ve izin yönetimi.
 - [ ] Çerez izin pencereleri için otomatik ret ve site bazlı istisna testleri.
 
+## Aşama 2A — Security Tools / Kali / BlackArch
+
+- [x] Dağıtım ailesini `/etc/os-release` üzerinden algılayan daemon modülü.
+- [x] Güvenlik aracı PATH envanteri ve kurulu/eksik durumları.
+- [x] APT/Pacman için kullanıcıya gösterilen kurulum planı; otomatik komut çalıştırma yok.
+- [x] Hydra loopback lab komut önizlemesi; yalnızca localhost, placeholder kullanıcı/wordlist ve komut çalıştırmama.
+- [x] Sidebar Security Tools paneli ve regresyon testleri.
+- [ ] Kali ve BlackArch üzerinde gerçek test; paket isimlerini depolarla doğrula.
+- [ ] Güvenli VM/container laboratuvarı, araç başlatma adaptörleri, süreç denetimi ve loglar.
+- [ ] Aktif araçların her biri için açık kapsam/yetki kapısı.
+
 ## Aşama 3 — Kullanıcı deneyimi
 
 - [ ] Özgün Kuytu arayüzü; dikey sekme düzeni opsiyonel.
