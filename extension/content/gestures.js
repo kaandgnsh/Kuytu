@@ -10,6 +10,8 @@
 
   const MIN_DISTANCE = 24;
   const MAX_DIRECTIONS = 4;
+  const WHEEL_THRESHOLD = 45;
+  const BUTTON_CODES = Object.freeze({ left: 0, middle: 1, right: 2 });
   const DEFAULT_COMMANDS = Object.freeze({
     L: 'back',
     R: 'forward',
@@ -21,15 +23,29 @@
     UR: 'new-tab',
     UL: 'previous-tab',
     DL: 'next-tab',
-    LR: 'duplicate-tab'
+    LR: 'duplicate-tab',
+    RU: 'zoom-in',
+    RD: 'zoom-out',
+    RL: 'toggle-pin',
+    DU: 'restore-tab',
+    UR: 'new-tab',
+    LL: 'previous-tab',
+    RR: 'next-tab',
+    UL: 'split-workspace',
+    DL: 'open-archive'
   });
   const ALLOWED_COMMANDS = new Set([
     'back', 'forward', 'scroll-top', 'scroll-bottom', 'reload',
-    'restore-tab', 'close-tab', 'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab'
+    'restore-tab', 'close-tab', 'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab',
+    'zoom-in', 'zoom-out', 'zoom-reset', 'toggle-pin', 'mute-tab', 'unmute-tab',
+    'close-other-tabs', 'split-workspace', 'open-archive'
   ]);
 
   let commandMap = Object.assign({}, DEFAULT_COMMANDS);
   let enabled = true;
+  let activationButton = 'right';
+  let wheelGesturesEnabled = true;
+  let wheelAccumulator = 0;
   let gesture = null;
   let leftHeld = false;
   let suppressContextMenu = false;
@@ -138,8 +154,9 @@
   }
 
   function startGesture(event) {
-    if (!enabled || event.button !== 2 || isEditable(event.target)) return;
+    if (!enabled || event.button !== BUTTON_CODES[activationButton] || isEditable(event.target)) return;
     gesture = {
+      button: event.button,
       startX: event.clientX,
       startY: event.clientY,
       lastX: event.clientX,
@@ -147,13 +164,15 @@
       directions: [],
       moved: false
     };
+    wheelAccumulator = 0;
   }
 
   document.addEventListener('mousedown', (event) => {
     if (!enabled) return;
+
     if (event.button === 0) {
       leftHeld = true;
-      if (gesture && gesture.button === 2) {
+      if (activationButton === 'right' && gesture && gesture.button === BUTTON_CODES.right) {
         event.preventDefault();
         suppressContextMenu = true;
         setTimeout(() => { suppressContextMenu = false; }, 250);
@@ -161,10 +180,13 @@
         dispatch('back');
         showIndicator('Kuytu  ·  rocker  ·  geri');
         setTimeout(hideIndicator, 700);
+        return;
       }
+      if (activationButton === 'left') startGesture(event);
       return;
     }
-    if (event.button === 2 && leftHeld && !isEditable(event.target)) {
+
+    if (event.button === 2 && activationButton === 'right' && leftHeld && !isEditable(event.target)) {
       event.preventDefault();
       suppressContextMenu = true;
       setTimeout(() => { suppressContextMenu = false; }, 250);
@@ -174,22 +196,40 @@
       setTimeout(hideIndicator, 700);
       return;
     }
-    if (event.button === 2) {
-      startGesture(event);
-      if (gesture) gesture.button = 2;
-    }
+
+    if (event.button === BUTTON_CODES[activationButton]) startGesture(event);
   }, true);
 
   document.addEventListener('mousemove', (event) => {
-    if (!enabled || !gesture || !(event.buttons & 2)) return;
+    if (!enabled || !gesture || !(event.buttons & (1 << gesture.button))) return;
     if (Math.max(Math.abs(event.clientX - gesture.lastX), Math.abs(event.clientY - gesture.lastY)) < MIN_DISTANCE) return;
     gesture.moved = true;
     addDirection(event);
   }, true);
 
+  document.addEventListener('wheel', (event) => {
+    if (!enabled || !wheelGesturesEnabled || !gesture
+      || !(event.buttons & (1 << gesture.button))) return;
+    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    wheelAccumulator += delta;
+    if (Math.abs(wheelAccumulator) < WHEEL_THRESHOLD) return;
+    const direction = Math.abs(event.deltaY) >= Math.abs(event.deltaX)
+      ? (wheelAccumulator < 0 ? 'U' : 'D')
+      : (wheelAccumulator < 0 ? 'L' : 'R');
+    const last = gesture.directions[gesture.directions.length - 1];
+    if (last !== direction) {
+      gesture.directions.push(direction);
+      if (gesture.directions.length > MAX_DIRECTIONS) gesture.directions.shift();
+    }
+    gesture.moved = true;
+    wheelAccumulator = 0;
+    event.preventDefault();
+    showIndicator('Kuytu  ·  ' + gesture.directions.join(' → '));
+  }, { capture: true, passive: false });
+
   document.addEventListener('mouseup', (event) => {
     if (event.button === 0) leftHeld = false;
-    if (event.button === 2) finishGesture();
+    if (gesture && event.button === gesture.button) finishGesture();
   }, true);
 
   document.addEventListener('contextmenu', (event) => {
@@ -212,10 +252,15 @@
 
   browser.storage.local.get({
     kuytu_gesture_enabled: true,
-    kuytu_gesture_map: DEFAULT_COMMANDS
+    kuytu_gesture_map: DEFAULT_COMMANDS,
+    kuytu_gesture_button: 'right',
+    kuytu_gesture_wheel_enabled: true
   }).then((stored) => {
     enabled = stored.kuytu_gesture_enabled !== false;
     commandMap = cleanCommandMap(stored.kuytu_gesture_map);
+    activationButton = Object.prototype.hasOwnProperty.call(BUTTON_CODES, stored.kuytu_gesture_button)
+      ? stored.kuytu_gesture_button : 'right';
+    wheelGesturesEnabled = stored.kuytu_gesture_wheel_enabled !== false;
   }).catch(() => { enabled = false; });
 
   browser.storage.onChanged.addListener((changes, area) => {
@@ -229,6 +274,14 @@
     }
     if (changes.kuytu_gesture_map) {
       commandMap = cleanCommandMap(changes.kuytu_gesture_map.newValue);
+    }
+    if (changes.kuytu_gesture_button) {
+      activationButton = Object.prototype.hasOwnProperty.call(BUTTON_CODES, changes.kuytu_gesture_button.newValue)
+        ? changes.kuytu_gesture_button.newValue : 'right';
+      gesture = null;
+    }
+    if (changes.kuytu_gesture_wheel_enabled) {
+      wheelGesturesEnabled = changes.kuytu_gesture_wheel_enabled.newValue !== false;
     }
   });
 })();
