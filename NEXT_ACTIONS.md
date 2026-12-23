@@ -62,6 +62,16 @@
 - [ ] Uzak araçları çalıştırma için ayrı yetki/kapsam protokolü, süreç denetimi ve loglar.
 - [ ] Aktif araçların her biri için Scan Center ile ortak açık kapsam/yetki kapısı.
 
+## Aşama 2B — Tarayıcı verisi içe aktarma
+
+- [ ] `docs/BROWSER_MIGRATION.md` şartnamesine göre ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil algılama, veri türü bazında seçim, açık onay ve aktarım raporu.
+- [ ] Firefox kaynak profillerinden yer imleri, geçmiş, parolalar, çerezler ve açık sekmeleri Gecko'nun yerleşik migrator altyapısıyla aktar; ESR sürümünde her veri türünü doğrula.
+- [ ] Brave ve Chromium profil keşfi ile standart veri aktarımını bağla; çerez/parola çözümünü yalnızca işletim sistemi anahtarlığı izin veriyorsa yap, aksi durumda güvenli biçimde atla.
+- [ ] Brave oturum verisinden sekme gruplarını (ad, renk, sıra) ve her grubun sekmelerini ayrı aktar; grup eşleşmesi başarısızsa sekmeleri kaybetmeden grup dışı aç.
+- [ ] Çerez ve parola aktarımını ayrı, varsayılan kapalı onaylara bağla; hiçbir hassas veriyi loglama veya ağa gönderme.
+- [ ] Firefox, Brave ve Chromium'un kopya profilleriyle aktarım/çakışma/bozuk oturum/anahtarlık kilitli testleri.
+- [ ] Aktarım tamamlanma raporu ve yinelenen kayıt davranışı.
+
 ## Aşama 3 — Kullanıcı deneyimi
 
 - [ ] Özgün Kuytu arayüzü; dikey sekme düzeni opsiyonel.
