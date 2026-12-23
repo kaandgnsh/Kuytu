@@ -2,15 +2,45 @@
 
 **Kuytu is a standalone desktop web browser, not a Firefox or LibreWolf extension.**
 
-## Current status
+Kuytu is a Linux desktop browser with its own Chromium-based QtWebEngine views, application window and user profile. It does not require Firefox/LibreWolf and never uses their profiles.
 
-The project is migrating from an earlier WebExtension prototype to a standalone browser architecture. The first desktop shell has been added with PySide6 and QtWebEngine. It has its own window and persistent profile and does not require an existing LibreWolf/Firefox installation.
+## Features
 
-This is an early development shell, not a daily-driver browser release. Bookmarks, history UI, permission management, safe download confirmation, private windows, update delivery and Kuytu-specific features are not complete.
+- [x] Tabs, tab reordering, back/forward/reload/stop.
+- [x] Address and search bar; DuckDuckGo, Brave Search and Google choices.
+- [x] Dedicated persistent profile, cookies, cache and session tab restore.
+- [x] SQLite browsing history and bookmarks.
+- [x] Download confirmation, filename sanitization, collision protection and downloads list.
+- [x] Private windows backed by a temporary/off-the-record WebEngine profile.
+- [x] Site permission prompts; deny permissions on non-HTTPS origins except localhost development.
+- [x] DNT/GPC headers, mixed-content blocking, WebRTC public-interface restriction and disabled DNS prefetch.
+- [x] PDF viewing and print-to-PDF.
+- [x] Keyboard shortcuts, find-in-page, zoom and URL launch support.
+- [x] Local user installation and removal scripts for CachyOS/Arch.
 
-## Run from source
+## Install on CachyOS / Arch
 
-Python 3.10+ is required. From the repository root:
+Python 3 with venv support is required. From the repository directory:
+
+```bash
+bash install.sh
+```
+
+The installer installs Kuytu into `~/.local/share/kuytu/venv`, creates `~/.local/bin/kuytu-browser` and adds a desktop entry. Launch it from the desktop menu or:
+
+```bash
+~/.local/bin/kuytu-browser https://example.com
+```
+
+Uninstall:
+
+```bash
+bash uninstall.sh
+```
+
+The uninstaller removes the application profile and program files, but leaves downloaded files untouched.
+
+## Development setup
 
 ```bash
 python3 -m venv .venv
@@ -20,33 +50,30 @@ python -m pip install -e .
 ./kuytu-browser
 ```
 
-The first install downloads PySide6/QtWebEngine dependencies. Browser data is stored in a dedicated Kuytu profile under Qt's AppDataLocation.
-
 ## Architecture
 
 - Desktop shell: Python + PySide6 / Qt 6.
 - Rendering engine: QtWebEngine (Chromium-based).
-- Profile: dedicated persistent Kuytu storage and cache.
+- Profile/history: dedicated Kuytu disk profile and SQLite database.
 - Architecture notes: [Standalone browser architecture](docs/standalone-browser-architecture.md).
 
-## Not yet complete
+## Known limitations / not yet implemented
 
-- [ ] Bookmarks, history, downloads UI and download confirmation.
-- [ ] Permission manager and private windows.
-- [ ] Privacy/security settings, DNS and routing policies.
-- [ ] Tor integration and verified leak/kill-switch tests.
-- [ ] Native split view, workspaces and mouse gestures.
+- [ ] Firefox WebExtensions compatibility or extension store.
+- [ ] Built-in ad/tracker filter lists and advanced content filtering.
+- [ ] Tor, verified kill-switch and DNS/WebRTC/IPv6 leak testing.
+- [ ] Tab groups, tiled workspaces and mouse gestures.
 - [ ] SponsorBlock and YouTube recommendation controls.
-- [ ] Web archives, automatic power saver and pentest tools.
-- [ ] Arch/CachyOS packaging, desktop entry, icon and uninstall.
-- [ ] GPU/VA-API, DRM/Widevine, codec and compatibility testing.
-- [ ] Security review and real desktop validation.
+- [ ] Web archives and automatic energy saver.
+- [ ] Password manager, sync and automatic updates.
+- [ ] DRM/Widevine, codec, GPU/VA-API and hardware acceleration matrix.
+- [ ] Security audit and end-to-end testing on a real CachyOS desktop.
+
+**Security note:** DNT and GPC headers do not force websites to honor them. The WebRTC setting reduces exposure of local interfaces but is not a VPN/Tor kill-switch or a complete leak-prevention guarantee. Tor, DRM and hardware acceleration are not claimed as supported until verified.
 
 ## Legacy prototype
 
-The extension/, XPI, web-ext, Native Messaging and LibreWolf installation files belong to the previous extension prototype. They are not part of the new browser shell and do not install the standalone browser. Portable Python security components will be reviewed for reuse.
-
-**The old install.sh and install-release.sh scripts now exit with a warning and cannot install the legacy extension.** They have been disabled so they cannot install the legacy extension by mistake. Use ./kuytu-browser for the current development shell.
+The `extension/`, XPI, `web-ext`, Native Messaging and Firefox/LibreWolf integration belong to the previous WebExtension prototype. They are not part of the new browser runtime.
 
 ## License
 
