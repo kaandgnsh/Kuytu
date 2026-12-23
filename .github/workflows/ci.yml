@@ -39,6 +39,8 @@ jobs:
         run: |
           npm install --global web-ext@10
           web-ext lint --source-dir extension
+          web-ext run --help | grep -q -- '--firefox-profile'
+          web-ext sign --help >/dev/null
 
       - name: Run routing regression tests
         run: node --test tests/*.test.js
