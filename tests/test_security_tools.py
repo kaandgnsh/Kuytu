@@ -252,8 +252,12 @@ class SecurityToolsTests(unittest.TestCase):
         run.assert_not_called()
 
     def test_docker_lab_preflight_is_exposed_and_wired_in_security_tools_panel(self):
+        self.daemon.lab_environment_status = mock.Mock(return_value={
+            "available": False, "ready": False, "reason": "mocked",
+        })
         response = self.daemon.handle({"id": 77, "cmd": "lab_environment_status"})
         self.assertTrue(response["ok"])
+        self.daemon.lab_environment_status.assert_called_once_with()
         html = (ROOT / "extension" / "ui" / "sidebar.html").read_text(encoding="utf-8")
         js = (ROOT / "extension" / "ui" / "sidebar.js").read_text(encoding="utf-8")
         self.assertIn('id="lab-environment-refresh"', html)
