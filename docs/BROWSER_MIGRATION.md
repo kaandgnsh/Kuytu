@@ -54,6 +54,7 @@ Brave, Chrome, Chromium, Vivaldi, Opera ve Edge otomatik profil aktarımı `Book
 - **Brave/Chrome/Chromium çerez ve parolaları (Linux):** İlgili menü eylemini seç. Çerez için `Network/Cookies` ya da `Cookies`; parola için `Login Data` veritabanı seçilir.
 - Firefox ve Chromium kaynak tarayıcıları kapalı olmalı. Tüm kaynak veritabanları salt okunur açılır. Chromium verileri için Kuytu yalnızca ilgili tarayıcının OS anahtarlığı girdisini (`Brave Safe Storage`, `Chrome Safe Storage`, `Chromium Safe Storage`) Secret Service veya KWallet üzerinden ister.
 - Yalnızca Linux Chromium ailesinde anahtarlık tabanlı `v11` AES-CBC kayıtları desteklenir. `v12`/`v20`, tanınmayan şifreleme biçimleri ve partitioned Chromium çerezleri atlanır; parola/çerez değerleri loglanmaz. Anahtarlık erişilemiyorsa güvenli hata verilir.
+- Çerez son kullanma zamanları hedef Gecko API'sinin milisaniye birimine dönüştürülür: Chromium Windows-epoch mikrosaniyeleri; Firefox'un eski saniye ve yeni milisaniye `cookies.sqlite` şemaları ayrı ayrı tanınır. Chromium SameSite `Unspecified/None/Lax/Strict` değerleri Gecko enum'larına eşlenir; Gecko'nun reddettiği çerezler başarı sayılmaz.
 - Çerezler ve parolalar ayrı menü eylemleri ve ayrı kullanıcı onayıyla aktarılır. Parolalar Kuytu'nun yerel parola kasasına kaydedilir.
 
 ### Açık sekmeleri içe aktarma
