@@ -47,7 +47,7 @@ ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` �
 - **Firefox çerezleri:** Araçlar > Firefox çerezlerini aktar; kaynak profildeki `cookies.sqlite` dosyasını seç. Private browsing ve userContext/container çerezleri atlanır.
 - **Brave/Chrome/Chromium çerez ve parolaları (Linux):** İlgili menü eylemini seç. Çerez için `Network/Cookies` ya da `Cookies`; parola için `Login Data` veritabanı seçilir.
 - Firefox ve Chromium kaynak tarayıcıları kapalı olmalı. Tüm kaynak veritabanları salt okunur açılır. Chromium verileri için Kuytu yalnızca ilgili tarayıcının OS anahtarlığı girdisini (`Brave Safe Storage`, `Chrome Safe Storage`, `Chromium Safe Storage`) Secret Service veya KWallet üzerinden ister.
-- Yalnızca Linux Chromium `v10`/`v11` AES-CBC kayıtları desteklenir. `v11`/`v20`, tanınmayan şifreleme biçimleri ve partitioned çerezler atlanır; parola/çerez değerleri loglanmaz. Anahtarlık erişilemiyorsa güvenli hata verilir.
+- Yalnızca Linux Chromium `v10`/`v11` AES-CBC kayıtları desteklenir. `v12`/`v20`, tanınmayan şifreleme biçimleri ve partitioned Chromium çerezleri atlanır; parola/çerez değerleri loglanmaz. Anahtarlık erişilemiyorsa güvenli hata verilir.
 - Çerezler ve parolalar ayrı menü eylemleri ve ayrı kullanıcı onayıyla aktarılır. Parolalar Kuytu'nun yerel parola kasasına kaydedilir.
 
 ### Açık sekmeleri içe aktarma
@@ -63,8 +63,8 @@ ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` �
 | Kaynak | Standart profil verisi | Açık sekmeler | Sekme grupları |
 |---|---|---|---|
 | Firefox | `places.sqlite` yer imi/klasör/geçmiş + `cookies.sqlite`; parola aktarımı henüz tamamlanmadı | Destekleniyor; güvenli HTTP/HTTPS URL'leri | Destekleniyor; ad/renk/daraltılmış durumu |
-| Brave | Yerleşik migrator: yer imleri/geçmiş/form verisi; Linux'ta parola/çerez için özel `v10` OS-keyring okuyucusu | SNSS v1/v3; v5 şifreli sürüm desteklenmiyor | SNSS v1/v3 metadata'sı; v5 şifreli sürüm desteklenmiyor |
-| Chromium / Chrome | Yerleşik migrator + Linux `v10` OS-keyring çerez/parola okuyucusu | SNSS v1/v3 okuyucu | SNSS v1/v3 metadata'sı |
+| Brave | Yerleşik migrator: yer imleri/geçmiş/form verisi; Linux'ta parola/çerez için özel `v10`/`v11` OS-keyring okuyucusu | SNSS v1/v3 + v5/v11 OS-keyring | SNSS v1/v3 + v5/v11 metadata |
+| Chromium / Chrome | Yerleşik migrator + Linux `v10`/`v11` OS-keyring çerez/parola okuyucusu | SNSS v1/v3 + v5/v11 okuyucu | SNSS v1/v3 + v5/v11 metadata |
 | Diğer Chromium tabanlılar | Tanınan profil ve migrator desteği varsa; aksi halde desteklenmiyor olarak göster | Aynı | Grup metadata biçimi doğrulanmadan vaat edilmez |
 
 ## Uygulama sırası ve kabul kriterleri
