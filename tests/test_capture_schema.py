@@ -258,6 +258,65 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         )
         self.assertIn("SC1-REFERRER-UNSAFE-URL", {item[0] for item in findings})
 
+    def test_cors_reflection_with_credentials_is_reported_without_storing_origin(self):
+        findings = proxy_addon.analyze_security_headers(
+            {
+                "content-security-policy": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+                "x-frame-options": "DENY",
+                "x-content-type-options": "nosniff",
+                "strict-transport-security": "max-age=31536000; includeSubDomains",
+                "referrer-policy": "strict-origin-when-cross-origin",
+                "access-control-allow-origin": "https://untrusted.example",
+                "access-control-allow-credentials": "true",
+            },
+            is_https=True,
+            is_html=True,
+            request_origin="https://untrusted.example",
+        )
+        rules = {item[0] for item in findings}
+        self.assertIn("SC1-CORS-REFLECTED-ORIGIN-CREDENTIALS", rules)
+        self.assertIn("SC1-CORS-REFLECTED-ORIGIN-NO-VARY", rules)
+        self.assertNotIn("https://untrusted.example", json.dumps(findings))
+
+    def test_cors_reflection_with_vary_origin_is_reported_without_cache_warning(self):
+        findings = proxy_addon.analyze_security_headers(
+            {
+                "content-security-policy": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+                "x-frame-options": "DENY",
+                "x-content-type-options": "nosniff",
+                "strict-transport-security": "max-age=31536000; includeSubDomains",
+                "referrer-policy": "strict-origin-when-cross-origin",
+                "access-control-allow-origin": "https://app.example",
+                "access-control-allow-credentials": "true",
+                "vary": "Accept-Encoding, Origin",
+            },
+            is_https=True,
+            is_html=True,
+            request_origin="https://app.example",
+        )
+        rules = {item[0] for item in findings}
+        self.assertIn("SC1-CORS-REFLECTED-ORIGIN-CREDENTIALS", rules)
+        self.assertNotIn("SC1-CORS-REFLECTED-ORIGIN-NO-VARY", rules)
+
+    def test_cors_reflection_without_credentials_is_not_reported_as_credentialed(self):
+        findings = proxy_addon.analyze_security_headers(
+            {
+                "content-security-policy": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+                "x-frame-options": "DENY",
+                "x-content-type-options": "nosniff",
+                "strict-transport-security": "max-age=31536000; includeSubDomains",
+                "referrer-policy": "strict-origin-when-cross-origin",
+                "access-control-allow-origin": "https://app.example",
+                "vary": "Origin",
+            },
+            is_https=True,
+            is_html=True,
+            request_origin="https://app.example",
+        )
+        rules = {item[0] for item in findings}
+        self.assertNotIn("SC1-CORS-REFLECTED-ORIGIN-CREDENTIALS", rules)
+        self.assertNotIn("SC1-CORS-REFLECTED-ORIGIN-NO-VARY", rules)
+
     def test_security_header_analyser_skips_html_policy_for_non_html(self):
         findings = proxy_addon.analyze_security_headers(
             {"server": "nginx/1.24"},

@@ -160,6 +160,7 @@ def analyze_security_headers(
     headers: dict[str, str],
     is_https: bool,
     is_html: bool = True,
+    request_origin: str | None = None,
 ) -> list[tuple[str, str, str, str]]:
     """Return deterministic passive findings for browser security headers.
 
@@ -311,6 +312,27 @@ def analyze_security_headers(
             "CORS combines wildcard origin with credentials",
             "Browsers reject credentialed CORS responses with wildcard origin; use an explicit origin allowlist.",
         )
+
+    if request_origin and allow_origin == str(request_origin).strip():
+        if allow_credentials == "true":
+            add(
+                "SC1-CORS-REFLECTED-ORIGIN-CREDENTIALS",
+                "medium",
+                "CORS reflects the request Origin and allows credentials",
+                "The response accepted the supplied Origin with credentials; verify it is an explicit trusted-origin allowlist.",
+            )
+        vary_values = {
+            value.strip().lower()
+            for value in normalized.get("vary", "").split(",")
+            if value.strip()
+        }
+        if "origin" not in vary_values:
+            add(
+                "SC1-CORS-REFLECTED-ORIGIN-NO-VARY",
+                "low",
+                "Reflected CORS origin is not covered by Vary",
+                "Add Vary: Origin when Access-Control-Allow-Origin is selected dynamically.",
+            )
 
     referrer_values = [part.strip() for part in normalized.get("referrer-policy", "").lower().split(",") if part.strip()]
     valid_referrer_policies = {
@@ -830,6 +852,7 @@ class KuytuProxyAddon:
             hdrs,
             is_https=flow.request.scheme == "https",
             is_html=is_html,
+            request_origin=flow.request.headers.get("Origin", ""),
         ):
             self._add_finding(flow_id, host, url, rule_id, severity, title, detail)
 
