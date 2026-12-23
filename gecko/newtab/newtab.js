@@ -96,6 +96,7 @@ function renderArtwork(index) {
   if (!artworkItems.length) return;
   artworkIndex = (index + artworkItems.length) % artworkItems.length;
   const artwork = artworkItems[artworkIndex];
+  if (customArtworkObjectUrl && !artwork.isLocal) { URL.revokeObjectURL(customArtworkObjectUrl); customArtworkObjectUrl = null; }
   const image = $("artwork-image");
   document.body.classList.remove("artwork-ready");
   image.onload = () => { if (artworkItems[artworkIndex] === artwork) document.body.classList.add("artwork-ready"); };
