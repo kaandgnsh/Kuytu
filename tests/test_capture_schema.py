@@ -270,6 +270,11 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         pentest.mkdir()
         with self.assertRaisesRegex(FileNotFoundError, "prefs.js"):
             self.daemon.install_pentest_ca(str(pentest))
+        nested = pathlib.Path(self.temp.name) / "pentest" / "ordinary-profile"
+        nested.mkdir(parents=True)
+        (nested / "prefs.js").write_text("// not a named Pentest profile", encoding="utf-8")
+        with self.assertRaises(PermissionError):
+            self.daemon.install_pentest_ca(str(nested))
 
     def test_proxy_start_requires_an_enabled_nonempty_scope(self):
         with self.assertRaisesRegex(ValueError, "enabled scope guard"):

@@ -69,7 +69,7 @@ Expected bind address: `127.0.0.1:18080`. It must not listen on `0.0.0.0`, a LAN
 
 Start the proxy first so mitmproxy generates its CA. Read the CA path from the popup's proxy status (normally `~/.local/state/kuytu/mitmproxy/mitmproxy-ca-cert.pem`).
 
-Create or launch the disposable **Kuytu Pentest** LibreWolf profile and install the CA into that profile only. With NSS tools installed, the equivalent command is:
+Create or launch the disposable **Kuytu Pentest** LibreWolf profile. In Kuytu **Settings → Pentest TLS certificate**, enter the actual profile directory shown by `about:profiles` and choose **Install CA into this profile**. The daemon requires an existing profile with `prefs.js` whose directory name explicitly identifies a Pentest/test profile. With NSS tools installed, the equivalent manual command is:
 
 ```sh
 certutil -A -n "Kuytu Pentest Interception CA" -t "C,," \

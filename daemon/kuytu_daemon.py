@@ -286,11 +286,11 @@ class KuytuDaemon:
 
     def install_pentest_ca(self, profile_dir: str) -> dict[str, Any]:
         p = pathlib.Path(profile_dir).expanduser().resolve()
-        low = str(p).lower()
-        if "normal" in p.name.lower() or "strict" in p.name.lower():
+        profile_name = p.name.lower()
+        if "normal" in profile_name or "strict" in profile_name:
             raise PermissionError("Refusing to install interception CA into normal or strict profile")
-        if "pentest" not in low and "kuytu-m0-test" not in low and "kuytu-test" not in low:
-            raise PermissionError("Profile directory must be an explicit pentest or isolated test profile")
+        if not any(marker in profile_name for marker in ("pentest", "kuytu-m0-test", "kuytu-test")):
+            raise PermissionError("Profile directory name must explicitly identify a pentest or isolated test profile")
         if not p.is_dir() or not (p / "prefs.js").is_file():
             raise FileNotFoundError("Choose an existing LibreWolf profile directory containing prefs.js")
         ca_pem = self.mitm_confdir / "mitmproxy-ca-cert.pem"
