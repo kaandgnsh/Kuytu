@@ -91,4 +91,5 @@ echo 'Launching Kuytu through its isolated private-profile launcher for the runt
 KUYTU_FIREFOX_SOURCE="$source_dir" bash "$repo_root/scripts/gecko-run.sh" --private
 
 bash "$repo_root/scripts/gecko-install.sh" "$source_dir"
+bash "$repo_root/scripts/gecko-verify-install.sh"
 echo 'Kuytu is now available in the desktop application menu.'
