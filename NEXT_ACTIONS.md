@@ -66,7 +66,7 @@
 
 - [x] Gecko araçlar menüsüne “Başka tarayıcıdan veri aktar…” girişi eklendi; native MigrationUtils sihirbazını açar. Derleme hazırlığı kilitli ESR commit'ini doğrular ve modülü browser chrome'a bağlar; gerçek ESR build/runtime testi bekliyor.
 - [x] Ayrıcalıklı Gecko migration UI'si: veri türü bazında menü eylemleri, işlem öncesi açık onay, güvenli dosya sınırları ve aktarım raporları; Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Edge profil keşfi. Gerçek ESR runtime kabul testi bekliyor.
-- [x] Linux otomatik profil aktarımı için birleşik checkbox önizlemesi: kaynak profil ve mevcut veri türleri gösterilir; yer imi/geçmiş/oturum varsayılan seçili, çerez/parola varsayılan kapalı; Firefox doğrudan parola çözümü desteklenmediği için CSV yoluna yönlendirilir.
+- [x] Linux otomatik profil aktarımı için birleşik checkbox önizlemesi: kaynak profil ve mevcut veri türleri gösterilir; yer imi/geçmiş/çerez/parola kayıt sayıları salt-okunur sorgulanır, oturum yedeği varlığı gösterilir; yer imi/geçmiş/oturum varsayılan seçili, çerez/parola varsayılan kapalı; Firefox doğrudan parola çözümü desteklenmediği için CSV yoluna yönlendirilir.
 - [x] Linux'ta Firefox/Brave/Chrome/Chromium/Vivaldi/Opera/Edge standart profil keşfi; çoklu profilde seçim, Chromium oturum/çerez/parola dosyalarını otomatik bulma ve Firefox Places/çerez/oturum yedeklerini tek akışta bulma.
 - [x] Firefox `cookies.sqlite` salt-okunur çerez aktarımı; private browsing ve farklı konteyner çerezleri atlanır.
 - [x] Firefox yer imleri/klasörleri ve geçmişini `places.sqlite` salt-okunur kaynağından içe aktar; içe alınan yer imleri ayrı klasörde gruplanır.
