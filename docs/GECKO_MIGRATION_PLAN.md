@@ -24,7 +24,7 @@ Depo ağacında 88 öğe incelendi. Mevcut çalışma zamanı ve eski prototip:
 ## 2. ESR taban adayı
 
 - 23 Aralık 2026 itibarıyla Mozilla'nın güncel ESR ana hattı Firefox ESR 153; son görülen nokta sürümü 153.9.0 (8 Aralık 2026).
-- Bu sürüm yalnızca başlangıç adayıdır; kullanıcıya sorulmadan kalıcı taban/branch kilidi sayılmaz.
+- ESR 153.9.0, ilk tekrarlanabilir upstream build tabanı olarak `gecko/UPSTREAM.lock` içinde sabitlendi. Bu, gelecekteki güvenlik güncellemelerini durdurmaz; her yeni resmi ESR nokta sürümü ayrıca incelenip kilit yükseltilmelidir.
 - Mozilla'nın resmi GitHub aynasında `FIREFOX_153_9_0esr_RELEASE` etiketi `ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1` commit'ine çözümlendi ve GitHub compare API ile doğrulandı. Sabit başlangıç kaydı: [gecko/UPSTREAM.lock](../gecko/UPSTREAM.lock).
 - Hareketli `esr153` dalı adayı `7449844e030b0ccc15f06f4e708043eb1eceb073`, release tag'inden 320 commit ileride. Bu nedenle bu 320 commit ilk reproducible build'e alınmadı; sonraki resmi ESR nokta sürümüne ait olabilecek değişiklikler ayrı incelenecek. Hareketli dal kaydı [gecko/UPSTREAM.candidate](../gecko/UPSTREAM.candidate) içinde tutulur.
 - Bu kilit yalnızca ilk upstream release tabanıdır; güvenlik güncellemeleri yeni resmi ESR release/tag'leri izlenerek kontrollü şekilde yükseltilmelidir.
