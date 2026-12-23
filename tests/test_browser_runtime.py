@@ -6,7 +6,7 @@ import unittest
 os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu")
 os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QEventLoop, QTimer, QUrl
 from PySide6.QtWidgets import QApplication
 
 from browser.main import KuytuWindow, resolve_input
@@ -35,6 +35,17 @@ class BrowserRuntimeTests(unittest.TestCase):
         self.assertTrue(window.profile.isOffTheRecord())
         self.assertEqual(window.tabs.count(), 1)
         self.assertEqual(window.current_view().url(), QUrl("about:blank"))
+        window.close()
+
+    def test_embedded_webengine_renders_a_local_page(self):
+        window = KuytuWindow(private=True)
+        view = window.current_view()
+        loop = QEventLoop()
+        view.loadFinished.connect(lambda _ok: loop.quit())
+        view.setHtml("<html><head><title>Kuytu smoke</title></head><body>rendered</body></html>")
+        QTimer.singleShot(8000, loop.quit)
+        loop.exec()
+        self.assertEqual(view.title(), "Kuytu smoke")
         window.close()
 
     def test_normal_profile_is_persistent_and_uses_its_own_storage(self):
