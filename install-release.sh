@@ -3,6 +3,11 @@
 # License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 set -euo pipefail
+
+# Legacy installer: this installs the retired Firefox/LibreWolf extension prototype.
+echo "Bu betik eski Firefox/LibreWolf uzantı prototipine aittir; bağımsız Kuytu tarayıcısını kurmaz." >&2
+echo "Bağımsız tarayıcı geliştirme sürümünü başlatmak için depo kökünde ./kuytu-browser çalıştır." >&2
+exit 2
 umask 077
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
