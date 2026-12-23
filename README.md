@@ -49,6 +49,17 @@ After installation, run from the repository root:
 
 The launcher starts LibreWolf with the extension temporarily installed in a disposable development profile. Use `./kuytu run --npx` to download `web-ext` through npm on first use, or pass `--browser /absolute/path/to/librewolf` to select a browser binary.
 
+For Pentest testing, create and launch an isolated profile once to generate its `prefs.js`:
+
+    ./kuytu profile create pentest
+    ./kuytu profile launch pentest
+
+Close LibreWolf, then start a disposable development session copied from that profile:
+
+    ./kuytu run --firefox-profile "$HOME/.librewolf/Kuytu Profiles/Kuytu Pentest"
+
+`web-ext` copies the source profile into a temporary profile; changes from the development session are not written back. In Kuytu settings, install the interception CA into the source `Kuytu Pentest` profile path. After the CA is created and imported, close the browser and run the same command again so the new temporary profile inherits the trusted CA.
+
 This is a development session: the temporary extension installation ends when that browser session closes. Persistent daily use requires a Mozilla-signed XPI, which requires an AMO account and API credentials. Kuytu does not disable extension-signature enforcement or weaken browser policy.
 
 To request a Mozilla-signed unlisted XPI for self-distribution, set the AMO API credentials in the current shell only (never commit or store them in the repository):
