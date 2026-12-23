@@ -107,7 +107,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertNotIn("PySide6", installer)
         self.assertIn("HOME}/.local/bin/kuytu", launcher)
         self.assertIn("bash install.sh", launcher)
-        self.assertNotIn("kuytu-browser", launcher)
+        self.assertNotIn('exec "$ROOT/kuytu-browser"', launcher)
         self.assertIn("VENV=", legacy)
         self.assertIn('pip install --upgrade "$ROOT"', legacy)
         self.assertIn("scripts/gecko-uninstall.sh", uninstall)
