@@ -5,12 +5,13 @@
 
 import pathlib
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "daemon"))
-from kuytu_daemon import KuytuDaemon
+from kuytu_daemon import KuytuDaemon, read_installed_package_version
 
 
 class SecurityToolsTests(unittest.TestCase):
@@ -25,6 +26,31 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertIn("hashcat", ids)
         self.assertIn("nuclei", ids)
         self.assertIn(result["family"], {"debian", "arch", "other"})
+
+    def test_debian_package_version_is_read_from_local_status_database(self):
+        with tempfile.TemporaryDirectory() as temp:
+            status = pathlib.Path(temp) / "status"
+            status.write_text(
+                "Package: nmap\\nStatus: install ok installed\\nVersion: 7.95+dfsg-1\\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                read_installed_package_version("nmap", "debian", dpkg_status_path=status),
+                "7.95+dfsg-1",
+            )
+
+    def test_arch_package_version_is_read_from_local_database(self):
+        with tempfile.TemporaryDirectory() as temp:
+            package_dir = pathlib.Path(temp) / "nmap-7.95-1"
+            package_dir.mkdir()
+            (package_dir / "desc").write_text(
+                "%NAME%\\nnmap\\n\\n%VERSION%\\n7.95-1\\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                read_installed_package_version("nmap", "arch", pacman_local_dir=pathlib.Path(temp)),
+                "7.95-1",
+            )
 
     def test_hydra_helper_is_loopback_only_and_preview_only(self):
         result = self.daemon.hydra_lab_helper({"host": "127.0.0.1", "service": "ssh", "port": 2222})
