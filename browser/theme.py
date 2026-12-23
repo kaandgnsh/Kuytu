@@ -79,7 +79,6 @@ QTabBar::tab:selected {
     border-color: #3a4b3e;
 }
 QTabBar::tab:hover:!selected { background: #1d2720; color: #dce7df; }
-QTabBar::close-button { image: none; }
 QStatusBar {
     background: #141916;
     color: #9eaaa2;
