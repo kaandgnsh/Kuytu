@@ -53,8 +53,6 @@ def resolve_input(value: str, search_template: str = DEFAULT_SEARCH) -> QUrl:
         return QUrl.fromUserInput(value)
     if parsed.scheme == "about" and value.lower() == "about:blank":
         return QUrl("about:blank")
-    if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", value):
-        return QUrl(search_template.format(query=quote(value, safe="")))
     host_port = re.fullmatch(
         r"(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?(?:/[^\s]*)?",
         value,
@@ -63,6 +61,8 @@ def resolve_input(value: str, search_template: str = DEFAULT_SEARCH) -> QUrl:
         candidate = QUrl.fromUserInput("https://" + value)
         if candidate.scheme() == "https" and candidate.host():
             return candidate
+    if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", value):
+        return QUrl(search_template.format(query=quote(value, safe="")))
     return QUrl(search_template.format(query=quote(value, safe="")))
 
 
@@ -92,10 +92,17 @@ class BrowserPage(QWebEnginePage):
         if scheme in {"mailto", "tel"}:
             QDesktopServices.openUrl(url)
             return False
-        if scheme == "about" and url.toString().lower() == "about:blank":
+        if scheme == "about" and url.toString().lower() in {"about:blank", "about:srcdoc"}:
             return True
-        # Do not let web content navigate the browser to file:, data:, javascript:,
-        # chrome: or arbitrary custom schemes.
+        # Embedded data/blob documents are normal web content. Keep the stricter
+        # scheme policy for top-level navigations, while allowing Chromium's
+        # internal PDF viewer page.
+        if not is_main_frame and scheme in {"data", "blob", "filesystem", "chrome-extension"}:
+            return True
+        if scheme in {"blob", "chrome-extension"}:
+            return True
+        # Do not let top-level web content navigate the browser to file:, data:,
+        # javascript: or arbitrary custom schemes.
         self.window.statusBar().showMessage("Güvenlik nedeniyle bu adres engellendi.", 4000)
         return False
 
@@ -225,7 +232,7 @@ class KuytuWindow(QMainWindow):
         self.profile.downloadRequested.connect(self.on_download_requested)
 
         web_settings = self.profile.settings()
-        web_settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows, True)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows, False)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
         # Keep the built-in Chromium PDF viewer available; external legacy plugins
