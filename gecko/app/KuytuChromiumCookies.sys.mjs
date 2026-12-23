@@ -275,7 +275,7 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
   const { Sqlite } = ChromeUtils.importESModule(
     "resource://gre/modules/Sqlite.sys.mjs"
   );
-  const secret = await getBrowserSafeStorageSecret(browserKey);
+  const secret = await getLinuxChromiumSafeStorageSecret(browserKey);
   const aesKey = await deriveLinuxCookieKey(secret);
   let database;
   let imported = 0;
