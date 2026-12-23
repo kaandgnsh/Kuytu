@@ -1,0 +1,35 @@
+# Kuytu Security Tools
+
+## Supported environments
+
+The local daemon detects Linux distribution metadata from `/etc/os-release` and selects a package-manager family:
+
+- **Kali / Debian / Ubuntu:** APT.
+- **BlackArch / Arch / CachyOS / Manjaro:** Pacman.
+- Other distributions: read-only binary discovery remains available; no package command is proposed.
+
+This is detection and command planning, not a promise that every package name exists in every derivative. The user reviews and runs any suggested package command. Kuytu never invokes sudo or a package manager automatically.
+
+## Tool catalogue
+
+The panel discovers installed binaries for network discovery (Nmap, Masscan), packet analysis (Wireshark, tcpdump), web testing (Burp Suite, OWASP ZAP, FFUF, Gobuster, SQLmap, Nikto, WhatWeb), authentication and offline hash auditing (Hydra, John the Ripper, Hashcat), validation and vulnerability checks (Metasploit, Nuclei, Greenbone), TLS/DNS/OSINT (sslscan, testssl.sh, dig, whois, Amass, Subfinder), malware scanning (ClamAV), and isolated runtime support (Docker).
+
+Availability is based on executable discovery in PATH. A missing binary does not imply the package is available in the configured repositories. GUI launch, service lifecycle and per-tool version compatibility remain future work.
+
+## Hydra Lab Helper
+
+The current helper is deliberately a **command preview only**. It accepts loopback addresses only (`127.0.0.1`, `::1`, `localhost`), a bounded service allowlist and a valid port. It inserts placeholders for the lab username and wordlist, and never executes Hydra. It is intended for an isolated local training target, not real accounts or external hosts.
+
+The helper is not a credential testing engine. For approved engagement work, use the separate authorization record and scope controls already enforced by Scan Center and Repeater; those controls do not turn this loopback helper into a remote password-guessing interface.
+
+## Next engineering gates
+
+- [ ] Validate Kali and BlackArch package names against their live repositories.
+- [ ] Add distro-specific package metadata and package version reporting.
+- [ ] Add safe GUI launch adapters and lifecycle supervision for supported tools.
+- [ ] Add VM/container lab profiles with explicit network isolation.
+- [ ] Add structured job output, cancellation and audit logs.
+- [ ] Add tool-specific authorization policies before any active tool can run.
+- [ ] Runtime-test Native Messaging on CachyOS, Kali and BlackArch.
+
+No tool is considered runtime-integrated merely because it appears in the catalogue.
