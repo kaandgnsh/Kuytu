@@ -191,6 +191,53 @@ class HistoryDialog(QDialog):
         return item.data(Qt.ItemDataRole.UserRole) if item else None
 
 
+class BookmarksDialog(QDialog):
+    def __init__(self, store: BrowserStore, parent=None):
+        super().__init__(parent)
+        self.store = store
+        self.setWindowTitle("Yer imleri")
+        self.resize(700, 460)
+        layout = QVBoxLayout(self)
+        self.items = QListWidget()
+        self.items.itemDoubleClicked.connect(self.accept)
+        layout.addWidget(self.items)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        edit = buttons.addButton("Başlığı düzenle", QDialogButtonBox.ButtonRole.ActionRole)
+        remove = buttons.addButton("Sil", QDialogButtonBox.ButtonRole.DestructiveRole)
+        edit.clicked.connect(self.edit_selected)
+        remove.clicked.connect(self.remove_selected)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.refresh()
+
+    def refresh(self):
+        self.items.clear()
+        for row in self.store.bookmarks():
+            item = QListWidgetItem(f"{row['title'] or row['url']}\n{row['url']}")
+            item.setData(Qt.ItemDataRole.UserRole, row["url"])
+            self.items.addItem(item)
+
+    def selected_url(self):
+        item = self.items.currentItem()
+        return item.data(Qt.ItemDataRole.UserRole) if item else None
+
+    def edit_selected(self):
+        url = self.selected_url()
+        if not url:
+            return
+        current = next((row["title"] for row in self.store.bookmarks() if row["url"] == url), "")
+        title, ok = QInputDialog.getText(self, "Yer imi başlığı", "Başlık:", text=current)
+        if ok:
+            self.store.add_bookmark(url, title)
+            self.refresh()
+
+    def remove_selected(self):
+        url = self.selected_url()
+        if url:
+            self.store.remove_bookmark(url)
+            self.refresh()
+
+
 class PermissionsDialog(QDialog):
     def __init__(self, profile: QWebEngineProfile, parent=None):
         super().__init__(parent)
@@ -877,6 +924,23 @@ class KuytuWindow(QMainWindow):
 
         dialog.items.itemDoubleClicked.connect(open_history_item)
         dialog.exec()
+
+    def show_bookmarks(self):
+        if self.ephemeral or not self.store:
+            self.statusBar().showMessage("Bu profilde kalıcı yer imi bulunmuyor.", 3000)
+            return
+        dialog = BookmarksDialog(self.store, self)
+
+        def open_bookmark(_item):
+            url = dialog.selected_url()
+            if url:
+                self.current_view().setUrl(QUrl(url))
+                dialog.accept()
+
+        dialog.items.itemDoubleClicked.connect(open_bookmark)
+        dialog.exec()
+        self.refresh_bookmarks_toolbar()
+        self.refresh_bookmarks_menu()
 
     def show_permissions(self):
         dialog = PermissionsDialog(self.profile, self)
