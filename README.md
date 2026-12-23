@@ -2,7 +2,7 @@
 
 Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware routing and security-professional workflows. It is not a browser fork; it is designed to run on top of an upstream LibreWolf installation.
 
-**Status:** foundation and capture-pipeline work in progress. The technical specification is broader than the implemented software. Unimplemented features must not be treated as available.
+**Version:** 0.2.0 release candidate (unsigned, not stable). Do not treat it as a stable daily-use release until native LibreWolf integration, Mozilla signing and Linux desktop verification are complete. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Implemented foundation
 
