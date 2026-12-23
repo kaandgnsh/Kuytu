@@ -538,8 +538,13 @@ async function copyToolsInstallCommand() {
 
 async function previewToolAssist() {
   try {
-    const result = await daemon('tool_assist', { tool: $('tool-assist-select').value });
-    $('tool-assist-title').textContent = result.title;
+    const selectedTool = $('tool-assist-select').value;
+    const [result, inventory] = await Promise.all([
+      daemon('tool_assist', { tool: selectedTool }),
+      daemon('tools_inventory')
+    ]);
+    const installedTool = (inventory.tools || []).find((item) => item.id === selectedTool);
+    $('tool-assist-title').textContent = result.title + (installedTool && installedTool.installed ? ' · Kurulu' : ' · Kurulu değil');
     $('tool-assist-title').hidden = false;
     const modeLabels = {
       'active-loopback': 'Yerel laboratuvar hedefi',
