@@ -629,6 +629,9 @@ async function importFirefoxProfileAutomatically() {
       report.push(`Oturum aktarımı başarısız: ${error.message}`);
     }
   }
+  if (!report.length) {
+    report.push("Hiçbir veri türü aktarılmadı; tüm işlemler iptal edilmiş olabilir.");
+  }
   Services.prompt.alert(window, "Firefox profil aktarımı raporu", report.join("\\n\\n"));
 }
 
