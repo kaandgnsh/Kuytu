@@ -166,6 +166,11 @@ const firefox = parseFirefoxSessionState({
     tabs: [
       { entries: [{ url: "https://second-window.example/", title: "Second window" }], index: 1 },
     ],
+  }, {
+    isPrivate: true,
+    tabs: [
+      { entries: [{ url: "https://private.example/", title: "Private tab" }], index: 1 },
+    ],
   }],
 });
 assert.equal(firefox.tabs.length, 3);
@@ -177,7 +182,7 @@ assert.equal(firefox.groups[0].collapsed, true);
 assert.equal(firefox.tabs[1].pinned, true);
 assert.equal(firefox.tabs[2].sourceWindowId, 1);
 assert.equal(firefox.tabs[2].url, "https://second-window.example/");
-assert.equal(firefox.ignoredUnsafeOrEmptyTabs, 2);
+assert.equal(firefox.ignoredUnsafeOrEmptyTabs, 3);
 
 
 
