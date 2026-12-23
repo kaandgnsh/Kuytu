@@ -160,6 +160,75 @@ function collectChromiumBookmarkURLs(nodes, output = []) {
   return output;
 }
 
+async function queryExistingChromiumBookmarkFolders(PlacesUtils) {
+  const folders = new Map();
+  const db = await PlacesUtils.promiseDBConnection();
+  const rows = await db.executeCached(
+    `SELECT child.guid, parent.guid AS parent_guid, child.title
+       FROM moz_bookmarks child
+       JOIN moz_bookmarks parent ON parent.id = child.parent
+      WHERE child.type = 2`
+  );
+  for (const row of rows) {
+    const parentGuid = row.getResultByName("parent_guid");
+    const title = row.getResultByName("title");
+    folders.set(`${parentGuid}\\u0000${title}`, row.getResultByName("guid"));
+  }
+  return folders;
+}
+
+async function mergeChromiumBookmarkNodes(PlacesUtils, parentGuid, nodes, folderMap, existingURLs) {
+  let pending = [];
+  let imported = 0;
+  let importedURLs = 0;
+  const flush = async () => {
+    if (!pending.length) return;
+    const children = pending;
+    pending = [];
+    await PlacesUtils.bookmarks.insertTree(
+      { guid: parentGuid, children },
+      { fixupOrSkipInvalidEntries: true }
+    );
+    imported += children.length;
+  };
+
+  for (const node of nodes || []) {
+    if (node.type === 2) {
+      await flush();
+      const key = `${parentGuid}\\u0000${node.title}`;
+      let folderGuid = folderMap.get(key);
+      if (!folderGuid) {
+        const folder = await PlacesUtils.bookmarks.insert({
+          parentGuid,
+          type: PlacesUtils.bookmarks.TYPE_FOLDER,
+          title: node.title,
+        });
+        folderGuid = folder.guid;
+        folderMap.set(key, folderGuid);
+        imported++;
+      }
+      const childResult = await mergeChromiumBookmarkNodes(
+        PlacesUtils,
+        folderGuid,
+        node.children || [],
+        folderMap,
+        existingURLs
+      );
+      imported += childResult.imported;
+      importedURLs += childResult.importedURLs;
+      continue;
+    }
+    if (node.type === 1) {
+      if (existingURLs.has(node.url)) continue;
+      existingURLs.add(node.url);
+      importedURLs++;
+    }
+    pending.push(node);
+  }
+  await flush();
+  return { imported, importedURLs };
+}
+
 async function fetchChromiumBookmarkChildren(PlacesUtils, parentGuid) {
   const children = [];
   await PlacesUtils.bookmarks.fetch({ parentGuid }, item => children.push(item));
@@ -223,43 +292,38 @@ export async function importChromiumBookmarks(bookmarksPath, sourceLabel = "Chro
   const tree = buildChromiumBookmarkTree(bookmarks, sourceLabel);
   if (!tree.length) return { imported: 0, skippedDuplicates: 0 };
   const sourceBookmarkURLs = collectChromiumBookmarkURLs(tree);
-    const uniqueURLs = [...new Set(sourceBookmarkURLs)];
-  const existingURLs = await queryExistingChromiumBookmarkURLs(PlacesUtils, uniqueURLs);
-  const filteredTree = filterNewChromiumBookmarkTree(tree, existingURLs);
-  if (!filteredTree.length) return { imported: 0, skippedDuplicates: sourceBookmarkURLs.length };
-  const wrapperTitle = filteredTree[0].title;
+  const existingURLs = await queryExistingChromiumBookmarkURLs(
+    PlacesUtils,
+    [...new Set(sourceBookmarkURLs)]
+  );
   const menuChildren = await fetchChromiumBookmarkChildren(
     PlacesUtils,
     PlacesUtils.bookmarks.menuGuid
   );
   let wrapper = menuChildren.find(item =>
-    item.type === PlacesUtils.bookmarks.TYPE_FOLDER && item.title === wrapperTitle
+    item.type === PlacesUtils.bookmarks.TYPE_FOLDER && item.title === tree[0].title
   );
+  let imported = 0;
   if (!wrapper) {
     wrapper = await PlacesUtils.bookmarks.insert({
       parentGuid: PlacesUtils.bookmarks.menuGuid,
       type: PlacesUtils.bookmarks.TYPE_FOLDER,
-      title: wrapperTitle,
+      title: tree[0].title,
     });
+    imported++;
   }
-  const existingRoots = await fetchChromiumBookmarkChildren(PlacesUtils, wrapper.guid);
-  let imported = 0;
-  for (const root of filteredTree[0].children) {
-    const existingRoot = existingRoots.find(item =>
-      item.type === PlacesUtils.bookmarks.TYPE_FOLDER && item.title === root.title
-    );
-    const inserted = await PlacesUtils.bookmarks.insertTree(
-      existingRoot
-        ? { guid: existingRoot.guid, children: root.children }
-        : { guid: wrapper.guid, children: [root] },
-      { fixupOrSkipInvalidEntries: true }
-    );
-    const insertedItems = Array.isArray(inserted) ? inserted : [];
-    imported += insertedItems.reduce((count, item) => count + countTree(item), 0);
-  }
+  const folderMap = await queryExistingChromiumBookmarkFolders(PlacesUtils);
+  const merged = await mergeChromiumBookmarkNodes(
+    PlacesUtils,
+    wrapper.guid,
+    tree[0].children || [],
+    folderMap,
+    existingURLs
+  );
+  imported += merged.imported;
   return {
     imported,
-    skippedDuplicates: sourceBookmarkURLs.length - collectChromiumBookmarkURLs(filteredTree).length,
+    skippedDuplicates: sourceBookmarkURLs.length - merged.importedURLs,
   };
 }
 
