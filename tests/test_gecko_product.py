@@ -65,6 +65,13 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("kuytu-pentest.desktop", desktop)
         self.assertIn("kuytu-private.desktop", desktop)
 
+    def test_one_command_setup_runs_checkout_bootstrap_and_build(self):
+        setup = self.read("scripts/gecko-setup.sh")
+        self.assertIn("gecko-checkout.sh", setup)
+        self.assertIn("./mach bootstrap", setup)
+        self.assertIn("gecko-build.sh", setup)
+        self.assertIn("Firefox for Desktop", setup)
+
     def test_branding_helper_is_pinned_and_preserves_upstream_directory(self):
         helper = self.read("scripts/gecko-prepare-branding.sh")
         self.assertIn("git -C", helper)
