@@ -622,6 +622,19 @@ async function importFirefoxProfileAutomatically() {
   const hasPlaces = await IOUtils.exists(placesPath);
   const hasCookies = await IOUtils.exists(cookiesPath);
   const hasSession = Boolean(sessionPath);
+  let parsedSessionPreview = null;
+  let sessionPreview = "Oturum yedeği bulunamadı";
+  if (sessionPath) {
+    try {
+      const info = await IOUtils.stat(sessionPath);
+      if (info.size > 64 * 1024 * 1024) throw new Error("64 MiB sınırı");
+      const raw = await IOUtils.readUTF8(sessionPath, { decompress: true });
+      parsedSessionPreview = parseFirefoxSessionState(JSON.parse(raw));
+      sessionPreview = `${parsedSessionPreview.tabs.length} sekme, ${parsedSessionPreview.groups.length} grup — ${PathUtils.filename(sessionPath)}`;
+    } catch (error) {
+      sessionPreview = `${PathUtils.filename(sessionPath)} bulundu; önizleme okunamadı (${error.message})`;
+    }
+  }
   if (!hasPlaces && !hasCookies && !hasSession) {
     Services.prompt.alert(window, "Firefox profili boş", "Seçilen profilde aktarılabilir yer imi, geçmiş, çerez veya oturum verisi bulunamadı.");
     return;
@@ -662,7 +675,7 @@ async function importFirefoxProfileAutomatically() {
     items: [
       { id: "bookmarks", label: "Yer imleri ve klasörler", detail: placesPreview, available: hasPlaces, checked: true },
       { id: "history", label: "Gezinme geçmişi", detail: placesPreview, available: hasPlaces, checked: true },
-      { id: "session", label: "Açık sekmeler ve sekme grupları", detail: hasSession ? `En yeni yedek: ${PathUtils.filename(sessionPath)}` : "Oturum yedeği bulunamadı", available: hasSession, checked: true },
+      { id: "session", label: "Açık sekmeler ve sekme grupları", detail: sessionPreview, available: hasSession, checked: true },
       { id: "cookies", label: "Çerezler", detail: cookiesPreview, available: hasCookies, checked: false },
       { id: "passwords", label: "Kayıtlı parolalar", detail: "Doğrudan NSS aktarımı henüz yok", unavailableDetail: "Bu sürümde parola CSV aracını kullan", available: false, checked: false },
     ],
@@ -720,8 +733,9 @@ async function importFirefoxProfileAutomatically() {
     try {
       const info = await IOUtils.stat(sessionPath);
       if (info.size > 64 * 1024 * 1024) throw new Error("Oturum dosyası 64 MiB sınırını aşıyor.");
-      const raw = await IOUtils.readUTF8(sessionPath, { decompress: true });
-      const parsed = parseFirefoxSessionState(JSON.parse(raw));
+      const parsed = parsedSessionPreview || parseFirefoxSessionState(
+        JSON.parse(await IOUtils.readUTF8(sessionPath, { decompress: true }))
+      );
       const sessionResult = await openImportedTabs(parsed, `Firefox — ${profile.name}`, false);
       if (sessionResult?.cancelled) {
         report.push("Oturum: kullanıcı tarafından iptal edildi.");
