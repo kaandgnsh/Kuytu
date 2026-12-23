@@ -85,6 +85,16 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("browser.contextMenus.onClicked", source)
         self.assertIn("openArchivePage('versions'", source)
 
+    def test_dead_pages_offer_wayback_without_sending_a_lookup_until_clicked(self):
+        source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
+        self.assertIn("browser.webRequest.onCompleted.addListener", source)
+        self.assertIn("details.statusCode === 404 || details.statusCode === 410", source)
+        self.assertIn("browser.webRequest.onErrorOccurred.addListener", source)
+        self.assertIn("browser.notifications.onClicked.addListener", source)
+        self.assertIn("openArchivePage('versions', target.url, sourceTab)", source)
+        self.assertIn("browser.tabs.create(options)", source)
+
+
     def test_gestures_ignore_editable_fields_and_have_rocker_actions(self):
         source = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
         self.assertIn("input, textarea, select, [contenteditable", source)
