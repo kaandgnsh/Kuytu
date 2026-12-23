@@ -336,8 +336,10 @@ def verify_mozilla_signed_xpi(path: Path) -> tuple[bool, str]:
                 name for name in names
                 if name.startswith("meta-inf/") and name.endswith((".rsa", ".sf"))
             ]
-            if not signatures:
-                return False, "Mozilla META-INF signature files are missing"
+            if not any(name.endswith(".sf") for name in signatures):
+                return False, "Mozilla META-INF signature file (.sf) is missing"
+            if not any(name.endswith(".rsa") for name in signatures):
+                return False, "Mozilla RSA signature block (.rsa) is missing"
             if "meta-inf/manifest.mf" not in names:
                 return False, "Mozilla signature manifest is missing"
             return True, ", ".join(signatures)
