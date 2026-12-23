@@ -46,7 +46,7 @@ The first install downloads PySide6/QtWebEngine dependencies. Browser data is st
 
 The extension/, XPI, web-ext, Native Messaging and LibreWolf installation files belong to the previous extension prototype. They are not part of the new browser shell and do not install the standalone browser. Portable Python security components will be reviewed for reuse.
 
-**Do not use the old install.sh or install-release.sh scripts to install the standalone browser.** They still implement the legacy extension installation flow. Use ./kuytu-browser for the current development shell.
+**The old install.sh and install-release.sh scripts now exit with a warning and cannot install the legacy extension.** They have been disabled so they cannot install the legacy extension by mistake. Use ./kuytu-browser for the current development shell.
 
 ## License
 
