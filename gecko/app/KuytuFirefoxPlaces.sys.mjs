@@ -95,12 +95,11 @@ export function buildFirefoxHistoryPageInfos(rows) {
     if (!url || visitDate <= 0) continue;
     let page = pages.get(url);
     if (!page) {
-      page = {
-        url,
-        title: typeof row.title === "string" ? row.title.slice(0, 4096) : "",
-        visits: [],
-      };
+      page = { url, title: "", visits: [] };
       pages.set(url, page);
+    }
+    if (typeof row.title === "string" && row.title) {
+      page.title = row.title.slice(0, 4096);
     }
     const transition = Number(row.visit_type);
     page.visits.push({
