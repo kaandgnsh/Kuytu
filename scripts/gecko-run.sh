@@ -47,7 +47,7 @@ else
   }
   while IFS= read -r candidate; do
     if [[ -x "$candidate" ]]; then binary="$candidate"; break; fi
-  done < <(find "$source_dir" -maxdepth 4 -path '*/dist/bin/firefox' -print)
+  done < <(find "$source_dir" -maxdepth 6 -path '*/dist/bin/firefox' -print)
   [[ -n "$binary" && -x "$binary" ]] || {
     echo 'Kuytu has not been built yet. Run bash scripts/gecko-build.sh first.' >&2
     exit 1
