@@ -87,6 +87,13 @@ class BrowserFeatureContractTests(unittest.TestCase):
         ):
             self.assertIn(guard, source)
 
+    def test_energy_saver_status_updates_live_and_formats_percentages(self):
+        settings = (EXT / "ui" / "options.js").read_text(encoding="utf-8")
+        self.assertIn("function renderEnergyStatus(active, power)", settings)
+        self.assertIn("browser.storage.onChanged.addListener", settings)
+        self.assertIn("energyBattery:'Pil: {percent}'", settings)
+        self.assertIn("energyExternal:'Harici güç: {percent}'", settings)
+
     def test_energy_saver_defaults_to_automatic_local_linux_status(self):
         routing = (EXT / "routing.js").read_text(encoding="utf-8")
         daemon = (ROOT / "daemon" / "kuytu_daemon.py").read_text(encoding="utf-8")
