@@ -200,7 +200,7 @@ function renderLocalArtwork(dataUrl) {
   credit.textContent = "Kişisel görsel · Orijinal dosya, kalite kaybı olmadan"; credit.title = credit.textContent; credit.hidden = false;
   $("artwork-status").textContent = "Kişisel görsel kullanılıyor. Orijinal dosya değiştirilmeden saklanır.";
 }
-async async function chooseLocalArtwork(file) {
+async function chooseLocalArtwork(file) {
   $("artwork-status").textContent = "Görsel güvenli boyuta küçültülüyor…";
   try {
     const dataUrl = await readAndCompressLocalImage(file);
