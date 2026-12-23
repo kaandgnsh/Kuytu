@@ -102,6 +102,7 @@ Container isolation is not authorization to test a target.
 ## 8. Implementation gates
 
 - [x] Empty internal-only Docker network foundation exists.
+- [x] Read-only Docker host preflight reports daemon, kernel, storage, cgroup and reported security options; it does not change configuration or certify isolation.
 - [ ] Reviewed image catalogue with immutable digests and provenance records.
 - [ ] Explicit image pull UX; no implicit downloads.
 - [ ] Typed, versioned Kali and BlackArch lab profiles.
