@@ -529,6 +529,9 @@ const CHROMIUM_AUTO_PROFILE_MENU_IDS = {
   brave: "kuytu-import-brave-auto-profile",
   chrome: "kuytu-import-chrome-auto-profile",
   chromium: "kuytu-import-chromium-auto-profile",
+  vivaldi: "kuytu-import-vivaldi-auto-profile",
+  opera: "kuytu-import-opera-auto-profile",
+  edge: "kuytu-import-edge-auto-profile",
 };
 
 function chromiumProfileRoots(browserKey) {
@@ -545,6 +548,23 @@ function chromiumProfileRoots(browserKey) {
     chromium: [
       PathUtils.join(home, ".config", "chromium"),
       PathUtils.join(home, ".var", "app", "org.chromium.Chromium", "config", "chromium"),
+    ],
+    vivaldi: [
+      PathUtils.join(home, ".config", "vivaldi"),
+      PathUtils.join(home, ".config", "vivaldi-snapshot"),
+      PathUtils.join(home, ".var", "app", "com.vivaldi.Vivaldi", "config", "vivaldi"),
+    ],
+    opera: [
+      PathUtils.join(home, ".config", "opera"),
+      PathUtils.join(home, ".config", "opera-beta"),
+      PathUtils.join(home, ".config", "opera-developer"),
+      PathUtils.join(home, ".var", "app", "com.opera.Opera", "config", "opera"),
+    ],
+    edge: [
+      PathUtils.join(home, ".config", "microsoft-edge"),
+      PathUtils.join(home, ".config", "microsoft-edge-beta"),
+      PathUtils.join(home, ".config", "microsoft-edge-dev"),
+      PathUtils.join(home, ".var", "app", "com.microsoft.Edge", "config", "microsoft-edge"),
     ],
   };
   return roots[browserKey] || [];
@@ -790,6 +810,9 @@ function installMenuItems() {
       ["brave", "Brave"],
       ["chrome", "Google Chrome"],
       ["chromium", "Chromium"],
+      ["vivaldi", "Vivaldi"],
+      ["opera", "Opera"],
+      ["edge", "Microsoft Edge"],
     ]) {
       addToolsMenuItem(
         migrationPopup,
