@@ -26,7 +26,7 @@ def verify() -> list[str]:
             errors.append("Prism add-on must install from the official HTTPS AMO endpoint.")
 
     profile = (ROOT / "gecko/profile/user.js").read_text(encoding="utf-8")
-    if re.search(r'xpinstall\\.signatures\\.required\\s*["\\']?\\s*,\\s*false', profile, re.I):
+    if re.search(r"xpinstall\\.signatures\\.required.*false", profile, re.I):
         errors.append("Do not disable Firefox add-on signature verification.")
     if "xpinstall.signatures.required" in profile:
         errors.append("Do not override Firefox add-on signature policy in user.js.")
