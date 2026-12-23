@@ -29,3 +29,7 @@ The Repeater is an active HTTP client, not a passive capture viewer. It must not
 
 
 The operator-attestation checkbox is a local self-declaration stored by the daemon. It is not a cryptographic signature, a verified identity check, or independent proof of legal permission. Operators must retain and independently verify the actual written authorisation before testing.
+
+## Passive finding data minimisation
+
+Passive findings are summary data, not raw forensic traffic. Before a finding is written to SQLite, its URL, title and evidence detail are run through the common secret/PII redaction function and length-capped. Legacy finding records are redacted again at read time. Raw HTTP flow capture remains a separate forensic dataset with its own explicit redacted export/detail views; operators should treat the local capture database as sensitive and protect the profile/state directory accordingly.
