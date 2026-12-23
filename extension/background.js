@@ -484,7 +484,7 @@ browser.notifications.onClosed.addListener((notificationId) => {
   archivePromptTargets.delete(notificationId);
 });
 
-async async function installArchiveContextMenus() {
+async function installArchiveContextMenus() {
   if (!browser.contextMenus) return;
   const stored = await browser.storage.local.get('kuytu_ui_lang').catch(() => ({}));
   const english = stored.kuytu_ui_lang === 'en';
