@@ -19,6 +19,11 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("gBrowser.addTabGroup", module)
         self.assertIn("importLinuxChromiumCookies", module)
         self.assertIn("importLinuxChromiumLogins", module)
+        cookie_module = (ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs").read_text(encoding="utf-8")
+        self.assertIn("kwallet-query", cookie_module)
+        self.assertIn("secret-tool", cookie_module)
+        self.assertIn("readOnly: true", cookie_module)
+        self.assertNotIn("peanuts", cookie_module)
 
     def test_build_overlay_is_applied_before_gecko_compilation(self):
         build = (ROOT / "scripts" / "gecko-build.sh").read_text(encoding="utf-8")
@@ -28,6 +33,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn('browser" / "base" / "content" / "browser.xhtml', prepare)
         self.assertIn('browser/content/kuytu-migration.js', prepare)
         self.assertIn('browser/content/kuytu-chromium-sessions.sys.mjs', prepare)
+        self.assertIn('browser/content/kuytu-chromium-cookies.sys.mjs', prepare)
         self.assertIn("release_commit:", (ROOT / "gecko" / "UPSTREAM.lock").read_text(encoding="utf-8"))
 
     def test_pinned_migrator_verifier_checks_brave_and_documents_session_limit(self):
