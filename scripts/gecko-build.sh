@@ -49,7 +49,7 @@ if [[ -z "$available_kib" || "$available_kib" -lt "$required_kib" ]]; then
 fi
 
 printf 'Building locked Firefox ESR source: %s\n' "$actual"
-echo 'This is an upstream Firefox smoke build; Kuytu branding and product code are not implemented yet.'
+echo 'Building Kuytu: locked Firefox ESR base with the isolated Kuytu branding overlay, profile and search configuration.'
 echo 'Ensure Mozilla bootstrap has completed for this source tree.'
 cd "$source_dir"
 
