@@ -356,6 +356,12 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('encodeURIComponent(query)', script)
         self.assertIn("En fazla 12 özel arama motoru", script)
         self.assertIn("while (select.options.length > 1) select.remove(1)", script)
+        self.assertIn('if ($("search-engine").value === "custom:" + engine.id) $("search-engine").value = "default"', script)
+        self.assertEqual(script.count('$("artwork-reset").addEventListener("click"'), 1)
+        self.assertIn('"unlimitedStorage"', manifest["permissions"])
+        self.assertIn("https://commons.wikimedia.org/*", manifest["permissions"])
+        self.assertIn("https://upload.wikimedia.org/*", manifest["permissions"])
+        self.assertIn("https://tr.wikipedia.org/*", manifest["permissions"])
 
 
 if __name__ == "__main__":
