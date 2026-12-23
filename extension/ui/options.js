@@ -19,7 +19,13 @@ const TXT = {
     energyExternal:'Harici güç: %{percent}',
     energyUnknown:'Pil durumu alınamadı',
     gesturesTitle:'Fare hareketleri',
-    gesturesHelp:'Sağ tuşu basılı tutup yön çiz. Sağ/sol rocker hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarında devre dışıdır.',
+    gesturesHelp:'Seçtiğin fare tuşunu basılı tutup yön çiz. Sağ tuşla rocker, basılı tuşla tekerlek hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarında devre dışıdır.',
+    gestureButton:'Hareket tuşu',
+    gestureRight:'Sağ tuş',
+    gestureMiddle:'Orta tuş',
+    gestureLeft:'Sol tuş',
+    gestureWheel:'Tekerlek hareketleri',
+    gestureWheelHelp:'Seçili hareket tuşunu basılı tutarken tekerleği kullan.',
     gesturesEnable:'Fare ve rocker hareketlerini etkinleştir',
     gestureMapLabel:'Hareket eşlemeleri • her satıra bir kural',
     saveGestures:'Hareket eşlemelerini kaydet',
@@ -97,7 +103,13 @@ const TXT = {
     energyExternal:'External power: %{percent}',
     energyUnknown:'Battery status unavailable',
     gesturesTitle:'Mouse gestures',
-    gesturesHelp:'Hold the right button and draw a direction. Right/left rocker gestures are also supported. Gestures are disabled in text fields and media players.',
+    gesturesHelp:'Hold your selected mouse button and draw a direction. Right-button rocker and wheel gestures while holding the activation button are also supported. Gestures are disabled in text fields and media players.',
+    gestureButton:'Activation button',
+    gestureRight:'Right button',
+    gestureMiddle:'Middle button',
+    gestureLeft:'Left button',
+    gestureWheel:'Wheel gestures',
+    gestureWheelHelp:'Scroll while holding the selected activation button.',
     gesturesEnable:'Enable mouse and rocker gestures',
     gestureMapLabel:'Gesture mappings • one rule per line',
     saveGestures:'Save gesture mappings',
@@ -212,11 +224,15 @@ async function loadPowerAndMediaSettings() {
 
   const local = await browser.storage.local.get({
     kuytu_gesture_enabled: true,
+    kuytu_gesture_button: 'right',
+    kuytu_gesture_wheel_enabled: true,
     kuytu_gesture_map: { L:'back', R:'forward', U:'scroll-top', D:'scroll-bottom', UD:'reload', DU:'restore-tab', DR:'close-tab', UR:'new-tab', UL:'previous-tab', DL:'next-tab', LR:'duplicate-tab' },
     kuytu_sponsorblock_enabled: false,
     kuytu_sponsorblock_categories: ['sponsor', 'selfpromo', 'interaction']
   });
   $('gestures-enabled').checked = local.kuytu_gesture_enabled !== false;
+  $('gesture-button').value = ['left', 'middle', 'right'].includes(local.kuytu_gesture_button) ? local.kuytu_gesture_button : 'right';
+  $('gesture-wheel').checked = local.kuytu_gesture_wheel_enabled !== false;
   const gestureMap = local.kuytu_gesture_map && typeof local.kuytu_gesture_map === 'object'
     ? local.kuytu_gesture_map
     : {};
@@ -411,7 +427,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const result = {};
     const allowed = new Set([
       'back', 'forward', 'scroll-top', 'scroll-bottom', 'reload',
-      'restore-tab', 'close-tab', 'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab'
+      'restore-tab', 'close-tab', 'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab',
+      'zoom-in', 'zoom-out', 'zoom-reset', 'toggle-pin', 'mute-tab', 'unmute-tab',
+      'close-other-tabs', 'split-workspace', 'open-archive'
     ]);
     for (const line of $('gesture-map').value.split(/\r?\n/)) {
       const trimmed = line.trim();
@@ -430,7 +448,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       $('gesture-settings-status').classList.add('error');
       return;
     }
-    await browser.storage.local.set({ kuytu_gesture_map: result });
+    await browser.storage.local.set({
+      kuytu_gesture_map: result,
+      kuytu_gesture_button: $('gesture-button').value,
+      kuytu_gesture_wheel_enabled: $('gesture-wheel').checked
+    });
     $('gesture-settings-status').textContent = t('gesturesSaved');
     $('gesture-settings-status').classList.remove('error');
   });
