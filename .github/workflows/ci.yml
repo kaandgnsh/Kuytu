@@ -67,6 +67,7 @@ jobs:
           node --check gecko/app/KuytuChromiumSessions.sys.mjs
           node --check gecko/app/KuytuChromiumCookies.sys.mjs
           node --check gecko/app/KuytuFirefoxCookies.sys.mjs
+          node --check gecko/app/KuytuFirefoxPlaces.sys.mjs
           node --check tests/test_chromium_sessions.js
           node --check tests/test_chromium_cookie_crypto.js
           node tests/test_chromium_sessions.js
