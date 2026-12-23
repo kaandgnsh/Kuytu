@@ -68,7 +68,7 @@ export async function importFirefoxCookies(databasePath) {
     const rows = await database.execute(
       `SELECT host, name, value, path, expiry, isSecure, isHttpOnly,
               ${optional("sameSite", "-1")},
-              ${optional("originAttributes", "'{}'")},
+              ${optional("originAttributes", "''")},
               ${optional("schemeMap", "0")},
               ${optional("isPartitioned", "0")}
          FROM moz_cookies
