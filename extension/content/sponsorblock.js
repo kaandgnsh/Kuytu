@@ -14,7 +14,6 @@
     enabled: false,
     categories: ['sponsor', 'selfpromo', 'interaction']
   };
-  let currentVideoId = '';
   let currentSegments = [];
   let loadedVideoId = '';
   let currentVideo = null;
@@ -168,7 +167,6 @@
       if (!currentVideo || !currentVideo.isConnected) attachVideo(videoId);
       return;
     }
-    currentVideoId = videoId;
     loadedVideoId = videoId;
     currentSegments = [];
     skipped = new Set();
