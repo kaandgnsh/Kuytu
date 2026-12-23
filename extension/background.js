@@ -350,7 +350,9 @@ async function handleGestureAction(action, sender) {
   const tab = sender && sender.tab;
   const allowed = new Set([
     'back', 'forward', 'reload', 'restore-tab', 'close-tab',
-    'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab'
+    'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab',
+    'zoom-in', 'zoom-out', 'zoom-reset', 'toggle-pin', 'mute-tab',
+    'unmute-tab', 'close-other-tabs', 'split-workspace', 'open-archive'
   ]);
   if (!allowed.has(action) || !tab || !Number.isInteger(tab.id)) {
     return { ok: false, error: 'Invalid gesture action or source tab' };
@@ -367,11 +369,7 @@ async function handleGestureAction(action, sender) {
     } else if (action === 'new-tab') {
       await createRoutedTab(tab, 'about:blank');
     } else if (action === 'duplicate-tab') {
-      const duplicate = await browser.tabs.duplicate(tab.id);
-      if (routingState.tabTorOverrides && Object.prototype.hasOwnProperty.call(routingState.tabTorOverrides, tab.id)) {
-        routingState.tabTorOverrides[duplicate.id] = Boolean(routingState.tabTorOverrides[tab.id]);
-        await saveRoutingState();
-      }
+      await createRoutedTab(tab, tab.url);
     } else if (action === 'restore-tab') {
       const entries = await browser.sessions.getRecentlyClosed({ maxResults: 1 });
       if (entries.length) {
@@ -386,6 +384,24 @@ async function handleGestureAction(action, sender) {
         const target = tabs[(index + step + tabs.length) % tabs.length];
         await browser.tabs.update(target.id, { active: true });
       }
+    } else if (action === 'zoom-in' || action === 'zoom-out' || action === 'zoom-reset') {
+      const currentZoom = await browser.tabs.getZoom(tab.id);
+      const nextZoom = action === 'zoom-reset'
+        ? 1
+        : Math.max(0.3, Math.min(5, currentZoom + (action === 'zoom-in' ? 0.1 : -0.1)));
+      await browser.tabs.setZoom(tab.id, Number(nextZoom.toFixed(2)));
+    } else if (action === 'toggle-pin') {
+      await browser.tabs.update(tab.id, { pinned: !tab.pinned });
+    } else if (action === 'mute-tab' || action === 'unmute-tab') {
+      await browser.tabs.update(tab.id, { muted: action === 'mute-tab' });
+    } else if (action === 'close-other-tabs') {
+      const others = (await browser.tabs.query({ windowId: tab.windowId }))
+        .filter((item) => item.id !== tab.id && !item.pinned);
+      if (others.length) await browser.tabs.remove(others.map((item) => item.id));
+    } else if (action === 'split-workspace') {
+      await openSplitWorkspace(tab);
+    } else if (action === 'open-archive') {
+      await openArchivePage('versions', tab.url, tab);
     }
     return { ok: true, action };
   } catch (error) {
