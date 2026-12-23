@@ -569,8 +569,20 @@ async function previewHydraLab() {
     });
     $('hydra-command').hidden = false;
     $('hydra-command').textContent = result.command.join(' ');
+    $('hydra-copy').hidden = false;
     showMessage(result.warning);
   } catch (error) { showMessage(error.message || String(error), true); }
+}
+
+async function copyHydraCommand() {
+  const command = $('hydra-command').textContent;
+  if (!command) return;
+  try {
+    await navigator.clipboard.writeText(command);
+    showMessage('Hydra laboratuvar komutu panoya kopyalandı; otomatik çalıştırılmadı.');
+  } catch (error) {
+    showMessage('Panoya kopyalanamadı: ' + (error.message || String(error)), true);
+  }
 }
 
 async function refreshAll() {
@@ -600,6 +612,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tool-assist-preview').addEventListener('click', previewToolAssist);
   $('tool-assist-copy').addEventListener('click', copyToolAssistCommand);
   $('hydra-preview').addEventListener('click', previewHydraLab);
+  $('hydra-copy').addEventListener('click', copyHydraCommand);
   $('refresh-scans').addEventListener('click', refreshScans);
   $('start-scan').addEventListener('click', startScan);
   $('refresh').addEventListener('click', refreshAll);
