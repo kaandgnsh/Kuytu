@@ -226,7 +226,7 @@ async function loadPowerAndMediaSettings() {
     kuytu_gesture_enabled: true,
     kuytu_gesture_button: 'right',
     kuytu_gesture_wheel_enabled: true,
-    kuytu_gesture_map: { L:'back', R:'forward', U:'scroll-top', D:'scroll-bottom', UD:'reload', DU:'restore-tab', DR:'close-tab', UR:'new-tab', UL:'previous-tab', DL:'next-tab', LR:'duplicate-tab', RU:'zoom-in', RD:'zoom-out', RL:'toggle-pin', LD:'mute-tab', LU:'close-other-tabs', LL:'split-workspace', RR:'open-archive' },
+    kuytu_gesture_map: { L:'back', R:'forward', U:'scroll-top', D:'scroll-bottom', UD:'reload', DU:'restore-tab', DR:'close-tab', UR:'new-tab', UL:'previous-tab', DL:'next-tab', LR:'duplicate-tab', RU:'zoom-in', RD:'zoom-out', RL:'toggle-pin', LD:'mute-tab', LU:'close-other-tabs', LUR:'split-workspace', RDL:'open-archive' },
     kuytu_sponsorblock_enabled: false,
     kuytu_sponsorblock_categories: ['sponsor', 'selfpromo', 'interaction']
   });
