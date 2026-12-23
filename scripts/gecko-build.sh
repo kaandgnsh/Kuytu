@@ -59,6 +59,7 @@ echo 'Ensure Mozilla bootstrap has completed for this source tree.'
 cd "$source_dir"
 
 bash "$repo_root/scripts/gecko-prepare-branding.sh" "$source_dir"
+python3 "$repo_root/scripts/gecko-prepare-migration.py" "$source_dir"
 export MOZCONFIG="$repo_root/gecko/mozconfig"
 ./mach build
 
