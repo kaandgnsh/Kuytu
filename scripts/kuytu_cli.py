@@ -78,6 +78,36 @@ def build_web_ext_command(
     return command
 
 
+def build_sign_command(
+    executable: Sequence[str],
+    extension_dir: Path,
+    artifacts_dir: Path,
+) -> list[str]:
+    """Build an unlisted Mozilla-signing command without exposing credentials in argv."""
+    return [
+        *executable,
+        "sign",
+        "--source-dir",
+        str(extension_dir),
+        "--artifacts-dir",
+        str(artifacts_dir),
+        "--channel",
+        "unlisted",
+    ]
+
+
+def daemon_ping_status() -> tuple[bool, str]:
+    if not (DAEMON_PATH.is_file() and os.access(DAEMON_PATH, os.X_OK)):
+        return False, "Companion daemon is not installed"
+    try:
+        # m0_selfcheck uses the same framed stdio request as Native Messaging.
+        from m0_selfcheck import ping_daemon
+        data = ping_daemon(DAEMON_PATH)
+        return True, f"pong=true • daemon {data.get('version', 'unknown')}"
+    except Exception as exc:
+        return False, str(exc)
+
+
 def native_manifest_status() -> tuple[bool, str]:
     candidates = (
         Path.home() / ".librewolf" / "native-messaging-hosts" / f"{NATIVE_HOST}.json",
@@ -115,6 +145,8 @@ def _print_doctor(browser: str | None, web_ext: str | None) -> int:
     checks.append(("Companion daemon", "PASS" if daemon_ok else "FAIL", str(DAEMON_PATH)))
     host_ok, host_detail = native_manifest_status()
     checks.append(("Native Messaging", "PASS" if host_ok else "FAIL", host_detail))
+    ping_ok, ping_detail = daemon_ping_status() if host_ok else (False, "Skipped: Native Messaging registration is invalid")
+    checks.append(("Daemon handshake", "PASS" if ping_ok else "FAIL", ping_detail))
     checks.append(("XPI build", "PASS" if XPI_PATH.is_file() else "WARN", str(XPI_PATH) if XPI_PATH.is_file() else "Build with ./kuytu build"))
 
     for label, status, detail in checks:
@@ -137,6 +169,10 @@ def run_dev(args: argparse.Namespace) -> int:
     host_ok, host_detail = native_manifest_status()
     if not host_ok:
         print(host_detail, file=sys.stderr)
+        return 1
+    ping_ok, ping_detail = daemon_ping_status()
+    if not ping_ok:
+        print(f"Native Messaging daemon check failed: {ping_detail}", file=sys.stderr)
         return 1
 
     browser = resolve_browser(args.browser)
@@ -171,6 +207,34 @@ def run_dev(args: argparse.Namespace) -> int:
     return subprocess.run(command, check=False).returncode
 
 
+def run_sign(args: argparse.Namespace) -> int:
+    if not os.environ.get("WEB_EXT_API_KEY") or not os.environ.get("WEB_EXT_API_SECRET"):
+        print(
+            "Mozilla signing credentials are missing. Set WEB_EXT_API_KEY and WEB_EXT_API_SECRET "
+            "from your AMO developer account; never commit them to this repository.",
+            file=sys.stderr,
+        )
+        return 2
+
+    web_ext = shutil.which("web-ext")
+    if web_ext:
+        executable = [web_ext]
+    elif args.npx:
+        npx = shutil.which("npx")
+        if not npx:
+            print("--npx was requested, but npm/npx is not installed.", file=sys.stderr)
+            return 1
+        executable = [npx, "--yes", "web-ext"]
+    else:
+        print("web-ext is not installed. Run 'npm install --global web-ext' or use './kuytu sign --npx'.", file=sys.stderr)
+        return 1
+
+    artifacts = REPO_ROOT / "dist"
+    command = build_sign_command(executable, EXTENSION_DIR, artifacts)
+    print("Submitting an unlisted XPI to Mozilla for signing; credentials are read from environment variables.")
+    return subprocess.run(command, check=False, env=os.environ.copy()).returncode
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="kuytu",
@@ -180,6 +244,8 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("doctor", help="Check Linux, LibreWolf, web-ext and the installed companion daemon")
     sub.add_parser("build", help="Build the deterministic unsigned XPI package")
+    sign = sub.add_parser("sign", help="Request a Mozilla-signed unlisted XPI (requires AMO API credentials)")
+    sign.add_argument("--npx", action="store_true", help="Download web-ext via npm/npx if it is not installed")
 
     run = sub.add_parser("run", help="Launch LibreWolf with Kuytu temporarily installed for testing")
     run.add_argument("--browser", help="LibreWolf executable name or absolute path")
@@ -200,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.action == "build":
             builder = REPO_ROOT / "scripts" / "build-xpi.py"
             return subprocess.run([sys.executable, str(builder)], check=False).returncode
+        if args.action == "sign":
+            return run_sign(args)
         if args.action == "run":
             return run_dev(args)
         if args.action == "install":
