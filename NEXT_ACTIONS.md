@@ -73,6 +73,7 @@
 - [ ] Firefox `logins.json` + `key4.db` dosyalarını doğrudan NSS ile çözerek CSV gerektirmeden içe aktar.
 - [x] Kilitli ESR 153.9.0 kaynağında Linux BraveProfileMigrator kaydı, Brave profil yolu ve anahtarlık tanımları doğrulandı; her derleme öncesi gecko-verify-migrators.py ile yeniden kontrol edilir. Bu migrator çerez/açık sekme aktarımı sağlamaz.
 - [x] Linux Chromium ailesi çerez aktarımı: read-only SQLite + Secret Service/KWallet Safe Storage + yalnızca v11 çözme; v10 sabit anahtarı, bilinmeyen sürümler ve partitioned çerezler güvenli biçimde reddedilir.
+- [x] Chromium ailesi Bookmarks JSON ve History SQLite içe aktarma; klasör ağacı, URL güvenlik kontrolleri, ziyaret zamanları ve desteklenen geçiş türleri korunur.
 - [x] Firefox JSONLZ4/JSON oturum dosyalarından açık sekmeleri ve grup ad/renk/daraltılmış durumunu aktar; kaynak pencereleri ayrı Kuytu pencereleri olarak yeniden oluştur; desteklenmeyen URL'leri atla.
 - [x] Chromium ailesi SNSS v1/v3 ve Linux v5/v11 oturum dosyalarından sekmeleri/grup metadata'sını aktar; grup oluşturulamazsa sekmeleri açık bırak ve raporla.
 - [x] Chromium ailesi SNSS v5/v11 OS-şifreli oturum dosyaları için güvenli Linux OS anahtarlığı entegrasyonu.
