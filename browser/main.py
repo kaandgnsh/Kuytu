@@ -36,11 +36,12 @@ MODE_LABELS = {"normal": "Normal", "strict": "Sıkı", "pentest": "Pentest"}
 MODES = tuple(MODE_LABELS)
 _PRIVATE_WINDOWS: dict[int, "KuytuWindow"] = {}
 _MODE_WINDOWS: dict[int, "KuytuWindow"] = {}
-DEFAULT_SEARCH = "https://html.duckduckgo.com/html/?q={query}"
+DEFAULT_SEARCH = "https://www.google.com/search?q={query}"
 SEARCH_ENGINES = {
-    "DuckDuckGo": "https://html.duckduckgo.com/html/?q={query}",
-    "Brave Search": "https://search.brave.com/search?q={query}",
     "Google": "https://www.google.com/search?q={query}",
+    "DuckDuckGo (AI özelliği olmadan)": "https://html.duckduckgo.com/html/?q={query}",
+    "Brave Search": "https://search.brave.com/search?q={query}",
+    "Startpage": "https://www.startpage.com/sp/search?query={query}",
 }
 ALLOWED_SCHEMES = {"http", "https"}
 
@@ -1130,7 +1131,7 @@ class KuytuWindow(QMainWindow):
     def choose_search_engine(self):
         names = list(SEARCH_ENGINES)
         current = next((name for name, template in SEARCH_ENGINES.items()
-                        if template == self.search_template()), "DuckDuckGo")
+                        if template == self.search_template()), "Google")
         name, ok = QInputDialog.getItem(self, "Arama motoru", "Varsayılan arama motoru:", names,
                                         names.index(current), False)
         if ok and name:
