@@ -33,21 +33,11 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Check all JavaScript syntax
+      - name: Check legacy extension JavaScript syntax
         run: find extension -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
-      - name: Validate extension with Mozilla web-ext
-        run: |
-          npm install --global web-ext@10
-          web-ext lint --source-dir extension
-          web-ext run --help | grep -q -- '--firefox-profile'
-          web-ext sign --help >/dev/null
-
-      - name: Run JavaScript regression tests
+      - name: Run legacy extension JavaScript regression tests
         run: node --test tests/*.test.js
-
-      - name: Verify WebExtension manifest resources
-        run: python scripts/verify-extension.py
 
       - name: Check installer syntax
         run: |
@@ -59,6 +49,9 @@ jobs:
 
       - name: Check standalone browser launcher syntax
         run: bash -n kuytu-browser
+
+      - name: Validate standalone browser package metadata
+        run: python -c 'import tomllib; p=tomllib.load(open("pyproject.toml", "rb")); assert p["project"]["name"] == "kuytu-browser"; assert "PySide6" in p["project"]["dependencies"]; assert "browser" in p["tool"]["setuptools"]["packages"]'
 
       - name: Run Python regression tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
@@ -75,17 +68,3 @@ jobs:
           python scripts/kuytu-profile desktop --help
           python scripts/kuytu-profile adopt --help
           python scripts/kuytu-profile overrides --help
-
-      - name: Build unsigned XPI
-        run: python scripts/build-xpi.py --out dist/kuytu-unsigned.xpi --json
-
-      - name: Verify unsigned XPI archive
-        run: python scripts/verify-xpi.py dist/kuytu-unsigned.xpi --json
-
-      - name: Upload validated unsigned XPI
-        uses: actions/upload-artifact@v4
-        with:
-          name: kuytu-unsigned-xpi
-          path: dist/kuytu-unsigned.xpi
-          if-no-files-found: error
-          retention-days: 14
