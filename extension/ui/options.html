@@ -56,6 +56,22 @@
   <span><b data-i18n="gesturesEnable">Fare ve rocker hareketlerini etkinleştir</b><small data-i18n="gesturesMap">← geri • → ileri • ↑ başa • ↓ sona • ↓→ sekmeyi kapat • ↑→ yeni sekme</small></span>
   <input id="gestures-enabled" type="checkbox">
 </label>
+<div class="date-grid">
+  <div>
+    <label class="field-label" for="gesture-button" data-i18n="gestureButton">Hareket tuşu</label>
+    <select id="gesture-button">
+      <option value="right" data-i18n="gestureRight">Sağ tuş</option>
+      <option value="middle" data-i18n="gestureMiddle">Orta tuş</option>
+      <option value="left" data-i18n="gestureLeft">Sol tuş</option>
+    </select>
+  </div>
+  <div>
+    <label class="switch">
+      <span><b data-i18n="gestureWheel">Tekerlek hareketleri</b><small data-i18n="gestureWheelHelp">Seçili hareket tuşunu basılı tutarken tekerleği kullan.</small></span>
+      <input id="gesture-wheel" type="checkbox">
+    </label>
+  </div>
+</div>
 <label class="field-label" for="gesture-map" data-i18n="gestureMapLabel">Hareket eşlemeleri • her satıra bir kural</label>
 <textarea id="gesture-map" rows="7" spellcheck="false">L back
 R forward
