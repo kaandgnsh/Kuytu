@@ -244,14 +244,17 @@ async function renderCustomSearchEngines() {
   list.forEach(engine => {
     const item = document.createElement("li");
     const label = document.createElement("span");
-    label.textContent = engine.name + " · " + new URL(engine.template.replace("{searchTerms}", "x")).hostname;
+    let validated;
+    try { validated = validateCustomSearchEngine(engine.name, engine.template); } catch { return; }
+    label.textContent = validated.name + " · " + new URL(validated.template.replace("{searchTerms}", "x")).hostname;
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "Kaldır";
     remove.setAttribute("aria-label", engine.name + " arama motorunu kaldır");
     remove.addEventListener("click", async () => {
       const current = await browser.storage.local.get({ customSearchEngines: [] });
-      const updated = current.customSearchEngines.filter(entry => entry.id !== engine.id);
+      const currentEngines = Array.isArray(current.customSearchEngines) ? current.customSearchEngines : [];
+      const updated = currentEngines.filter(entry => entry.id !== engine.id);
       await browser.storage.local.set({ customSearchEngines: updated });
       await populateSearchEngines();
       await renderCustomSearchEngines();
@@ -290,6 +293,7 @@ async function populateSearchEngines() {
   const customEngines = Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : [];
   for (const engine of customEngines) {
     if (!engine || typeof engine.id !== "string" || typeof engine.name !== "string" || typeof engine.template !== "string") continue;
+    try { validateCustomSearchEngine(engine.name, engine.template); } catch { continue; }
     const option = document.createElement("option");
     option.value = "custom:" + engine.id;
     option.textContent = engine.name;
@@ -473,9 +477,9 @@ async function init() {
     try {
       await addCustomSearchEngine($("custom-engine-name").value, $("custom-engine-template").value.trim());
       $("custom-engine-form").reset();
-      $("artwork-status").textContent = "Özel arama motoru eklendi.";
+      $("custom-engine-status").textContent = "Özel arama motoru eklendi.";
     } catch (error) {
-      $("artwork-status").textContent = error.message || String(error);
+      $("custom-engine-status").textContent = error.message || String(error);
     }
   });
 
