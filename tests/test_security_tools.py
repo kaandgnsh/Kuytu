@@ -14,6 +14,7 @@ from unittest import mock
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "daemon"))
 from kuytu_daemon import KuytuDaemon, read_installed_package_version
+from lab_images import validate_catalog_document
 
 
 class SecurityToolsTests(unittest.TestCase):
@@ -272,6 +273,52 @@ class SecurityToolsTests(unittest.TestCase):
             docker, context = self.daemon._local_docker_context()
         self.assertEqual((docker, context), ("/usr/bin/docker", "default"))
         self.assertEqual(run.call_args_list[1].args[0][-1], "default")
+
+
+    def test_lab_image_catalog_is_empty_and_never_enables_pull_or_run(self):
+        result = self.daemon.lab_image_catalog_status()
+        self.assertEqual(result["approved_count"], 0)
+        self.assertEqual(result["images"], [])
+        self.assertFalse(result["pull_enabled"])
+        self.assertFalse(result["run_enabled"])
+        self.assertTrue(result["read_only"])
+
+    def test_lab_image_catalog_rejects_mutable_tags_and_missing_provenance(self):
+        entry = {
+            "id": "kali-lab", "name": "Kali Lab", "upstream": "Kali",
+            "repository": "docker.io/kalilinux/kali-rolling",
+            "digest": "latest", "reference": "docker.io/kalilinux/kali-rolling:latest",
+            "architectures": ["amd64"], "publisher": "Kali",
+            "license": "Various", "source_url": "https://www.kali.org/",
+            "purpose": "Local training", "reviewed_at": "2026-12-23",
+            "verified_at": "2026-12-23", "digest_verified": False,
+            "provenance_verified": False,
+        }
+        with self.assertRaises(ValueError):
+            validate_catalog_document({
+                "schema_version": 1, "policy": "digest-and-provenance-required",
+                "images": [entry],
+            })
+
+    def test_lab_image_catalog_accepts_only_digest_pinned_verified_records(self):
+        digest = "sha256:" + "a" * 64
+        repository = "docker.io/example/kuytu-lab"
+        entry = {
+            "id": "verified-lab", "name": "Verified Lab", "upstream": "Example",
+            "repository": repository, "digest": digest,
+            "reference": repository + "@" + digest,
+            "architectures": ["amd64"], "publisher": "Example Publisher",
+            "license": "Apache-2.0", "source_url": "https://example.invalid/project",
+            "purpose": "Test fixture only", "reviewed_at": "2026-12-23",
+            "verified_at": "2026-12-23", "digest_verified": True,
+            "provenance_verified": True,
+        }
+        result = validate_catalog_document({
+            "schema_version": 1, "policy": "digest-and-provenance-required",
+            "images": [entry],
+        })
+        self.assertEqual(result[0]["reference"], repository + "@" + digest)
+        self.assertFalse(result[0]["launchable"])
 
     def test_docker_lab_preflight_reports_missing_cli_without_running_commands(self):
         with mock.patch("kuytu_daemon.shutil.which", return_value=None), \
