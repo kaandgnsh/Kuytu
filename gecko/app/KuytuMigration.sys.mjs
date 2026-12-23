@@ -13,10 +13,16 @@ const {
 } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-chromium-sessions.sys.mjs"
 );
+const { importLinuxChromiumCookies } = ChromeUtils.importESModule(
+  "chrome://browser/content/kuytu-chromium-cookies.sys.mjs"
+);
 
 const MENU_ID = "kuytu-import-browser-data";
 const CHROMIUM_MENU_ID = "kuytu-import-chromium-session";
 const FIREFOX_MENU_ID = "kuytu-import-firefox-session";
+const BRAVE_COOKIES_MENU_ID = "kuytu-import-brave-cookies";
+const CHROME_COOKIES_MENU_ID = "kuytu-import-chrome-cookies";
+const CHROMIUM_COOKIES_MENU_ID = "kuytu-import-chromium-cookies";
 const MENU_MARKER = "kuytu-migration-entrypoint";
 const MAX_IMPORTED_TABS = 500;
 
@@ -180,6 +186,44 @@ async function importFirefoxSession() {
   }
 }
 
+
+async function importChromiumCookies(browserKey, browserLabel) {
+  const file = await chooseFile(
+    `${browserLabel} çerez veritabanını seç`,
+    "Chromium Cookies database",
+    "Cookies"
+  );
+  if (!file) return;
+  if (file.leafName !== "Cookies") {
+    Services.prompt.alert(window, "Kuytu", "Yalnızca Chromium Cookies veritabanı seçilebilir.");
+    return;
+  }
+  const accepted = Services.prompt.confirm(
+    window,
+    `${browserLabel} çerezlerini aktar`,
+    `${browserLabel} kapalı olmalı. Kuytu, seçtiğin Cookies veritabanını salt okunur açacak ve yalnızca bu tarayıcıya ait OS anahtarlığı girdisini kullanarak desteklenen çerezleri çözecek.\n\nÇerezler web oturumlarını açabilir. Aktarım yalnızca bu cihazda yapılır; anahtar veya çerez değerleri loglanmaz. Şifreli biçimi/partition anahtarı desteklenmeyen kayıtlar atlanır.\n\nDevam edilsin mi?`
+  );
+  if (!accepted) return;
+  try {
+    const info = await IOUtils.stat(file.path);
+    if (info.size > 512 * 1024 * 1024) {
+      throw new Error("Cookie database exceeds the 512 MiB safety limit.");
+    }
+    const result = await importLinuxChromiumCookies(file.path, browserKey);
+    Services.prompt.alert(
+      window,
+      "Çerez aktarımı tamamlandı",
+      `Aktarılan çerez: ${result.imported}\nAtlanan kayıt: ${result.skipped}\nPartitioned olduğu için atlanan: ${result.partitioned}`
+    );
+  } catch (error) {
+    Services.prompt.alert(
+      window,
+      "Çerez aktarımı başarısız",
+      `${error.message}\n\nKaynak tarayıcıyı kapatıp OS anahtarlığının kilidini açtıktan sonra tekrar dene.`
+    );
+  }
+}
+
 function addToolsMenuItem(popup, id, label, command) {
   if (document.getElementById(id)) return;
   const item = document.createXULElement("menuitem");
@@ -222,6 +266,24 @@ function installMenuItems() {
     FIREFOX_MENU_ID,
     "Firefox açık sekmelerini ve gruplarını aktar…",
     importFirefoxSession
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    BRAVE_COOKIES_MENU_ID,
+    "Brave çerezlerini aktar…",
+    () => importChromiumCookies("brave", "Brave")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    CHROME_COOKIES_MENU_ID,
+    "Google Chrome çerezlerini aktar…",
+    () => importChromiumCookies("chrome", "Google Chrome")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    CHROMIUM_COOKIES_MENU_ID,
+    "Chromium çerezlerini aktar…",
+    () => importChromiumCookies("chromium", "Chromium")
   );
 }
 
