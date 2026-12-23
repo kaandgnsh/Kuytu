@@ -18,7 +18,7 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertIn("kuytu-import-chromium-session", module)
         self.assertIn("parseChromiumSession(bytes, decryptCommand)", module)
         self.assertIn("parseFirefoxSessionState(JSON.parse(raw))", module)
-        self.assertIn("upgrade\\\\.jsonlz4", module)
+        self.assertIn("upgrade\\.jsonlz4", module)
         self.assertIn("IOUtils.readUTF8(file.path, compressed ? { decompress: true } : {})", module)
         self.assertIn("gBrowser.addTabGroup", module)
         self.assertIn("importLinuxChromiumCookies", module)
