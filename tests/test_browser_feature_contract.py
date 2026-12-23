@@ -275,6 +275,8 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('id="artwork-next"', html)
         self.assertIn("action: \"opensearch\"", script)
         self.assertIn("AbortController", script)
+        self.assertIn("suggestionController.abort()", script)
+        self.assertIn("clearTimeout(suggestionTimer)", script)
         self.assertIn("aria-activedescendant", script)
         self.assertIn("function renderArtwork(index)", script)
         self.assertIn('$("artwork-prev").addEventListener("click"', script)
