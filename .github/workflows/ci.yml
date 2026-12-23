@@ -51,6 +51,7 @@ jobs:
           python scripts/verify-gecko-profile.py
           bash -n scripts/gecko-preflight.sh
           bash -n scripts/gecko-build.sh
+          python3 -m py_compile scripts/gecko-prepare-migration.py
           bash -n scripts/gecko-prepare-branding.sh
           bash -n scripts/gecko-run.sh
           bash -n scripts/gecko-install.sh
@@ -140,7 +141,7 @@ jobs:
           bash -n scripts/gecko-install.sh
           bash -n scripts/gecko-uninstall.sh
           bash -n scripts/gecko-setup.sh
-          shellcheck scripts/gecko-checkout.sh scripts/gecko-preflight.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-prepare-migration.py scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh scripts/gecko-verify-install.sh scripts/gecko-package.sh tests/test_gecko_launcher.sh tests/test_gecko_package.sh tests/test_gecko_install.sh
+          shellcheck scripts/gecko-checkout.sh scripts/gecko-preflight.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh scripts/gecko-verify-install.sh scripts/gecko-package.sh tests/test_gecko_launcher.sh tests/test_gecko_package.sh tests/test_gecko_install.sh
           bash scripts/gecko-checkout.sh --help
           bash scripts/gecko-preflight.sh --help
           bash scripts/gecko-build.sh --help
