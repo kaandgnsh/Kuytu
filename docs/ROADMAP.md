@@ -102,14 +102,14 @@
 
 ### 4. Entegre araçlar
 
-- [x] SponsorBlock için kurulum politikası mevcut.
-- [ ] Prism Download Manager fork/lisans/Gecko uyumluluk incelemesi.
-- [ ] Prism indirmelerinin varsayılan indirme yöneticisine aktarılması.
+- [x] Prism upstream MIT lisansı, THIRD_PARTY bildirimleri ve Firefox entegrasyon yolu incelendi; ayrıntılar `docs/PRISM_INTEGRATION.md`.
+- [x] Prism Firefox eklentisi AMO imzalı XPI üzerinden `normal_installed` politikasıyla eklendi; imza doğrulaması kapatılmıyor. Statik sözleşme testi eklendi; CI sonucu bekleniyor.
+- [ ] Prism uygulamasını Kuytu'ya ait gerçek fork olarak ayır ve upstream commit'ini sabitle.
+- [ ] Prism Tauri/Rust uygulaması ve `prism-native-host` bileşenini Arch/CachyOS için derle/paketle.
+- [ ] Native host'u Kuytu kurulumuna dahil et; tarayıcı manifestini kullanıcı düzeyinde kaydet ve kaldırma davranışını ekle.
+- [ ] Gecko ESR üzerinde indirme devri, fail-open, Alt bypass, çerez aktarımı ve çift indirme regresyon testleri.
+- [ ] Prism indirmelerini varsayılan yöneticiye aktar; ayarlardan tarayıcı indirmesine geri dönme seçeneği.
 - [ ] Video üzerinde isteğe bağlı indirme kontrolü; yalnızca desteklenen kaynaklarda.
-- [ ] Ekran görüntüsü: görünen alan, tam sayfa ve bölge seçimi.
-- [ ] PDF, HTML, MHTML ve WARC sayfa arşivi.
-- [ ] Mozilla, harici ve çevrimdışı yerel çeviri sağlayıcıları.
-- [ ] Fare hareketleri, okuyucu modu ve sayfa notları.
 
 ### 5. Performans ve güç yönetimi
 
