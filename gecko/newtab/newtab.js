@@ -304,6 +304,7 @@ async function updateCustomSearchEngine(id, name, template) {
   await populateSearchEngines();
   await renderCustomSearchEngines();
   $("search-engine").value = "custom:" + id;
+  await browser.storage.local.set({ kuytu_search_engine_selected: "custom:" + id });
   editingCustomEngineId = null;
   $("custom-engine-form").reset();
   $("custom-engine-form").querySelector("button[type=submit]").textContent = "Motor ekle";
@@ -321,6 +322,7 @@ async function addCustomSearchEngine(name, template) {
   await populateSearchEngines();
   await renderCustomSearchEngines();
   $("search-engine").value = "custom:" + engine.id;
+  await browser.storage.local.set({ kuytu_search_engine_selected: "custom:" + engine.id });
 }
 
 async function populateSearchEngines() {
