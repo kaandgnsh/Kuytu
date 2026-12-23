@@ -277,10 +277,10 @@ def export_flows_har(db_path: Path, redact: bool = True, limit: int = 500, host_
         query = "SELECT * FROM flows"
         params: list[Any] = []
         if host_filter:
-            query += " WHERE host = ?"
-            params.append(host_filter)
+            query += " WHERE host = ? OR host LIKE ?"
+            params.extend([host_filter, f"%.{host_filter}"])
         query += " ORDER BY ts ASC LIMIT ?"
-        params.append(limit)
+        params.append(max(1, min(int(limit), 5000)))
         rows = conn.execute(query, params).fetchall()
         cols = [d[0] for d in conn.execute("SELECT * FROM flows LIMIT 0").description]
     finally:
@@ -370,10 +370,13 @@ def export_flows_warc(
         if host_filter:
             rows = conn.execute(
                 "SELECT * FROM flows WHERE host = ? OR host LIKE ? ORDER BY ts ASC LIMIT ?",
-                (host_filter, f"%.{host_filter}", limit),
+                (host_filter, f"%.{host_filter}", max(1, min(int(limit), 5000))),
             ).fetchall()
         else:
-            rows = conn.execute("SELECT * FROM flows ORDER BY ts ASC LIMIT ?", (limit,)).fetchall()
+            rows = conn.execute(
+                "SELECT * FROM flows ORDER BY ts ASC LIMIT ?",
+                (max(1, min(int(limit), 5000)),),
+            ).fetchall()
         cols = [d[0] for d in conn.execute("SELECT * FROM flows LIMIT 0").description]
     finally:
         conn.close()
@@ -412,6 +415,8 @@ def export_flows_warc(
             req_textual = is_textual_content_type(get_header(req_headers, "content-type"))
             resp_mime = rec["content_type"] or get_header(resp_headers, "content-type")
             resp_textual = is_textual_content_type(resp_mime)
+            request_path = str(rec["path"] or "/")
+            target_url = str(rec["url"] or "")
             if redact:
                 req_headers = redact_headers(req_headers)
                 resp_headers = redact_headers(resp_headers)
@@ -419,15 +424,18 @@ def export_flows_warc(
                     req_raw = redact_text(req_raw.decode("utf-8", errors="replace")).encode("utf-8")
                 if resp_textual:
                     resp_raw = redact_text(resp_raw.decode("utf-8", errors="replace")).encode("utf-8")
+                # Request targets and WARC target URIs can carry query credentials.
+                request_path = redact_text(request_path)
+                target_url = redact_text(target_url)
             req_headers = update_content_length(req_headers, len(req_raw))
             resp_headers = update_content_length(resp_headers, len(resp_raw))
-            req_head = f"{rec['method']} {rec['path'] or '/'} HTTP/1.1\r\n" + "\r\n".join(
+            req_head = f"{rec['method']} {request_path} HTTP/1.1\r\n" + "\r\n".join(
                 f"{k}: {v}" for k, v in req_headers
             )
             write_record(
                 fh,
                 "request",
-                rec["url"],
+                target_url,
                 "application/http; msgtype=request",
                 (req_head + "\r\n\r\n").encode("utf-8") + req_raw,
                 rec["ts"],
@@ -438,7 +446,7 @@ def export_flows_warc(
             write_record(
                 fh,
                 "response",
-                rec["url"],
+                target_url,
                 "application/http; msgtype=response",
                 (resp_head + "\r\n\r\n").encode("utf-8") + resp_raw,
                 rec["ts"],

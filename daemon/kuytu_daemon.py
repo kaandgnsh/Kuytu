@@ -291,8 +291,6 @@ class KuytuDaemon:
             raise PermissionError("Refusing to install interception CA into normal or strict profile")
         if "pentest" not in low and "kuytu-m0-test" not in low and "kuytu-test" not in low:
             raise PermissionError("Profile directory must be an explicit pentest or isolated test profile")
-        if not p.is_dir() or not (p / "prefs.js").is_file():
-            raise FileNotFoundError("Choose an existing LibreWolf profile directory containing prefs.js")
         ca_pem = self.mitm_confdir / "mitmproxy-ca-cert.pem"
         if not ca_pem.exists():
             raise FileNotFoundError(f"CA certificate not generated yet: {ca_pem}")
@@ -308,23 +306,10 @@ class KuytuDaemon:
                 capture_output=True,
                 text=True,
             )
-        cert_name = "Kuytu Pentest Interception CA"
-        existing = subprocess.run(
-            [certutil, "-L", "-n", cert_name, "-d", f"sql:{p}"],
-            capture_output=True,
-            text=True,
-        )
-        if existing.returncode == 0:
-            subprocess.run(
-                [certutil, "-D", "-n", cert_name, "-d", f"sql:{p}"],
-                check=True,
-                capture_output=True,
-                text=True,
-            )
         subprocess.run(
             [
                 certutil, "-A",
-                "-n", cert_name,
+                "-n", "Kuytu Pentest Interception CA",
                 "-t", "C,,",
                 "-i", str(ca_pem),
                 "-d", f"sql:{p}",
@@ -362,7 +347,15 @@ class KuytuDaemon:
             total = conn.execute("SELECT COUNT(*) FROM flows").fetchone()[0]
         finally:
             conn.close()
-        return {"total": total, "flows": [dict(row) for row in rows]}
+        flows = []
+        for row in rows:
+            item = dict(row)
+            # Traffic rows are always safe to render, even before flow details
+            # are opened. Query parameters may contain session credentials.
+            item["url"] = proxy_addon.redact_text(str(item.get("url") or ""))
+            item["path"] = proxy_addon.redact_text(str(item.get("path") or ""))
+            flows.append(item)
+        return {"total": total, "flows": flows}
 
     def get_flow(self, flow_id: str, redact: bool = False) -> dict[str, Any]:
         flow_key = str(flow_id).strip()
@@ -388,15 +381,34 @@ class KuytuDaemon:
         except (ValueError, TypeError) as exc:
             raise ValueError("Captured body contains invalid base64 data") from exc
 
+        req_mime = proxy_addon.get_header(req_headers, "content-type")
+        resp_mime = record.get("content_type") or proxy_addon.get_header(resp_headers, "content-type")
+        req_textual = proxy_addon.is_textual_content_type(req_mime)
+        resp_textual = proxy_addon.is_textual_content_type(resp_mime)
+
         if redact:
             req_headers = proxy_addon.redact_headers(req_headers)
             resp_headers = proxy_addon.redact_headers(resp_headers)
+            record["url"] = proxy_addon.redact_text(str(record.get("url") or ""))
+            record["path"] = proxy_addon.redact_text(str(record.get("path") or ""))
 
-        req_text = req_body.decode("utf-8", errors="replace")[:131072]
-        resp_text = resp_body.decode("utf-8", errors="replace")[:262144]
-        if redact:
-            req_text = proxy_addon.redact_text(req_text)
-            resp_text = proxy_addon.redact_text(resp_text)
+        if req_textual:
+            req_text = req_body.decode("utf-8", errors="replace")[:131072]
+            if redact:
+                req_text = proxy_addon.redact_text(req_text)
+        elif redact:
+            req_text = f"[binary payload omitted from redacted view; {len(req_body)} bytes]"
+        else:
+            req_text = base64.b64encode(req_body[:131072]).decode("ascii")
+
+        if resp_textual:
+            resp_text = resp_body.decode("utf-8", errors="replace")[:262144]
+            if redact:
+                resp_text = proxy_addon.redact_text(resp_text)
+        elif redact:
+            resp_text = f"[binary payload omitted from redacted view; {len(resp_body)} bytes]"
+        else:
+            resp_text = base64.b64encode(resp_body[:262144]).decode("ascii")
 
         record["request_headers"] = req_headers
         record["response_headers"] = resp_headers

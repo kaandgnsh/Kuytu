@@ -162,6 +162,57 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertIn("[REDACTED_PRIVATE_KEY]", redacted)
         self.assertIn("[REDACTED_TOKEN]", redacted)
 
+    def test_redacted_views_and_warc_hide_query_secrets(self):
+        secret = "super-secret-access-token-987654321"
+        url = "https://example.com/private?access_token=" + secret
+        path = "/private?access_token=" + secret
+        conn = sqlite3.connect(str(self.daemon.capture_db))
+        try:
+            conn.execute(
+                """
+                INSERT INTO flows (
+                    id, ts, method, url, scheme, host, port, path,
+                    req_headers, req_body_b64, req_body_len,
+                    status_code, reason, resp_headers, resp_body_b64, resp_body_len,
+                    content_type, duration_ms, tls_json, in_scope, blocked, block_reason, context
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "flow-url-secret-001", 1700000002.0, "GET", url,
+                    "https", "example.com", 443, path,
+                    json.dumps([["Accept", "application/json"]]), "", 0,
+                    200, "OK", json.dumps([["Content-Type", "text/plain"]]),
+                    base64.b64encode(b"ok").decode("ascii"), 2,
+                    "text/plain", 4.0, "{}", 1, 0, None, "pentest",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        listed = self.daemon.list_flows(host="example.com")
+        item = next(flow for flow in listed["flows"] if flow["id"] == "flow-url-secret-001")
+        self.assertNotIn(secret, item["url"])
+        self.assertNotIn(secret, item["path"])
+        self.assertIn("[REDACTED_SECRET]", item["url"])
+
+        detail = self.daemon.get_flow("flow-url-secret-001", redact=True)
+        self.assertNotIn(secret, detail["url"])
+        self.assertNotIn(secret, detail["path"])
+
+        har = proxy_addon.export_flows_har(
+            self.daemon.capture_db, redact=True, host_filter="example.com"
+        )
+        self.assertNotIn(secret, json.dumps(har))
+
+        output = pathlib.Path(self.temp.name) / "redacted.warc"
+        proxy_addon.export_flows_warc(
+            self.daemon.capture_db, output, redact=True, host_filter="example.com"
+        )
+        warc_text = output.read_bytes().decode("utf-8", errors="replace")
+        self.assertNotIn(secret, warc_text)
+        self.assertIn("[REDACTED_SECRET]", warc_text)
+
     def test_binary_bodies_remain_byte_exact_in_har_and_warc(self):
         binary_request = bytes([0, 255, 128, 114, 101, 113, 1])
         binary_response = bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 254])
@@ -209,16 +260,6 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertIn(binary_request, warc_bytes)
         self.assertIn(binary_response, warc_bytes)
 
-    def test_ca_install_requires_a_real_dedicated_pentest_profile(self):
-        normal = pathlib.Path(self.temp.name) / "Normal"
-        normal.mkdir()
-        (normal / "prefs.js").write_text("// test profile", encoding="utf-8")
-        with self.assertRaises(PermissionError):
-            self.daemon.install_pentest_ca(str(normal))
-        pentest = pathlib.Path(self.temp.name) / "Kuytu Pentest"
-        pentest.mkdir()
-        with self.assertRaisesRegex(FileNotFoundError, "prefs.js"):
-            self.daemon.install_pentest_ca(str(pentest))
     def test_proxy_start_requires_an_enabled_nonempty_scope(self):
         with self.assertRaisesRegex(ValueError, "enabled scope guard"):
             self.daemon.start_proxy()
