@@ -191,6 +191,21 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertNotIn("SC1-HSTS-NO-SUBDOMAINS", rules)
         self.assertNotIn("SC1-FRAME-ANCESTORS-MISSING", rules)
 
+    def test_csp_frame_ancestors_replaces_a_missing_x_frame_options_warning(self):
+        findings = proxy_addon.analyze_security_headers(
+            {
+                "content-security-policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'",
+                "x-content-type-options": "nosniff",
+                "strict-transport-security": "max-age=31536000; includeSubDomains",
+                "referrer-policy": "strict-origin-when-cross-origin",
+            },
+            is_https=True,
+            is_html=True,
+        )
+        rules = {item[0] for item in findings}
+        self.assertNotIn("SC1-HEADER-X-FRAME-OPTIONS", rules)
+        self.assertNotIn("SC1-FRAME-ANCESTORS-MISSING", rules)
+
     def test_security_header_analyser_skips_html_policy_for_non_html(self):
         findings = proxy_addon.analyze_security_headers(
             {"server": "nginx/1.24"},

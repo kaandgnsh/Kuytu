@@ -175,8 +175,21 @@ def analyze_security_headers(
     def add(rule: str, severity: str, title: str, detail: str) -> None:
         findings.append((rule, severity, title, detail))
 
+    xfo = normalized.get("x-frame-options", "").strip().lower()
+    csp = normalized.get("content-security-policy", "")
+    directives: dict[str, list[str]] = {}
+    for segment in csp.split(";"):
+        tokens = segment.strip().split()
+        if tokens:
+            directives[tokens[0].lower()] = [token.lower() for token in tokens[1:]]
+    has_csp_frame_ancestors = "frame-ancestors" in directives
+
     for header, message, severity in REQUIRED_SEC_HEADERS:
         if header == "strict-transport-security" and not is_https:
+            continue
+        if header == "x-frame-options" and has_csp_frame_ancestors:
+            # CSP frame-ancestors is the modern framing control and makes
+            # a second missing-XFO warning redundant.
             continue
         if header not in normalized:
             add(
@@ -194,14 +207,6 @@ def analyze_security_headers(
             "X-Content-Type-Options is not nosniff",
             "Use X-Content-Type-Options: nosniff.",
         )
-
-    xfo = normalized.get("x-frame-options", "").strip().lower()
-    csp = normalized.get("content-security-policy", "")
-    directives: dict[str, list[str]] = {}
-    for segment in csp.split(";"):
-        tokens = segment.strip().split()
-        if tokens:
-            directives[tokens[0].lower()] = [token.lower() for token in tokens[1:]]
 
     frame_ancestors = directives.get("frame-ancestors")
     has_frame_policy = bool(frame_ancestors) or xfo in {"deny", "sameorigin"}
