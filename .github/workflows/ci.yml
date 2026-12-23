@@ -60,6 +60,8 @@ jobs:
           bash -n scripts/gecko-setup.sh
           bash -n scripts/gecko-verify-install.sh
           bash -n scripts/gecko-package.sh
+          python3 -m py_compile scripts/check-gecko-docs.py
+          python3 scripts/check-gecko-docs.py
           python3 -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py scripts/gecko-prepare-migration.py
           node --check gecko/newtab/newtab.js
           node --check gecko/app/workspaces.js
