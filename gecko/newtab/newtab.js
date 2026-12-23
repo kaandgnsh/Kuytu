@@ -18,6 +18,8 @@ let suggestionActiveIndex = -1;
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const DEFAULT_ARTWORK_ENABLED = true;
 const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
+const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 21 * 1024 * 1024;
+const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 3500000;
 const MAX_LOCAL_IMAGE_DIMENSION = 2560;
 const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
@@ -165,49 +167,41 @@ async function setArtworkEnabled(enabled) {
 
 function readAndCompressLocalImage(file) {
   return new Promise((resolve, reject) => {
-    if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      reject(new Error("Yalnızca JPEG, PNG veya WebP görsel seçebilirsin."));
-      return;
-    }
-    if (file.size <= 0 || file.size > MAX_LOCAL_IMAGE_BYTES) {
-      reject(new Error("Görsel boş veya 15 MB sınırını aşıyor."));
-      return;
-    }
+    if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) { reject(new Error("Yalnızca JPEG, PNG veya WebP görsel seçebilirsin.")); return; }
+    if (file.size <= 0 || file.size > MAX_LOCAL_IMAGE_BYTES) { reject(new Error("Görsel boş veya 15 MB sınırını aşıyor.")); return; }
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Görsel dosyası okunamadı."));
     reader.onload = () => {
-      const source = new Image();
-      source.onerror = () => reject(new Error("Dosya geçerli bir görsel olarak açılamadı."));
-      source.onload = () => {
-        const pixels = source.naturalWidth * source.naturalHeight;
-        if (!source.naturalWidth || !source.naturalHeight || pixels > 40000000) {
-          reject(new Error("Görsel boyutları desteklenen sınırı aşıyor."));
-          return;
-        }
-        const scale = Math.min(1, MAX_LOCAL_IMAGE_DIMENSION / Math.max(source.naturalWidth, source.naturalHeight));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
-        const context = canvas.getContext("2d");
-        if (!context) { reject(new Error("Görsel işleme başlatılamadı.")); return; }
-        context.drawImage(source, 0, 0, canvas.width, canvas.height);
-        try {
-          const dataUrl = canvas.toDataURL("image/webp", 0.82);
-          if (!dataUrl.startsWith("data:image/webp;base64,") || dataUrl.length > MAX_LOCAL_IMAGE_DATA_URL_LENGTH) {
-            reject(new Error("Sıkıştırılmış görsel 3,5 MB sınırını aşıyor; daha küçük bir görsel seç."));
-            return;
-          }
-          resolve(dataUrl);
-        } catch (error) { reject(new Error("Görsel sıkıştırılamadı: " + (error.message || String(error)))); }
-        canvas.width = 1;
-        canvas.height = 1;
+      const dataUrl = String(reader.result || "");
+      if (!dataUrl.startsWith("data:" + file.type + ";base64,") || dataUrl.length > MAX_LOCAL_IMAGE_DATA_URL_LENGTH) { reject(new Error("Görsel tarayıcı profilinin güvenli depolama sınırını aşıyor.")); return; }
+      const preview = new Image();
+      preview.onerror = () => reject(new Error("Dosya geçerli bir görsel olarak açılamadı."));
+      preview.onload = () => {
+        const pixels = preview.naturalWidth * preview.naturalHeight;
+        if (!preview.naturalWidth || !preview.naturalHeight || pixels > 40000000) { reject(new Error("Görsel boyutları 40 megapiksel sınırını aşıyor.")); return; }
+        // Keep original encoded bytes: no canvas, resize, conversion, or re-encoding.
+        resolve(dataUrl);
       };
-      source.src = String(reader.result);
+      preview.src = dataUrl;
     };
     reader.readAsDataURL(file);
   });
 }
 
+function renderLocalArtwork(dataUrl) {
+  if (typeof dataUrl !== "string" || !/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl) || dataUrl.length > MAX_LOCAL_IMAGE_DATA_URL_LENGTH) { clearArtwork("Kayıtlı kişisel görsel geçersiz; Wikipedia görsellerine dönebilirsin."); return; }
+  artworkItems = []; artworkIndex = -1;
+  const image = $("artwork-image");
+  document.body.classList.remove("artwork-ready");
+  image.onload = () => document.body.classList.add("artwork-ready");
+  image.onerror = () => clearArtwork("Kişisel görsel açılamadı; Wikipedia görsellerine dönebilirsin.");
+  image.src = dataUrl;
+  document.body.classList.add("has-artwork");
+  $("artwork-prev").disabled = true; $("artwork-next").disabled = true;
+  const credit = $("artwork-credit"); credit.removeAttribute("href");
+  credit.textContent = "Kişisel görsel · Orijinal dosya, kalite kaybı olmadan"; credit.title = credit.textContent; credit.hidden = false;
+  $("artwork-status").textContent = "Kişisel görsel kullanılıyor. Orijinal dosya değiştirilmeden saklanır.";
+}
 async function chooseLocalArtwork(file) {
   $("artwork-status").textContent = "Görsel güvenli boyuta küçültülüyor…";
   try {
