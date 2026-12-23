@@ -51,7 +51,8 @@ jobs:
           python scripts/verify-gecko-profile.py
           bash -n scripts/gecko-preflight.sh
           bash -n scripts/gecko-build.sh
-          python3 -m py_compile scripts/gecko-prepare-migration.py
+          python3 -m py_compile scripts/gecko-prepare-migration.py scripts/gecko-verify-migrators.py
+          python3 -m py_compile scripts/gecko-prepare-migration.py scripts/gecko-verify-migrators.py
           bash -n scripts/gecko-prepare-branding.sh
           bash -n scripts/gecko-run.sh
           bash -n scripts/gecko-install.sh
