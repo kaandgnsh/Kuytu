@@ -27,12 +27,10 @@
     RU: 'zoom-in',
     RD: 'zoom-out',
     RL: 'toggle-pin',
-    DU: 'restore-tab',
-    UR: 'new-tab',
-    LL: 'previous-tab',
-    RR: 'next-tab',
-    UL: 'split-workspace',
-    DL: 'open-archive'
+    LD: 'mute-tab',
+    LU: 'close-other-tabs',
+    LL: 'split-workspace',
+    RR: 'open-archive'
   });
   const ALLOWED_COMMANDS = new Set([
     'back', 'forward', 'scroll-top', 'scroll-bottom', 'reload',
@@ -46,6 +44,7 @@
   let activationButton = 'right';
   let wheelGesturesEnabled = true;
   let wheelAccumulator = 0;
+  let suppressNextClick = false;
   let gesture = null;
   let leftHeld = false;
   let suppressContextMenu = false;
@@ -140,8 +139,12 @@
       hideIndicator();
       return;
     }
-    suppressContextMenu = true;
-    setTimeout(() => { suppressContextMenu = false; }, 250);
+    suppressNextClick = true;
+    setTimeout(() => { suppressNextClick = false; }, 300);
+    if (current.button === BUTTON_CODES.right) {
+      suppressContextMenu = true;
+      setTimeout(() => { suppressContextMenu = false; }, 250);
+    }
     const key = current.directions.join('');
     const action = commandMap[key];
     if (action) {
@@ -175,7 +178,8 @@
       if (activationButton === 'right' && gesture && gesture.button === BUTTON_CODES.right) {
         event.preventDefault();
         suppressContextMenu = true;
-        setTimeout(() => { suppressContextMenu = false; }, 250);
+        suppressNextClick = true;
+        setTimeout(() => { suppressContextMenu = false; suppressNextClick = false; }, 300);
         gesture = null;
         dispatch('back');
         showIndicator('Kuytu  ·  rocker  ·  geri');
@@ -189,7 +193,8 @@
     if (event.button === 2 && activationButton === 'right' && leftHeld && !isEditable(event.target)) {
       event.preventDefault();
       suppressContextMenu = true;
-      setTimeout(() => { suppressContextMenu = false; }, 250);
+      suppressNextClick = true;
+      setTimeout(() => { suppressContextMenu = false; suppressNextClick = false; }, 300);
       gesture = null;
       dispatch('forward');
       showIndicator('Kuytu  ·  rocker  ·  ileri');
@@ -230,6 +235,13 @@
   document.addEventListener('mouseup', (event) => {
     if (event.button === 0) leftHeld = false;
     if (gesture && event.button === gesture.button) finishGesture();
+  }, true);
+
+  document.addEventListener('click', (event) => {
+    if (!suppressNextClick) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    suppressNextClick = false;
   }, true);
 
   document.addEventListener('contextmenu', (event) => {
