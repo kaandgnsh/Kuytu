@@ -47,6 +47,13 @@ jobs:
           bash -n kuytu
           bash -n scripts/kuytu-profile
           bash -n scripts/gecko-checkout.sh
+          bash -n scripts/gecko-preflight.sh
+          bash -n scripts/gecko-build.sh
+          bash -n scripts/gecko-prepare-branding.sh
+          bash -n scripts/gecko-run.sh
+          bash -n scripts/gecko-install.sh
+          bash -n scripts/gecko-uninstall.sh
+          bash -n scripts/gecko-setup.sh
           bash -n install.sh
           bash -n install-release.sh
           bash -n uninstall.sh
@@ -78,7 +85,7 @@ jobs:
           python -m build
 
   gecko-preflight:
-    name: Gecko checkout tooling validation
+    name: Gecko checkout and preflight tooling validation
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -90,17 +97,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
 
-      - name: Validate Gecko checkout helper
+      - name: Validate Gecko helper scripts
         run: |
           bash -n scripts/gecko-checkout.sh
+          bash -n scripts/gecko-preflight.sh
           bash -n scripts/gecko-build.sh
           bash -n scripts/gecko-prepare-branding.sh
           bash -n scripts/gecko-run.sh
           bash -n scripts/gecko-install.sh
           bash -n scripts/gecko-uninstall.sh
           bash -n scripts/gecko-setup.sh
-          shellcheck scripts/gecko-checkout.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh
+          shellcheck scripts/gecko-checkout.sh scripts/gecko-preflight.sh scripts/gecko-build.sh scripts/gecko-prepare-branding.sh scripts/gecko-run.sh scripts/gecko-install.sh scripts/gecko-uninstall.sh scripts/gecko-setup.sh
           bash scripts/gecko-checkout.sh --help
+          bash scripts/gecko-preflight.sh --help
           bash scripts/gecko-build.sh --help
 
       - name: Verify locked upstream release tag
