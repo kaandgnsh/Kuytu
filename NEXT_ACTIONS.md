@@ -22,5 +22,6 @@
 - [x] M7b-P5: Passive HTTP analyser checks CSP, HSTS, framing, nosniff, CORS/reflection/Vary, Referrer-Policy and Set-Cookie flags/prefix rules with conservative severities and nonce/hash-aware CSP handling.
 - [x] M7b-P6: Passive finding URLs, titles and evidence details are redacted before SQLite insertion; legacy records are redacted again when listed.
 - [x] M7c-P1: Findings panel exports the newest 200 redacted findings as SARIF 2.1.0, JSON, Markdown or self-contained HTML; severity metadata, fingerprints and HTML escaping are included.
+- [x] M7c-SC1: First authorized Scan Center adapter uses a version-pinned Nuclei image, bounded profiles, Docker bridge isolation, DNS-pinned targets, no Interactsh, no raw request/response output and finding import with redaction.
 - [ ] M7b/M7c/M7d: Security-professional toolkit (X1-X24), Scan centre (SC1-SC22 with engagement record, passive scanner, Docker OSS runners, HTML/JSON reports), Tool bridge (TB1-TB13 form inspector, dual-submit diff, CSRF detector, hydra/ffuf/sqlmap/curl builder, CyberChef offline panel)
 - [ ] M8: Full test suite, measurements (RAM/startup/leak/compatibility), isolated visual verification screenshots, `README.md` + `README.tr.md`, `install.sh` (`--geri`), KaOS module + Araç Kutusu + `~/komutlarim.md` integration

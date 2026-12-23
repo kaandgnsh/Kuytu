@@ -637,11 +637,12 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
             })
         command = popen.call_args.args[0]
         self.assertEqual(result["status"], "running")
-        self.assertIn("projectdiscovery/nuclei:latest", command)
+        self.assertIn("projectdiscovery/nuclei:v3.11.1", command)
         self.assertEqual(command[command.index("--network") + 1], "bridge")
         self.assertIn("--memory", command)
         self.assertIn("--cap-drop", command)
         self.assertIn("-no-interactsh", command)
+        self.assertIn("-omit-raw", command)
         self.assertIn("-exclude-tags", command)
         self.assertFalse(any(command[i:i + 2] == ["--network", "host"] for i in range(len(command) - 1)))
         self.assertTrue(any(command[i:i + 2] == ["--add-host", "example.com:93.184.216.34"] for i in range(len(command) - 1)))

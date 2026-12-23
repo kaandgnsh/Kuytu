@@ -446,13 +446,13 @@ class KuytuDaemon:
         for host, address in mappings:
             command.extend(["--add-host", f"{host}:{address}"])
         command.extend([
-            "projectdiscovery/nuclei:latest",
+            "projectdiscovery/nuclei:v3.11.1",
             "-list", "/data/targets.txt",
             "-severity", severity, "-rate-limit", str(rate),
             "-concurrency", str(concurrency), "-timeout", "5", "-retries", "0",
             "-exclude-tags", "dos,fuzz,intrusive",
             "-no-interactsh", "-disable-update-check", "-disable-redirects",
-            "-jsonl", "-no-color", "-output", "/reports/results.jsonl",
+            "-jsonl", "-omit-raw", "-no-color", "-output", "/reports/results.jsonl",
         ])
         clean_env = {k: v for k, v in os.environ.items()
                      if k.lower() not in {"http_proxy", "https_proxy", "all_proxy", "no_proxy"}}
