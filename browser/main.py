@@ -29,6 +29,7 @@ from .storage import BrowserStore
 
 
 APP_NAME = "Kuytu"
+APP_VERSION = "0.2.0"
 MODE_LABELS = {"normal": "Normal", "strict": "Sıkı", "pentest": "Pentest"}
 MODES = tuple(MODE_LABELS)
 _PRIVATE_WINDOWS: dict[int, "KuytuWindow"] = {}
@@ -919,7 +920,7 @@ class KuytuWindow(QMainWindow):
     def about(self):
         QMessageBox.about(
             self, "Kuytu hakkında",
-            "Kuytu bağımsız masaüstü tarayıcısı\\n"
+            f"Kuytu bağımsız masaüstü tarayıcısı {APP_VERSION}\\n"
             "QtWebEngine / Chromium tabanlı web motoru\\n"
             "Gizli pencereler ayrı, geçici profilde çalışır."
         )
@@ -935,6 +936,7 @@ class KuytuWindow(QMainWindow):
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="kuytu-browser")
+    parser.add_argument("--version", action="version", version=f"Kuytu {APP_VERSION}")
     parser.add_argument("--mode", choices=MODES, help="normal, strict or pentest profile")
     parser.add_argument("--private", action="store_true", help="open a temporary private window")
     parser.add_argument("urls", nargs="*", help="URLs or search queries to open")
