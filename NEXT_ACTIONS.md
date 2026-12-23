@@ -13,7 +13,7 @@
 - [x] Moda göre oturum sekmelerini geri yükleme.
 - [x] SQLite geçmiş, yer imleri menüsü ve yer imleri çubuğu.
 - [x] İndirme onayı, dosya adı temizleme, symlink/çakışma koruması, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
-- [x] HTTPS/localhost site izin istemleri; sıkı modda tüm izinleri reddetme.
+- [x] HTTPS/localhost site izin istemleri, kayıtlı izinleri yönetme/sıfırlama; sıkı modda tüm izinleri reddetme.
 - [x] DNT/GPC, mixed-content engeli, WebRTC public-interface kısıtı ve DNS prefetch kapalı.
 - [x] PDF görüntüleme ve PDF yazdırma.
 - [x] Klavye kısayolları, sayfada bulma, zoom ve sekme sağ-tık menüsü.
@@ -41,7 +41,7 @@
 - [ ] SponsorBlock ve YouTube öneri engelleme.
 - [ ] Fare/rocker/wheel hareketleri.
 - [ ] Yerel split view, tab groups ve gelişmiş çalışma alanları.
-- [ ] Site izinleri yönetim ekranı, izin sıfırlama ve veri temizleme.
+- [ ] Site izinleri için origin bazlı detaylar ve tüm izinleri topluca sıfırlama.
 - [ ] Yer imi düzenleme/içe/dışa aktarma ve gelişmiş geçmiş.
 - [ ] Parola yöneticisi ve güvenli içe aktarma.
 - [ ] Otomatik güncelleme ve QtWebEngine güvenlik sürüm politikası.
