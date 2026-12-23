@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Yeni Sekme — Kuytu</title>
+  <link rel="stylesheet" href="newtab.css">
+  <script src="newtab.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="about:home" aria-label="Kuytu ana sayfa">
+        <span class="brand-mark" aria-hidden="true">k</span>
+        <span>kuytu</span>
+      </a>
+      <button id="manage" class="quiet-button" type="button" aria-expanded="false" aria-controls="editor">Düzenle</button>
+    </header>
+
+    <section class="welcome" aria-labelledby="greeting">
+      <p class="eyebrow" id="date"></p>
+      <h1 id="greeting">Sakin bir başlangıç.</h1>
+      <p class="subheading">Aradığını bul. Gerisi bekleyebilir.</p>
+      <form id="search" class="search" role="search">
+        <label class="sr-only" for="query">Web'de ara</label>
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="query" name="q" type="search" placeholder="Web'de ara veya adres yaz…" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+        <button type="submit" aria-label="Ara">↵</button>
+      </form>
+    </section>
+
+    <section class="shortcuts-section" aria-labelledby="shortcuts-title">
+      <div class="section-heading">
+        <h2 id="shortcuts-title">Hızlı erişim</h2>
+        <span id="shortcut-count" class="muted"></span>
+      </div>
+      <div id="shortcuts" class="shortcuts" aria-live="polite"></div>
+      <p id="empty" class="empty" hidden>Henüz kısayol yok. Düzenle ile ilk bağlantını ekle.</p>
+    </section>
+
+    <section id="editor" class="editor" hidden aria-labelledby="editor-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="editor-title">Kısayollarını düzenle</h2>
+          <p class="muted">Bağlantılar yalnızca bu profilde saklanır.</p>
+        </div>
+        <button id="close-editor" class="quiet-button" type="button">Kapat</button>
+      </div>
+      <form id="shortcut-form" class="shortcut-form">
+        <label>Ad<input id="shortcut-name" maxlength="24" required placeholder="Örn. GitHub"></label>
+        <label>Adres<input id="shortcut-url" type="url" required placeholder="https://example.com"></label>
+        <button class="primary-button" type="submit">Kısayol ekle</button>
+      </form>
+      <ul id="manage-list" class="manage-list"></ul>
+    </section>
+
+    <footer class="footer">
+      <span>Yerel ve sade.</span>
+      <span>Verilerin bu profilde kalır.</span>
+    </footer>
+  </main>
+</body>
+</html>
