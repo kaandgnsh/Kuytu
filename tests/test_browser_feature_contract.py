@@ -263,5 +263,25 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("wikipedia-opensearch.xml", package_script)
 
 
+    def test_newtab_wikipedia_suggestions_and_artwork_navigation(self):
+        root = ROOT / "gecko" / "newtab"
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        html = (root / "newtab.html").read_text(encoding="utf-8")
+        script = (root / "newtab.js").read_text(encoding="utf-8")
+        styles = (root / "newtab.css").read_text(encoding="utf-8")
+        self.assertIn("https://tr.wikipedia.org/*", manifest["permissions"])
+        self.assertIn('id="search-suggestions"', html)
+        self.assertIn('id="artwork-prev"', html)
+        self.assertIn('id="artwork-next"', html)
+        self.assertIn("action: \"opensearch\"", script)
+        self.assertIn("AbortController", script)
+        self.assertIn("aria-activedescendant", script)
+        self.assertIn("function renderArtwork(index)", script)
+        self.assertIn("artworkIndex - 1", script)
+        self.assertIn("artworkIndex + 1", script)
+        self.assertIn("artwork-ready", styles)
+        self.assertIn("search-suggestions[hidden]", styles)
+
+
 if __name__ == "__main__":
     unittest.main()
