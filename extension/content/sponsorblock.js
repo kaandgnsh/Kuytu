@@ -87,6 +87,7 @@
     }).map((item) => ({
       start: Number(item.segment[0]),
       end: Number(item.segment[1]),
+      videoDuration: Number(item.videoDuration) || null,
       category: String(item.category),
       uuid: String(item.UUID || '')
     })).sort((a, b) => a.start - b.start);
@@ -131,9 +132,13 @@
     if (!settings.enabled || !currentVideo || !currentSegments.length) return;
     const duration = Number(currentVideo.duration);
     if (Number.isFinite(duration) && duration > 0) {
-      currentSegments = currentSegments.filter((segment) =>
-        segment.start < duration && segment.end <= duration + 5
-      );
+      currentSegments = currentSegments.filter((segment) => {
+        if (segment.start >= duration || segment.end > duration + 5) return false;
+        if (!segment.videoDuration || segment.videoDuration <= 0) return true;
+        const difference = Math.abs(duration - segment.videoDuration);
+        const segmentLength = Math.max(segment.end - segment.start, 1);
+        return difference < 5 || (difference / segmentLength) < 0.05;
+      });
     }
     const now = Number(currentVideo.currentTime);
     const found = currentSegments.find((segment) =>
