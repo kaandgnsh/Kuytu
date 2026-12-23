@@ -3,11 +3,12 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch, Mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from kuytu_cli import build_sign_command, build_web_ext_command, resolve_browser  # noqa: E402
+from kuytu_cli import build_sign_command, build_web_ext_command, node_major_version, resolve_browser  # noqa: E402
 
 
 class KuytuLauncherTests(unittest.TestCase):
@@ -45,6 +46,24 @@ class KuytuLauncherTests(unittest.TestCase):
             self.assertEqual(resolve_browser(str(candidate)), str(candidate.resolve()))
             candidate.chmod(0o644)
             self.assertIsNone(resolve_browser(str(candidate)))
+
+    @patch("kuytu_cli.subprocess.run")
+    @patch("kuytu_cli.shutil.which", return_value="/usr/bin/node")
+    def test_node_major_version_reads_node_runtime(self, _which, run):
+        run.return_value = Mock(returncode=0, stdout="22\\n", stderr="")
+        self.assertEqual(node_major_version(), 22)
+        run.assert_called_once()
+
+    @patch("kuytu_cli.shutil.which", return_value=None)
+    def test_node_major_version_reports_missing_runtime(self, _which):
+        self.assertIsNone(node_major_version())
+
+    @patch("kuytu_cli.subprocess.run")
+    @patch("kuytu_cli.shutil.which", return_value="/usr/bin/flatpak")
+    def test_explicit_flatpak_browser_is_validated(self, _which, run):
+        run.return_value = Mock(returncode=0)
+        self.assertEqual(resolve_browser("flatpak:io.gitlab.librewolf-community"), "flatpak:io.gitlab.librewolf-community")
+        self.assertEqual(run.call_args.args[0], ["/usr/bin/flatpak", "info", "io.gitlab.librewolf-community"])
 
     def test_browser_name_resolves_through_path_lookup(self):
         self.assertEqual(resolve_browser("librewolf", which=lambda name: "/usr/bin/librewolf"), "/usr/bin/librewolf")
