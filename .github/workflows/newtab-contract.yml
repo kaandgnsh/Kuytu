@@ -1,0 +1,68 @@
+name: New Tab Contract
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gecko/newtab/**"
+      - "scripts/package-newtab.py"
+      - "tests/test_browser_feature_contract.py"
+      - ".github/workflows/newtab-contract.yml"
+  pull_request:
+    paths:
+      - "gecko/newtab/**"
+      - "scripts/package-newtab.py"
+      - "tests/test_browser_feature_contract.py"
+      - ".github/workflows/newtab-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kuytu-newtab-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  newtab:
+    name: New-tab syntax, contract tests and XPI package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check JavaScript and Python syntax
+        run: |
+          node --check gecko/newtab/newtab.js
+          python3 -m py_compile scripts/package-newtab.py tests/test_browser_feature_contract.py
+
+      - name: Run browser feature contract tests
+        run: python3 -m unittest discover -s tests -p 'test_browser_feature_contract.py' -v
+
+      - name: Build and verify new-tab XPI
+        run: |
+          python3 scripts/package-newtab.py
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          package = Path("dist/kuytu-newtab.xpi")
+          assert package.is_file() and package.stat().st_size > 0
+          with zipfile.ZipFile(package) as archive:
+              assert archive.testzip() is None
+              assert set(archive.namelist()) == {
+                  "manifest.json", "newtab.html", "newtab.css", "newtab.js"
+              }
+              manifest = archive.read("manifest.json").decode("utf-8")
+              assert '"unlimitedStorage"' in manifest
+          PY
