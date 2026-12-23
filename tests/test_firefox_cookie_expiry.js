@@ -2,14 +2,14 @@ const assert = require("node:assert/strict");
 
 async function main() {
   const {
-    firefoxCookieExpiryToUnixSeconds,
+    firefoxCookieExpiryToUnixMilliseconds,
     parseOriginAttributes,
   } = await import("../gecko/app/KuytuFirefoxCookies.sys.mjs");
 
-  assert.equal(firefoxCookieExpiryToUnixSeconds(1893456000), 1893456000);
-  assert.equal(firefoxCookieExpiryToUnixSeconds(0), 0);
-  assert.equal(firefoxCookieExpiryToUnixSeconds(-1), 0);
-  assert.equal(firefoxCookieExpiryToUnixSeconds("invalid"), 0);
+  assert.equal(firefoxCookieExpiryToUnixMilliseconds(1893456000), 1893456000000);
+  assert.equal(firefoxCookieExpiryToUnixMilliseconds(0), 0);
+  assert.equal(firefoxCookieExpiryToUnixMilliseconds(-1), 0);
+  assert.equal(firefoxCookieExpiryToUnixMilliseconds("invalid"), 0);
 
   const attrs = parseOriginAttributes(
     "^privateBrowsingId=0&userContextId=0&partitionKey=%28https%2Cexample.com%29"
