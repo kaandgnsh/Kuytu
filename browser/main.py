@@ -199,7 +199,6 @@ class BookmarksDialog(QDialog):
         self.resize(700, 460)
         layout = QVBoxLayout(self)
         self.items = QListWidget()
-        self.items.itemDoubleClicked.connect(self.accept)
         layout.addWidget(self.items)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         edit = buttons.addButton("Başlığı düzenle", QDialogButtonBox.ButtonRole.ActionRole)
