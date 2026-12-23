@@ -113,18 +113,22 @@ async function openAdditionalBrowserWindow() {
   return newWindow;
 }
 
-async function openImportedTabs(parsed, sourceLabel) {
+async function openImportedTabs(parsed, sourceLabel, showSummary = true) {
   if (!parsed.tabs.length) {
-    Services.prompt.alert(window, "Kuytu", "İçe aktarılabilecek güvenli HTTP/HTTPS sekmesi bulunamadı.");
-    return;
+    if (showSummary) {
+      Services.prompt.alert(window, "Kuytu", "İçe aktarılabilecek güvenli HTTP/HTTPS sekmesi bulunamadı.");
+    }
+    return { opened: 0, failed: 0, restoredGroups: 0, cancelled: false };
   }
   if (parsed.tabs.length > MAX_IMPORTED_TABS) {
-    Services.prompt.alert(
-      window,
-      "Kuytu",
-      `Oturumda ${parsed.tabs.length} sekme var. Güvenlik ve bellek sınırı nedeniyle tek seferde en fazla ${MAX_IMPORTED_TABS} sekme aktarılabilir.`
-    );
-    return;
+    if (showSummary) {
+      Services.prompt.alert(
+        window,
+        "Kuytu",
+        `Oturumda ${parsed.tabs.length} sekme var. Güvenlik ve bellek sınırı nedeniyle tek seferde en fazla ${MAX_IMPORTED_TABS} sekme aktarılabilir.`
+      );
+    }
+    return { opened: 0, failed: parsed.tabs.length, restoredGroups: 0, rejected: true };
   }
 
   const sourceWindows = new Map();
@@ -141,7 +145,7 @@ async function openImportedTabs(parsed, sourceLabel) {
     "Sekmeleri içe aktar",
     `${sourceLabel}: ${parsed.tabs.length} sekme, ${sourceWindows.size} pencere ve ${groupCount} sekme grubu Kuytu'ya açılacak.\n\nKaynak dosya salt okunur işlenecek. Yalnızca güvenli HTTP/HTTPS adresleri ve grup bilgileri aktarılacak; parolalar ve çerezler bu işlemde içe aktarılmayacak.\n\nDevam edilsin mi?`
   );
-  if (!accepted) return;
+  if (!accepted) return { opened: 0, failed: 0, restoredGroups: 0, cancelled: true };
 
   let opened = 0;
   let failed = 0;
@@ -218,11 +222,14 @@ async function openImportedTabs(parsed, sourceLabel) {
     }
   }
 
-  Services.prompt.alert(
-    window,
-    "Aktarım tamamlandı",
-    `Açılan sekme: ${opened}\nAtlanan/açılamayan sekme: ${failed + (parsed.ignoredUnsafeOrEmptyTabs || 0)}\nYeniden oluşturulan pencere: ${createdWindows}\nAçılamadığı için birleştirilen kaynak pencere: ${mergedWindows}\nKorunan grup: ${restoredGroups}\nGrup dışı bırakılan sekme: ${ungroupedFallback}`
-  );
+  if (showSummary) {
+    Services.prompt.alert(
+      window,
+      "Aktarım tamamlandı",
+      `Açılan sekme: ${opened}\nAtlanan/açılamayan sekme: ${failed + (parsed.ignoredUnsafeOrEmptyTabs || 0)}\nYeniden oluşturulan pencere: ${createdWindows}\nAçılamadığı için birleştirilen kaynak pencere: ${mergedWindows}\nKorunan grup: ${restoredGroups}\nGrup dışı bırakılan sekme: ${ungroupedFallback}`
+    );
+  }
+  return { opened, failed, restoredGroups, createdWindows, mergedWindows, ungroupedFallback };
 }
 
 async function importChromiumSession(browserKey, browserLabel, sourcePath = null) {
@@ -623,8 +630,14 @@ async function importFirefoxProfileAutomatically() {
       if (info.size > 64 * 1024 * 1024) throw new Error("Oturum dosyası 64 MiB sınırını aşıyor.");
       const raw = await IOUtils.readUTF8(sessionPath, { decompress: true });
       const parsed = parseFirefoxSessionState(JSON.parse(raw));
-      await openImportedTabs(parsed, `Firefox — ${profile.name}`);
-      report.push(`Oturum: ${parsed.tabs.length} sekme, ${parsed.groups.length} grup`);
+      const sessionResult = await openImportedTabs(parsed, `Firefox — ${profile.name}`, false);
+      if (sessionResult?.cancelled) {
+        report.push("Oturum: kullanıcı tarafından iptal edildi.");
+      } else if (sessionResult?.rejected) {
+        report.push("Oturum: güvenlik/bellek sınırı nedeniyle aktarılmadı.");
+      } else {
+        report.push(`Oturum: ${sessionResult?.opened || 0} sekme açıldı; ${sessionResult?.restoredGroups || 0} grup korundu.`);
+      }
     } catch (error) {
       report.push(`Oturum aktarımı başarısız: ${error.message}`);
     }
