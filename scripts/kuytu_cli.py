@@ -165,7 +165,7 @@ def _print_doctor(browser: str | None, web_ext: str | None) -> int:
                    f"{node_major or 'not found'} (22+ required for current web-ext)"))
     checks.append(("LibreWolf", "PASS" if browser else "FAIL", browser or "Not found"))
     web_ext_status = "PASS" if web_ext else "WARN"
-    web_ext_detail = web_ext or ("Use ./kuytu run --npx or install with npm" if shutil.which("npx") else "Install with: npm install --global web-ext")
+    web_ext_detail = web_ext or ("Use ./kuytu run --npx or install with npm as web-ext@10" if shutil.which("npx") else "Install with: npm install --global web-ext@10")
     checks.append(("web-ext", web_ext_status, web_ext_detail))
     checks.append(("Extension sources", "PASS" if (EXTENSION_DIR / "manifest.json").is_file() else "FAIL", str(EXTENSION_DIR)))
     mitmdump = shutil.which("mitmdump")
