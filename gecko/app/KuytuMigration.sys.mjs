@@ -355,8 +355,6 @@ async function importFirefoxPlaces(kind) {
 }
 
 
-const FIREFOX_AUTO_PROFILE_MENU_ID = "kuytu-import-firefox-auto-profile";
-
 function homeDirectoryPath() {
   return Services.dirsvc.get("Home", Ci.nsIFile).path;
 }
