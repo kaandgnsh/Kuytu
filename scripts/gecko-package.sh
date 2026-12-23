@@ -18,7 +18,13 @@ output_dir="${1:-$repo_root/release}"
 [[ "$arch" == x86_64 ]] || { echo "Only x86_64 Linux release archives are currently supported (host: $arch)." >&2; exit 1; }
 [[ -x "$app/firefox" ]] || { echo "Built/installed Gecko app missing: $app/firefox. Run gecko-build.sh first." >&2; exit 1; }
 [[ "$(cat "$app/.kuytu-upstream-commit" 2>/dev/null || true)" == "$commit" ]] || { echo "Installed app does not match pinned upstream commit." >&2; exit 1; }
-[[ -f "$runtime/gecko/distribution/policies.json" && -f "$runtime/scripts/gecko-run.sh" ]] || { echo "Kuytu runtime files are incomplete." >&2; exit 1; }
+[[ -f "$runtime/gecko/UPSTREAM.lock" ]] || { echo "Runtime upstream lock missing." >&2; exit 1; }
+runtime_commit="$(awk -F': ' '/^release_commit: / {print $2; exit}' "$runtime/gecko/UPSTREAM.lock")"
+[[ "$runtime_commit" == "$commit" ]] || { echo "Runtime lock does not match installed binary." >&2; exit 1; }
+for required in gecko/distribution/policies.json gecko/profile/user.js gecko/profile/strict.js gecko/profile/chrome/userChrome.css gecko/profile/chrome/userContent.css scripts/gecko-run.sh; do
+  [[ -f "$runtime/$required" ]] || { echo "Required runtime file missing: $required" >&2; exit 1; }
+done
+[[ -f "$repo_root/icon/kuytu.svg" && -f "$repo_root/LICENSE" ]] || { echo "Kuytu icon or license missing." >&2; exit 1; }
 
 mkdir -p "$output_dir"
 output_dir="$(cd "$output_dir" && pwd -P)"
