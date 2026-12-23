@@ -360,6 +360,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
 
     def test_repeater_rejects_url_credentials_and_header_smuggling(self):
         self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
+        self.set_active_engagement()
         with self.assertRaisesRegex(ValueError, 'Credentials in the URL'):
             self.daemon.repeater_send({'url': 'https://user:pass@example.com/'})
         with self.assertRaisesRegex(ValueError, 'managed by the HTTP client'):
