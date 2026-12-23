@@ -218,7 +218,7 @@ export function chromiumPartitionKeyToGecko(topFrameSiteKey, hasCrossSiteAncesto
     ) {
       return null;
     }
-    let baseDomain = site.hostname.toLowerCase().replace(/\\.$/, "");
+    let baseDomain = site.hostname.toLowerCase().replace(/\.$/, "");
     try {
       baseDomain = getBaseDomain(baseDomain) || baseDomain;
     } catch {
