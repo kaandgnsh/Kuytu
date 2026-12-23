@@ -63,13 +63,13 @@ class KuytuLauncherTests(unittest.TestCase):
     @patch("kuytu_cli.subprocess.run")
     @patch("kuytu_cli.shutil.which", return_value="/usr/bin/web-ext")
     def test_installed_web_ext_version_parses_major(self, _which, run):
-        run.return_value = Mock(returncode=0, stdout="10.2.1\\n", stderr="")
+        run.return_value = Mock(returncode=0, stdout="10.2.1\n", stderr="")
         self.assertEqual(installed_web_ext_version(), (10, "10.2.1"))
 
     @patch("kuytu_cli.subprocess.run")
     @patch("kuytu_cli.shutil.which", return_value="/usr/bin/web-ext")
     def test_old_web_ext_is_rejected(self, _which, run):
-        run.return_value = Mock(returncode=0, stdout="9.9.0\\n", stderr="")
+        run.return_value = Mock(returncode=0, stdout="9.9.0\n", stderr="")
         self.assertIsNone(resolve_web_ext_command())
 
     @patch("kuytu_cli.shutil.which")
