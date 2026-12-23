@@ -1692,6 +1692,69 @@ class KuytuDaemon:
                 "warnings": warnings,
                 "note": "Preview only. Kuytu never executes package-manager commands automatically."}
 
+    def ssh_environment_probe(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Inspect a user-configured Kali/BlackArch SSH alias without running tools."""
+        alias = params.get("alias", "")
+        if not isinstance(alias, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", alias):
+            raise ValueError("SSH alias must be a simple host alias from your SSH config.")
+        ssh = shutil.which("ssh")
+        if not ssh:
+            raise RuntimeError("OpenSSH client (ssh) is not installed locally.")
+        remote_script = (
+            "printf '%s\\n' '---KUYTU_OS_RELEASE---'; "
+            "cat /etc/os-release; "
+            "printf '%s\\n' '---KUYTU_TOOLS---'; "
+            "for name in nmap masscan wireshark tcpdump burpsuite zaproxy ffuf gobuster "
+            "sqlmap hydra john hashcat msfconsole nuclei nikto whatweb sslscan "
+            "testssl.sh whois dig amass subfinder gvm-cli clamscan docker; do "
+            "command -v \"$name\" 2>/dev/null | sed \"s|^|$name=|\"; "
+            "done"
+        )
+        remote_command = "sh -c " + "'" + remote_script.replace("'", "'\\''") + "'"
+        try:
+            result = subprocess.run(
+                [ssh, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+                 "-o", "ConnectTimeout=5", "-o", "ClearAllForwardings=yes",
+                 alias, remote_command],
+                capture_output=True, text=True, timeout=10, check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError("SSH connection timed out after 10 seconds.") from exc
+        if result.returncode != 0:
+            detail = (result.stderr or "SSH connection failed").strip()[:500]
+            raise RuntimeError(detail)
+        output = result.stdout or ""
+        if "---KUYTU_OS_RELEASE---" not in output or "---KUYTU_TOOLS---" not in output:
+            raise RuntimeError("Remote host returned an unexpected inventory response.")
+        _prefix, remainder = output.split("---KUYTU_OS_RELEASE---", 1)
+        os_text, tools_text = remainder.split("---KUYTU_TOOLS---", 1)
+        release = {}
+        for line in os_text.splitlines():
+            if "=" in line:
+                key, value = line.split("=", 1)
+                release[key.strip()] = value.strip().strip('"').strip("'")
+        ident = release.get("ID", "").lower()
+        like = release.get("ID_LIKE", "").lower().split()
+        if ident == "kali" or "kali" in like or ident in {"debian", "ubuntu"} or any(x in like for x in ("debian", "ubuntu")):
+            family, manager = "debian", "apt"
+        elif ident in {"blackarch", "arch", "cachyos", "manjaro"} or "blackarch" in like or "arch" in like:
+            family, manager = "arch", "pacman"
+        else:
+            family, manager = "other", None
+        tools = {}
+        for line in tools_text.splitlines():
+            if "=" in line:
+                name, path = line.split("=", 1)
+                if re.fullmatch(r"[A-Za-z0-9_.+-]{1,64}", name) and path.startswith("/"):
+                    tools[name] = path[:512]
+        return {
+            "alias": alias, "distro": release.get("PRETTY_NAME", ident or "Unknown Linux"),
+            "id": ident, "family": family, "package_manager": manager,
+            "supported": manager is not None, "tools": tools,
+            "host_key_policy": "StrictHostKeyChecking=yes",
+            "execution": "inventory-only; no security tool is launched",
+        }
+
     def tool_assist(self, params: dict[str, Any]) -> dict[str, Any]:
         """Return reviewed, non-executing usage guidance and safe lab examples."""
         guides = {
@@ -1918,6 +1981,8 @@ class KuytuDaemon:
                 data = self.tools_inventory()
             elif cmd == "tools_install_plan":
                 data = self.tools_install_plan(params)
+            elif cmd == "ssh_environment_probe":
+                data = self.ssh_environment_probe(params)
             elif cmd == "tool_assist":
                 data = self.tool_assist(params)
             elif cmd == "hydra_lab_helper":
