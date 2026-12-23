@@ -241,9 +241,9 @@ def run_dev(args: argparse.Namespace) -> int:
         if not npx:
             print("--npx was requested, but npm/npx is not installed.", file=sys.stderr)
             return 1
-        executable = [npx, "--yes", "web-ext"]
+        executable = [npx, "--yes", "web-ext@10"]
     else:
-        print("web-ext is not installed. Run 'npm install --global web-ext' or use './kuytu run --npx' (downloads web-ext with npm on first use).", file=sys.stderr)
+        print("web-ext is not installed. Run 'npm install --global web-ext' or use './kuytu run --npx' (downloads web-ext 10.x with npm on first use).", file=sys.stderr)
         return 1
 
     command = build_web_ext_command(
@@ -281,7 +281,7 @@ def run_sign(args: argparse.Namespace) -> int:
         if not npx:
             print("--npx was requested, but npm/npx is not installed.", file=sys.stderr)
             return 1
-        executable = [npx, "--yes", "web-ext"]
+        executable = [npx, "--yes", "web-ext@10"]
     else:
         print("web-ext is not installed. Run 'npm install --global web-ext' or use './kuytu sign --npx'.", file=sys.stderr)
         return 1
