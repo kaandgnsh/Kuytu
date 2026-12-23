@@ -11,6 +11,10 @@ const { ContextualIdentityService } = ChromeUtils.importESModule(
   "resource://gre/modules/ContextualIdentityService.sys.mjs"
 );
 
+const { PASTE_GUARD_PERMISSION } = ChromeUtils.importESModule(
+  "chrome://browser/content/kuytu-paste-guard.sys.mjs"
+);
+
 const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
 const text = (tr, en) => (turkish ? tr : en);
 
@@ -26,6 +30,7 @@ const baseType = type => type.split("^")[0];
 function userPermissions() {
   // "install" holds only the built-in entries for the add-on site, which cannot be changed.
   const known = new Set(SitePermissions.listPermissions().filter(id => id !== "install"));
+  known.add(PASTE_GUARD_PERMISSION);
   return Services.perms.all
     .filter(({ principal, type }) =>
       known.has(baseType(type)) && ["http", "https"].some(scheme => principal.schemeIs(scheme)))
@@ -42,7 +47,9 @@ function row(permission) {
   const { principal, type, capability, expireType, expireTime } = permission;
   const line = document.createElement("tr");
   const cell = content => line.appendChild(document.createElement("td")).append(content);
-  const label = SitePermissions.getPermissionLabel(type) || type;
+  const label = type === PASTE_GUARD_PERMISSION
+    ? text("Komut kopyalama", "Copying commands")
+    : SitePermissions.getPermissionLabel(type) || type;
   cell(siteName(permission));
   cell(label);
 

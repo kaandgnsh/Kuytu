@@ -1,0 +1,39 @@
+diff --git a/widget/nsBaseClipboard.cpp b/widget/nsBaseClipboard.cpp
+index f3f8a51b52ea..1b85ad246a37 100644
+--- a/widget/nsBaseClipboard.cpp
++++ b/widget/nsBaseClipboard.cpp
+@@ -22,6 +22,7 @@
+ #include "nsContentUtils.h"
+ #include "nsFocusManager.h"
+ #include "nsIClipboardOwner.h"
++#include "nsIObserverService.h"
+ #include "nsIPromptService.h"
+ #include "nsISupportsPrimitives.h"
+ #include "nsError.h"
+@@ -376,6 +377,26 @@ NS_IMETHODIMP nsBaseClipboard::SetData(
+     }
+   }
+ 
++  // Kuytu: every clipboard write from a page passes through here. The parent
++  // process script reads the text and removes all flavors to refuse the write.
++  if (aTransferable && aWindowContext && aWhichClipboard == kGlobalClipboard &&
++      XRE_IsParentProcess()) {
++    nsTArray<nsCString> flavors;
++    aTransferable->FlavorsTransferableCanExport(flavors);
++    nsCOMPtr<nsIObserverService> obs = mozilla::services::GetObserverService();
++    if (obs && !flavors.IsEmpty()) {
++      nsAutoString windowId;
++      windowId.AppendInt(aWindowContext->InnerWindowId());
++      obs->NotifyObservers(aTransferable, "kuytu-clipboard-write",
++                           windowId.get());
++      flavors.Clear();
++      aTransferable->FlavorsTransferableCanExport(flavors);
++      if (flavors.IsEmpty()) {
++        return NS_ERROR_ABORT;
++      }
++    }
++  }
++
+   // A clipboard write may still be on the stack, having spun a nested event
+   // loop or pumped the native message queue while rendering its data.
+   // Overwriting the native clipboard now would free state that the other

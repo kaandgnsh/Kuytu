@@ -94,6 +94,8 @@
       button("kuytu-appmenu-vertical-tabs", turkish ? "Dikey sekmeleri aç/kapat" : "Toggle vertical tabs", toggleVerticalTabs),
       button("kuytu-appmenu-permissions", turkish ? "Site izinleri" : "Site permissions", () =>
         document.getElementById("kuytu-site-permissions").doCommand()),
+      button("kuytu-appmenu-protections", turkish ? "Korumalar" : "Protections", () =>
+        document.getElementById("kuytu-protections").doCommand()),
       button("kuytu-appmenu-import", turkish ? "Başka tarayıcıdan veri aktar…" : "Import from another browser…", () =>
         document.getElementById("kuytu-import-browser-data").doCommand())
     );
@@ -112,27 +114,43 @@
     popup.insertBefore(item, document.getElementById("fullScreenItem"));
   };
 
-  const addPermissionsItem = () => {
+  const addWindowItem = (id, label, name) => {
     const item = document.createXULElement("menuitem");
-    item.id = "kuytu-site-permissions";
-    item.setAttribute("label", turkish ? "Site izinleri" : "Site permissions");
+    item.id = id;
+    item.setAttribute("label", label);
     item.addEventListener("command", () => {
-      const open = Services.wm.getMostRecentWindow("kuytu:permissions");
+      const open = Services.wm.getMostRecentWindow(`kuytu:${name}`);
       if (open) {
         open.focus();
         return;
       }
-      window.openDialog("chrome://browser/content/kuytu-permissions.xhtml", "_blank",
+      window.openDialog(`chrome://browser/content/kuytu-${name}.xhtml`, "_blank",
         "chrome,dialog=no,resizable,centerscreen,width=760,height=560");
     });
     document.getElementById("menu_ToolsPopup").append(item);
   };
 
+  // Each module starts once, whichever window opens first.
+  const startGuards = async () => {
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-paste-guard.sys.mjs").KuytuPasteGuard.start();
+    await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
+  };
+
+  // The engine reads these when the title changes the next time; show the choice at once.
+  const watchTitlePrefs = () => {
+    const update = () => setTimeout(() => gBrowser.updateTitlebar(), 0);
+    Services.prefs.addObserver("privacy.exposeContentTitleInWindow", update);
+    window.addEventListener("unload", () => Services.prefs.removeObserver("privacy.exposeContentTitleInWindow", update), { once: true });
+  };
+
   window.addEventListener("load", () => {
     applyDefaultLayout();
     addVerticalTabsItem();
-    addPermissionsItem();
+    addWindowItem("kuytu-site-permissions", turkish ? "Site izinleri" : "Site permissions", "permissions");
+    addWindowItem("kuytu-protections", turkish ? "Korumalar" : "Protections", "protections");
     addMainMenuItems();
+    watchTitlePrefs();
+    startGuards().catch(error => console.error("Kuytu: a protection did not start.", error));
     confirmBuiltinAddons().catch(error => console.error("Kuytu: add-on defaults were not saved.", error));
   }, { once: true });
 }

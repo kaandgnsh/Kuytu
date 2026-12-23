@@ -16,3 +16,6 @@ user_pref("browser.urlbar.suggest.searches", false);
 user_pref("dom.security.https_only_mode", true);
 // Report English to sites instead of asking about it in a dialog on first start.
 user_pref("privacy.spoof_english", 2);
+// Other programs can read window titles, so they show only the browser name.
+user_pref("privacy.exposeContentTitleInWindow", false);
+user_pref("privacy.exposeContentTitleInWindow.pbm", false);

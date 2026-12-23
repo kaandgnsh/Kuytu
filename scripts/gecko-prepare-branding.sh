@@ -49,6 +49,8 @@ install -m 644 "$repo_root/gecko/branding/configure.sh" "$brand_dir/configure.sh
 for file in brand.ftl brand.properties; do
   install -m 644 "$repo_root/gecko/branding/locales/en-US/$file" "$brand_dir/locales/en-US/$file"
 done
+# Defaults that the user can change; user.js would reset them at every start.
+cat "$upstream_brand/pref/firefox-branding.js" "$repo_root/gecko/branding/pref/kuytu.js" > "$brand_dir/pref/firefox-branding.js"
 install -m 644 "$repo_root/gecko/branding/content/about-logo.svg" "$brand_dir/content/about-logo.svg"
 # The private browsing page and the built-in home page read the second name.
 for file in about-wordmark.svg firefox-wordmark.svg; do
