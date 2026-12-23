@@ -227,8 +227,13 @@ def open_scoped_connection(
                 import ssl
                 context = ssl.create_default_context() if verify_tls else ssl._create_unverified_context()
                 active_socket = context.wrap_socket(raw_socket, server_hostname=host)
+                connection = http.client.HTTPSConnection(
+                    host, port, timeout=timeout, context=context
+                )
+            else:
+                connection = http.client.HTTPConnection(host, port, timeout=timeout)
 
-            connection = http.client.HTTPConnection(host, port, timeout=timeout)
+            # Assign the already-connected socket. No second DNS lookup is performed.
             connection.sock = active_socket
             return connection, ip_text
         except OSError as exc:

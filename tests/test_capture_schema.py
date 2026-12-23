@@ -474,7 +474,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         context.wrap_socket.assert_called_once_with(fake_socket, server_hostname="example.com")
         self.assertIs(connection.sock, tls_socket)
         self.assertEqual(peer, "93.184.216.34")
-        connection_cls.assert_called_once_with("example.com", 443, timeout=5.0)
+        connection_cls.assert_called_once_with("example.com", 443, timeout=5.0, context=context)
 
     def test_repeater_allows_an_explicitly_allowlisted_host(self):
         self.daemon._save_proxy_state({
