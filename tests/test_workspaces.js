@@ -40,15 +40,17 @@ const { createStore, normalizeState, safePersistedUrl, STORAGE_KEY } = require('
   assert.equal(created.state.workspaces.length, 2);
 
   const saved = await store.saveTabs(id, [
-    { url: 'https://example.com/', title: 'Public', active: true, pinned: true },
-    { url: 'https://private.example/', incognito: true, active: false },
     { url: 'https://example.com/?session=abc', active: false },
+    { url: 'https://private.example/', incognito: true, active: false },
+    { url: 'https://example.com/', title: 'Background', active: false },
+    { url: 'https://active.example/', title: 'Active', active: true, pinned: true },
     { url: 'about:home', title: 'Home', active: false }
   ]);
   assert.equal(saved.ok, true);
   const workspace = saved.state.workspaces.find((item) => item.id === id);
-  assert.deepEqual(workspace.tabs.map((tab) => tab.url), ['https://example.com/', 'about:home']);
-  assert.equal(workspace.tabs[0].pinned, true);
+  assert.deepEqual(workspace.tabs.map((tab) => tab.url), ['https://example.com/', 'https://active.example/', 'about:home']);
+  assert.equal(workspace.tabs[1].pinned, true);
+  assert.equal(workspace.selectedTabIndex, 1, 'active index is calculated after unsafe and private tabs are filtered');
 
   assert.equal((await store.update(id, { name: 'Okuma', color: '#123abc', pinned: true })).ok, true);
   assert.equal((await store.remove(id)).ok, false, 'pinned workspace cannot be deleted');
