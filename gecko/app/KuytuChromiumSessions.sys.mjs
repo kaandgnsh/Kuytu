@@ -250,14 +250,13 @@ export async function parseChromiumSession(input, decryptCommand = null) {
       const tab = tabs.get(tabId) || { id: tabId, navigations: [] };
       tab.windowId = windowId;
       tabs.set(tabId, tab);
-    } else if (command === 2 || command === 7 || command === 8) {
+    } else if (command === 2 || command === 7) {
       if (payloadLength < 8) fail("invalid tab ordering record.");
       const id = payloadView.getInt32(0, true);
       const index = payloadView.getInt32(4, true);
       const tab = tabs.get(id) || { id, navigations: [] };
       if (command === 2) tab.order = index;
       if (command === 7) tab.selectedNavigation = index;
-      if (command === 8) tab.selectedTab = index;
       tabs.set(id, tab);
     } else if (command === 6) {
       const nav = readNavigation(payloadView, 0, payloadLength);
