@@ -29,6 +29,11 @@ cat > "$BIN_DIR/kuytu-browser" <<EOF
 exec "$VENV/bin/kuytu-browser" "\$@"
 EOF
 chmod 755 "$BIN_DIR/kuytu-browser"
+cat > "$BIN_DIR/kuytu" <<EOF
+#!/usr/bin/env bash
+exec "$BIN_DIR/kuytu-browser" "\$@"
+EOF
+chmod 755 "$BIN_DIR/kuytu"
 install -m 644 "$ROOT/icon/kuytu.svg" "$ICON_DIR/kuytu.svg"
 
 write_desktop() {
