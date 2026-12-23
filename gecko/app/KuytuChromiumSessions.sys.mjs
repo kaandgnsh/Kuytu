@@ -421,6 +421,7 @@ export function parseFirefoxSessionState(state) {
         url,
         title: typeof entry.title === "string" && entry.title ? entry.title.slice(0, 512) : url,
         order: order++,
+        sourceWindowId: windowIndex,
         groupId,
         pinned: Boolean(tab.pinned),
       });
