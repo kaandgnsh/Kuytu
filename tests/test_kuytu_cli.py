@@ -60,6 +60,14 @@ class KuytuLauncherTests(unittest.TestCase):
     def test_node_major_version_reports_missing_runtime(self, _which):
         self.assertIsNone(node_major_version())
 
+    @patch("kuytu_cli.os.access", return_value=True)
+    @patch("kuytu_cli.Path.is_file", return_value=True)
+    def test_explicit_librewolf_name_checks_native_package_paths(self, _is_file, _access):
+        self.assertEqual(
+            resolve_browser("librewolf", which=lambda _name: None),
+            "/usr/bin/librewolf",
+        )
+
     def test_flatpak_browser_is_not_advertised_as_supported(self):
         self.assertIsNone(resolve_browser("flatpak:io.gitlab.librewolf-community", which=lambda _name: None))
 
