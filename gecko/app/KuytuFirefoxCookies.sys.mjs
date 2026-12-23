@@ -4,6 +4,35 @@
 
 const MAX_COOKIE_ROWS = 100000;
 
+function parseOriginAttributes(raw) {
+  if (!raw) return {};
+  if (typeof raw !== "string") throw new Error("Invalid Firefox origin attributes.");
+  const suffix = raw.startsWith("^") ? raw.slice(1) : raw;
+  const params = new URLSearchParams(suffix);
+  const attributes = {};
+  for (const [key, value] of params) {
+    switch (key) {
+      case "privateBrowsingId":
+        attributes.privateBrowsingId = Number(value) || 0;
+        break;
+      case "userContextId":
+        attributes.userContextId = Number(value) || 0;
+        break;
+      case "partitionKey":
+      case "firstPartyDomain":
+      case "geckoViewSessionContextId":
+        attributes[key] = value;
+        break;
+      case "inIsolatedMozBrowser":
+        attributes.inIsolatedMozBrowser = value === "1";
+        break;
+      default:
+        throw new Error("Unsupported Firefox origin attribute.");
+    }
+  }
+  return attributes;
+}
+
 function sameSiteValue(value) {
   switch (Number(value)) {
     case 0: return Ci.nsICookie.SAMESITE_NONE;
@@ -14,8 +43,8 @@ function sameSiteValue(value) {
 }
 
 /**
- * Import cookies.sqlite from a Firefox profile without importing private
- * browsing or container-scoped cookies into the wrong destination context.
+ * Import cookies.sqlite from a Firefox profile. Origin attributes are parsed
+ * from Firefox suffix strings; private/container and unknown contexts are skipped.
  */
 export async function importFirefoxCookies(databasePath) {
   const { Sqlite } = ChromeUtils.importESModule(
@@ -66,8 +95,7 @@ export async function importFirefoxCookies(databasePath) {
 
       let originAttributes = {};
       try {
-        const raw = row.getResultByName("originAttributes");
-        originAttributes = typeof raw === "string" ? JSON.parse(raw || "{}") : {};
+        originAttributes = parseOriginAttributes(row.getResultByName("originAttributes") || "");
       } catch {
         skipped++;
         continue;
