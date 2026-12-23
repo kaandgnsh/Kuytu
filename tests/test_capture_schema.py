@@ -339,6 +339,48 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(findings, [])
 
+    def test_set_cookie_parser_does_not_find_flags_inside_cookie_value(self):
+        name, issues = proxy_addon.analyze_set_cookie_flags(
+            "session=secure-httponly-samesite",
+            is_https=True,
+        )
+        self.assertEqual(name, "session")
+        self.assertIn("missing Secure", issues)
+        self.assertIn("missing HttpOnly", issues)
+        self.assertIn("missing SameSite", issues)
+
+    def test_samesite_none_requires_secure_even_on_http(self):
+        _name, issues = proxy_addon.analyze_set_cookie_flags(
+            "session=value; SameSite=None; HttpOnly",
+            is_https=False,
+        )
+        self.assertIn("missing Secure", issues)
+        self.assertNotIn("missing HttpOnly", issues)
+
+    def test_host_cookie_prefix_requirements_are_enforced(self):
+        _name, issues = proxy_addon.analyze_set_cookie_flags(
+            "__Host-session=value; HttpOnly; SameSite=Lax; Path=/; Domain=example.com",
+            is_https=True,
+        )
+        self.assertIn("__Host- prefix requires Secure", issues)
+        self.assertIn("__Host- prefix forbids Domain", issues)
+        self.assertNotIn("__Host- prefix requires Path=/", issues)
+
+    def test_valid_host_cookie_attributes_have_no_findings(self):
+        name, issues = proxy_addon.analyze_set_cookie_flags(
+            "__Host-session=value; Secure; HttpOnly; SameSite=Strict; Path=/",
+            is_https=True,
+        )
+        self.assertEqual(name, "__Host-session")
+        self.assertEqual(issues, [])
+
+    def test_secure_prefix_requires_secure_attribute_on_http_too(self):
+        _name, issues = proxy_addon.analyze_set_cookie_flags(
+            "__Secure-id=value; HttpOnly; SameSite=Lax; Path=/",
+            is_https=False,
+        )
+        self.assertIn("missing Secure", issues)
+
     def test_security_header_analyser_does_not_require_hsts_over_http(self):
         findings = proxy_addon.analyze_security_headers(
             {"content-security-policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'"},

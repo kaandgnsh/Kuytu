@@ -366,6 +366,55 @@ def analyze_security_headers(
     return findings
 
 
+
+def analyze_set_cookie_flags(cookie: str, is_https: bool) -> tuple[str, list[str]]:
+    """Inspect Set-Cookie attributes without searching inside the cookie value."""
+    parts = str(cookie).split(";")
+    first = parts[0].strip() if parts else ""
+    name = first.partition("=")[0].strip()
+    attributes: dict[str, str | None] = {}
+    for part in parts[1:]:
+        token = part.strip()
+        if not token:
+            continue
+        key, separator, value = token.partition("=")
+        key = key.strip().lower()
+        if key:
+            attributes[key] = value.strip().strip('"') if separator else None
+
+    issues: list[str] = []
+
+    def add(issue: str) -> None:
+        if issue not in issues:
+            issues.append(issue)
+
+    secure = "secure" in attributes
+    same_site = (attributes.get("samesite") or "").lower()
+    path = attributes.get("path")
+    domain_present = "domain" in attributes
+
+    if (is_https or same_site == "none" or name.startswith(("__Secure-", "__Host-"))) and not secure:
+        add("missing Secure")
+    if "httponly" not in attributes:
+        add("missing HttpOnly")
+    if "samesite" not in attributes:
+        add("missing SameSite")
+    elif same_site not in {"lax", "strict", "none"}:
+        add("invalid SameSite value")
+
+    if name.startswith("__Secure-") and not secure:
+        add("__Secure- prefix requires Secure")
+    if name.startswith("__Host-"):
+        if not secure:
+            add("__Host- prefix requires Secure")
+        if path != "/":
+            add("__Host- prefix requires Path=/")
+        if domain_present:
+            add("__Host- prefix forbids Domain")
+
+    return name, issues
+
+
 def init_db(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path), timeout=10.0)
@@ -867,20 +916,20 @@ class KuytuProxyAddon:
                     flow_id, host, url, f"SC1-BANNER-{banner.upper()}", "info", f"Version banner disclosed ({banner})", f"{banner}: {val}"
                 )
 
-        # SC1 / X7: Insecure cookies
+        # SC1 / X7: Parse cookie attributes instead of substring-searching values.
         for cookie in flow.response.headers.get_all("set-cookie"):
-            low = cookie.lower()
-            cname = cookie.split("=", 1)[0].strip()
-            issues = []
-            if flow.request.scheme == "https" and "secure" not in low:
-                issues.append("missing Secure")
-            if "httponly" not in low:
-                issues.append("missing HttpOnly")
-            if "samesite" not in low:
-                issues.append("missing SameSite")
+            cookie_name, issues = analyze_set_cookie_flags(
+                cookie, is_https=flow.request.scheme == "https"
+            )
             if issues:
                 self._add_finding(
-                    flow_id, host, url, "SC1-COOKIE-FLAGS", "low", f"Cookie '{cname}' weak flags", ", ".join(issues)
+                    flow_id,
+                    host,
+                    url,
+                    "SC1-COOKIE-FLAGS",
+                    "low",
+                    f"Cookie '{cookie_name}' weak flags",
+                    ", ".join(issues),
                 )
 
         # Y15: High-entropy outbound POST beacon check

@@ -58,7 +58,7 @@ GitHub Actions runs syntax and regression checks on pushes and pull requests.
 
 ## Passive HTTP security analysis
 
-The capture addon evaluates HTML response security headers and applies CORS/referrer checks to API responses too. It checks CSP directives (unsafe-inline/eval and object-source wildcards), HSTS max-age/subdomain coverage, frame embedding restrictions, X-Content-Type-Options, CORS wildcard/credentials combinations, reflected credentialed origins, Vary: Origin and Referrer-Policy. Findings are heuristic and require manual validation; CSP nonce/hash-aware handling reduces common false positives. Finding URLs and details are redacted before storage and again before display.
+The capture addon evaluates HTML response security headers and applies CORS/referrer checks to API responses too. It checks CSP directives (unsafe-inline/eval and object-source wildcards), HSTS max-age/subdomain coverage, frame embedding restrictions, X-Content-Type-Options, CORS wildcard/credentials combinations, reflected credentialed origins, Vary: Origin and Referrer-Policy, and Set-Cookie Secure/HttpOnly/SameSite plus __Host-/__Secure- prefix constraints. Findings are heuristic and require manual validation; CSP nonce/hash-aware handling reduces common false positives. Finding URLs and details are redacted before storage and again before display.
 
 ## Security boundaries and open verification
 

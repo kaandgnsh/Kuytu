@@ -58,7 +58,7 @@ GitHub Actions, push ve pull request işlemlerinde sözdizimi ve regresyon kontr
 
 ## Pasif HTTP güvenlik analizi
 
-Yakalama eklentisi HTML yanıtlarının güvenlik başlıklarını değerlendirir; CORS/Referrer kontrollerini API yanıtlarına da uygular: CSP direktifleri (unsafe-inline/eval ve object kaynak wildcard'ları), HSTS max-age/alt alan adı kapsamı, çerçeve gömme kısıtları, X-Content-Type-Options, CORS wildcard/credentials birleşimi, credentials ile yansıtılan Origin, Vary: Origin ve Referrer-Policy. Bulgular sezgiseldir ve manuel doğrulama gerektirir; CSP nonce/hash farkındalığı yaygın yanlış pozitifleri azaltır. Bulgu URL ve ayrıntıları hem kaydedilirken hem görüntülenirken redakte edilir.
+Yakalama eklentisi HTML yanıtlarının güvenlik başlıklarını değerlendirir; CORS/Referrer kontrollerini API yanıtlarına da uygular: CSP direktifleri (unsafe-inline/eval ve object kaynak wildcard'ları), HSTS max-age/alt alan adı kapsamı, çerçeve gömme kısıtları, X-Content-Type-Options, CORS wildcard/credentials birleşimi, credentials ile yansıtılan Origin, Vary: Origin, Referrer-Policy ve Set-Cookie Secure/HttpOnly/SameSite ile __Host-/__Secure- prefix kuralları. Bulgular sezgiseldir ve manuel doğrulama gerektirir; CSP nonce/hash farkındalığı yaygın yanlış pozitifleri azaltır. Bulgu URL ve ayrıntıları hem kaydedilirken hem görüntülenirken redakte edilir.
 
 ## Güvenlik sınırları ve açık doğrulamalar
 
