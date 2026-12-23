@@ -150,6 +150,7 @@ install -m 0644 "$ROOT/scripts/kuytu_profiles.py" "$BIN_DIR/kuytu_profiles.py"
 install -m 0755 "$ROOT/scripts/m0-selfcheck.py" "$BIN_DIR/m0-selfcheck.py"
 install -m 0644 "$ROOT/scripts/m0_selfcheck.py" "$BIN_DIR/m0_selfcheck.py"
 "$PYTHON" "$ROOT/scripts/build-xpi.py" --out "$XPI_PATH"
+"$PYTHON" "$ROOT/scripts/verify-xpi.py" "$XPI_PATH"
 
 for dir in "${HOST_DIRS[@]}"; do
   manifest="$dir/$HOST_FILE"
