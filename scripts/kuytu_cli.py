@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""Linux launcher and diagnostics for the Kuytu LibreWolf extension."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Sequence
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+EXTENSION_DIR = REPO_ROOT / "extension"
+INSTALL_ROOT = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")).expanduser() / "kuytu"
+DAEMON_PATH = INSTALL_ROOT / "daemon" / "kuytu_daemon.py"
+XPI_PATH = INSTALL_ROOT / "extensions" / "kuytu@kuytu.local.xpi"
+NATIVE_HOST = "org.kuytu.daemon"
+EXTENSION_ID = "kuytu@kuytu.local"
+
+
+def resolve_browser(explicit: str | None = None, which=shutil.which) -> str | None:
+    """Resolve a native LibreWolf binary or a supported Flatpak target."""
+    if explicit:
+        if "/" in explicit or explicit.startswith("."):
+            path = Path(explicit).expanduser()
+            return str(path.resolve()) if path.is_file() and os.access(path, os.X_OK) else None
+        return which(explicit)
+
+    binary = which("librewolf")
+    if binary:
+        return binary
+    for candidate in ("/usr/bin/librewolf", "/usr/lib/librewolf/librewolf", "/opt/librewolf/librewolf"):
+        path = Path(candidate)
+        if path.is_file() and os.access(path, os.X_OK):
+            return str(path)
+
+    flatpak = which("flatpak")
+    if flatpak:
+        result = subprocess.run(
+            [flatpak, "info", "io.gitlab.librewolf-community"],
+            capture_output=True,
+            text=True,
+            timeout=8,
+            check=False,
+        )
+        if result.returncode == 0:
+            return "flatpak:io.gitlab.librewolf-community"
+    return None
+
+
+def build_web_ext_command(
+    executable: Sequence[str],
+    extension_dir: Path,
+    browser: str,
+    devtools: bool = False,
+    browser_console: bool = False,
+) -> list[str]:
+    """Build a safe argv list; no shell is involved."""
+    command = [
+        *executable,
+        "run",
+        "--source-dir",
+        str(extension_dir),
+        "--firefox",
+        browser,
+        "--no-reload",
+    ]
+    if devtools:
+        command.append("--devtools")
+    if browser_console:
+        command.append("--browser-console")
+    return command
+
+
+def native_manifest_status() -> tuple[bool, str]:
+    candidates = (
+        Path.home() / ".librewolf" / "native-messaging-hosts" / f"{NATIVE_HOST}.json",
+        Path.home() / ".mozilla" / "native-messaging-hosts" / f"{NATIVE_HOST}.json",
+    )
+    for manifest in candidates:
+        if not manifest.is_file():
+            continue
+        try:
+            payload = json.loads(manifest.read_text(encoding="utf-8"))
+            daemon = Path(payload.get("path", ""))
+            if (
+                payload.get("name") == NATIVE_HOST
+                and payload.get("type") == "stdio"
+                and payload.get("allowed_extensions") == [EXTENSION_ID]
+                and daemon.is_absolute()
+                and daemon.resolve() == DAEMON_PATH.resolve()
+                and daemon.is_file()
+                and os.access(daemon, os.X_OK)
+            ):
+                return True, str(manifest)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            continue
+    return False, "Kuytu Native Messaging manifest or executable is missing; run ./install.sh"
+
+
+def _print_doctor(browser: str | None, web_ext: str | None) -> int:
+    checks: list[tuple[str, str, str]] = []
+    checks.append(("Operating system", "PASS" if sys.platform.startswith("linux") else "FAIL", sys.platform))
+    checks.append(("Python", "PASS" if sys.version_info >= (3, 10) else "FAIL", sys.version.split()[0]))
+    checks.append(("LibreWolf", "PASS" if browser else "FAIL", browser or "Not found"))
+    checks.append(("web-ext", "PASS" if web_ext else "FAIL", web_ext or "Install with: npm install --global web-ext"))
+    checks.append(("Extension sources", "PASS" if (EXTENSION_DIR / "manifest.json").is_file() else "FAIL", str(EXTENSION_DIR)))
+    daemon_ok = DAEMON_PATH.is_file() and os.access(DAEMON_PATH, os.X_OK)
+    checks.append(("Companion daemon", "PASS" if daemon_ok else "FAIL", str(DAEMON_PATH)))
+    host_ok, host_detail = native_manifest_status()
+    checks.append(("Native Messaging", "PASS" if host_ok else "FAIL", host_detail))
+    checks.append(("XPI build", "PASS" if XPI_PATH.is_file() else "WARN", str(XPI_PATH) if XPI_PATH.is_file() else "Build with ./kuytu build"))
+
+    for label, status, detail in checks:
+        print(f"[{status:<4}] {label}: {detail}")
+    failures = sum(status == "FAIL" for _, status, _ in checks)
+    print(f"\n{len(checks) - failures}/{len(checks)} checks passed or optional.")
+    return 1 if failures else 0
+
+
+def run_dev(args: argparse.Namespace) -> int:
+    if not sys.platform.startswith("linux"):
+        print("Kuytu's current launcher supports Linux only.", file=sys.stderr)
+        return 2
+    if not (EXTENSION_DIR / "manifest.json").is_file():
+        print(f"Extension source directory is missing: {EXTENSION_DIR}", file=sys.stderr)
+        return 1
+    if not (DAEMON_PATH.is_file() and os.access(DAEMON_PATH, os.X_OK)):
+        print("Companion daemon is not installed. Run ./install.sh from the repository first.", file=sys.stderr)
+        return 1
+    host_ok, host_detail = native_manifest_status()
+    if not host_ok:
+        print(host_detail, file=sys.stderr)
+        return 1
+
+    browser = resolve_browser(args.browser)
+    if not browser:
+        print("LibreWolf was not found. Install the native or supported Flatpak build, or pass --browser /absolute/path/to/librewolf.", file=sys.stderr)
+        return 1
+
+    web_ext = shutil.which("web-ext")
+    executable: list[str]
+    if web_ext:
+        executable = [web_ext]
+    elif args.npx:
+        npx = shutil.which("npx")
+        if not npx:
+            print("--npx was requested, but npm/npx is not installed.", file=sys.stderr)
+            return 1
+        executable = [npx, "--yes", "web-ext"]
+    else:
+        print("web-ext is not installed. Run 'npm install --global web-ext' or use './kuytu run --npx' (downloads web-ext with npm on first use).", file=sys.stderr)
+        return 1
+
+    command = build_web_ext_command(
+        executable,
+        EXTENSION_DIR,
+        browser,
+        devtools=args.devtools,
+        browser_console=args.browser_console,
+    )
+    print("Starting Kuytu in LibreWolf's temporary extension-development mode.")
+    print("The extension is removed when that browser session closes; this does not bypass Mozilla signing.")
+    print("Command:", " ".join(command))
+    return subprocess.run(command, check=False).returncode
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="kuytu",
+        description="Kuytu Linux launcher, build tool and diagnostics.",
+    )
+    sub = parser.add_subparsers(dest="action", required=True)
+
+    sub.add_parser("doctor", help="Check Linux, LibreWolf, web-ext and the installed companion daemon")
+    sub.add_parser("build", help="Build the deterministic unsigned XPI package")
+
+    run = sub.add_parser("run", help="Launch LibreWolf with Kuytu temporarily installed for testing")
+    run.add_argument("--browser", help="LibreWolf executable name or absolute path")
+    run.add_argument("--npx", action="store_true", help="Download web-ext via npm/npx if it is not installed")
+    run.add_argument("--devtools", action="store_true", help="Open extension developer tools")
+    run.add_argument("--browser-console", action="store_true", help="Open the browser console")
+
+    sub.add_parser("install", help="Run the user-scoped installer")
+    sub.add_parser("uninstall", help="Remove the user-scoped installation")
+
+    profile = sub.add_parser("profile", help="Forward arguments to the isolated profile manager")
+    profile.add_argument("profile_args", nargs=argparse.REMAINDER)
+
+    args = parser.parse_args(argv)
+    try:
+        if args.action == "doctor":
+            return _print_doctor(resolve_browser(), shutil.which("web-ext"))
+        if args.action == "build":
+            builder = REPO_ROOT / "scripts" / "build-xpi.py"
+            return subprocess.run([sys.executable, str(builder)], check=False).returncode
+        if args.action == "run":
+            return run_dev(args)
+        if args.action == "install":
+            return subprocess.run(["bash", str(REPO_ROOT / "install.sh")], check=False).returncode
+        if args.action == "uninstall":
+            return subprocess.run(["bash", str(REPO_ROOT / "install.sh"), "--geri"], check=False).returncode
+        if args.action == "profile":
+            profile_tool = REPO_ROOT / "scripts" / "kuytu-profile"
+            return subprocess.run([sys.executable, str(profile_tool), *args.profile_args], check=False).returncode
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"Kuytu error: {exc}", file=sys.stderr)
+        return 1
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
