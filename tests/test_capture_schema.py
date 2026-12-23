@@ -145,6 +145,23 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertIn("https://example.com/api", content)
         self.assertIn("response body", content)
 
+    def test_redaction_masks_common_secrets_and_private_key_blocks(self):
+        github_token = "ghp_" + "A" * 36
+        aws_key = "AKIA" + "A" * 16
+        google_key = "AIza" + "A" * 35
+        slack_token = "xoxb-" + "A" * 20
+        private_key = "-----BEGIN PRIVATE KEY-----\\nFAKE-PRIVATE-KEY-MATERIAL\\n-----END PRIVATE KEY-----"
+        source = (
+            "https://example.test/?api_key=abcdefghijklmnopqrstuvwxyz&access_token=abcdefghijklmnopqrstuvwxyz "
+            + "Bearer abcdefghijklmnopqrstuvwxyz " + github_token + " " + aws_key + " "
+            + google_key + " " + slack_token + " " + private_key
+        )
+        redacted = proxy_addon.redact_text(source)
+        for secret in (github_token, aws_key, google_key, slack_token, "FAKE-PRIVATE-KEY-MATERIAL", "abcdefghijklmnopqrstuvwxyz"):
+            self.assertNotIn(secret, redacted)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", redacted)
+        self.assertIn("[REDACTED_TOKEN]", redacted)
+
     def test_binary_bodies_remain_byte_exact_in_har_and_warc(self):
         binary_request = bytes([0, 255, 128, 114, 101, 113, 1])
         binary_response = bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 254])
