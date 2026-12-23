@@ -172,7 +172,7 @@ async function queryExistingChromiumBookmarkFolders(PlacesUtils) {
   for (const row of rows) {
     const parentGuid = row.getResultByName("parent_guid");
     const title = row.getResultByName("title");
-    folders.set(`${parentGuid}\\u0000${title}`, row.getResultByName("guid"));
+    folders.set(JSON.stringify([parentGuid, title]), row.getResultByName("guid"));
   }
   return folders;
 }
@@ -195,7 +195,7 @@ async function mergeChromiumBookmarkNodes(PlacesUtils, parentGuid, nodes, folder
   for (const node of nodes || []) {
     if (node.type === 2) {
       await flush();
-      const key = `${parentGuid}\\u0000${node.title}`;
+      const key = JSON.stringify([parentGuid, node.title]);
       let folderGuid = folderMap.get(key);
       if (!folderGuid) {
         const folder = await PlacesUtils.bookmarks.insert({
