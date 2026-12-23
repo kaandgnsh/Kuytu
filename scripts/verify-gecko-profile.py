@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,6 +63,25 @@ def css_braces_are_balanced(source: str) -> bool:
             if depth < 0:
                 return False
     return depth == 0 and quote is None
+
+
+class NewTabHTMLContract(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.script_sources: list[str] = []
+        self.remote_scripts: list[str] = []
+        self.inline_scripts = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "script":
+            return
+        source = dict(attrs).get("src")
+        if not source:
+            self.inline_scripts += 1
+        elif source.startswith(("https://", "http://", "//", "data:", "blob:", "/")):
+            self.remote_scripts.append(source)
+        else:
+            self.script_sources.append(source)
 
 
 def main() -> int:
@@ -131,8 +151,11 @@ def main() -> int:
     newtab_css = (extension_dir / "newtab.css").read_text(encoding="utf-8")
     check(css_braces_are_balanced(newtab_css), "new-tab stylesheet has balanced blocks")
     newtab_html = (extension_dir / "newtab.html").read_text(encoding="utf-8")
-    check("https://" not in newtab_html and "<script src=" in newtab_html,
-          "new-tab document loads its local script without remote script sources")
+    html_contract = NewTabHTMLContract()
+    html_contract.feed(newtab_html)
+    check(html_contract.script_sources == ["newtab.js"]
+          and not html_contract.remote_scripts and html_contract.inline_scripts == 0,
+          "new-tab document loads only its local script without inline or remote script sources")
     newtab_js = (extension_dir / "newtab.js").read_text(encoding="utf-8")
     check("browser.search.search" in newtab_js and "browser.storage.local" in newtab_js,
           "new-tab uses the active browser search engine and profile-local storage")
