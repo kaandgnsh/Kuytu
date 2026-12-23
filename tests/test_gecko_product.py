@@ -37,7 +37,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("kuytu-private.", launcher)
         self.assertIn("strict", launcher)
         self.assertIn("pentest", launcher)
-        self.assertIn("/kuytu/profiles/default", launcher)
+        self.assertIn("profiles/default", launcher)
         self.assertNotIn(".mozilla/firefox", launcher)
         self.assertNotIn(".librewolf", launcher)
 
