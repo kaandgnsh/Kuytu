@@ -495,7 +495,8 @@ async function chooseFirefoxProfile(profiles) {
   const labels = profiles.map(profile =>
     `${profile.name}${profile.isDefault ? " (varsayılan)" : ""} — ${profile.path}`
   );
-  const selected = { value: profiles.findIndex(profile => profile.isDefault) };
+  const defaultIndex = profiles.findIndex(profile => profile.isDefault);
+  const selected = { value: defaultIndex >= 0 ? defaultIndex : 0 };
   if (!Services.prompt.select(window, "Firefox profili seç", "Aktarılacak Firefox profilini seç:", labels, selected)) {
     return null;
   }
