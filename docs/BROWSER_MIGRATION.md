@@ -85,3 +85,8 @@ Tamamlandı sayılması için her kaynak tarayıcıda yer imleri, geçmiş, paro
 On Linux, Kuytu can discover Firefox profiles from the standard Mozilla and Flatpak profile roots and offer a profile selector. Brave, Google Chrome, and Chromium profile discovery is also available for their standard native and Flatpak locations; the selected profile's newest detected SNSS session, cookie database, and Login Data database are offered to the corresponding safe importers. The automatic importer reads the selected profile's Places and cookie databases read-only, then imports the most recent available session backup (recovery, recovery backup, sessionstore, or previous session). Firefox must be fully closed before importing. Repeating a Places import can create duplicate bookmarks/history entries.
 
 Firefox passwords are deliberately not decrypted from a copied `logins.json`/ `key4.db` pair: the NSS Secret Decoder Ring must be initialized against the source profile's key database. The current-profile SDR service cannot safely decrypt a different profile's ciphertext. Use Firefox's password CSV export and Kuytu's CSV importer until a dedicated source-profile NSS context is implemented.
+
+
+### Additional Chromium-family profiles
+
+Linux profile discovery also checks Vivaldi, Opera, and Microsoft Edge standard native/Flatpak locations. Vivaldi and Opera use their observed Chromium-family Safe Storage identities; Edge looks up its `msedge` Secret Service identity. If the expected keyring item is unavailable, decryption stops rather than substituting another browser's secret or a fixed legacy key.
