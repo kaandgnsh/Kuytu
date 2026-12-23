@@ -28,12 +28,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+      - name: Report runner toolchain
+        run: |
+          python3 --version
+          node --version
       - name: Compile Python sources
         run: python -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py tests/test_browser_feature_contract.py
       - name: Parse new-tab JavaScript
@@ -45,9 +43,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Run static profile verifier
         run: python3 scripts/verify-gecko-profile.py
 
@@ -58,9 +53,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Build and verify XPI
         run: |
           python3 scripts/package-newtab.py
@@ -92,8 +84,5 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Run contract tests
         run: python3 -m unittest discover -s tests -p "test_browser_feature_contract.py" -v
