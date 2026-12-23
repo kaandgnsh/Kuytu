@@ -72,16 +72,21 @@ function fixture() {
     command(6, navigation(11, 0, "https://mozilla.org/", "Mozilla")),
     command(25, groupAssociation(11, 0x1234, 0x5678)),
     command(27, groupMetadata(0x1234, 0x5678, "Research", 1, true)),
+    command(0, Buffer.concat([i32(2), i32(12)])),
+    command(2, Buffer.concat([i32(12), i32(0)])),
+    command(6, navigation(12, 0, "https://second-window.example/", "Second window")),
   ];
   return Buffer.concat([Buffer.from("SNSS"), u32(1), ...commands]);
 }
 
 const parsed = await parseChromiumSession(new Uint8Array(fixture()));
-assert.equal(parsed.tabs.length, 2);
+assert.equal(parsed.tabs.length, 3);
 assert.deepEqual(parsed.tabs.map(tab => tab.url), [
   "https://example.com/",
   "https://mozilla.org/",
+  "https://second-window.example/",
 ]);
+assert.equal(parsed.tabs[2].sourceWindowId, 2);
 assert.equal(parsed.tabs[0].groupId, null);
 assert.ok(parsed.tabs[1].groupId);
 assert.equal(parsed.tabs[0].pinned, true);
