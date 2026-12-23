@@ -1,13 +1,14 @@
 import pathlib
 import sys
 import tempfile
+import zipfile
 import unittest
 from unittest.mock import patch, Mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from kuytu_cli import build_sign_command, build_web_ext_command, installed_web_ext_version, node_major_version, resolve_browser, resolve_web_ext_command  # noqa: E402
+from kuytu_cli import build_sign_command, build_web_ext_command, installed_web_ext_version, node_major_version, resolve_browser, resolve_web_ext_command, verify_mozilla_signed_xpi  # noqa: E402
 
 
 class KuytuLauncherTests(unittest.TestCase):
@@ -76,6 +77,27 @@ class KuytuLauncherTests(unittest.TestCase):
     def test_npx_fallback_uses_pinned_web_ext_ten(self, which):
         which.side_effect = lambda name: "/usr/bin/npx" if name == "npx" else None
         self.assertEqual(resolve_web_ext_command(use_npx=True), ["/usr/bin/npx", "--yes", "web-ext@10"])
+
+    def test_signed_xpi_requires_mozilla_signature_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = pathlib.Path(directory) / "unsigned.xpi"
+            with zipfile.ZipFile(package, "w") as archive:
+                archive.writestr("manifest.json", "{}")
+            ok, detail = verify_mozilla_signed_xpi(package)
+        self.assertFalse(ok)
+        self.assertIn("signature", detail.lower())
+
+    def test_signed_xpi_accepts_mozilla_meta_inf_signature_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = pathlib.Path(directory) / "signed.xpi"
+            with zipfile.ZipFile(package, "w") as archive:
+                archive.writestr("manifest.json", "{}")
+                archive.writestr("META-INF/manifest.mf", "Manifest-Version: 1.0\n")
+                archive.writestr("META-INF/mozilla.sf", "Signature-Version: 1.0\n")
+                archive.writestr("META-INF/mozilla.rsa", b"signature")
+            ok, detail = verify_mozilla_signed_xpi(package)
+        self.assertTrue(ok)
+        self.assertIn("mozilla.rsa", detail)
 
     @patch("kuytu_cli.os.access", return_value=True)
     @patch("kuytu_cli.Path.is_file", return_value=True)
