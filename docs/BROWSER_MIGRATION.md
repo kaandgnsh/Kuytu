@@ -48,7 +48,7 @@ Brave, Chrome, Chromium, Vivaldi, Opera ve Edge otomatik profil aktarımı `Book
 
 ### Çerez ve parola aktarımı
 
-- **Firefox parolaları:** Araçlar > Parola CSV dosyasını aktar. Kaynak Firefox'ta `about:logins` üzerinden parolaları CSV olarak dışa aktar, ardından dosyayı seç. Kuytu Gecko'nun resmi `LoginCSVImport` akışını kullanır; rapordaki eklenen/atlanan kayıt sayılarını gösterir. CSV düz metin parola içerdiğinden aktarım bitince dosyayı güvenli biçimde sil. Doğrudan `logins.json`/`key4.db` NSS çözümü henüz yoktur.
+- **Firefox parolaları:** Profil aktarım penceresinde `Kayıtlı parolalar (CSV)` seçeneğini işaretle veya Araçlar > Parola CSV dosyasını aktar komutunu kullan. Kaynak Firefox'ta `about:logins` üzerinden parolaları CSV olarak dışa aktar, ardından dosyayı seç. Kuytu Gecko'nun resmi `LoginCSVImport` akışını kullanır; rapordaki eklenen/atlanan kayıt sayılarını gösterir. CSV düz metin parola içerdiğinden aktarım bitince dosyayı güvenli biçimde sil. Doğrudan `logins.json`/`key4.db` NSS çözümü henüz yoktur.
 
 - **Firefox çerezleri:** Araçlar > Firefox çerezlerini aktar; kaynak profildeki `cookies.sqlite` dosyasını seç. Private browsing ve userContext/container çerezleri atlanır.
 - **Brave/Chrome/Chromium çerez ve parolaları (Linux):** İlgili menü eylemini seç. Çerez için `Network/Cookies` ya da `Cookies`; parola için `Login Data` veritabanı seçilir.
