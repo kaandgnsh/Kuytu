@@ -65,12 +65,15 @@
 ## Aşama 2B — Tarayıcı verisi içe aktarma
 
 - [x] Gecko araçlar menüsüne “Başka tarayıcıdan veri aktar…” girişi eklendi; native MigrationUtils sihirbazını açar. Derleme hazırlığı kilitli ESR commit'ini doğrular ve modülü browser chrome'a bağlar; gerçek ESR build/runtime testi bekliyor.
-- [ ] `docs/BROWSER_MIGRATION.md` şartnamesine göre ayrıcalıklı Gecko migration UI'si: veri türü bazında seçim, açık onay ve aktarım raporu; Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Edge standart profil keşfi eklendi.
+- [x] Ayrıcalıklı Gecko migration UI'si: veri türü bazında menü eylemleri, işlem öncesi açık onay, güvenli dosya sınırları ve aktarım raporları; Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Edge profil keşfi. Gerçek ESR runtime kabul testi bekliyor.
 - [x] Linux'ta Firefox/Brave/Chrome/Chromium/Vivaldi/Opera/Edge standart profil keşfi; çoklu profilde seçim, Chromium oturum/çerez/parola dosyalarını otomatik bulma ve Firefox Places/çerez/oturum yedeklerini tek akışta bulma.
 - [x] Firefox `cookies.sqlite` salt-okunur çerez aktarımı; private browsing ve farklı konteyner çerezleri atlanır.
 - [x] Firefox yer imleri/klasörleri ve geçmişini `places.sqlite` salt-okunur kaynağından içe aktar; içe alınan yer imleri ayrı klasörde gruplanır.
 - [x] Firefox ve diğer tarayıcıların resmi parola CSV dışa aktarımlarını `LoginCSVImport` ile içe aktar; düz metin CSV uyarısı ve sonuç raporu göster.
 - [ ] Firefox `logins.json` + `key4.db` dosyalarını doğrudan NSS ile çözerek CSV gerektirmeden içe aktar.
+- [ ] Chromium v12/Secret Portal ve v20/App-Bound şifreleme biçimleri; partitioned Chromium cookies desteği.
+- [ ] Windows/macOS için özel Chromium OS-keyring çözümleyicileri; bu platformlarda native Gecko migrator kullanılabilir.
+- [ ] Secret Service/KWallet anahtar kimliklerini gerçek Brave/Chrome/Chromium/Vivaldi/Opera/Edge profilleriyle runtime doğrula.
 - [x] Kilitli ESR 153.9.0 kaynağında Linux BraveProfileMigrator kaydı, Brave profil yolu ve anahtarlık tanımları doğrulandı; her derleme öncesi gecko-verify-migrators.py ile yeniden kontrol edilir. Bu migrator çerez/açık sekme aktarımı sağlamaz.
 - [x] Linux Chromium ailesi çerez aktarımı: read-only SQLite + Secret Service/KWallet Safe Storage + yalnızca v11 çözme; v10 sabit anahtarı, bilinmeyen sürümler ve partitioned çerezler güvenli biçimde reddedilir.
 - [x] Chromium ailesi Bookmarks JSON ve History SQLite içe aktarma; klasör ağacı, URL güvenlik kontrolleri, ziyaret zamanları ve desteklenen geçiş türleri korunur.
@@ -79,7 +82,7 @@
 - [x] Chromium ailesi SNSS v5/v11 OS-şifreli oturum dosyaları için güvenli Linux OS anahtarlığı entegrasyonu.
 - [x] Linux Chromium ailesi v11 parola aktarımı: OS anahtarlığı, read-only Login Data SQLite, yerel Firefox Login Manager; çerez/parola eylemleri ayrı onaylı ve değerler loglanmıyor.
 - [ ] Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Edge'in kopya profilleriyle runtime aktarım/çoklu pencere/bozuk oturum/şifreli SNSS testleri.
-- [ ] Aktarım tamamlanma raporu ve yinelenen kayıt davranışı.
+- [x] Her veri türü için aktarım/atlama/hata raporu ve yinelenen kayıt uyarıları; tekrar yer imi/geçmiş aktarımında dedup henüz yok, bu davranış kullanıcıya açıkça bildiriliyor.
 
 ## Aşama 3 — Kullanıcı deneyimi
 
