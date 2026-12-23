@@ -1,6 +1,6 @@
 # Kuytu — Active Build Progress
 
-- [ ] M0-A: Python and JavaScript regression suites are committed; latest GitHub Actions jobs fail before runner allocation (`runner_id=0`, no steps), so no green CI result is claimed.
+- [ ] M0-A: CI now queues same-ref validation runs instead of cancelling them, checks all extension JavaScript, runs Python/JavaScript regression suites, builds and verifies the unsigned XPI, and uploads the validated package as an artifact. A green completed run is still required.
 - [x] M0-CLI: Linux launcher added (`./kuytu doctor`, `build`, `run`, `install`, `uninstall`, `profile`); `run` uses Mozilla `web-ext` for a temporary extension-development session.
 - [x] M0-XPI: Add a post-build XPI archive integrity/manifest-content validator and run it from install and release gates.
 - [x] M0-CONSENT: Optional Firefox `websiteActivity` + `websiteContent` permissions gate capture; revoking either permission stops the local capture proxy.
