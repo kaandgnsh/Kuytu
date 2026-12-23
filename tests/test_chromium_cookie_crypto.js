@@ -9,6 +9,7 @@ async function main() {
     chromiumCookieExpiryToUnixMilliseconds,
     chromiumTimestampToUnixMilliseconds,
     chromiumSameSiteToGecko,
+    chromiumPartitionKeyToGecko,
   } = await import("../gecko/app/KuytuChromiumCookies.sys.mjs");
 
   const rawKey = await deriveLinuxCookieKey("fixture-safe-storage-secret");
@@ -31,6 +32,18 @@ async function main() {
   assert.equal(chromiumSameSiteToGecko(2), 1); // Lax
   assert.equal(chromiumSameSiteToGecko(3), 2); // Strict
   assert.equal(chromiumSameSiteToGecko(99), 256);
+  const baseDomain = host => host.split(".").slice(-2).join(".");
+  assert.equal(
+    chromiumPartitionKeyToGecko("https://sub.example.com", false, baseDomain),
+    "(https,example.com)"
+  );
+  assert.equal(
+    chromiumPartitionKeyToGecko("https://sub.example.com", true, baseDomain),
+    "(https,example.com,f)"
+  );
+  assert.equal(chromiumPartitionKeyToGecko("file:///tmp/a", false), null);
+  assert.equal(chromiumPartitionKeyToGecko("https://example.com/path", false), null);
+  assert.equal(chromiumPartitionKeyToGecko("", false), "");
   assert.deepEqual(Buffer.from(rawKey), pbkdf2Sync("fixture-safe-storage-secret", "saltysalt", 1, 16, "sha1"));
   const key = await webcrypto.subtle.importKey(
     "raw",
