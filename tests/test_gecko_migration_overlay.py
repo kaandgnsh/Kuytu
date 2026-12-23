@@ -14,6 +14,8 @@ class GeckoMigrationOverlayTests(unittest.TestCase):
         self.assertNotIn("XMLHttpRequest", module)
         self.assertIn("kuytu-import-chromium-session", module)
         self.assertIn("parseChromiumSession(bytes)", module)
+        self.assertIn("parseFirefoxSessionState(JSON.parse(raw))", module)
+        self.assertIn("IOUtils.readUTF8(file.path, compressed ? { decompress: true } : {})", module)
         self.assertIn("gBrowser.addTabGroup", module)
 
     def test_build_overlay_is_applied_before_gecko_compilation(self):
