@@ -83,6 +83,20 @@ function safeGroupColor(color) {
   return allowed.has(color) ? color : "gray";
 }
 
+async function openAdditionalBrowserWindow() {
+  const newWindow = window.openDialog(
+    "chrome://browser/content/browser.xhtml",
+    "_blank",
+    "chrome,all,dialog=no"
+  );
+  if (!newWindow) throw new Error("Could not open a browser window.");
+  if (!newWindow.gBrowser) {
+    await new Promise(resolve => newWindow.addEventListener("load", resolve, { once: true }));
+  }
+  if (!newWindow.gBrowser) throw new Error("New browser window did not initialize.");
+  return newWindow;
+}
+
 async function openImportedTabs(parsed, sourceLabel) {
   if (!parsed.tabs.length) {
     Services.prompt.alert(window, "Kuytu", "İçe aktarılabilecek güvenli HTTP/HTTPS sekmesi bulunamadı.");
@@ -97,71 +111,93 @@ async function openImportedTabs(parsed, sourceLabel) {
     return;
   }
 
+  const sourceWindows = new Map();
+  for (const entry of parsed.tabs) {
+    const sourceWindowId = Number.isInteger(entry.sourceWindowId) ? entry.sourceWindowId : 0;
+    if (!sourceWindows.has(sourceWindowId)) sourceWindows.set(sourceWindowId, []);
+    sourceWindows.get(sourceWindowId).push(entry);
+  }
   const groupCount = parsed.groups.filter(group =>
     parsed.tabs.some(tab => tab.groupId === group.id)
   ).length;
   const accepted = Services.prompt.confirm(
     window,
     "Sekmeleri içe aktar",
-    `${sourceLabel}: ${parsed.tabs.length} sekme ve ${groupCount} sekme grubu Kuytu'ya açılacak.\n\nKaynak dosya salt okunur işlenecek. Yalnızca güvenli HTTP/HTTPS adresleri ve grup bilgileri aktarılacak; parolalar ve çerezler bu işlemde içe aktarılmayacak.\n\nDevam edilsin mi?`
+    `${sourceLabel}: ${parsed.tabs.length} sekme, ${sourceWindows.size} pencere ve ${groupCount} sekme grubu Kuytu'ya açılacak.\n\nKaynak dosya salt okunur işlenecek. Yalnızca güvenli HTTP/HTTPS adresleri ve grup bilgileri aktarılacak; parolalar ve çerezler bu işlemde içe aktarılmayacak.\n\nDevam edilsin mi?`
   );
   if (!accepted) return;
 
-  const opened = [];
+  let opened = 0;
   let failed = 0;
-  for (const entry of parsed.tabs) {
-    try {
-      const tab = gBrowser.addTab(entry.url, {
-        triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}),
-        inBackground: true,
-      });
-      if (entry.pinned && !entry.groupId) {
-        gBrowser.pinTab(tab);
-      }
-      opened.push({ ...entry, tab });
-    } catch (error) {
-      failed++;
-      console.error("Kuytu: a source tab could not be opened.", error);
-    }
-  }
-
   let restoredGroups = 0;
   let ungroupedFallback = 0;
-  for (const group of parsed.groups) {
-    const members = opened.filter(entry => entry.groupId === group.id && !entry.pinned);
-    if (!members.length) continue;
-    if (typeof gBrowser.addTabGroup !== "function") {
-      ungroupedFallback += members.length;
-      continue;
+  let createdWindows = 0;
+  let firstWindow = true;
+
+  for (const entries of sourceWindows.values()) {
+    let targetWindow = window;
+    if (!firstWindow) {
+      try {
+        targetWindow = await openAdditionalBrowserWindow();
+        createdWindows++;
+      } catch (error) {
+        console.error("Kuytu: could not recreate a source browser window.", error);
+        ungroupedFallback += entries.length;
+      }
     }
-    try {
-      const tabGroup = gBrowser.addTabGroup(
-        members.map(entry => entry.tab),
-        {
-          label: typeof group.label === "string"
-            ? group.label.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 128)
-            : "",
-          color: safeGroupColor(group.color),
-          insertBefore: members[0].tab,
-        }
-      );
-      if (!tabGroup) {
+    firstWindow = false;
+    const targetBrowser = targetWindow.gBrowser;
+    const openedEntries = [];
+    for (const entry of entries) {
+      try {
+        const tab = targetBrowser.addTab(entry.url, {
+          triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}),
+          inBackground: true,
+        });
+        if (entry.pinned && !entry.groupId) targetBrowser.pinTab(tab);
+        openedEntries.push({ ...entry, tab });
+        opened++;
+      } catch (error) {
+        failed++;
+        console.error("Kuytu: a source tab could not be opened.", error);
+      }
+    }
+
+    for (const group of parsed.groups) {
+      const members = openedEntries.filter(entry => entry.groupId === group.id && !entry.pinned);
+      if (!members.length) continue;
+      if (typeof targetBrowser.addTabGroup !== "function") {
         ungroupedFallback += members.length;
         continue;
       }
-      tabGroup.collapsed = Boolean(group.collapsed);
-      restoredGroups++;
-    } catch (error) {
-      // The tabs remain open even if a group cannot be recreated.
-      ungroupedFallback += members.length;
-      console.error("Kuytu: a tab group could not be recreated.", error);
+      try {
+        const tabGroup = targetBrowser.addTabGroup(
+          members.map(entry => entry.tab),
+          {
+            label: typeof group.label === "string"
+              ? group.label.replace(/[\\u0000-\\u001F\\u007F]/g, " ").slice(0, 128)
+              : "",
+            color: safeGroupColor(group.color),
+            insertBefore: members[0].tab,
+          }
+        );
+        if (!tabGroup) {
+          ungroupedFallback += members.length;
+          continue;
+        }
+        tabGroup.collapsed = Boolean(group.collapsed);
+        restoredGroups++;
+      } catch (error) {
+        ungroupedFallback += members.length;
+        console.error("Kuytu: a tab group could not be recreated.", error);
+      }
     }
   }
 
   Services.prompt.alert(
     window,
     "Aktarım tamamlandı",
-    `Açılan sekme: ${opened.length}\nAtlanan/açılamayan sekme: ${failed + (parsed.ignoredUnsafeOrEmptyTabs || 0)}\nKorunan grup: ${restoredGroups}\nGrup dışı bırakılan sekme: ${ungroupedFallback}`
+    `Açılan sekme: ${opened}\nAtlanan/açılamayan sekme: ${failed + (parsed.ignoredUnsafeOrEmptyTabs || 0)}\nYeniden oluşturulan pencere: ${createdWindows}\nKorunan grup: ${restoredGroups}\nGrup dışı bırakılan sekme: ${ungroupedFallback}`
   );
 }
 
