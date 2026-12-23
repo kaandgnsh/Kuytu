@@ -8,6 +8,10 @@ const DEFAULT_SHORTCUTS = [
 ];
 const $ = (id) => document.getElementById(id);
 let shortcuts = [];
+let artworkRequestId = 0;
+const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
+const DEFAULT_ARTWORK_ENABLED = true;
+const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
 
 function safeUrl(value) {
   try {
@@ -16,6 +20,102 @@ function safeUrl(value) {
   } catch {
     return null;
   }
+}
+
+function cleanMetadata(value) {
+  const holder = document.createElement("div");
+  holder.innerHTML = typeof value === "string" ? value : "";
+  return (holder.textContent || "").replace(/\s+/g, " ").trim().slice(0, 240);
+}
+
+function clearArtwork(statusText) {
+  artworkRequestId += 1;
+  document.body.classList.remove("has-artwork");
+  $("artwork-backdrop").style.backgroundImage = "";
+  $("artwork-credit").hidden = true;
+  $("artwork-credit").removeAttribute("href");
+  if (statusText) $("artwork-status").textContent = statusText;
+}
+
+function randomIndex(length) {
+  if (length < 2) return 0;
+  const value = new Uint32Array(1);
+  crypto.getRandomValues(value);
+  return value[0] % length;
+}
+
+async function fetchFeaturedPainting(lastTitle) {
+  const params = new URLSearchParams({ action: "query", generator: "categorymembers", gcmtitle: "Category:Featured pictures of paintings", gcmtype: "file", gcmnamespace: "6", gcmlimit: "50", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "2560", format: "json", formatversion: "2", origin: "*" });
+  const response = await fetch(COMMONS_API + "?" + params.toString(), { method: "GET", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Wikimedia yanıt vermedi (" + response.status + ").");
+  const payload = await response.json();
+  const pages = Array.isArray(payload.query && payload.query.pages) ? payload.query.pages : [];
+  const candidates = pages.flatMap(page => {
+    const info = page.imageinfo && page.imageinfo[0];
+    if (!info || !Number.isInteger(info.width) || !Number.isInteger(info.height)) return [];
+    if (Math.max(info.width, info.height) < 1800 || Math.min(info.width, info.height) < 900) return [];
+    if (!/^image\/(jpeg|png|webp)$/i.test(info.mime || "")) return [];
+    const license = cleanMetadata(info.extmetadata && info.extmetadata.LicenseShortName && info.extmetadata.LicenseShortName.value);
+    if (!/^(Public domain|CC0|CC BY(?:-SA)?(?:\s|$))/i.test(license)) return [];
+    const imageUrl = info.thumburl || info.url;
+    try { const parsed = new URL(imageUrl); if (parsed.protocol !== "https:" || parsed.hostname !== "upload.wikimedia.org") return []; } catch { return []; }
+    return [{ title: page.title, imageUrl, license, artist: cleanMetadata((info.extmetadata && (info.extmetadata.Artist || info.extmetadata.Credit) || {}).value || "Sanatçı bilgisi belirtilmemiş"), sourceUrl: "https://commons.wikimedia.org/wiki/" + encodeURIComponent(page.title.replace(/ /g, "_")) }];
+  });
+  if (!candidates.length) throw new Error("Lisansı ve çözünürlüğü uygun tablo bulunamadı.");
+  const alternatives = candidates.filter(item => item.title !== lastTitle);
+  const pool = alternatives.length ? alternatives : candidates;
+  return pool[randomIndex(pool.length)];
+}
+
+async function loadRandomArtwork() {
+  const requestId = ++artworkRequestId;
+  $("artwork-status").textContent = "Yüksek çözünürlüklü tablo aranıyor…";
+  try {
+    const stored = await browser.storage.local.get({ kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED, kuytu_artwork_last_title: "" });
+    if (stored.kuytu_artwork_enabled !== true) return;
+    const artwork = await fetchFeaturedPainting(stored.kuytu_artwork_last_title);
+    const latest = await browser.storage.local.get("kuytu_artwork_enabled");
+    if (requestId !== artworkRequestId || latest.kuytu_artwork_enabled === false) return;
+    $("artwork-backdrop").style.backgroundImage = "url(" + JSON.stringify(artwork.imageUrl) + ")";
+    document.body.classList.add("has-artwork");
+    const credit = $("artwork-credit");
+    credit.href = artwork.sourceUrl;
+    credit.textContent = artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license + " · Wikimedia Commons";
+    credit.title = credit.textContent;
+    credit.hidden = false;
+    $("artwork-status").textContent = "Açık. Yeni tablo yüklendi; kaynak ve lisans bilgisi sayfanın altında.";
+    await browser.storage.local.set({ kuytu_artwork_last_title: artwork.title });
+  } catch (error) { if (requestId === artworkRequestId) clearArtwork("Tablo yüklenemedi; sade arka plan korunuyor. " + (error.message || String(error))); }
+}
+
+async function loadArtworkSettings() {
+  const stored = await browser.storage.local.get("kuytu_artwork_enabled");
+  const enabled = typeof stored.kuytu_artwork_enabled === "boolean" ? stored.kuytu_artwork_enabled : DEFAULT_ARTWORK_ENABLED;
+  $("artwork-enabled").checked = enabled;
+  if (stored.kuytu_artwork_enabled !== enabled) await browser.storage.local.set({ kuytu_artwork_enabled: enabled });
+  if (enabled) void loadRandomArtwork(); else clearArtwork("Kapalı. Sade arka plan kullanılıyor.");
+}
+
+async function setArtworkEnabled(enabled) {
+  await browser.storage.local.set({ kuytu_artwork_enabled: enabled === true });
+  if (enabled) void loadRandomArtwork(); else clearArtwork("Kapalı. Sade arka plan kullanılıyor.");
+}
+
+async function populateSearchEngines() {
+  const select = $("search-engine");
+  try {
+    const engines = await browser.search.get();
+    for (const engine of engines) { const option = document.createElement("option"); option.value = "engine:" + engine.name; option.textContent = engine.name; select.append(option); }
+  } catch (error) { console.warn("Kuytu search engine list unavailable", error); }
+  const wikiOption = Array.from(select.options).find(option => option.value.startsWith("engine:") && /wikipedia/i.test(option.textContent));
+  if (wikiOption) { const dedicated = document.createElement("option"); dedicated.value = wikiOption.value; dedicated.textContent = WIKIPEDIA_ENGINE_LABEL; select.insertBefore(dedicated, select.options[1] || null); wikiOption.remove(); }
+}
+
+async function submitSearch(query) {
+  const selected = $("search-engine").value;
+  if (selected === "wikipedia") { window.location.assign("https://tr.wikipedia.org/w/index.php?search=" + encodeURIComponent(query)); return; }
+  if (selected.startsWith("engine:")) { await browser.search.search({ query, engine: selected.slice(7) }); return; }
+  await browser.search.search({ query, disposition: "CURRENT_TAB" });
 }
 
 function renderShortcuts() {
@@ -68,6 +168,9 @@ async function init() {
   shortcuts = shortcuts.filter(item => item && typeof item.name === "string" && safeUrl(item.url)).slice(0, 12);
   if (!Array.isArray(stored.shortcuts)) await browser.storage.local.set({ shortcuts });
   renderShortcuts();
+  $("artwork-enabled").addEventListener("change", () => { void setArtworkEnabled($("artwork-enabled").checked); });
+  void loadArtworkSettings();
+  void populateSearchEngines();
 
   const now = new Date();
   $("date").textContent = new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long" }).format(now);
@@ -77,7 +180,7 @@ async function init() {
   $("search").addEventListener("submit", async event => {
     event.preventDefault();
     const query = $("query").value.trim();
-    if (query) await browser.search.search({ query, disposition: "CURRENT_TAB" });
+    if (query) await submitSearch(query);
   });
   $("manage").addEventListener("click", () => {
     const open = $("editor").hidden;
