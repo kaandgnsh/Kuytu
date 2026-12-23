@@ -54,3 +54,6 @@ jobs:
 
       - name: Check M0 preflight CLI
         run: python scripts/m0-selfcheck.py --help
+
+      - name: Check profile CLI
+        run: python scripts/kuytu-profile --help

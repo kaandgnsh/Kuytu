@@ -69,3 +69,20 @@ Teknik ayrıntılar: SPEC.md, docs/threat-model.md, docs/m0-automated-checks.md,
 ## Lisans
 
 MPL-2.0. Ayrıntılar için LICENSE dosyasına bak.
+
+## Ayrı LibreWolf profilleri
+
+Mevcut profillerine dokunmadan Normal, Strict ve Pentest profillerini oluştur:
+
+    python scripts/kuytu-profile create normal
+    python scripts/kuytu-profile create strict
+    python scripts/kuytu-profile create pentest
+    python scripts/kuytu-profile list
+
+Profilleri ayrı LibreWolf süreçlerinde başlat:
+
+    python scripts/kuytu-profile launch normal
+    python scripts/kuytu-profile launch strict
+    python scripts/kuytu-profile launch pentest
+
+Ayarlar her profilin kendi `user.js` dosyasına yazılır ve her başlangıçta yeniden uygulanır. Komut dolu profilleri ezmez; üretilen yapılandırması değiştirilmiş profili başlatmayı reddeder. Strict modu RFP ve letterboxing'i açar, WebRTC'yi kapatır; bazı siteleri ve görüntülü görüşmeleri etkileyebilir. Pentest modu sabit proxy tanımlamaz; yönlendirmeyi Kuytu uzantısı yapar ve yakalama öncesi kapsam koruması gerektirir. CA yüklemeden önce Pentest profilini bir kez açarak `prefs.js` dosyasını oluşturt.

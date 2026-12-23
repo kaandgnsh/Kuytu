@@ -69,3 +69,20 @@ See SPEC.md, docs/threat-model.md, docs/m0-automated-checks.md, docs/m0-verify.m
 ## License
 
 MPL-2.0. See LICENSE.
+
+## Isolated profiles
+
+Create fresh Normal, Strict and Pentest profiles without touching an existing LibreWolf profile:
+
+    python scripts/kuytu-profile create normal
+    python scripts/kuytu-profile create strict
+    python scripts/kuytu-profile create pentest
+    python scripts/kuytu-profile list
+
+Launch a dedicated profile in a separate LibreWolf process:
+
+    python scripts/kuytu-profile launch normal
+    python scripts/kuytu-profile launch strict
+    python scripts/kuytu-profile launch pentest
+
+Defaults live in each profile's own `user.js` and are reapplied at startup. The command refuses to overwrite non-empty profiles or launch profiles whose generated configuration has changed. Strict mode enables Resist Fingerprinting, letterboxing and disables WebRTC, which can affect site compatibility and calls. Pentest mode does not set a static proxy: Kuytu's extension controls routing and requires the scope guard before capture. Launch the Pentest profile once before importing its CA so LibreWolf creates `prefs.js`.
