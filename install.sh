@@ -35,13 +35,13 @@ if sys.version_info < (3, 10):
     raise SystemExit("Hata: Python 3.10 veya üzeri gerekli.")
 PY
 
-command -v node >/dev/null 2>&1 || { echo "Hata: Node.js 18+ gerekli (JavaScript regresyon testleri için)." >&2; exit 1; }
-NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
-if [[ "$NODE_MAJOR" -lt 18 ]]; then
-  echo "Hata: Node.js 18 veya üzeri gerekli; bulunan: $(node --version)" >&2
-  exit 1
-fi
 run_js_checks() {
+  command -v node >/dev/null 2>&1 || { echo "Hata: Node.js 18+ gerekli (JavaScript regresyon testleri için)." >&2; return 1; }
+  NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
+  if [[ "$NODE_MAJOR" -lt 18 ]]; then
+    echo "Hata: Node.js 18 veya üzeri gerekli; bulunan: $(node --version)" >&2
+    return 1
+  fi
   node --check "$ROOT/extension/routing.js"
   node --check "$ROOT/extension/background.js"
   node --check "$ROOT/extension/ui/popup.js"
