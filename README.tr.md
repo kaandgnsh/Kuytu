@@ -9,13 +9,13 @@ Kuytu, kendi Chromium tabanlı QtWebEngine motor görünümü, masaüstü pencer
 - [x] Sekmeler, sürükleyerek sekme sıralama, geri/ileri/yenile/durdur.
 - [x] Adres ve arama çubuğu; DuckDuckGo, Brave Search ve Google seçimi.
 - [x] Kalıcı ayrı profil, çerezler, cache ve oturum sekmelerini geri yükleme.
-- [x] SQLite tabanlı gezinme geçmişi ve yer imleri.
-- [x] İndirme onayı, dosya adı temizleme, üzerine yazmayı önleme ve indirme listesi.
+- [x] SQLite tabanlı gezinme geçmişi, yer imleri menüsü ve yer imleri çubuğu.
+- [x] İndirme onayı, dosya adı temizleme, çakışma koruması, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
 - [x] Gizli pencere: geçici/off-the-record WebEngine profili; geçmiş ve yer imleri kaydedilmez.
 - [x] Site izin istemleri; HTTPS (ve localhost geliştirme) dışında izinler reddedilir.
 - [x] DNT/GPC başlıkları, mixed-content engeli, WebRTC public-interface kısıtı ve DNS prefetch kapalı.
 - [x] PDF görüntüleme ve sayfayı PDF olarak kaydetme.
-- [x] Klavye kısayolları, sayfada bulma, yakınlaştırma ve URL ile uygulama başlatma.
+- [x] Klavye kısayolları, sekme sağ-tık menüsü, sayfada bulma, yakınlaştırma ve URL ile uygulama başlatma.
 - [x] CachyOS/Arch için yerel kullanıcı kurulumu ve kaldırma betiği.
 
 ## CachyOS / Arch kurulumu
