@@ -50,7 +50,9 @@ jobs:
         run: python scripts/verify-extension.py
 
       - name: Check installer syntax
-        run: bash -n install.sh
+        run: |
+          bash -n install.sh
+          bash -n install-release.sh
 
       - name: Check Python syntax
         run: python -m compileall -q daemon scripts tests
