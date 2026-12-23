@@ -526,12 +526,17 @@ class KuytuDaemon:
 
     def repeater_send(self, params: dict[str, Any]) -> dict[str, Any]:
         url = str(params.get("url", "")).strip()
+        if not url or len(url) > 8192:
+            raise ValueError("URL must contain 1-8192 characters")
         method = str(params.get("method", "GET")).upper()
         if method not in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}:
             raise ValueError(f"Unsupported HTTP method: {method}")
         parsed = urllib.parse.urlparse(url)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             raise ValueError("URL must be http or https")
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError("Credentials in the URL are not accepted; use an Authorization header")
+
         pstate = self._load_proxy_state()
         allowlist = pstate.get("scope_allowlist")
         if (
@@ -550,12 +555,39 @@ class KuytuDaemon:
             raise PermissionError(f"Host {parsed.hostname} is outside active scope guard")
 
         headers = params.get("headers", {})
-        if not isinstance(headers, dict):
-            raise ValueError("headers must be an object")
+        if not isinstance(headers, dict) or len(headers) > 64:
+            raise ValueError("headers must be an object containing at most 64 entries")
+        forbidden_headers = {"host", "content-length", "transfer-encoding", "connection", "proxy-connection"}
+        clean_headers: dict[str, str] = {}
+        for name, value in headers.items():
+            if not isinstance(name, str) or not isinstance(value, str):
+                raise ValueError("Header names and values must be strings")
+            if (
+                not name
+                or len(name) > 256
+                or len(value) > 8192
+                or any(ch in name for ch in "\r\n\x00")
+                or any(ch in value for ch in "\r\n\x00")
+            ):
+                raise ValueError("Header contains invalid or oversized characters")
+            if name.lower() in forbidden_headers:
+                raise ValueError(f"Header '{name}' is managed by the HTTP client and cannot be overridden")
+            clean_headers[name] = value
+
         body = params.get("body", "")
-        body_bytes = body.encode("utf-8") if isinstance(body, str) else b""
-        timeout = min(float(params.get("timeout", 10.0)), 30.0)
+        if not isinstance(body, str):
+            raise ValueError("body must be a UTF-8 text string")
+        if len(body.encode("utf-8")) > 262144:
+            raise ValueError("Request body exceeds the 256 KiB Repeater limit")
+        body_bytes = body.encode("utf-8") if body else b""
+        try:
+            timeout = float(params.get("timeout", 10.0))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("timeout must be a number between 0.5 and 30 seconds") from exc
+        if not 0.5 <= timeout <= 30.0:
+            raise ValueError("timeout must be between 0.5 and 30 seconds")
         verify_tls = bool(params.get("verify_tls", True))
+        redact = bool(params.get("redact", True))
 
         t0 = time.monotonic()
         conn_cls = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
@@ -568,18 +600,46 @@ class KuytuDaemon:
             path = parsed.path or "/"
             if parsed.query:
                 path += "?" + parsed.query
-            conn.request(method, path, body=body_bytes if body_bytes else None, headers=headers)
+            conn.request(method, path, body=body_bytes if body_bytes else None, headers=clean_headers)
             resp = conn.getresponse()
             raw = resp.read(262144)
+            response_headers = [[str(k), str(v)] for k, v in resp.getheaders()]
+            content_type = str(resp.getheader("content-type", "") or "")
+            is_text = proxy_addon.is_textual_content_type(content_type)
+            if redact:
+                response_headers = proxy_addon.redact_headers(response_headers)
+                display_url = proxy_addon.redact_text(url)
+                if is_text:
+                    response_body = proxy_addon.redact_text(raw.decode("utf-8", errors="replace"))
+                    body_encoding = None
+                elif raw:
+                    response_body = f"[binary response omitted from redacted view; {len(raw)} bytes]"
+                    body_encoding = None
+                else:
+                    response_body = ""
+                    body_encoding = None
+            else:
+                display_url = url
+                if is_text:
+                    response_body = raw.decode("utf-8", errors="replace")
+                    body_encoding = None
+                else:
+                    response_body = base64.b64encode(raw).decode("ascii")
+                    body_encoding = "base64"
             elapsed_ms = int((time.monotonic() - t0) * 1000)
-            return {
+            result = {
+                "url": display_url,
                 "status": resp.status,
                 "reason": resp.reason,
                 "duration_ms": elapsed_ms,
-                "headers": list(resp.getheaders()),
-                "body": raw.decode("utf-8", errors="replace"),
+                "headers": response_headers,
+                "body": response_body,
                 "body_size": len(raw),
+                "redacted": redact,
             }
+            if body_encoding:
+                result["body_encoding"] = body_encoding
+            return result
         finally:
             conn.close()
 

@@ -323,16 +323,42 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
                 self.daemon.repeater_send({'url': 'https://not-example.com/'})
             connection.assert_not_called()
 
+    def test_repeater_rejects_url_credentials_and_header_smuggling(self):
+        self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
+        with self.assertRaisesRegex(ValueError, 'Credentials in the URL'):
+            self.daemon.repeater_send({'url': 'https://user:pass@example.com/'})
+        with self.assertRaisesRegex(ValueError, 'managed by the HTTP client'):
+            self.daemon.repeater_send({'url': 'https://example.com/', 'headers': {'Host': 'attacker.invalid'}})
+        with self.assertRaisesRegex(ValueError, 'Header contains invalid'):
+            self.daemon.repeater_send({'url': 'https://example.com/', 'headers': {'X-Test': 'safe\\r\\nInjected: yes'}})
+
+    def test_repeater_redacts_response_secrets_by_default(self):
+        self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
+        response = SimpleNamespace(
+            status=200,
+            reason='OK',
+            read=lambda _limit: b'access_token=super-secret-token-1234567890',
+            getheaders=lambda: [('Set-Cookie', 'session=super-secret-token-1234567890'), ('Content-Type', 'text/plain')],
+            getheader=lambda name, default='': 'text/plain' if name.lower() == 'content-type' else default,
+        )
+        connection = SimpleNamespace(getresponse=lambda: response, request=Mock(), close=Mock())
+        with patch('kuytu_daemon.http.client.HTTPSConnection', return_value=connection):
+            result = self.daemon.repeater_send({'url': 'https://example.com/?access_token=super-secret-token-1234567890'})
+        self.assertTrue(result['redacted'])
+        self.assertNotIn('super-secret-token-1234567890', result['url'])
+        self.assertNotIn('super-secret-token-1234567890', result['body'])
+        self.assertEqual(result['headers'][0][1], '[REDACTED]')
+
     def test_repeater_allows_an_explicitly_allowlisted_host(self):
         self.daemon._save_proxy_state({
             'scope_enabled': True,
             'scope_allowlist': ['example.com'],
             'scope_denylist': [],
         })
-        response = SimpleNamespace(status=200, reason='OK', read=lambda _limit: b'ok', getheaders=lambda: [])
+        response = SimpleNamespace(status=200, reason='OK', read=lambda _limit: b'ok', getheaders=lambda: [('Content-Type', 'text/plain')], getheader=lambda name, default='': 'text/plain' if name.lower() == 'content-type' else default)
         connection = SimpleNamespace(getresponse=lambda: response, request=Mock(), close=Mock())
         with patch('kuytu_daemon.http.client.HTTPSConnection', return_value=connection) as connector:
-            result = self.daemon.repeater_send({'url': 'https://api.example.com/health'})
+            result = self.daemon.repeater_send({'url': 'https://api.example.com/health', 'redact': False})
         connector.assert_called_once()
         self.assertEqual(result['status'], 200)
         self.assertEqual(result['body'], 'ok')
