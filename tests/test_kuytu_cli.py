@@ -84,7 +84,7 @@ class KuytuLauncherTests(unittest.TestCase):
             package = pathlib.Path(directory) / "unsigned.xpi"
             with zipfile.ZipFile(package, "w") as archive:
                 archive.writestr("manifest.json", json.dumps({
-                    "version": "0.4.0",
+                    "version": "0.4.1",
                     "browser_specific_settings": {"gecko": {"id": "kuytu@kuytu.local"}}
                 }))
             ok, detail = verify_mozilla_signed_xpi(package)
@@ -96,7 +96,7 @@ class KuytuLauncherTests(unittest.TestCase):
             package = pathlib.Path(directory) / "partial.xpi"
             with zipfile.ZipFile(package, "w") as archive:
                 archive.writestr("manifest.json", json.dumps({
-                    "version": "0.4.0",
+                    "version": "0.4.1",
                     "browser_specific_settings": {"gecko": {"id": "kuytu@kuytu.local"}}
                 }))
                 archive.writestr("META-INF/manifest.mf", "Manifest-Version: 1.0\\n")
@@ -110,7 +110,7 @@ class KuytuLauncherTests(unittest.TestCase):
             package = pathlib.Path(directory) / "signed.xpi"
             with zipfile.ZipFile(package, "w") as archive:
                 archive.writestr("manifest.json", json.dumps({
-                    "version": "0.4.0",
+                    "version": "0.4.1",
                     "browser_specific_settings": {"gecko": {"id": "kuytu@kuytu.local"}}
                 }))
                 archive.writestr("META-INF/manifest.mf", "Manifest-Version: 1.0\n")

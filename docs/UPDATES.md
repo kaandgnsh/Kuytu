@@ -7,12 +7,12 @@ kuytu --update                # şimdi güncelle
 kuytu --update mode           # seçili davranışı göster
 kuytu --update mode notify    # yalnızca haber ver
 kuytu --update mode ask       # indir, kurmadan önce sor
-kuytu --update mode auto      # indir, sonraki açılışta kur (varsayılan)
-kuytu --update mode off       # hiç denetleme
+kuytu --update mode auto      # indir, sonraki açılışta kur
+kuytu --update mode off       # hiç denetleme (varsayılan)
 kuytu --update rollback       # önceki sürüme dön
 ```
 
-Kuytu açılırken günde en fazla bir kez GitHub yayınlarını denetler. İndirilen arşivin `ssh-keygen` imzası, kurulu sürümdeki `gecko/update/allowed_signers` anahtarıyla doğrulanır. İmza yanlışsa veya sürüm daha yeni değilse hiçbir dosya değişmez. Kurulum klasör adlarını değiştirerek yapılır; yarıda kalırsa eski sürüm geri konur. Kuytu açıkken dosyalar değişmez. `rollback`, aynı güncelleme yeniden kurulmasın diye davranışı `notify` yapar.
+Davranış `off` değilse Kuytu açılırken günde en fazla bir kez GitHub yayınlarını denetler. İndirilen arşivin `ssh-keygen` imzası, kurulu sürümdeki `gecko/update/allowed_signers` anahtarıyla doğrulanır. İmza yanlışsa veya sürüm daha yeni değilse hiçbir dosya değişmez. Kurulum klasör adlarını değiştirerek yapılır; yarıda kalırsa eski sürüm geri konur. Kuytu açıkken dosyalar değişmez. `rollback`, aynı güncelleme yeniden kurulmasın diye davranışı `notify` yapar.
 
 Sistem paketleri (Arch, AppImage, Flatpak) bu güncelleyiciyi içermez; kendi paket yöneticileriyle güncellenir.
 
@@ -23,7 +23,7 @@ Sistem paketleri (Arch, AppImage, Flatpak) bu güncelleyiciyi içermez; kendi pa
 3. `bash scripts/gecko-package-linux.sh <arşiv> <klasör>` Arch paketi, AUR dosyaları, AppImage ve Flatpak üretir. AppImage için `appimagetool` gerekir (`APPIMAGETOOL` ile yolu verilebilir).
 4. Arşivi, `.sha256` ve `.sig` dosyalarıyla `v<sürüm>` etiketli bir GitHub yayınına ekle.
 
-Güncelleyici ve AUR paketi dosyaları herkese açık yayından indirir. Depo özel olduğu sürece ikisi de çalışmaz.
+**Karar (2026-12-24): Kuytu herkese açık yayımlanmayacak.** Güncelleyici ve AUR paketi dosyaları açık yayından indirdiği için ikisi de kullanılmaz ve güncelleme denetimi varsayılan olarak kapalıdır. Yeni sürüm bu bilgisayarda `bash scripts/gecko-build.sh` ile derlenip kurulur.
 
 ## Prism
 

@@ -1,7 +1,10 @@
 """Every button does something, and the Security Tools pane has an English text for each Turkish one."""
 
 import ast
+import json
 import re
+import shutil
+import subprocess
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -61,6 +64,42 @@ class UiControlTests(unittest.TestCase):
         for text in filter(TURKISH.search, pane.texts + daemon_texts + script_texts):
             with self.subTest(text=text):
                 self.assertIn(text, known)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_daemon_findings_have_a_turkish_text(self):
+        def sample(node):
+            """The text a call would produce; every inserted value becomes 7."""
+            if isinstance(node, ast.JoinedStr):
+                return "".join(part.value if isinstance(part, ast.Constant) else "7" for part in node.values)
+            return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else ""
+
+        texts = set()
+        for node in ast.walk(ast.parse((ROOT / "daemon" / "proxy_addon.py").read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "REQUIRED_SEC_HEADERS":
+                texts |= {sample(row.elts[1]) for row in node.value.elts}
+            elif isinstance(node, ast.Call):
+                name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+                if name == "_add_finding":
+                    texts |= {sample(arg) for arg in node.args[5:]}
+                elif name == "add" and isinstance(node.func, ast.Name):
+                    texts |= {sample(arg) for arg in (node.args[2:] or node.args)}
+        for node in ast.walk(ast.parse((ROOT / "daemon" / "kuytu_daemon.py").read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Tuple) and len(node.elts) == 4 and sample(node.elts[1]).startswith("AZ1-"):
+                texts.add(sample(node.elts[2]))
+            elif isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "catalog":
+                texts |= {sample(row.elts[1]) for row in node.value.elts}
+            elif isinstance(node, ast.JoinedStr) and re.search("original answer|Nuclei template", sample(node)):
+                texts.add(sample(node))
+        texts = sorted(text for text in texts if re.search("[A-Za-z]{3}", text))
+        self.assertGreater(len(texts), 70)
+        script = "const {findingTr}=require(process.argv[1]);console.log(JSON.stringify(JSON.parse(process.argv[2]).map(findingTr)))"
+        output = subprocess.run(
+            ["node", "-e", script, str(UI / "findings_tr.js"), json.dumps(texts)],
+            check=True, capture_output=True, text=True,
+        ).stdout
+        for text, turkish in zip(texts, json.loads(output), strict=True):
+            with self.subTest(text=text):
+                self.assertNotEqual(text, turkish)
 
 
 if __name__ == "__main__":

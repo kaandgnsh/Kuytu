@@ -134,7 +134,7 @@
 - [x] İmzalı güncelleme metadata/paket zinciri.
 - [x] Otomatik indir-kur, onay iste, yalnızca bildir ve tamamen kapat seçenekleri.
 - [x] Başarısız güncellemede güvenli rollback.
-- [x] Arch paketi ve AUR dosyaları. AUR'a yükleme herkese açık yayın ister.
+- [x] Arch paketi ve AUR dosyaları. Kuytu herkese açık yayımlanmayacağı için AUR'a yüklenmeyecek.
 - [x] AppImage.
 - [x] Flatpak.
 - [ ] Yaygın Linux dağıtımları.
@@ -146,6 +146,6 @@
 
 **0.4.0 ile denenenler (2026-12-23):** yapıştırma koruması (elle kopyalama, `copy` olayı, `writeText`, `write`, aynı kökenli ve kum havuzlu çerçeve, izin hatırlama, kapatma), eklenti bekçisi (yerel deneme eklentisiyle sahip değişimi, sessiz yetki, onaylama, kaldırma), yetki testi (yerel sunucuda iki rolle HTTP ve HTTPS, gzip, veri değiştiren istek), sekme notu ve pencere başlığı. Eklenti bekçisi, gerçekten el değiştirmiş bir Mozilla eklentisiyle denenmedi.
 
-**Paketler:** 0.3.0 ile denendi, 0.4.0 paketleri henüz üretilmedi. Kullanıcı kurulumu, Arch paketi ve Flatpak normal ve sıkı kipte açıldı. AppImage açılıyor ve yerel hizmete bağlanıyor; dış ağ bağlantısı, deneme makinesindeki güvenlik duvarı yüzünden denenemedi.
+**Paketler:** 0.3.0 ile denendi, 0.4.x paketleri henüz üretilmedi. Kullanıcı kurulumu, Arch paketi ve Flatpak normal ve sıkı kipte açıldı. AppImage açılıyor ve yerel hizmete bağlanıyor; dış ağ bağlantısı, deneme makinesindeki güvenlik duvarı yüzünden denenemedi.
 
 **Denenmeyenler:** gerçek Kali/BlackArch makineleri, gerçek tarayıcı profillerinden aktarım, GPU ile video çözme, DRM ve kapsamlı gizlilik sızıntısı testleri. Bağımsız güvenlik denetimi yoktur.

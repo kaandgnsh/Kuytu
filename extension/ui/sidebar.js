@@ -102,6 +102,10 @@ function showMessage(message, error = false) {
 function tr(text) {
   return language === 'en' && Object.hasOwn(TOOLS_EN, text) ? TOOLS_EN[text] : text ?? '';
 }
+// Findings and tool categories arrive in English.
+function daemonText(text) {
+  return language === 'tr' ? findingTr(text) : text;
+}
 const toolsText = new Map();
 function localiseTools() {
   if (!toolsText.size) {
@@ -267,13 +271,13 @@ async function loadTraffic(reset = false) {
 function renderFinding(finding) {
   const card = make('article', 'entry finding-entry');
   const heading = make('div', 'finding-heading');
-  const title = make('strong', 'entry-title', finding.title || finding.rule_id || 'Finding');
+  const title = make('strong', 'entry-title', daemonText(finding.title || finding.rule_id || 'Finding'));
   const severity = String(finding.severity || 'info').toLowerCase();
   const severityLabel = t('severity' + severity.charAt(0).toUpperCase() + severity.slice(1));
   heading.append(title, make('span', 'severity severity-' + severity, severityLabel));
   card.appendChild(heading);
   card.appendChild(make('p', 'finding-meta', (finding.host || '—') + ' · ' + (finding.rule_id || '')));
-  if (finding.detail) card.appendChild(make('p', 'finding-detail', finding.detail));
+  if (finding.detail) card.appendChild(make('p', 'finding-detail', daemonText(finding.detail)));
   const actions = make('div', 'finding-actions');
   for (const [status, label] of [
     ['confirmed', 'markConfirmed'],
@@ -727,7 +731,7 @@ async function refreshTools() {
       checkbox.disabled = tool.installed;
       checkbox.className = 'tool-select';
       row.append(checkbox, make('strong', 'entry-title', tool.id),
-        make('span', 'entry-meta', tool.category),
+        make('span', 'entry-meta', daemonText(tool.category)),
         make('span', 'entry-meta', tool.version ? (tr('Paket ') + tool.version) : (tool.installed ? tr('Paket sürümü yok') : '')),
         make('span', 'severity', tool.installed ? tr('Kurulu') : tr('Eksik')));
       list.appendChild(row);

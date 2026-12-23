@@ -91,10 +91,9 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(self.installed(), "1.0.0")
         self.assertEqual(update.installed_version(self.root), "1.0.0")
 
-    def test_mode_defaults_to_auto_and_off_makes_no_request(self):
+    def test_mode_defaults_to_off_and_makes_no_request(self):
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.tmp)}):
-            self.assertEqual(update.read_settings()["mode"], "auto")
-            update.write_settings(mode="off")
+            self.assertEqual(update.read_settings()["mode"], "off")
             with mock.patch.object(update, "open_url", side_effect=AssertionError("network")):
                 update.background(self.root)
 

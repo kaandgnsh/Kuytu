@@ -55,7 +55,8 @@ def read_settings() -> dict:
     if not isinstance(data, dict):
         data = {}
     if data.get("mode") not in MODES:
-        data["mode"] = "auto"
+        # The repository is private, so there is no release to find and a daily check would be useless.
+        data["mode"] = "off"
     return data
 
 

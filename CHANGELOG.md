@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 — Turkish findings (not stable)
+
+### Changed
+- The update check is off by default. Kuytu has no public release, so there was nothing to find. `kuytu --update mode` turns it on.
+
+### Fixed
+- Findings and tool categories were shown in English in the Turkish interface. Exported reports stay in English.
+
 ## 0.4.0 — Protections and role tests (not stable)
 
 ### Added

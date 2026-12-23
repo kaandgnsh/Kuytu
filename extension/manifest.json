@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Kuytu",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Gizlilik odaklı yönlendirme, fare hareketleri, web arşivleri, SponsorBlock ve otomatik güç tasarrufu.",
   "author": "kaandgnsh",
   "browser_specific_settings": {
