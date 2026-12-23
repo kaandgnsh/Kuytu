@@ -1,6 +1,6 @@
 # Kuytu — Aktif Geliştirme Planı
 
-> **Güncel mimari:** Firefox ESR kaynak kodu fork'u + Gecko. Bu dosya, [Ürün Kararları](docs/PRODUCT_DECISIONS.md) ve [Gecko Geçiş Planı](docs/GECKO_MIGRATION_PLAN.md) ile birlikte okunmalıdır. QtWebEngine/Chromium prototip görevleri bu aktif planın parçası değildir.
+> **Güncel mimari:** Firefox ESR kaynak kodu fork'u + Gecko. Bu dosya, [Ürün Kararları](docs/PRODUCT_DECISIONS.md), [Gecko Geçiş Planı](docs/GECKO_MIGRATION_PLAN.md) ve [işaretli geliştirme yol haritası](docs/ROADMAP.md) ile birlikte okunmalıdır. QtWebEngine/Chromium prototip görevleri bu aktif planın parçası değildir.
 
 ## Aşama 0 — Upstream ve build tabanı
 
@@ -9,6 +9,7 @@
 - [ ] 153.9.0 resmi release tag'i ile esr153 dalının commit/patch ilişkisini kaynak checkout'unda karşılaştır; kullanıcı onayı olmadan kalıcı pin yapma.
 - [ ] Resmi kaynak commit SHA'sını ve indirilen kaynakların checksum'larını kaydet.
 - [x] Kaynağı Kuytu deposunun içine gömmek yerine ayrı çalışma ağacına alacak güvenli checkout betiği eklendi (scripts/gecko-checkout.sh); henüz yerel olarak çalıştırılmadı.
+- [x] Derleme öncesi araç, kaynak kilidi ve disk durumunu salt okunur denetleyen scripts/gecko-doctor.sh eklendi; Bash sözdizimi kontrolü geçti.
 - [ ] CachyOS/Arch build bağımlılıklarını Mozilla'nın güncel build dokümanına göre doğrula.
 - [ ] Firefox bootstrap işlemini çalıştır ve ortam manifestini kaydet.
 - [ ] Temiz upstream ESR build'ini ve ./mach run smoke testini gerçekleştir.
@@ -79,4 +80,4 @@
 4. Prism entegrasyonu, konteyner başına proxy/DNS izolasyonu ve imzalı güncelleme zinciri için teknik kanıt henüz yok.
 5. Kuytu marka overlay'i ve ayrı profil/launcher kodlandı; ancak ESR derlemesi yerel ortamda yapılmadığı için ürünün çalıştığı henüz doğrulanmadı.
 
-**Sıradaki mühendislik adımı:** CachyOS üzerinde depo kökünden `bash scripts/gecko-setup.sh` çalıştır. Bu, kilitli kaynağı indirir, Mozilla bootstrap'i başlatır, Kuytu'yu derler, geçici profille açılış testi yapar ve bağımsız uygulama kopyasını kurar. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
+**Sıradaki mühendislik adımı:** Önce `bash scripts/gecko-doctor.sh` ile yerel ortam eksiklerini gör; ardından CachyOS üzerinde depo kökünden `bash scripts/gecko-setup.sh` çalıştır. Bu, kilitli kaynağı indirir, Mozilla bootstrap'i başlatır, Kuytu'yu derler, geçici profille açılış testi yapar ve bağımsız uygulama kopyasını kurar. Bu aşamalar tamamlanmadan eski Qt prototipine yeni özellik ekleme.
