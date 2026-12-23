@@ -28,6 +28,7 @@ Kuytu is an early-stage LibreWolf/Gecko browser overlay focused on privacy-aware
 - Starting the capture proxy requests optional `websiteActivity` and `websiteContent` consent; without consent the proxy does not start. Captured traffic is sent only to the local Kuytu daemon and stored locally.
 
 The installer does not change system packages, browser signature policy, existing profiles or browser preferences.
+Kuytu currently targets a native Linux LibreWolf package. Flatpak LibreWolf is not supported by the current installer because its sandboxed Native Messaging daemon bridge has not been implemented.
 
 ## Install
 
