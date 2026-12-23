@@ -64,6 +64,11 @@ jobs:
           node --check extension/message_guard.js
           node --check extension/background.js
           node --check extension/ui/sidebar.js
+          node --check extension/ui/popup.js
+          node --check extension/ui/options.js
+          node --check extension/content/gestures.js
+          node --check extension/content/energy-saver.js
+          node --check extension/content/sponsorblock.js
           node tests/test_message_guard.js
           node tests/test_workspaces.js
           python3 scripts/verify-gecko-profile.py
