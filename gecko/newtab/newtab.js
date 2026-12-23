@@ -31,7 +31,7 @@ function cleanMetadata(value) {
 function clearArtwork(statusText) {
   artworkRequestId += 1;
   document.body.classList.remove("has-artwork");
-  $("artwork-backdrop").style.backgroundImage = "";
+  $("artwork-image").removeAttribute("src");
   $("artwork-credit").hidden = true;
   $("artwork-credit").removeAttribute("href");
   if (statusText) $("artwork-status").textContent = statusText;
@@ -76,7 +76,7 @@ async function loadRandomArtwork() {
     const artwork = await fetchFeaturedPainting(stored.kuytu_artwork_last_title);
     const latest = await browser.storage.local.get("kuytu_artwork_enabled");
     if (requestId !== artworkRequestId || latest.kuytu_artwork_enabled === false) return;
-    $("artwork-backdrop").style.backgroundImage = "url(" + JSON.stringify(artwork.imageUrl) + ")";
+    $("artwork-image").src = artwork.imageUrl;
     document.body.classList.add("has-artwork");
     const credit = $("artwork-credit");
     credit.href = artwork.sourceUrl;
