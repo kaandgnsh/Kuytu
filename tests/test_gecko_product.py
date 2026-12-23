@@ -34,6 +34,9 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn('browser.tabs.groups.enabled", true', prefs)
         self.assertIn('privacy.userContext.ui.enabled", true', prefs)
         self.assertIn("--profile", launcher)
+        self.assertIn("kuytu-private.", launcher)
+        self.assertIn("strict", launcher)
+        self.assertIn("pentest", launcher)
         self.assertIn("/kuytu/profiles/default", launcher)
         self.assertNotIn(".mozilla/firefox", launcher)
         self.assertNotIn(".librewolf", launcher)
@@ -42,6 +45,12 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         build = self.read("scripts/gecko-build.sh")
         self.assertLess(build.index("gecko-prepare-branding.sh"), build.index("./mach build"))
         self.assertIn("gecko-install.sh", build)
+
+    def test_desktop_install_includes_each_profile_mode(self):
+        desktop = self.read("scripts/gecko-install.sh")
+        self.assertIn("kuytu-strict.desktop", desktop)
+        self.assertIn("kuytu-pentest.desktop", desktop)
+        self.assertIn("kuytu-private.desktop", desktop)
 
     def test_branding_helper_is_pinned_and_preserves_upstream_directory(self):
         helper = self.read("scripts/gecko-prepare-branding.sh")
