@@ -188,6 +188,29 @@ def validate_profile(path: pathlib.Path, expected_mode: str | None = None) -> di
     return metadata
 
 
+def resolve_browser_executable(
+    browser_command: str = "librewolf",
+    which: Any = shutil.which,
+    candidate_paths: tuple[pathlib.Path, ...] = (
+        pathlib.Path("/usr/bin/librewolf"),
+        pathlib.Path("/usr/lib/librewolf/librewolf"),
+        pathlib.Path("/opt/librewolf/librewolf"),
+    ),
+) -> str | None:
+    """Resolve PATH installs and common native Linux package locations."""
+    if "/" in browser_command or browser_command.startswith("."):
+        candidate = pathlib.Path(browser_command).expanduser()
+        return str(candidate.resolve()) if candidate.is_file() and os.access(candidate, os.X_OK) else None
+    executable = which(browser_command)
+    if executable:
+        return executable
+    if browser_command == "librewolf":
+        for candidate in candidate_paths:
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return str(candidate)
+    return None
+
+
 def launch_profile(
     profiles_dir: pathlib.Path,
     mode: str,
@@ -197,9 +220,9 @@ def launch_profile(
 ) -> dict[str, Any]:
     target = profile_path(profiles_dir, mode)
     validate_profile(target, expected_mode=mode)
-    executable = which(browser_command)
+    executable = resolve_browser_executable(browser_command, which=which)
     if not executable:
-        raise FileNotFoundError(f"LibreWolf executable '{browser_command}' was not found in PATH")
+        raise FileNotFoundError(f"LibreWolf executable '{browser_command}' was not found in PATH or common install locations")
     command = [executable, "--no-remote", "--profile", str(target)]
     process = popen(command, start_new_session=True)
     return {"mode": mode, "path": str(target), "pid": getattr(process, "pid", None), "command": command}
