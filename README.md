@@ -56,6 +56,10 @@ After installing, run `python scripts/m0-selfcheck.py` from the repository. It v
 
 GitHub Actions runs syntax and regression checks on pushes and pull requests.
 
+## Passive HTTP security analysis
+
+The capture addon evaluates HTML response security headers, including CSP directives (unsafe-inline/eval and object-source wildcards), HSTS max-age/subdomain coverage, frame embedding restrictions, X-Content-Type-Options, CORS wildcard/credentials combinations and Referrer-Policy. Findings are heuristic and require manual validation; CSP nonce/hash-aware handling reduces common false positives. Finding URLs and details are redacted before storage and again before display.
+
 ## Security boundaries and open verification
 
 - Unit tests cannot prove that LibreWolf supplies cookieStoreId on every request. This requires isolated desktop verification.

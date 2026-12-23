@@ -210,6 +210,13 @@ def analyze_security_headers(
 
     frame_ancestors = directives.get("frame-ancestors")
     has_frame_policy = bool(frame_ancestors) or xfo in {"deny", "sameorigin"}
+    if xfo and xfo not in {"deny", "sameorigin"} and not frame_ancestors:
+        add(
+            "SC1-XFO-INVALID",
+            "low",
+            "X-Frame-Options contains an invalid or obsolete value",
+            "Use DENY or SAMEORIGIN, or define CSP frame-ancestors.",
+        )
     if not has_frame_policy:
         add(
             "SC1-FRAME-ANCESTORS-MISSING",
@@ -273,7 +280,14 @@ def analyze_security_headers(
     hsts = normalized.get("strict-transport-security", "")
     if is_https and hsts:
         max_age_match = re.search(r"(?:^|;)\\s*max-age\\s*=\\s*(\\d+)", hsts, re.I)
-        if max_age_match and int(max_age_match.group(1)) < 31536000:
+        if not max_age_match:
+            add(
+                "SC1-HSTS-MAX-AGE-MISSING",
+                "medium",
+                "HSTS header has no valid max-age directive",
+                "Use a valid max-age directive in Strict-Transport-Security.",
+            )
+        elif int(max_age_match.group(1)) < 31536000:
             add(
                 "SC1-HSTS-SHORT-MAX-AGE",
                 "low",
@@ -298,8 +312,10 @@ def analyze_security_headers(
             "Browsers reject credentialed CORS responses with wildcard origin; use an explicit origin allowlist.",
         )
 
-    referrer_policy = normalized.get("referrer-policy", "").lower()
-    if "unsafe-url" in [part.strip() for part in referrer_policy.split(",")]:
+    referrer_policy = [part.strip() for part in normalized.get("referrer-policy", "").lower().split(",") if part.strip()]
+    # Referrer-Policy permits a comma-separated fallback list; the last
+    # recognized policy is the one browsers use.
+    if referrer_policy and referrer_policy[-1] == "unsafe-url":
         add(
             "SC1-REFERRER-UNSAFE-URL",
             "low",

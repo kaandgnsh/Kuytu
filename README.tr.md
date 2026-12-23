@@ -56,6 +56,10 @@ Kurulumdan sonra depo dizininde `python scripts/m0-selfcheck.py` komutunu çalı
 
 GitHub Actions, push ve pull request işlemlerinde sözdizimi ve regresyon kontrollerini çalıştırır.
 
+## Pasif HTTP güvenlik analizi
+
+Yakalama eklentisi HTML yanıtlarının güvenlik başlıklarını değerlendirir: CSP direktifleri (unsafe-inline/eval ve object kaynak wildcard'ları), HSTS max-age/alt alan adı kapsamı, çerçeve gömme kısıtları, X-Content-Type-Options, CORS wildcard/credentials birleşimi ve Referrer-Policy. Bulgular sezgiseldir ve manuel doğrulama gerektirir; CSP nonce/hash farkındalığı yaygın yanlış pozitifleri azaltır. Bulgu URL ve ayrıntıları hem kaydedilirken hem görüntülenirken redakte edilir.
+
 ## Güvenlik sınırları ve açık doğrulamalar
 
 - Birim testleri, LibreWolf'un her istekte cookieStoreId verdiğini kanıtlamaz. Bu, izole bir masaüstünde doğrulanmalıdır.

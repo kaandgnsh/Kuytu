@@ -206,6 +206,45 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertNotIn("SC1-HEADER-X-FRAME-OPTIONS", rules)
         self.assertNotIn("SC1-FRAME-ANCESTORS-MISSING", rules)
 
+    def test_security_header_analyser_flags_invalid_xfo_and_malformed_hsts(self):
+        findings = proxy_addon.analyze_security_headers(
+            {
+                "x-frame-options": "ALLOW-FROM https://legacy.example",
+                "strict-transport-security": "includeSubDomains",
+                "content-security-policy": "default-src 'self'; object-src 'none'; base-uri 'self'",
+                "x-content-type-options": "nosniff",
+            },
+            is_https=True,
+            is_html=True,
+        )
+        rules = {item[0] for item in findings}
+        self.assertIn("SC1-XFO-INVALID", rules)
+        self.assertIn("SC1-HSTS-MAX-AGE-MISSING", rules)
+
+    def test_referrer_policy_uses_last_valid_fallback_candidate(self):
+        safe_fallback = proxy_addon.analyze_security_headers(
+            {
+                "content-security-policy": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+                "x-content-type-options": "nosniff",
+                "strict-transport-security": "max-age=31536000; includeSubDomains",
+                "referrer-policy": "unsafe-url, strict-origin-when-cross-origin",
+            },
+            is_https=True,
+            is_html=True,
+        )
+        unsafe = proxy_addon.analyze_security_headers(
+            {
+                "content-security-policy": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+                "x-content-type-options": "nosniff",
+                "strict-transport-security": "max-age=31536000; includeSubDomains",
+                "referrer-policy": "strict-origin-when-cross-origin, unsafe-url",
+            },
+            is_https=True,
+            is_html=True,
+        )
+        self.assertNotIn("SC1-REFERRER-UNSAFE-URL", {item[0] for item in safe_fallback})
+        self.assertIn("SC1-REFERRER-UNSAFE-URL", {item[0] for item in unsafe})
+
     def test_security_header_analyser_skips_html_policy_for_non_html(self):
         findings = proxy_addon.analyze_security_headers(
             {"server": "nginx/1.24"},
