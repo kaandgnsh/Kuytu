@@ -50,7 +50,7 @@ Bu eklentiler Firefox’un resmi AMO dağıtımından indirilir, normal kurulum 
 
 Kuytu'nun hedef motoru Firefox ESR/Gecko'dur. Depoda artık ayrı Kuytu marka overlay'i, ilk çalıştırma profili, koyu arayüz CSS'i ve bağımsız masaüstü başlatıcısı bulunuyor. **Henüz hazır bir ikili indirme dosyası yok:** ilk Gecko derlemesi bu adımlarla yerel makinede oluşturulmalıdır.
 
-CachyOS/Arch üzerinde tek komutla ilk kurulumu başlat:
+CachyOS/Arch üzerinde depoyu klonladıktan sonra **ana kurulum komutu** ile ilk kurulumu başlat:
 
 ```bash
 bash scripts/gecko-setup.sh
