@@ -9,8 +9,13 @@
       "id": "kuytu@kuytu.local",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
-        "required": ["none"],
-        "optional": ["websiteActivity", "websiteContent"]
+        "required": [
+          "none"
+        ],
+        "optional": [
+          "websiteActivity",
+          "websiteContent"
+        ]
       }
     }
   },
@@ -54,5 +59,28 @@
   "options_ui": {
     "page": "ui/options.html",
     "open_in_tab": true
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/gestures.js",
+        "content/energy-saver.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://youtube.com/*",
+        "*://*.youtube.com/*",
+        "*://youtube-nocookie.com/*"
+      ],
+      "js": [
+        "content/sponsorblock.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }
