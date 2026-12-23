@@ -47,6 +47,8 @@ jobs:
           bash -n kuytu
           bash -n scripts/kuytu-profile
           bash -n scripts/gecko-checkout.sh
+          python -m py_compile scripts/verify-gecko-profile.py
+          python scripts/verify-gecko-profile.py
           bash -n scripts/gecko-preflight.sh
           bash -n scripts/gecko-build.sh
           bash -n scripts/gecko-prepare-branding.sh
