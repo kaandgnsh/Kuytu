@@ -261,7 +261,11 @@ async function renderCustomSearchEngines() {
       const currentEngines = Array.isArray(current.customSearchEngines) ? current.customSearchEngines : [];
       const updated = currentEngines.filter(entry => entry.id !== engine.id);
       await browser.storage.local.set({ customSearchEngines: updated });
-      if ($("search-engine").value === "custom:" + engine.id) $("search-engine").value = "default";
+      if ($("search-engine").value === "custom:" + engine.id) {
+        $("search-engine").value = "default";
+        await browser.storage.local.set({ kuytu_search_engine_selected: "default" });
+      }
+      if (editingCustomEngineId === engine.id) cancelEditCustomSearchEngine();
       await populateSearchEngines();
       await renderCustomSearchEngines();
     });
@@ -535,7 +539,11 @@ async function init() {
   const hour = now.getHours();
   $("greeting").textContent = hour < 6 ? "Geceye sakin bir başlangıç." : hour < 12 ? "Güne sakin bir başlangıç." : hour < 18 ? "İyi çalışmalar." : "Günün temposunu geride bırak.";
 
-  $("search-engine").addEventListener("change", () => { closeSuggestions(); scheduleSuggestions(); });
+  $("search-engine").addEventListener("change", async () => {
+    await browser.storage.local.set({ kuytu_search_engine_selected: $("search-engine").value });
+    closeSuggestions();
+    scheduleSuggestions();
+  });
   $("query").addEventListener("input", scheduleSuggestions);
   $("query").addEventListener("keydown", event => {
     if (event.key === "ArrowDown" && suggestionItems.length) { event.preventDefault(); moveSuggestionSelection(1); }
