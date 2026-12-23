@@ -1,0 +1,53 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL-2.0 was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class GeckoProductScaffoldTests(unittest.TestCase):
+    def read(self, relative):
+        return (ROOT / relative).read_text(encoding="utf-8")
+
+    def test_mozconfig_uses_firefox_project_and_kuytu_branding(self):
+        config = self.read("gecko/mozconfig")
+        self.assertIn("--enable-project=browser", config)
+        self.assertIn("--with-branding=browser/branding/kuytu", config)
+        self.assertNotIn("--enable-application=browser", config)
+
+    def test_branding_overlay_has_product_identity(self):
+        configure = self.read("gecko/branding/configure.sh")
+        logo = self.read("gecko/branding/content/about-logo.svg")
+        wordmark = self.read("gecko/branding/content/about-wordmark.svg")
+        self.assertIn("MOZ_APP_DISPLAYNAME=Kuytu", configure)
+        self.assertIn("#9BC9A8", logo)
+        self.assertIn("KUYTU", wordmark)
+
+    def test_profile_is_separate_and_privacy_defaults_are_present(self):
+        prefs = self.read("gecko/profile/user.js")
+        launcher = self.read("scripts/gecko-run.sh")
+        self.assertIn('privacy.globalprivacycontrol.enabled", true', prefs)
+        self.assertIn('privacy.donottrackheader.enabled", true', prefs)
+        self.assertIn("--no-remote --profile", launcher)
+        self.assertIn("/kuytu/profiles/default", launcher)
+        self.assertNotIn(".mozilla/firefox", launcher)
+        self.assertNotIn(".librewolf", launcher)
+
+    def test_build_prepares_branding_before_compile(self):
+        build = self.read("scripts/gecko-build.sh")
+        self.assertLess(build.index("gecko-prepare-branding.sh"), build.index("./mach build"))
+        self.assertIn("gecko-install.sh", build)
+
+    def test_branding_helper_is_pinned_and_preserves_upstream_directory(self):
+        helper = self.read("scripts/gecko-prepare-branding.sh")
+        self.assertIn("git -C", helper)
+        self.assertIn("browser/branding/unofficial", helper)
+        self.assertIn("browser/branding/kuytu", helper)
+        self.assertIn("rsvg-convert", helper)
+
+
+if __name__ == "__main__":
+    unittest.main()
