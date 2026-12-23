@@ -66,6 +66,8 @@
 - [x] Yerel dpkg/pacman veritabanından kurulu paket sürümünü gösterme.
 - [x] SSH config takma adıyla Kali/BlackArch uzaktan envanter denetimi; host-key doğrulaması zorunlu, forwarding kapalı, sabit salt-okunur sorgu.
 - [x] Loopback sınırı, protokol/port doğrulaması, bilinmeyen araç reddi, araç yardımcısı ve paket sürümü okuma için Python regresyon testleri eklendi; CI sonucu doğrulanmadı.
+- [x] Content script mesaj sınırı sıkılaştırıldı: web içeriği daemon komutlarına ve güvenlik modu değişikliklerine erişemez; Node regresyon testi CI'a eklendi.
+- [x] Scan Center hedef/kanıt dizinleri kullanıcıya özel 0700 izinle saklanıyor.
 - [ ] Kali ve BlackArch gerçek sistemlerinde dağıtım algılama ve paket adlarını doğrula.
 - [ ] Gerçek binary sürümü/uyumluluğu, GUI araçlarını güvenli başlatma ve servis yaşam döngüsü.
 - [ ] İzole VM/container laboratuvar profilleri ve ağ izolasyonu; mevcut SSH özelliği VM yaşam döngüsünü yönetmez.
