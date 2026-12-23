@@ -91,3 +91,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .scope-hint{padding:8px;border-radius:7px;background:#111820;color:#a9cbb5;font-size:10px}
 .repeater-result{margin-top:12px}
 .repeater-result pre{max-height:280px}
+
+.settings input[type="text"],.settings input[type="date"]{width:100%;padding:10px;color:#f4f6f8;background:#0d1117;border:1px solid #343c48;border-radius:8px;font:inherit}
+.date-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.date-grid>div{min-width:0}
