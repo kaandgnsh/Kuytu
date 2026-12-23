@@ -54,3 +54,8 @@ Tablo kontrollerindeki önceki/sonraki düğmeleri aynı sekmede alınan kalite 
 Düzenle > Yeni sekme görünümü altında tablolar, manzaralar, mimari ve doğa kategorileri seçilebilir. Yenileme sıklığı her yeni sekme, saatte bir veya günde bir olarak ayarlanabilir. Saatlik/günlük seçeneklerde kategoriye ait sonuç listesi profil deposunda önbelleğe alınır.
 
 Kullanıcı JPEG, PNG veya WebP dosyasını kişisel arka plan olarak seçebilir. Kaynak dosya en fazla 15 MB ve 40 megapiksel olabilir. Orijinal dosya baytları aynen saklanır; yeniden boyutlandırma, format dönüştürme veya yeniden kodlama yapılmaz. Böylece kalite ve çözünürlük kaybı oluşmaz. Depolama için WebExtension unlimitedStorage izni kullanılır. Görsel yalnızca geçerli Firefox profilinin `browser.storage.local` alanında saklanır; uzak sunucuya gönderilmez. “Wikipedia görsellerine dön” seçeneği kişisel görseli kaldırır. Arka planı kapatmak kişisel görseli silmez; yeniden açıldığında tekrar kullanılır.
+
+
+### Özel arama motorları
+
+Düzenle bölümünden en fazla 12 özel arama motoru eklenebilir. Arama URL'sinde `{searchTerms}` tam bir kez bulunmalı; yalnızca HTTPS ve kimlik bilgisi içermeyen URL'ler kabul edilir. Arama terimi URL kodlamasıyla yerleştirilir. Eklenen motorlar yeni sekme arama seçicisinde görünür ve kullanıcı tarafından kaldırılabilir. Bu özellik tarayıcının genel varsayılan arama motorunu değiştirmez; yalnızca Kuytu yeni sekme alanını etkiler.
