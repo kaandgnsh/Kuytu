@@ -20,7 +20,7 @@ Son kullanılan mod normal başlatıcıda hatırlanır. Modlar uygulama menüsü
 - [x] Normal ve Pentest için birbirinden ayrı kalıcı profiller.
 - [x] Sıkı ve gizli mod için diske yazmayan geçici profiller.
 - [x] Oturum sekmelerini moda göre geri yükleme.
-- [x] SQLite gezinme geçmişi, yer imleri menüsü/çubuğu ve JSON içe/dışa aktarma.
+- [x] SQLite gezinme geçmişi, yer imleri yöneticisi (düzenle/sil), menüsü/çubuğu ve JSON içe/dışa aktarma.
 - [x] İndirme onayı, dosya adı/symlink/çakışma koruması, kalıcı indirme geçmişi, ilerleme listesi, duraklat/devam/iptal ve dosyayı açma.
 - [x] Site izin istemleri ve Araçlar menüsünden kayıtlı izinleri görüntüleme/sıfırlama; HTTPS ve localhost dışındaki izin istekleri reddedilir. Sıkı mod tüm site izinlerini reddeder.
 - [x] DNT/GPC başlıkları, mixed-content engeli, WebRTC public-interface kısıtı, DNS prefetch ve hyperlink auditing kapalı.
