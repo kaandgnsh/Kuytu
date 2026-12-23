@@ -177,6 +177,245 @@ function callDaemon(cmd, params = {}, timeoutMs = 15000) {
   });
 }
 
+
+const dirtyTabs = new Set();
+let powerRefreshPromise = null;
+const ENERGY_DISCARD_IDLE_MS = 30 * 60 * 1000;
+const ENERGY_ALARM = 'kuytu-energy-power-check';
+
+function energySettings() {
+  return Object.assign({
+    mode: 'auto',
+    lowBatteryPercent: 25,
+    idleDiscard: true,
+    active: false,
+    lastStatus: null,
+    lastCheckedAt: 0,
+  }, routingState.energySaver || {});
+}
+
+async function discardInactiveTabs() {
+  const settings = energySettings();
+  if (!settings.active || settings.idleDiscard !== true) return [];
+  const cutoff = Date.now() - ENERGY_DISCARD_IDLE_MS;
+  const tabs = await browser.tabs.query({});
+  const discarded = [];
+  for (const tab of tabs) {
+    if (!tab || typeof tab.id !== 'number' || tab.active || tab.pinned || tab.audible
+      || tab.discarded || dirtyTabs.has(tab.id) || !tab.lastAccessed
+      || tab.lastAccessed > cutoff || !/^https?:/i.test(tab.url || '')
+      || tab.status !== 'complete') {
+      continue;
+    }
+    try {
+      await browser.tabs.discard(tab.id);
+      discarded.push(tab.id);
+    } catch (_error) {
+      // Firefox can refuse to discard a page with a beforeunload guard.
+    }
+  }
+  return discarded;
+}
+
+async function refreshEnergySaver() {
+  if (powerRefreshPromise) return powerRefreshPromise;
+  powerRefreshPromise = (async () => {
+    const settings = energySettings();
+    let power = null;
+    let active = settings.mode === 'on';
+
+    if (settings.mode === 'auto') {
+      try {
+        const reply = await callDaemon('power_status', {}, 6000);
+        if (reply && reply.ok && reply.data) power = reply.data;
+        if (power && power.available === true) {
+          const belowThreshold = Number.isFinite(power.battery_percent)
+            && power.battery_percent <= Number(settings.lowBatteryPercent || 25)
+            && power.charging !== true;
+          active = Boolean(power.on_battery || belowThreshold);
+        } else {
+          active = false;
+        }
+      } catch (_error) {
+        // Missing sysfs/battery/daemon information must never be guessed.
+        active = false;
+      }
+    }
+
+    routingState.energySaver = Object.assign({}, settings, {
+      active,
+      lastStatus: power,
+      lastCheckedAt: Date.now(),
+    });
+    await saveRoutingState();
+    await browser.storage.local.set({
+      kuytu_energy_saver_active: active,
+      kuytu_energy_power_status: power,
+    }).catch(() => {});
+    if (active) await discardInactiveTabs();
+    return routingState.energySaver;
+  })();
+
+  try {
+    return await powerRefreshPromise;
+  } finally {
+    powerRefreshPromise = null;
+  }
+}
+
+async function setEnergySaverSettings(value) {
+  const incoming = value && typeof value === 'object' ? value : {};
+  const previous = energySettings();
+  const mode = ['auto', 'on', 'off'].includes(incoming.mode) ? incoming.mode : previous.mode;
+  const threshold = Number(incoming.lowBatteryPercent);
+  const lowBatteryPercent = Number.isInteger(threshold)
+    ? Math.max(10, Math.min(50, threshold))
+    : previous.lowBatteryPercent;
+  routingState.energySaver = {
+    ...previous,
+    mode,
+    lowBatteryPercent,
+    idleDiscard: incoming.idleDiscard === undefined ? previous.idleDiscard : Boolean(incoming.idleDiscard),
+  };
+  await saveRoutingState();
+  return refreshEnergySaver();
+}
+
+function isHttpUrl(value) {
+  try {
+    const parsed = new URL(String(value || ''));
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch (_error) {
+    return false;
+  }
+}
+
+async function createRoutedTab(sourceTab, url) {
+  if (!isHttpUrl(url) && !String(url).startsWith(browser.runtime.getURL(''))) {
+    throw new Error('Only HTTP(S) pages and Kuytu workspace pages can be opened this way');
+  }
+  const options = { url, active: true };
+  if (sourceTab && Number.isInteger(sourceTab.windowId)) options.windowId = sourceTab.windowId;
+  if (sourceTab && sourceTab.cookieStoreId) options.cookieStoreId = sourceTab.cookieStoreId;
+
+  let created;
+  try {
+    created = await browser.tabs.create(options);
+  } catch (error) {
+    if (!options.cookieStoreId) throw error;
+    delete options.cookieStoreId;
+    created = await browser.tabs.create(options);
+  }
+
+  const overrides = routingState.tabTorOverrides || {};
+  if (sourceTab && Object.prototype.hasOwnProperty.call(overrides, sourceTab.id)) {
+    routingState.tabTorOverrides = routingState.tabTorOverrides || {};
+    routingState.tabTorOverrides[created.id] = Boolean(overrides[sourceTab.id]);
+    await saveRoutingState();
+  }
+  return created;
+}
+
+async function openArchivePage(action, pageUrl, sourceTab) {
+  const target = String(pageUrl || (sourceTab && sourceTab.url) || '');
+  if (!isHttpUrl(target)) throw new Error('Only HTTP(S) pages can be archived');
+  const archiveUrl = action === 'save'
+    ? 'https://web.archive.org/save/' + target
+    : 'https://web.archive.org/web/*/' + target;
+  return createRoutedTab(sourceTab, archiveUrl);
+}
+
+async function openSplitWorkspace(sourceTab) {
+  const seed = sourceTab && isHttpUrl(sourceTab.url) ? sourceTab.url : '';
+  const workspaceUrl = browser.runtime.getURL('ui/split.html')
+    + (seed ? '?seed=' + encodeURIComponent(seed) : '');
+  return createRoutedTab(sourceTab, workspaceUrl);
+}
+
+async function handleGestureAction(action, sender) {
+  const tab = sender && sender.tab;
+  const allowed = new Set([
+    'back', 'forward', 'reload', 'restore-tab', 'close-tab',
+    'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab'
+  ]);
+  if (!allowed.has(action) || !tab || !Number.isInteger(tab.id)) {
+    return { ok: false, error: 'Invalid gesture action or source tab' };
+  }
+  try {
+    if (action === 'back' || action === 'forward') {
+      await browser.tabs.executeScript(tab.id, {
+        code: action === 'back' ? 'history.back();' : 'history.forward();'
+      });
+    } else if (action === 'reload') {
+      await browser.tabs.reload(tab.id);
+    } else if (action === 'close-tab') {
+      await browser.tabs.remove(tab.id);
+    } else if (action === 'new-tab') {
+      await createRoutedTab(tab, 'about:blank');
+    } else if (action === 'duplicate-tab') {
+      const duplicate = await browser.tabs.duplicate(tab.id);
+      if (routingState.tabTorOverrides && Object.prototype.hasOwnProperty.call(routingState.tabTorOverrides, tab.id)) {
+        routingState.tabTorOverrides[duplicate.id] = Boolean(routingState.tabTorOverrides[tab.id]);
+        await saveRoutingState();
+      }
+    } else if (action === 'restore-tab') {
+      const entries = await browser.sessions.getRecentlyClosed({ maxResults: 1 });
+      if (entries.length) {
+        const entry = entries[0];
+        await browser.sessions.restore(entry.tab ? entry.tab.sessionId : entry.window.sessionId);
+      }
+    } else if (action === 'next-tab' || action === 'previous-tab') {
+      const tabs = (await browser.tabs.query({ windowId: tab.windowId })).sort((a, b) => a.index - b.index);
+      const index = tabs.findIndex((item) => item.id === tab.id);
+      if (index >= 0 && tabs.length > 1) {
+        const step = action === 'next-tab' ? 1 : -1;
+        const target = tabs[(index + step + tabs.length) % tabs.length];
+        await browser.tabs.update(target.id, { active: true });
+      }
+    }
+    return { ok: true, action };
+  } catch (error) {
+    return { ok: false, error: String(error && error.message ? error.message : error) };
+  }
+}
+
+function installArchiveContextMenus() {
+  if (!browser.contextMenus) return;
+  void browser.contextMenus.removeAll().then(() => {
+    browser.contextMenus.create({
+      id: 'kuytu-archive-versions',
+      title: 'Kuytu: View archived versions',
+      contexts: ['page', 'link']
+    });
+    browser.contextMenus.create({
+      id: 'kuytu-archive-save',
+      title: 'Kuytu: Save to Wayback Machine',
+      contexts: ['page', 'link']
+    });
+    browser.contextMenus.create({
+      id: 'kuytu-split-workspace',
+      title: 'Kuytu: Open 4-pane workspace',
+      contexts: ['page']
+    });
+  }).catch(() => {});
+}
+
+browser.runtime.onInstalled.addListener(installArchiveContextMenus);
+browser.runtime.onStartup.addListener(installArchiveContextMenus);
+browser.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'kuytu-archive-versions') {
+    void openArchivePage('versions', info.linkUrl || info.pageUrl, tab).catch(() => {});
+  } else if (info.menuItemId === 'kuytu-archive-save') {
+    void openArchivePage('save', info.linkUrl || info.pageUrl, tab).catch(() => {});
+  } else if (info.menuItemId === 'kuytu-split-workspace') {
+    void openSplitWorkspace(tab).catch(() => {});
+  }
+});
+
+browser.alarms.onAlarm.addListener((alarm) => {
+  if (alarm && alarm.name === ENERGY_ALARM) void refreshEnergySaver();
+});
+
 browser.permissions.onRemoved.addListener((removed) => {
   const revoked = removed && Array.isArray(removed.data_collection)
     && (removed.data_collection.includes('websiteActivity') || removed.data_collection.includes('websiteContent'));
@@ -264,6 +503,7 @@ async function newIdentity(details) {
 
 // Clean up ephemeral/disposable container data on tab close (X4, Y7).
 browser.tabs.onRemoved.addListener(async (tabId) => {
+  dirtyTabs.delete(tabId);
   if (routingState.tabTorOverrides && Object.prototype.hasOwnProperty.call(routingState.tabTorOverrides, tabId)) {
     delete routingState.tabTorOverrides[tabId];
     await saveRoutingState();
@@ -277,6 +517,28 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   switch (msg.type) {
     case 'kuytu_get_state':
       return Promise.resolve({ state: routingState, stats: runtimeStats });
+    case 'kuytu_set_energy_saver':
+      return setEnergySaverSettings(msg.settings || {}).then((settings) => ({ ok: true, settings }));
+    case 'kuytu_energy_dirty':
+      if (sender.tab && Number.isInteger(sender.tab.id)) {
+        if (msg.dirty === true) dirtyTabs.add(sender.tab.id);
+        else dirtyTabs.delete(sender.tab.id);
+      }
+      return Promise.resolve({ ok: true });
+    case 'kuytu_gesture_action':
+      return handleGestureAction(msg.action, sender);
+    case 'kuytu_open_split_workspace':
+      return browser.tabs.get(Number(msg.tabId)).then((tab) => openSplitWorkspace(tab))
+        .then((tab) => ({ ok: true, tabId: tab.id }))
+        .catch((error) => ({ ok: false, error: String(error && error.message ? error.message : error) }));
+    case 'kuytu_open_archive':
+      return browser.tabs.get(Number(msg.tabId)).then((tab) => openArchivePage(msg.action, msg.url || tab.url, tab))
+        .then((tab) => ({ ok: true, tabId: tab.id }))
+        .catch((error) => ({ ok: false, error: String(error && error.message ? error.message : error) }));
+    case 'kuytu_open_routed_url':
+      return createRoutedTab(sender.tab, msg.url)
+        .then((tab) => ({ ok: true, tabId: tab.id }))
+        .catch((error) => ({ ok: false, error: String(error && error.message ? error.message : error) }));
     case 'kuytu_check_tor':
       return refreshTorHealth(true).then((reachable) => ({
         ok: true,
@@ -375,6 +637,16 @@ browser.runtime.onMessage.addListener((msg, sender) => {
 
 // Load persisted state immediately on startup.
 loadRoutingState().then(async () => {
+  routingState.energySaver = Object.assign({
+    mode: 'auto',
+    lowBatteryPercent: 25,
+    idleDiscard: true,
+    active: false,
+    lastStatus: null,
+    lastCheckedAt: 0,
+  }, routingState.energySaver || {});
+  await browser.alarms.create(ENERGY_ALARM, { periodInMinutes: 5 });
+  await refreshEnergySaver();
   // Never trust a health result persisted by an earlier browser session.
   // A Tor-routed request must trigger a fresh on-demand probe first.
   routingState.torAlive = false;
