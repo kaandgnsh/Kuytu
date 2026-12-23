@@ -26,6 +26,7 @@ class DocumentContract(HTMLParser):
         self.ids: set[str] = set()
         self.duplicates: set[str] = set()
         self.remote_scripts: list[str] = []
+        self.inline_scripts: list[str] = []
         self.references: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -35,9 +36,11 @@ class DocumentContract(HTMLParser):
             if element_id in self.ids:
                 self.duplicates.add(element_id)
             self.ids.add(element_id)
-        if tag == "script" and values.get("src"):
-            source = values["src"] or ""
-            if source.startswith(("https://", "http://", "//")):
+        if tag == "script":
+            source = values.get("src")
+            if not source:
+                self.inline_scripts.append("inline script")
+            elif source.startswith(("https://", "http://", "//", "data:", "blob:", "/")):
                 self.remote_scripts.append(source)
             else:
                 self.references.add(source)
@@ -61,6 +64,8 @@ def validate_source(manifest: dict[str, object]) -> None:
         raise SystemExit("Duplicate HTML IDs: " + ", ".join(sorted(document.duplicates)))
     if document.remote_scripts:
         raise SystemExit("Remote script sources are forbidden: " + ", ".join(document.remote_scripts))
+    if document.inline_scripts:
+        raise SystemExit("Inline scripts are forbidden by the new-tab CSP contract.")
     allowed_references = set(FILES)
     missing_references = sorted(
         reference for reference in document.references
