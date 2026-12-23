@@ -22,6 +22,12 @@ const {
 const { importFirefoxCookies } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-firefox-cookies.sys.mjs"
 );
+const {
+  importFirefoxBookmarks,
+  importFirefoxHistory,
+} = ChromeUtils.importESModule(
+  "chrome://browser/content/kuytu-firefox-places.sys.mjs"
+);
 
 const MENU_ID = "kuytu-import-browser-data";
 const CHROMIUM_MENU_ID = "kuytu-import-chromium-session";
@@ -33,6 +39,8 @@ const BRAVE_LOGINS_MENU_ID = "kuytu-import-brave-logins";
 const CHROME_LOGINS_MENU_ID = "kuytu-import-chrome-logins";
 const CHROMIUM_LOGINS_MENU_ID = "kuytu-import-chromium-logins";
 const FIREFOX_COOKIES_MENU_ID = "kuytu-import-firefox-cookies";
+const FIREFOX_BOOKMARKS_MENU_ID = "kuytu-import-firefox-bookmarks";
+const FIREFOX_HISTORY_MENU_ID = "kuytu-import-firefox-history";
 const MENU_MARKER = "kuytu-migration-entrypoint";
 const MAX_IMPORTED_TABS = 500;
 
@@ -236,6 +244,46 @@ async function importChromiumCookies(browserKey, browserLabel) {
 
 
 
+
+async function importFirefoxPlaces(kind) {
+  const bookmarks = kind === "bookmarks";
+  const file = await chooseFile(
+    "Firefox places.sqlite veritabanını seç",
+    "Firefox Places database",
+    "places.sqlite"
+  );
+  if (!file) return;
+  if (file.leafName !== "places.sqlite") {
+    Services.prompt.alert(window, "Kuytu", "Yalnızca Firefox places.sqlite veritabanı seçilebilir.");
+    return;
+  }
+  const label = bookmarks ? "yer imleri" : "geçmiş";
+  const accepted = Services.prompt.confirm(
+    window,
+    `Firefox ${label} aktarımı`,
+    `Kaynak Firefox kapalı olmalı. Kuytu places.sqlite dosyasını salt okunur açacak ve yalnızca ${label} verilerini içe aktaracak.\n\n${bookmarks ? "Yer imleri, mevcut menüye Firefox'tan aktarıldı klasörü altında eklenir." : "Geçmiş ziyaret zamanları ve geçiş türleri korunur."}\n\nDevam edilsin mi?`
+  );
+  if (!accepted) return;
+  try {
+    const info = await IOUtils.stat(file.path);
+    if (info.size > 1024 * 1024 * 1024) {
+      throw new Error("Firefox places.sqlite exceeds the 1 GiB safety limit.");
+    }
+    const result = bookmarks
+      ? await importFirefoxBookmarks(file.path)
+      : await importFirefoxHistory(file.path);
+    Services.prompt.alert(
+      window,
+      "Firefox aktarımı tamamlandı",
+      bookmarks
+        ? `İçe aktarılan yer imi/klasör öğesi: ${result.imported}`
+        : `İçe aktarılan sayfa: ${result.imported}\nZiyaret kaydı: ${result.visits}`
+    );
+  } catch (error) {
+    Services.prompt.alert(window, "Firefox aktarımı başarısız", error.message);
+  }
+}
+
 async function importFirefoxCookieDatabase() {
   const file = await chooseFile(
     "Firefox cookies.sqlite veritabanını seç",
@@ -390,6 +438,18 @@ function installMenuItems() {
     FIREFOX_COOKIES_MENU_ID,
     "Firefox çerezlerini aktar…",
     importFirefoxCookieDatabase
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    FIREFOX_BOOKMARKS_MENU_ID,
+    "Firefox yer imlerini aktar…",
+    () => importFirefoxPlaces("bookmarks")
+  );
+  addToolsMenuItem(
+    toolsPopup,
+    FIREFOX_HISTORY_MENU_ID,
+    "Firefox geçmişini aktar…",
+    () => importFirefoxPlaces("history")
   );
 }
 
