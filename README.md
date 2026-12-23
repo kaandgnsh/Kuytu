@@ -111,6 +111,7 @@ After installing, run `python scripts/m0-selfcheck.py` from the repository. It v
 ## Development checks
 
     python scripts/verify-extension.py
+    python scripts/verify-xpi.py dist/kuytu-unsigned.xpi
     node --test tests/*.test.js
     python -m unittest discover -s tests -p 'test_*.py' -v
     python -m compileall -q daemon scripts tests
