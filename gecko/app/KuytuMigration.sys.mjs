@@ -211,7 +211,7 @@ async function importFirefoxSession() {
     "*.jsonlz4;*.json;*.js;*.baklz4"
   );
   if (!file) return;
-  if (!/^(sessionstore\.jsonlz4|recovery\.jsonlz4|previous\.jsonlz4|recovery\.baklz4|sessionstore\.js|.*\.json)$/i.test(file.leafName)) {
+  if (!/^(sessionstore\.jsonlz4|recovery\.jsonlz4|previous\.jsonlz4|recovery\.baklz4|upgrade\.jsonlz4(?:-[A-Za-z0-9_-]+)?|sessionstore\.js|.*\.json)$/i.test(file.leafName)) {
     Services.prompt.alert(window, "Kuytu", "Desteklenmeyen Firefox oturum dosyası.");
     return;
   }
