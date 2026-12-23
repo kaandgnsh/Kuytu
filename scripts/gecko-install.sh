@@ -17,7 +17,7 @@ binary="${KUYTU_FIREFOX_BIN:-}"
 if [[ -z "$binary" ]]; then
   while IFS= read -r candidate; do
     if [[ -x "$candidate" ]]; then binary="$candidate"; break; fi
-  done < <(find "$source_dir" -maxdepth 4 -path '*/dist/bin/firefox' -print)
+  done < <(find "$source_dir" -maxdepth 6 -path '*/dist/bin/firefox' -print)
 fi
 [[ -n "$binary" && -x "$binary" ]] || {
   echo 'Built Kuytu Firefox binary not found. Run scripts/gecko-build.sh first.' >&2
