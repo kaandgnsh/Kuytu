@@ -226,9 +226,15 @@ class KuytuWindow(QMainWindow):
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows, True)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
-        web_settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, False)
+        # Keep the built-in Chromium PDF viewer available; external legacy plugins
+        # are not bundled by QtWebEngine.
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, True)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.PdfViewerEnabled, True)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, False)
         web_settings.setAttribute(QWebEngineSettings.WebAttribute.AllowRunningInsecureContent, False)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.WebRTCPublicInterfacesOnly, True)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.DnsPrefetchEnabled, False)
+        web_settings.setAttribute(QWebEngineSettings.WebAttribute.HyperlinkAuditingEnabled, False)
 
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
@@ -311,7 +317,7 @@ class KuytuWindow(QMainWindow):
         self._menu_action(edit_menu, "Sayfayı PDF olarak kaydet…", self.save_page_as_pdf, "Ctrl+Shift+S")
 
         view_menu = bar.addMenu("Görünüm")
-        self._menu_action(view_menu, "Yakınlaştır", lambda: self.change_zoom(0.1), "Ctrl++")
+        self._menu_action(view_menu, "Yakınlaştır", lambda: self.change_zoom(0.1), "Ctrl+=")
         self._menu_action(view_menu, "Uzaklaştır", lambda: self.change_zoom(-0.1), "Ctrl+-")
         self._menu_action(view_menu, "Yakınlaştırmayı sıfırla", lambda: self.current_view().setZoomFactor(1.0), "Ctrl+0")
 
@@ -325,7 +331,7 @@ class KuytuWindow(QMainWindow):
         tools_menu = bar.addMenu("Araçlar")
         self._menu_action(tools_menu, "İndirmeler", self.show_downloads, "Ctrl+J")
         self._menu_action(tools_menu, "Arama motoru seç", self.choose_search_engine)
-        self._menu_action(tools_menu, "Çerezleri ve önbelleği temizle", self.clear_cookies_and_cache)
+        self._menu_action(tools_menu, "Geçmişi, çerezleri ve önbelleği temizle", self.clear_cookies_and_cache)
         self._menu_action(tools_menu, "Kuytu hakkında", self.about)
 
     def _menu_action(self, menu: QMenu, text: str, callback, shortcut: str | None = None):
@@ -610,14 +616,16 @@ class KuytuWindow(QMainWindow):
     def clear_cookies_and_cache(self):
         answer = QMessageBox.question(
             self, "Site verilerini temizle",
-            "Çerezler ve önbellek silinsin mi? Oturumlar kapanabilir.",
+            "Geçmiş, çerezler ve HTTP önbelleği silinsin mi? Oturumlar kapanabilir.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
         if answer == QMessageBox.StandardButton.Yes:
             self.profile.cookieStore().deleteAllCookies()
             self.profile.clearHttpCache()
-            self.statusBar().showMessage("Çerezler ve HTTP önbelleği temizlendi.", 4000)
+            if self.store:
+                self.store.clear_history()
+            self.statusBar().showMessage("Geçmiş, çerezler ve HTTP önbelleği temizlendi.", 4000)
 
     def open_private_window(self):
         window = KuytuWindow(private=True)
