@@ -16,6 +16,7 @@
   };
   let currentSegments = [];
   let loadedVideoId = '';
+  let loadedSettingsSignature = '';
   let currentVideo = null;
   let skipped = new Set();
   let requestController = null;
@@ -164,21 +165,34 @@
     const videoId = videoIdFromLocation();
     if (!videoId) {
       if (requestController) requestController.abort();
+      loadedVideoId = '';
+      loadedSettingsSignature = '';
+      currentSegments = [];
       return;
     }
-    if (videoId === loadedVideoId) {
+
+    const signature = settings.enabled
+      ? settings.categories.slice().sort().join('|')
+      : 'disabled';
+    if (videoId === loadedVideoId && signature === loadedSettingsSignature) {
       if (!currentVideo || !currentVideo.isConnected) attachVideo(videoId);
       return;
     }
+
     loadedVideoId = videoId;
+    loadedSettingsSignature = signature;
     currentSegments = [];
     skipped = new Set();
     if (requestController) requestController.abort();
-    if (!settings.enabled) return;
+    if (!settings.enabled || settings.categories.length === 0) return;
 
     try {
       const segments = await fetchSegments(videoId);
-      if (videoIdFromLocation() !== videoId) return;
+      if (videoIdFromLocation() !== videoId
+        || !settings.enabled
+        || settings.categories.slice().sort().join('|') !== signature) {
+        return;
+      }
       currentSegments = segments;
       attachVideo(videoId);
       if (segments.length) {
@@ -187,6 +201,10 @@
     } catch (error) {
       if (error && error.name !== 'AbortError') {
         // Network/API errors do not interfere with video playback.
+        // A later YouTube navigation/update event can retry this same video.
+        if (loadedVideoId === videoId && loadedSettingsSignature === signature) {
+          loadedSettingsSignature = '';
+        }
         console.debug('[Kuytu SponsorBlock]', error);
       }
     }
@@ -207,11 +225,11 @@
       settings.categories = Array.isArray(stored.kuytu_sponsorblock_categories)
         ? stored.kuytu_sponsorblock_categories.filter((item) => typeof item === 'string')
         : ['sponsor'];
-      if (settings.enabled) scheduleRefresh();
-      else {
+      if (!settings.enabled) {
         if (requestController) requestController.abort();
         currentSegments = [];
       }
+      scheduleRefresh();
     } catch (_error) {
       settings.enabled = false;
     }
