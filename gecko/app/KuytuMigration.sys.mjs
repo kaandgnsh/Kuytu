@@ -609,9 +609,16 @@ async function importFirefoxProfileAutomatically() {
   } catch (error) {
     console.warn("Kuytu: could not enumerate Firefox upgrade sessions.", error);
   }
-  const sessionPath = (await Promise.all(sessionCandidates.map(async path =>
-    await IOUtils.exists(path) ? path : null
-  ))).find(Boolean);
+  const sessionStats = (await Promise.all(sessionCandidates.map(async path => {
+    if (!await IOUtils.exists(path)) return null;
+    try {
+      const stat = await IOUtils.stat(path);
+      return { path, modified: Number(stat.lastModified || 0) };
+    } catch {
+      return null;
+    }
+  }))).filter(Boolean).sort((a, b) => b.modified - a.modified);
+  const sessionPath = sessionStats[0]?.path || null;
   const hasPlaces = await IOUtils.exists(placesPath);
   const hasCookies = await IOUtils.exists(cookiesPath);
   const hasSession = Boolean(sessionPath);
@@ -655,7 +662,7 @@ async function importFirefoxProfileAutomatically() {
     items: [
       { id: "bookmarks", label: "Yer imleri ve klasörler", detail: placesPreview, available: hasPlaces, checked: true },
       { id: "history", label: "Gezinme geçmişi", detail: placesPreview, available: hasPlaces, checked: true },
-      { id: "session", label: "Açık sekmeler ve sekme grupları", detail: "En yeni bulunan Firefox oturum yedeği", available: hasSession, checked: true },
+      { id: "session", label: "Açık sekmeler ve sekme grupları", detail: hasSession ? `En yeni yedek: ${PathUtils.filename(sessionPath)}` : "Oturum yedeği bulunamadı", available: hasSession, checked: true },
       { id: "cookies", label: "Çerezler", detail: cookiesPreview, available: hasCookies, checked: false },
       { id: "passwords", label: "Kayıtlı parolalar", detail: "Doğrudan NSS aktarımı henüz yok", unavailableDetail: "Bu sürümde parola CSV aracını kullan", available: false, checked: false },
     ],
