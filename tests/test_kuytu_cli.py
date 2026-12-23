@@ -7,7 +7,7 @@ from unittest.mock import patch, Mock
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from kuytu_cli import build_sign_command, build_web_ext_command, node_major_version, resolve_browser  # noqa: E402
+from kuytu_cli import build_sign_command, build_web_ext_command, installed_web_ext_version, node_major_version, resolve_browser, resolve_web_ext_command  # noqa: E402
 
 
 class KuytuLauncherTests(unittest.TestCase):
@@ -59,6 +59,23 @@ class KuytuLauncherTests(unittest.TestCase):
     @patch("kuytu_cli.shutil.which", return_value=None)
     def test_node_major_version_reports_missing_runtime(self, _which):
         self.assertIsNone(node_major_version())
+
+    @patch("kuytu_cli.subprocess.run")
+    @patch("kuytu_cli.shutil.which", return_value="/usr/bin/web-ext")
+    def test_installed_web_ext_version_parses_major(self, _which, run):
+        run.return_value = Mock(returncode=0, stdout="10.2.1\\n", stderr="")
+        self.assertEqual(installed_web_ext_version(), (10, "10.2.1"))
+
+    @patch("kuytu_cli.subprocess.run")
+    @patch("kuytu_cli.shutil.which", return_value="/usr/bin/web-ext")
+    def test_old_web_ext_is_rejected(self, _which, run):
+        run.return_value = Mock(returncode=0, stdout="9.9.0\\n", stderr="")
+        self.assertIsNone(resolve_web_ext_command())
+
+    @patch("kuytu_cli.shutil.which")
+    def test_npx_fallback_uses_pinned_web_ext_ten(self, which):
+        which.side_effect = lambda name: "/usr/bin/npx" if name == "npx" else None
+        self.assertEqual(resolve_web_ext_command(use_npx=True), ["/usr/bin/npx", "--yes", "web-ext@10"])
 
     @patch("kuytu_cli.os.access", return_value=True)
     @patch("kuytu_cli.Path.is_file", return_value=True)
