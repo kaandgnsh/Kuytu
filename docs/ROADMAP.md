@@ -162,8 +162,8 @@
 | Kuytu 0.6.0 | 2,0 s | 1,9 s | 713 MB |
 | Dağıtımın Firefox 162 paketi | 1,4 s | 1,4 s | 427 MB |
 
-Kuytu paketle gelen eklentileri de yükler ve PGO ile derlenmez. Firefox boş profille ölçüldü.
+Firefox boş profille ölçüldü. Farkın nedeni motor değil, paketle gelen eklentiler: ikisi de boş profille ölçülünce eklentisiz Kuytu 1,3-1,5 saniyede açıldı ve yaklaşık 400 MB kullandı, Firefox 1,3-1,5 saniye ve 430 MB. Belleğin çoğu uBlock Origin'dir (yaklaşık 245 MB; yeni profilde filtre listelerini de hazırladığı için günlük kullanımda farklı olabilir). Bu yüzden saatler süren PGO derlemesi yapılmadı.
 
-**Paketler (0.6.0, 2026-12-24):** Arch, deb, AppImage ve Flatpak üretildi. deb, temiz Debian ve Kali konteynerlerinde kuruldu, sayfa açtı ve kalıntısız kaldırıldı; Ubuntu'da denenmedi. Arch paketi (dosyaları açılarak) ve Flatpak internetten sayfa açtı. AppImage yalnız yerel bir sayfayla denendi: deneme makinesindeki güvenlik duvarı dış ağa izin vermedi. Bu denemeler ekransız kipte yapıldı.
+**Paketler (0.6.0, 2026-12-24):** Arch, deb, AppImage ve Flatpak üretildi. deb, temiz Debian ve Kali konteynerlerinde kuruldu, sayfa açtı ve kalıntısız kaldırıldı; aynı deneme Ubuntu 24.04 ve 22.04'te de geçti. Arch paketi (dosyaları açılarak) ve Flatpak internetten sayfa açtı. AppImage yalnız yerel bir sayfayla denendi: deneme makinesindeki güvenlik duvarı dış ağa izin vermedi. Bu denemeler ekransız kipte yapıldı.
 
 **Denenmeyenler:** gerçek Kali/BlackArch makineleri, Firefox'un gerçek profilinden aktarım, kapsamlı gizlilik sızıntısı testleri. Bağımsız güvenlik denetimi yoktur.

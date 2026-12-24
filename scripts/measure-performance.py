@@ -5,7 +5,7 @@
 """Measure how long Kuytu needs to start and to restore a session, and how much memory it uses.
 
 Every run uses a temporary profile, never one of the user. The numbers come from the browser
-itself. To compare with another Firefox under the same conditions:
+itself. It needs a display, because a browser without a window never paints. To compare with another Firefox under the same conditions:
 
     python3 scripts/measure-performance.py
     python3 scripts/measure-performance.py --binary /usr/bin/firefox --plain
@@ -59,20 +59,28 @@ Promise.all(urls.map(url => new Promise(loaded => {
 class Browser:
     """One start of the browser, controlled through its own remote protocol (Marionette)."""
 
-    def __init__(self, binary: pathlib.Path, profile: pathlib.Path, headless: bool):
+    def __init__(self, binary: pathlib.Path, profile: pathlib.Path):
         with socket.socket() as free:
             free.bind(("127.0.0.1", 0))
             port = free.getsockname()[1]
         with (profile / "user.js").open("a", encoding="utf-8") as prefs:
             prefs.write(f'\nuser_pref("marionette.port", {port});\n')
         command = [str(binary), "--profile", str(profile), "--no-remote", "--marionette", "--remote-allow-system-access"]
-        self.process = subprocess.Popen(command + ["--headless"] * headless, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        self.process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                         env={**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"})
         try:
             self.connect(port)
-        except Exception:
+        except BaseException:
             self.process.kill()
             raise
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_error) -> None:
+        # Does nothing after a normal end; after an error the browser must not stay open.
+        self.process.kill()
+        self.process.wait()
 
     def connect(self, port: int) -> None:
         end = time.monotonic() + 60
@@ -120,16 +128,15 @@ class Browser:
         try:
             self.process.wait(60)
         except subprocess.TimeoutExpired:
-            self.process.kill()
             raise RuntimeError("the browser did not quit") from None
 
 
-def measure(binary: pathlib.Path, profile: pathlib.Path, headless: bool, runs: int) -> list[dict]:
+def measure(binary: pathlib.Path, profile: pathlib.Path, runs: int) -> list[dict]:
     results = []
     for _run in range(runs):
-        browser = Browser(binary, profile, headless)
-        results.append(browser.run(STARTUP))
-        browser.quit()
+        with Browser(binary, profile) as browser:
+            results.append(browser.run(STARTUP))
+            browser.quit()
     return results
 
 
@@ -146,7 +153,6 @@ def main() -> None:
     parser.add_argument("--binary", type=pathlib.Path, default=INSTALLED)
     parser.add_argument("--runs", type=int, default=7)
     parser.add_argument("--tabs", type=int, default=20)
-    parser.add_argument("--headless", action="store_true", help="start without a window; needs no display")
     parser.add_argument("--plain", action="store_true", help="do not use the profile files of Kuytu")
     args = parser.parse_args()
     if not args.binary.exists():
@@ -165,8 +171,8 @@ def main() -> None:
                         'user_pref("datareporting.policy.dataSubmissionEnabled", false);\n'
                         'user_pref("browser.warnOnQuit", false);\n')
         # The first start creates the profile and fills the caches; it is not counted.
-        measure(args.binary, profile, args.headless, 1)
-        report("Start", measure(args.binary, profile, args.headless, args.runs))
+        measure(args.binary, profile, 1)
+        report("Start", measure(args.binary, profile, args.runs))
 
         urls = []
         for number in range(args.tabs):
@@ -175,10 +181,10 @@ def main() -> None:
             urls.append(page.as_uri())
         with (profile / "user.js").open("a", encoding="utf-8") as prefs:
             prefs.write('user_pref("browser.startup.page", 3);\n')
-        browser = Browser(args.binary, profile, args.headless)
-        browser.run(OPEN_TABS, urls)
-        browser.quit()
-        results = measure(args.binary, profile, args.headless, args.runs)
+        with Browser(args.binary, profile) as browser:
+            browser.run(OPEN_TABS, urls)
+            browser.quit()
+        results = measure(args.binary, profile, args.runs)
         if min(result["tabs"] for result in results) < args.tabs:
             raise RuntimeError("the session was not restored")
         report(f"Start with {args.tabs} saved tabs", results)
