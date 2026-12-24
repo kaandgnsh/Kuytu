@@ -81,7 +81,7 @@
 - [x] Laboratuvar ağı işlemlerini doğrulanmış yerel Unix-socket Docker context'ine sabitleme; uzak TCP/SSH context'lerini reddetme.
 - [x] Docker ön kontrolü için mock tabanlı regresyon testleri eklendi; çalıştırma sonucu henüz doğrulanmadı.
 - [x] İzole alıştırma hedefi (OWASP Juice Shop): incelenmiş imaj kataloğu, indirme, başlatma, durdurma, silme ve uygulanan sınırların geri okunarak denetlenmesi.
-- [ ] Kali/BlackArch sanal makine profilleri.
+- Kali/BlackArch sanal makine profilleri yapılmayacak (karar: 2026-12-24): Kuytu zaten bu sistemlerin içinde çalışır.
 - [x] Nmap, WhatWeb, Nikto, SSLScan ve Subfinder: sabit argümanlar, kapsam ve yetki denetimi, iş kuyruğu, süre ve çıktı sınırı, durdurma ve işlem kaydı.
 - [x] Native Messaging gerçek binary, Arch paketi, AppImage ve Flatpak üzerinde denendi.
 - [x] Alıştırma hedeflerinin sınırları, ölçülen sonuçlar ve kapsanmayan riskler (`docs/LAB_SECURITY_MODEL.md`).

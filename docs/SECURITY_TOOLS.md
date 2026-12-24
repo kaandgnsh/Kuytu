@@ -114,7 +114,7 @@ The helper is not a credential testing engine. For approved engagement work, use
 - [x] Open installed tools that have a window.
 - [x] Practice targets in an isolated container network.
 - [x] Job output, queue, cancellation and activity log.
-- [ ] Virtual machine profiles for Kali and BlackArch.
+- Dropped on 2026-12-24: virtual machine profiles for Kali and BlackArch. Kuytu itself runs inside those systems.
 - [x] Add curated tool-specific usage guidance and loopback-only network command previews.
 - [x] Fixed arguments, limits and scope checks for each active tool.
 - [x] Runtime-test Native Messaging on an Arch-based system.

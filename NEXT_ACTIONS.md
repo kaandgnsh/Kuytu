@@ -56,8 +56,7 @@
 - [x] Kuytu laboratuvarı için uzak Docker context'lerini reddetme ve komutları doğrulanmış yerel context'e sabitleme.
 - [x] Docker ön kontrolü için hosta dokunmayan mock regresyon testleri eklendi; testler henüz çalıştırılmadı.
 - [x] OCI imaj kataloğu için salt-okunur durum API'si ve katı çevrimdışı doğrulayıcı; 0.6.0'dan beri katalogda kökeni incelenmiş OWASP Juice Shop vardır.
-- [ ] Gerçek Kali/BlackArch imajları için bağımsız digest ve yayıncı kökeni kanıtı doğrula; ardından onaylı kayıt ekle.
-- [ ] Kali/BlackArch laboratuvar konteynerleri için yaşam döngüsü, kaynak sınırları ve süreç/log yönetimi.
+- Kali/BlackArch konteyner ve sanal makineleri yapılmayacak (karar: 2026-12-24): Kuytu zaten bu sistemlerin içinde çalışır.
 - [x] Container laboratuvarı için uygulanması zorunlu güvenlik sözleşmesi yazıldı: değişmez imaj kimliği, açık indirme onayı, host erişimi sınırı, kaynak/log kotaları, lifecycle ve mevcut Scope/engagement kapıları (`docs/LAB_SECURITY_MODEL.md`).
 - [ ] Uzak araçları çalıştırma için ayrı yetki/kapsam protokolü, süreç denetimi ve loglar.
 - [ ] Aktif araçların her biri için Scan Center ile ortak açık kapsam/yetki kapısı.
