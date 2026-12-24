@@ -2484,7 +2484,7 @@ class KuytuDaemon:
             ("nikto", "Web server checks", "nikto", "nikto"),
             ("whatweb", "Web fingerprinting", "whatweb", "whatweb"),
             ("sslscan", "TLS configuration checks", "sslscan", "sslscan"),
-            ("testssl", "TLS configuration checks", "testssl.sh", "testssl"),
+            ("testssl", "TLS configuration checks", "testssl", "testssl"),
             ("whois", "Domain registration lookup", "whois", "whois"),
             ("dig", "DNS diagnostics", "dig", "bind"),
             ("amass", "Asset discovery", "amass", "amass"),
@@ -2574,7 +2574,7 @@ class KuytuDaemon:
             "printf '%s\\n' '---KUYTU_TOOLS---'; "
             "for name in nmap masscan wireshark tcpdump burpsuite zaproxy ffuf gobuster "
             "sqlmap hydra john hashcat msfconsole nuclei nikto whatweb sslscan "
-            "testssl.sh whois dig amass subfinder gvm-cli clamscan docker; do "
+            "testssl whois dig amass subfinder gvm-cli clamscan docker; do "
             "if found=$(command -v \"$name\" 2>/dev/null); then printf '%s=%s\\n' \"$name\" \"$found\"; fi; "
             "done"
         )
@@ -2650,7 +2650,7 @@ class KuytuDaemon:
             "sslscan": ("TLS yapılandırma incelemesi", "Loopback üzerindeki laboratuvar TLS servisini incele.",
                         ["sslscan", "127.0.0.1:8443"], "active-loopback"),
             "testssl": ("TLS yapılandırma incelemesi", "Loopback üzerindeki laboratuvar TLS servisini incele.",
-                        ["testssl.sh", "127.0.0.1:8443"], "active-loopback"),
+                        ["testssl", "127.0.0.1:8443"], "active-loopback"),
             "john": ("Çevrimdışı parola özeti denetimi", "Yalnızca sana ait veya açıkça denetleme izni bulunan parola özeti dosyalarıyla çalış.",
                      ["john", "--wordlist=/path/to/authorized-wordlist.txt", "/path/to/authorized-hashes.txt"], "offline-file"),
             "hashcat": ("GPU tabanlı çevrimdışı özet denetimi", "Yalnızca sana ait veya açıkça denetleme izni bulunan parola özeti dosyalarıyla çalış; GPU belleği ve sıcaklıklarını izle.",

@@ -155,7 +155,7 @@ byId("local-address-form").addEventListener("submit", event => {
   byId("start-status").textContent = "";
   try {
     KuytuAI.address = byId("local-address").value;
-    server = null;
+    models = [];
     choose(KuytuAI.LOCAL);
   } catch {
     byId("start-status").textContent = text("Bu adres geçerli değil. Örnek: 127.0.0.1:11434", "This address is not valid. Example: 127.0.0.1:11434");
@@ -165,7 +165,7 @@ byId("local-address-form").addEventListener("submit", event => {
 byId("manage").addEventListener("click", () => show(current ? "" : provider()));
 byId("reload").addEventListener("click", () => {
   if (current === KuytuAI.LOCAL) {
-    server = null;
+    models = [];
     openLocal();
   } else {
     load(browsers.get(current), current);
@@ -176,7 +176,7 @@ byId("close").addEventListener("click", () => browserWindow.SidebarController.hi
 // ---- The model on this computer --------------------------------------------------------
 
 const conversation = isPrivate ? [] : KuytuAI.conversation;
-let server = null;
+let models = [];
 let running = null;
 
 /** Build the parts of one line: `code`, **bold** and web links. */
@@ -247,11 +247,11 @@ function showConversation() {
     log.scrollTop = log.scrollHeight;
     return;
   }
-  const note = element("div", { className: "empty" }, server
+  const note = element("div", { className: "empty" }, models.length
     ? text("Sohbet bu bilgisayarda kalır; internete gitmez.", "The conversation stays on this computer and never goes online.")
     : text("Yerel model bulunamadı. Ollama, LM Studio veya llama.cpp açık olmalı ve en az bir model kurulu olmalı.",
       "No local model was found. Ollama, LM Studio or llama.cpp must be open and have at least one model."));
-  if (!server) {
+  if (!models.length) {
     const again = element("button", { textContent: text("Yeniden ara", "Search again") });
     again.addEventListener("click", openLocal);
     note.append(element("br"), again);
@@ -261,13 +261,12 @@ function showConversation() {
 
 /** Find the models, then show the conversation. */
 async function openLocal() {
-  server ??= await KuytuAI.findModels();
+  if (!models.length) models = await KuytuAI.findModels();
   const select = byId("model");
-  const models = server?.models ?? [];
-  const chosenModel = models.includes(KuytuAI.model) ? KuytuAI.model : models[0];
-  select.replaceChildren(...models.map(name => element("option", { value: name, textContent: name.replace(/:latest$/, ""), selected: name === chosenModel })));
-  select.disabled = !server;
-  byId("send").disabled = !server;
+  const programs = Map.groupBy(models, ({ program }) => program);
+  select.replaceChildren(...[...programs].map(([label, list]) => element("optgroup", { label }, ...list.map(({ id, name }) =>
+    element("option", { value: id, title: name, textContent: name.replace(/^.*\//, "").replace(/(:latest|\.gguf)$/, ""), selected: id === KuytuAI.model })))));
+  select.disabled = byId("send").disabled = !models.length;
   if (!running) showConversation();
 }
 
@@ -275,8 +274,9 @@ byId("model").addEventListener("change", event => { KuytuAI.model = event.target
 
 async function ask(question, withPage) {
   if (running) return;
-  if (!server) await openLocal();
-  if (!server) return;
+  if (!models.length) await openLocal();
+  if (!models.length) return;
+  const { address, name } = models.find(({ id }) => id === byId("model").value);
   const stop = running = new AbortController();
   byId("send").hidden = true;
   byId("stop").hidden = false;
@@ -297,7 +297,7 @@ async function ask(question, withPage) {
   let answer = "";
   try {
     const parts = KuytuAI.chat({
-      address: server.address, model: byId("model").value, signal: stop.signal,
+      address, model: name, signal: stop.signal,
       messages: conversation.map(({ role, content }) => ({ role, content })),
     });
     let drawn = 0;
@@ -319,7 +319,7 @@ async function ask(question, withPage) {
     if (!answer) throw new Error(text("Model boş yanıt verdi.", "The model gave an empty answer."));
   } catch (error) {
     if (!stop.signal.aborted) {
-      server = null;
+      models = [];
       node.after(element("div", { className: "answer failed", textContent: text(`Yanıt alınamadı: ${error.message}`, `No answer: ${error.message}`) }));
     }
   } finally {
@@ -343,7 +343,7 @@ async function ask(question, withPage) {
 byId("ask").addEventListener("submit", event => {
   event.preventDefault();
   const question = byId("question").value.trim();
-  if (!question || running || !server) return;
+  if (!question || running || !models.length) return;
   byId("question").value = "";
   ask(question, byId("with-page").checked);
 });

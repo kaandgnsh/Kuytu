@@ -95,7 +95,7 @@ Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary 
 
 Kuytu ships workspaces, per-container proxy or Tor routes, disposable containers, its own settings page, a split view with up to four tabs, single-file page saving, the bundled Prism download manager, signed updates with rollback, import from Firefox and Chromium-based browsers, a one-step import from Brave, and a connection panel that routes a tab, a container or all private windows through Tor or a proxy.
 
-The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat and any service you add by address open and signed in at the same time. A model on this computer (Ollama, LM Studio, llama.cpp) chats in the same panel and can read the open page; nothing leaves the computer. The side bar can be on the left or on the right.
+The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat and any service you add by address open and signed in at the same time. A model on this computer (Ollama, LM Studio, llama.cpp) chats in the same panel and can read the open page; the models of all these programs are in one list; nothing leaves the computer. The side bar can be on the left or on the right.
 
 ![A local model summarizes the open page](docs/images/kuytu-yapay-zeka.png)
 
@@ -114,7 +114,7 @@ Settings > Protections controls four more features:
 
 The bug button in the toolbar opens the **security panel** beside a page. It works at once, in every mode:
 
-- **This site** checks the connection, the certificate, the security headers, the cookies and the software of the open page, and lists the problems by severity. It also shows the addresses that the page calls, the servers it connects to, hidden form fields and comments in the source. It sends nothing to the site.
+- **This site** checks the connection, the certificate, the security headers, the cookies and the software of the open page, and lists the problems by severity. It also shows the addresses that the page calls, the servers it connects to, hidden form fields and comments in the source. It knows 66 libraries with known weaknesses by their version. It sends nothing to the site.
 - **Decoder** recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, and encodes and hashes. Right-click a selected text > Kuytu > **Decode in the security panel** sends it there.
 - **Tools** lists the installed security tools and has an isolated lab network.
 
@@ -144,4 +144,4 @@ python3 scripts/check-gecko-docs.py
 
 ## License
 
-Kuytu is licensed under MPL-2.0. Firefox source code and all third-party components remain subject to their own licenses and notices.
+Kuytu is licensed under MPL-2.0. Firefox source code and all third-party components remain subject to their own licenses and notices. The list of weak libraries comes from [RetireJS](https://github.com/RetireJS/retire.js) (Apache-2.0).

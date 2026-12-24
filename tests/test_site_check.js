@@ -2,7 +2,9 @@
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
 const { create } = require('../extension/site_info.js');
-const { SITE_TEXT, compareVersions, pageProblems, technologies, curlCommand, parseHeaders, isLocal } = require('../extension/ui/site.js');
+// In the panel the list is a script of its own.
+Object.assign(globalThis, require('../extension/ui/weak_libraries.js'));
+const { SITE_TEXT, compareVersions, pageLibraries, pageProblems, technologies, curlCommand, parseHeaders, isLocal } = require('../extension/ui/site.js');
 const { decodeAll, decodeJwt, hashKind, ENCODERS } = require('../extension/ui/decoder.js');
 
 (async () => {
@@ -10,7 +12,8 @@ const { decodeAll, decodeJwt, hashKind, ENCODERS } = require('../extension/ui/de
   assert.deepEqual(Object.keys(SITE_TEXT.tr), Object.keys(SITE_TEXT.en));
   for (const text of Object.values(SITE_TEXT.en)) assert.doesNotMatch(text, /[çğışöüÇĞİŞÖÜ]/);
 
-  assert.deepEqual([['3.10.1', '3.9'], ['3.5', '3.5.0'], ['1.0.0-rc1', '1.0.1'], ['2', '10']].map((pair) => compareVersions(...pair)), [1, 0, -1, -1]);
+  assert.deepEqual([['3.10.1', '3.9'], ['3.5', '3.5.0'], ['1.0.0-rc1', '1.0.1'], ['2', '10'], ['3.0.0-beta1', '3.0.0'], ['3.0.0-rc.2', '3.0.0-beta.9'], ['1.9.0b1', '1.8.3']]
+    .map((pair) => compareVersions(...pair)), [1, 0, -1, -1, -1, 1, 1]);
   assert.deepEqual(['localhost', '127.0.0.1', '192.168.1.4', '[::1]', 'intranet', '172.20.0.2', 'a.example', '172.40.0.1', '8.8.8.8'].map(isLocal),
     [true, true, true, true, true, true, false, false, false]);
 
@@ -24,9 +27,22 @@ const { decodeAll, decodeJwt, hashKind, ENCODERS } = require('../extension/ui/de
   assert.deepEqual(keys({ url: 'http://a.example/', headers: [] }, { ...facts, url: 'http://a.example/', forms: [{ action: 'http://a.example/in', method: 'POST', password: true, hidden: [] }] }, []),
     ['high problemPassword', 'medium problemPlain']);
   assert.deepEqual(keys({ url: 'http://localhost:3000/', headers: [] }, { ...facts, forms: [{ action: 'http://localhost:3000/in', password: true }] }, []), []);
-  const libraries = (...list) => pageProblems(page, { ...facts, libraries: list }, []).map(({ key, values }) => [key, values.name, values.fixed].filter(Boolean).join(' '));
-  assert.deepEqual(libraries(['jQuery', '3.4.1'], ['jQuery', '3.5.0'], ['Bootstrap', '4.3.1'], ['Bootstrap', '4.1.0'], ['Next.js', '15.2.3'], ['Next.js', '14.2.3'], ['Vue', '2.7.16'], ['Vue', '3.4.0'], ['DOMPurify', '3.0.1']),
-    ['problemLibrary jQuery 3.5.0', 'problemLibrary Bootstrap 4.3.1', 'problemLibrary Next.js 14.2.25', 'problemEnded Vue', 'problemLibrary DOMPurify 3.1.3']);
+  const libraries = (...list) => pageProblems(page, { ...facts, libraries: list }, []);
+  assert.deepEqual(libraries(['jQuery', '3.7.1'], ['React', '18.2.0'], ['Unknown', '0.1'], ['Vue', '2.7.16']).map(({ key, values }) => `${key} ${values.name}`), ['problemLibrary Vue', 'problemEnded Vue']);
+  const [jquery] = libraries(['jQuery', '3.4.1']);
+  assert.deepEqual([jquery.severity, jquery.key, jquery.detail, jquery.values.fixed], ['medium', 'problemLibrary', 'problemLibraryDetail', '3.5.0']);
+  assert.match(jquery.values.cve, /CVE-2020-11022/);
+  // The named version has no known weakness itself, or no such version exists.
+  for (const [name, version] of [['Next.js', '14.2.3'], ['DOMPurify', '3.0.1'], ['Axios', '0.21.0'], ['AngularJS', '1.8.2'], ['Bootstrap', '4.1.0']]) {
+    const [{ values, detail }] = libraries([name, version]);
+    assert.equal(detail, name === 'AngularJS' ? 'problemLibraryOpenDetail' : 'problemLibraryDetail');
+    assert.equal(libraries([name, values.fixed]).filter(({ key }) => key === 'problemLibrary').length, 0, name);
+  }
+  // Without an object in the page the address of the script names the version.
+  assert.deepEqual(pageLibraries({ libraries: [['jQuery', '3.7.1']], sources: [
+    'https://c.example/jquery-1.8.0.min.js', 'https://c.example/ajax/libs/lodash.js/4.17.4/lodash.min.js', 'https://c.example/npm/swiper@8.0.0/swiper-bundle.min.js',
+    'https://c.example/axios-0.21.0.min.js', 'https://c.example/app.js', 'https://c.example/2024/main.js'] }),
+  [['jQuery', '3.7.1'], ['Lodash', '4.17.4'], ['Swiper', '8.0.0'], ['Axios', '0.21.0']]);
   const cookie = (name, more) => ({ name, secure: true, httpOnly: true, sameSite: 'lax', ...more });
   assert.deepEqual(pageProblems(page, facts, [cookie('sessionid', { httpOnly: false }), cookie('sessionid2'), cookie('theme', { httpOnly: false }), cookie('auth', { secure: false })])
     .map(({ severity, values, detail }) => [severity, values.name, detail]), [['medium', 'sessionid', 'missing HttpOnly'], ['low', 'auth', 'missing Secure']]);

@@ -122,6 +122,21 @@ await assert.rejects(() => parseChromiumSession(new Uint8Array(Buffer.from("not 
 
 
 
+// Vivaldi 156: 21 holds the data of a tab, 22 the data of a window, and the later commands are two higher.
+const vivaldiTab = (id, data) => command(21, pickle(Buffer.concat([i32(id), pickleString(JSON.stringify(data))])));
+const stack = { ext_id: "x", group: "8e3f", fixedGroupTitle: "İş", groupColor: "color3" };
+const vivaldi = await parseChromiumSession(new Uint8Array(Buffer.concat([
+  Buffer.from("SNSS"), u32(3),
+  ...[30, 31, 32].flatMap((id, i) => [
+    command(0, Buffer.concat([i32(1), i32(id)])), command(2, Buffer.concat([i32(id), i32(i)])),
+    command(6, navigation(id, 0, `https://${id}.example/`, "")),
+  ]),
+  vivaldiTab(30, stack), vivaldiTab(31, stack), vivaldiTab(32, { ...stack, group: "gone" }), vivaldiTab(32, {}),
+  command(25, Buffer.concat([i32(8), i32(1), i32(0)])), command(27, groupAssociation(30, 0, 0).fill(0, 4)),
+])), null, "vivaldi");
+assert.deepEqual(vivaldi.tabs.map(tab => tab.groupId), ["vivaldi:8e3f", "vivaldi:8e3f", null]);
+assert.deepEqual(vivaldi.groups, [{ id: "vivaldi:8e3f", label: "İş", color: "red", collapsed: false }]);
+
 const v5Secret = "fixture-v5-safe-storage";
 const v5RawKey = await deriveLinuxCookieKey(v5Secret);
 const v5AesKey = await webcrypto.subtle.importKey(

@@ -14,7 +14,7 @@ const SITE_TEXT = {
     siteBlocked:'Bu site izinli hedeflerin dışında olduğu için Pentest kipi bağlantıyı kesti. Test etme yetkin varsa aşağıdan ekle.',
     siteUnreadable:'Tarayıcı bu sayfanın içeriğini okumaya izin vermiyor; yalnızca bağlantı ve başlıklar denetlendi.',siteHeadersFailed:'Başlıklar denetlenemedi: {error}',
     sitePlain:'şifresiz bağlantı',siteCertificate:'sertifika {days} gün geçerli ({issuer})',siteCertificateEnded:'sertifikanın süresi dolmuş ({issuer})',siteCaptured:'trafik yakalanırken sitenin sertifikası görünmez',
-    siteProblems:'Sorunlar ve öneriler',siteNoProblems:'Bilinen bir sorun görünmüyor. Bu, sitenin güvenli olduğunu kanıtlamaz.',
+    siteProblems:'Sorunlar ve öneriler',siteNoProblems:'Bilinen bir sorun görünmüyor (kütüphane listesi: {date}). Bu, sitenin güvenli olduğunu kanıtlamaz.',
     siteTechnologies:'Kullanılan yazılımlar',siteCalls:'Sayfanın çağırdığı adresler',siteCookies:'Çerezler',siteHosts:'Bağlandığı sunucular',siteSource:'Kaynaktaki ipuçları',siteLookup:'Başka yerde ara',
     siteNone:'Yok.',siteCopyHint:'Tıklayınca adres kopyalanır.',siteRepeaterHint:'Tıklayınca adres Repeater’da açılır.',siteCopied:'Kopyalandı.',
     siteComment:'Yorum',siteHidden:'Gizli alan',siteForm:'Form',siteStorage:'Tarayıcı deposu',
@@ -27,6 +27,7 @@ const SITE_TEXT = {
     problemExpiry:'Sertifika {days} gün sonra bitiyor',problemExpiryDetail:'Yenilenmezse tarayıcılar siteyi açmaz.',
     problemSri:'{count} dış betik bütünlük denetimi olmadan yükleniyor',problemStorage:'Tarayıcı deposunda oturum bilgisi olabilir',problemStorageDetail:'Sayfaya sızan bir betik bunları okuyabilir: {names}',
     problemLibrary:'{name} {version}: bilinen açık',problemLibraryDetail:'{cve}. {fixed} sürümünde düzeltildi. Sürüm tek başına açığın burada kullanılabildiğini göstermez.',
+    problemLibraryOpenDetail:'{cve}. Bütün açıkları düzelten bir sürüm yok. Sürüm tek başına açığın burada kullanılabildiğini göstermez.',
     problemEnded:'{name} {version} artık desteklenmiyor',problemEndedDetail:'Yeni bulunan açıklar düzeltilmiyor.',
     problemCookie:'Oturum çerezi zayıf korunuyor: {name}',problemBanner:'Sunucu yazılımının sürümünü söylüyor',
     pentestIntro:'Trafik yakalama, Repeater ve taramalar ayrı profilli Pentest kipinde çalışır.',pentestOpen:'Bu sayfayı Pentest kipinde aç',
@@ -49,7 +50,7 @@ const SITE_TEXT = {
     siteBlocked:'This site is not an allowed target, so the pentest mode blocked it. If you are allowed to test it, add it below.',
     siteUnreadable:'The browser does not let the panel read this page; only the connection and the headers were checked.',siteHeadersFailed:'The headers could not be checked: {error}',
     sitePlain:'unencrypted connection',siteCertificate:'certificate valid for {days} days ({issuer})',siteCertificateEnded:'certificate has expired ({issuer})',siteCaptured:'the certificate of the site is not visible during a capture',
-    siteProblems:'Problems and advice',siteNoProblems:'No known problem is visible. This does not prove that the site is safe.',
+    siteProblems:'Problems and advice',siteNoProblems:'No known problem is visible (list of libraries: {date}). This does not prove that the site is safe.',
     siteTechnologies:'Software in use',siteCalls:'Addresses that the page calls',siteCookies:'Cookies',siteHosts:'Servers it connects to',siteSource:'Hints in the source',siteLookup:'Look it up elsewhere',
     siteNone:'None.',siteCopyHint:'A click copies the address.',siteRepeaterHint:'A click opens the address in the Repeater.',siteCopied:'Copied.',
     siteComment:'Comment',siteHidden:'Hidden field',siteForm:'Form',siteStorage:'Browser storage',
@@ -62,6 +63,7 @@ const SITE_TEXT = {
     problemExpiry:'The certificate ends in {days} days',problemExpiryDetail:'Without a new one browsers refuse to open the site.',
     problemSri:'{count} outside scripts load without an integrity check',problemStorage:'The browser storage may hold session data',problemStorageDetail:'A script that gets into the page can read: {names}',
     problemLibrary:'{name} {version}: known weakness',problemLibraryDetail:'{cve}. Fixed in {fixed}. The version alone does not show that it can be used here.',
+    problemLibraryOpenDetail:'{cve}. No version fixes all of them. The version alone does not show that it can be used here.',
     problemEnded:'{name} {version} is no longer supported',problemEndedDetail:'New weaknesses are not fixed.',
     problemCookie:'Session cookie with weak protection: {name}',problemBanner:'The server names the version of its software',
     pentestIntro:'Traffic capture, Repeater and scans work in the pentest mode with its own profile.',pentestOpen:'Open this page in pentest mode',
@@ -84,25 +86,30 @@ const SITE_TEXT = {
 
 /** Compare two versions like 3.10.1 and 3.9. */
 function compareVersions(a, b) {
-  const [left, right] = [a, b].map((version) => version.split(/[^\d]+/).map(Number));
+  const [left, right] = [a, b].map((version) => version.toLowerCase().match(/\d+|[a-z]+/g) || []);
   for (let i = 0; i < Math.max(left.length, right.length); i++) {
-    const difference = (left[i] || 0) - (right[i] || 0);
+    const [one, two] = [left[i] ?? '0', right[i] ?? '0'];
+    const words = [one, two].map((part) => /[a-z]/.test(part));
+    // A word marks a test version, which comes before the number: 3.0.0-beta1, then 3.0.0.
+    const difference = words[0] !== words[1] ? words[1] - words[0] : words[0] ? (one > two) - (one < two) : one - two;
     if (difference) return Math.sign(difference);
   }
   return 0;
 }
-// shortcut: ten widespread libraries by hand; use the list of retire.js if more are needed.
-// Each range starts at a version and ends before the version that fixed the weakness.
-const WEAK_LIBRARIES = [
-  ['jQuery', 'medium', 'CVE-2020-11022, CVE-2020-11023 (XSS)', [['1.2.0', '3.5.0']]],
-  ['jQuery UI', 'medium', 'CVE-2021-41182, CVE-2021-41183, CVE-2021-41184 (XSS)', [['0', '1.13.0']]],
-  ['Bootstrap', 'medium', 'CVE-2019-8331 (XSS)', [['0', '3.4.1'], ['4.0.0', '4.3.1']]],
-  ['Lodash', 'medium', 'CVE-2021-23337 (template)', [['0', '4.17.21']]],
-  ['Moment.js', 'low', 'CVE-2022-31129 (ReDoS)', [['2.18.0', '2.29.4']]],
-  ['Handlebars', 'high', 'CVE-2021-23369 (template)', [['0', '4.7.7']]],
-  ['DOMPurify', 'medium', 'CVE-2024-45801', [['0', '2.5.4'], ['3.0.0', '3.1.3']]],
-  ['Next.js', 'high', 'CVE-2025-29927 (middleware)', [['11.1.4', '12.3.5'], ['13.0.0', '13.5.9'], ['14.0.0', '14.2.25'], ['15.0.0', '15.2.3']]],
-];
+const weaknesses = (name, version) => (WEAK_LIBRARIES[name]?.weak || [])
+  .filter(([from, fixed]) => compareVersions(version, from) >= 0 && compareVersions(version, fixed) < 0);
+/** [name, version] pairs: from the objects of the page, then from the addresses of its scripts. */
+function pageLibraries(facts) {
+  const found = [...(facts?.libraries || [])];
+  for (const source of facts?.sources || []) {
+    for (const [name, { urls }] of Object.entries(WEAK_LIBRARIES)) {
+      if (found.some(([known]) => known === name)) continue;
+      const version = urls.map((pattern) => new RegExp(pattern).exec(source)?.[1]).find(Boolean);
+      if (version) found.push([name, version.replace(/([.-](slim|min))+$/, '')]);
+    }
+  }
+  return found;
+}
 const ENDED_LIBRARIES = [['AngularJS', '2'], ['Vue', '3']];
 const SESSION_NAME = /sess|sid$|^sid|auth|token|jwt|login|passw|secret/i;
 const isLocal = (host) => /^(localhost|\[?::1\]?|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(host) || !/[.:]/.test(host);
@@ -124,10 +131,18 @@ function pageProblems(page, facts, cookies) {
   if (security && /^TLSv1(\.[01])?$/.test(security.version)) add('medium', 'problemTls', { version: security.version });
   if (security?.weak) add('medium', 'problemWeak', { cipher: security.cipher });
   if (security?.validTo && daysLeft(security.validTo) < 14) add('low', 'problemExpiry', { days: Math.max(0, daysLeft(security.validTo)) });
-  for (const [name, version] of facts?.libraries || []) {
-    const weak = WEAK_LIBRARIES.find(([library]) => library === name);
-    const range = weak?.[3].find(([from, fixed]) => compareVersions(version, from) >= 0 && compareVersions(version, fixed) < 0);
-    if (range) add(weak[1], 'problemLibrary', { name, version, cve: weak[2], fixed: range[1] });
+  for (const [name, version] of pageLibraries(facts)) {
+    const all = weaknesses(name, version);
+    const weak = ['high', 'medium', 'low'].flatMap((level) => all.filter((entry) => entry[2] === level));
+    if (weak.length) {
+      const numbers = [...new Set(weak.flatMap((entry) => entry[3].split(', ')))];
+      // The version that ends one weakness can still have another one.
+      let fixed = version;
+      for (let left = weak; left.length; left = weaknesses(name, fixed)) fixed = left.map((entry) => entry[1]).sort(compareVersions).at(-1);
+      add(weak[0][2], 'problemLibrary',
+        { name, version, fixed, cve: numbers.slice(0, 6).join(', ') + (numbers.length > 6 ? ` +${numbers.length - 6}` : '') },
+        fixed.startsWith('999.') ? 'problemLibraryOpenDetail' : 'problemLibraryDetail');
+    }
     if (ENDED_LIBRARIES.some(([library, next]) => library === name && compareVersions(version, next) < 0)) add('low', 'problemEnded', { name, version });
   }
   for (const cookie of cookies) {
@@ -152,7 +167,7 @@ function cookieIssues(cookie, https) {
 function technologies(page, facts) {
   const names = (page?.headers || []).filter(([name]) => /^(server|x-powered-by|x-generator|x-aspnet-version)$/i.test(name)).map(([, value]) => value);
   if (facts?.generator) names.push(facts.generator);
-  names.push(...(facts?.libraries || []).map((library) => library.join(' ')));
+  names.push(...pageLibraries(facts).map((library) => library.join(' ')));
   names.push(...(facts?.marks || []).filter((mark) => !names.some((name) => name.startsWith(mark))));
   return [...new Set(names.map((name) => name.trim()).filter(Boolean))];
 }
@@ -327,7 +342,7 @@ async function refreshSite() {
     row.append(heading, make('p', 'finding-detail', detail));
     return row;
   }));
-  if (!problems.length) $('site-problems').replaceChildren(make('p', 'empty', t('siteNoProblems')));
+  if (!problems.length) $('site-problems').replaceChildren(make('p', 'empty', t('siteNoProblems', { date: WEAK_LIBRARIES_DATE })));
 
   siteSection('technologies', technologies(page, facts).map((name) => siteRow(name)));
   const inRepeater = lastState.mode === 'pentest';
@@ -470,4 +485,4 @@ function startSitePanes() {
   void browser.windows.getCurrent().then(({ id }) => send({ type: 'kuytu_take_decode', windowId: id })).then(decode, console.error);
 }
 
-if (typeof module !== 'undefined') module.exports = { SITE_TEXT, compareVersions, pageProblems, technologies, curlCommand, parseHeaders, isLocal };
+if (typeof module !== 'undefined') module.exports = { SITE_TEXT, compareVersions, pageLibraries, pageProblems, technologies, curlCommand, parseHeaders, isLocal };

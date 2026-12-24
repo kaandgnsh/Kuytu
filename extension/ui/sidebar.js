@@ -544,11 +544,16 @@ async function updateFinding(id, status) {
     showMessage(t('loadError', { error: error.message || error }), true);
   }
 }
+/** Tell whether the file was saved. Closing the dialog is a choice, not an error. */
 async function downloadText(filename, text, mime) {
   const blob = new Blob([text], { type: mime });
   const url = URL.createObjectURL(blob);
   try {
     await browser.downloads.download({ url, filename, saveAs: true });
+    return true;
+  } catch (error) {
+    if (/canceled by the user/.test(error.message)) return false;
+    throw error;
   } finally {
     window.setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
@@ -556,12 +561,7 @@ async function downloadText(filename, text, mime) {
 async function exportHar() {
   try {
     const result = await daemon('export_har', { redact: true, limit: 500 });
-    await downloadText(
-      'kuytu-capture.har',
-      JSON.stringify(result.har, null, 2),
-      'application/json'
-    );
-    showMessage(t('exportReady'));
+    if (await downloadText('kuytu-capture.har', JSON.stringify(result.har, null, 2), 'application/json')) showMessage(t('exportReady'));
   } catch (error) {
     showMessage(t('exportError', { error: error.message || error }), true);
   }
@@ -573,8 +573,7 @@ async function exportWarc() {
       showMessage(t('warcTooLarge', { size: result.bytes }), true);
       return;
     }
-    await downloadText('kuytu-capture.warc', result.warc || '', 'application/warc');
-    showMessage(t('warcReady'));
+    if (await downloadText('kuytu-capture.warc', result.warc || '', 'application/warc')) showMessage(t('warcReady'));
   } catch (error) {
     showMessage(t('exportError', { error: error.message || error }), true);
   }
@@ -584,12 +583,12 @@ async function exportFindings(format) {
   try {
     const result = await daemon('findings_export', { format, limit: 200 });
     if (!result.report || !result.filename) throw new Error('The daemon returned an empty report');
-    await downloadText(
+    const saved = await downloadText(
       result.filename,
       result.report,
       result.mime_type || (format === 'sarif' ? 'application/sarif+json' : 'text/markdown')
     );
-    showMessage(t('findingsExportReady'));
+    if (saved) showMessage(t('findingsExportReady'));
   } catch (error) {
     showMessage(t('exportError', { error: error.message || error }), true);
   }
@@ -840,6 +839,8 @@ function labButton(label, className, action) {
     }
     await refreshLabTargets();
     await refreshLabNetwork();
+    // The refresh draws the targets again, but not the list of tools.
+    button.disabled = false;
   });
   return button;
 }

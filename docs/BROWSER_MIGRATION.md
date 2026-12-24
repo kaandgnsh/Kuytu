@@ -30,7 +30,7 @@ Hedef arayüz: her veri türü ayrı bir onay kutusuna sahip olmalı. Birleşik 
 - Aktarım tamamen yerel cihazda yapılır. Tarayıcı profili, çerez, parola, geçmiş veya sekme URL'leri ağa gönderilmez.
 - Kaynak tarayıcı dosyaları salt okunur açılır; kaynak profilde değişiklik yapılmaz.
 - Kullanıcı onayı olmadan hiçbir aktarım başlamaz. "Seçerek aktar" ekranında parola ve çerez varsayılan olarak seçili gelmez. "Her şeyi aktar" tek onay sorar ve o soruda parolalarla çerezleri adıyla söyler.
-- Chromium tabanlı tarayıcıların çerez/parola verileri işletim sistemi anahtarlığı ve tarayıcı sürümüne bağlı olarak şifrelenmiştir. Linux okuyucusu yalnızca seçilen tarayıcıya ait Secret Service/KWallet `Safe Storage` girdisini ister; anahtarlık kilitliyse veya erişim reddedildiyse işlem durur. Yalnızca anahtarlık tabanlı `v11` AES-CBC biçimi çözülür; `v12` Secret Portal (Flatpak) ve `v20` App-Bound biçimleri atlanır. Varsayılan parola (`peanuts`), şifreleme atlatma veya anahtar çıkarma yoktur.
+- Chromium tabanlı tarayıcıların çerez/parola verileri işletim sistemi anahtarlığı ve tarayıcı sürümüne bağlı olarak şifrelenmiştir. Linux okuyucusu yalnızca seçilen tarayıcıya ait Secret Service/KWallet `Safe Storage` girdisini ister; anahtarlık kilitliyse veya erişim reddedildiyse işlem durur. Yalnızca anahtarlık tabanlı `v11` AES-CBC biçimi çözülür; `v12` (Secret Portal) ve `v20` (App-Bound) biçimleri atlanır: Linux'taki Chromium `v12`'yi varsayılan olarak yazmaz, `v20` yalnızca Windows'tadır. Varsayılan parola (`peanuts`), şifreleme atlatma veya anahtar çıkarma yoktur.
 - Firefox NSS/SQLite profili ile Chromium/Brave profilleri farklı veri biçimlerine sahiptir; tek bir genel SQLite kopyalama işlemi yeterli değildir.
 - Çerezler ve parolalar loglara, hata raporlarına, geçici dosyalara veya test fixture'larına düz metin olarak yazılmamalı.
 - Gizli pencere/özel gezinme oturumları ve geçici profiller içe aktarılmamalı.
@@ -41,7 +41,7 @@ Hedef arayüz: her veri türü ayrı bir onay kutusuna sahip olmalı. Birleşik 
 
 Bu özellik sıradan WebExtension API'leriyle gerçekleştirilemez: uzantı başka tarayıcıların profil dizinlerini, OS anahtarlığını veya Gecko'nun geçmiş/çerez/parola veritabanlarını doğrudan yönetemez. Aktarımın ana yürütücüsü Gecko'nun ayrıcalıklı browser-chrome migration katmanı olmalıdır. Firefox'un yerleşik migrator altyapısı desteklenen kaynaklarda yeniden kullanılmalı; Kuytu'nun UI katmanı yalnızca kaynak/profil seçimi, veri türleri, onay ve sonuç raporlamasını sağlamalı.
 
-ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` çerez veya oturum kaynağı sağlamıyor; Linux'ta yerleşik migrator parola aktarımını da etkinleştirmiyor. Kuytu bu nedenle Linux'ta ayrı `Cookies` ve `Login Data` SQLite okuyucuları ekliyor. Bunlar yalnızca ilgili tarayıcının Secret Service/KWallet `Safe Storage` girdisini kullanır, yalnızca `v11` AES-CBC kayıtlarını çözer ve kaynak veritabanını salt okunur açar. Varsayılan parola, şifreleme atlatma veya keyring dışı anahtar arama yoktur. `v12`/`v20` ve tanınmayan biçimler atlanır. Partitioned Chromium çerezleri schemeful site ve cross-site-ancestor bilgisiyle Gecko originAttributes partitionKey olarak aktarılır; çözümlenemeyen anahtarlar veya ancestor metadata içermeyen eski veritabanları güvenli biçimde atlanır. Kuytu'nun Chromium oturum okuyucusu SNSS v1/v3 dosyalarını ve Linux Safe Storage anahtarlığıyla şifrelenmiş SNSS v5/v11 kayıtlarını işler. `v12` Secret Portal ile şifrelenmiş v5 kayıtları henüz desteklenmez. Firefox oturum okuyucusu `.jsonlz4` ve düz JSON/JS dosyalarını işler; yalnızca sekme URL'leri/grup metadata'sı kullanılır. Firefox JSON dosyası belleğe alınırken diğer alanlar kullanılmaz, dışarı yazılmaz veya loglanmaz.
+ESR 153.9.0 kaynağında Chromium/Brave `ChromeProfileMigrator.getResources()` çerez veya oturum kaynağı sağlamıyor; Linux'ta yerleşik migrator parola aktarımını da etkinleştirmiyor. Kuytu bu nedenle Linux'ta ayrı `Cookies` ve `Login Data` SQLite okuyucuları ekliyor. Bunlar yalnızca ilgili tarayıcının Secret Service/KWallet `Safe Storage` girdisini kullanır, yalnızca `v11` AES-CBC kayıtlarını çözer ve kaynak veritabanını salt okunur açar. Varsayılan parola, şifreleme atlatma veya keyring dışı anahtar arama yoktur. `v12`/`v20` ve tanınmayan biçimler atlanır. Partitioned Chromium çerezleri schemeful site ve cross-site-ancestor bilgisiyle Gecko originAttributes partitionKey olarak aktarılır; çözümlenemeyen anahtarlar veya ancestor metadata içermeyen eski veritabanları güvenli biçimde atlanır. Kuytu'nun Chromium oturum okuyucusu SNSS v1/v3 dosyalarını ve Linux Safe Storage anahtarlığıyla şifrelenmiş SNSS v5/v11 kayıtlarını işler. `Sessions_Encrypted` klasöründeki dosya, `Sessions` içindekinden yeniyse ya da o yoksa kullanılır. `v12` ile şifrelenmiş v5 kayıtları desteklenmez. Firefox oturum okuyucusu `.jsonlz4` ve düz JSON/JS dosyalarını işler; yalnızca sekme URL'leri/grup metadata'sı kullanılır. Firefox JSON dosyası belleğe alınırken diğer alanlar kullanılmaz, dışarı yazılmaz veya loglanmaz.
 
 ### Chromium yer imleri ve geçmişi
 
@@ -55,7 +55,7 @@ Brave, Chrome, Chromium, Vivaldi, Opera ve Edge otomatik profil aktarımı `Book
 
 - **Firefox çerezleri:** Araçlar > Firefox çerezlerini aktar; kaynak profildeki `cookies.sqlite` dosyasını seç. Private browsing ve userContext/container çerezleri atlanır.
 - **Brave/Chrome/Chromium çerez ve parolaları (Linux):** İlgili menü eylemini seç. Çerez için `Network/Cookies` ya da `Cookies`; parola için `Login Data` veritabanı seçilir.
-- Firefox ve Chromium kaynak tarayıcıları kapalı olmalı. Tüm kaynak veritabanları salt okunur açılır. Chromium verileri için Kuytu yalnızca ilgili tarayıcının OS anahtarlığı girdisini (`Brave Safe Storage`, `Chrome Safe Storage`, `Chromium Safe Storage`) Secret Service veya KWallet üzerinden ister.
+- Firefox ve Chromium kaynak tarayıcıları kapalı olmalı. Tüm kaynak veritabanları salt okunur açılır. Chromium verileri için Kuytu yalnızca ilgili tarayıcının OS anahtarlığı girdisini (`Brave Safe Storage`; Chrome ve Vivaldi için `Chrome Safe Storage`; Chromium, Opera ve Edge için `Chromium Safe Storage`) Secret Service veya KWallet üzerinden ister.
 - Yalnızca Linux Chromium ailesinde anahtarlık tabanlı `v11` AES-CBC kayıtları desteklenir. `v12`/`v20` ve tanınmayan şifreleme biçimleri atlanır; Chromium partitioned çerezleri `top_frame_site_key` + `has_cross_site_ancestor` üzerinden Gecko `partitionKey`/Partitioned niteliğine eşlenir. Opaque/çözümlenemeyen partition anahtarları veya `has_cross_site_ancestor` alanı bulunmayan eski veritabanları atlanır; parola/çerez değerleri loglanmaz. Anahtarlık erişilemiyorsa güvenli hata verilir.
 - Çerez son kullanma zamanları hedef Gecko API'sinin milisaniye birimine dönüştürülür: Chromium Windows-epoch mikrosaniyeleri; Firefox'un eski saniye ve yeni milisaniye `cookies.sqlite` şemaları ayrı ayrı tanınır. Chromium SameSite `Unspecified/None/Lax/Strict` değerleri Gecko enum'larına eşlenir; Gecko'nun reddettiği çerezler başarı sayılmaz.
 - Çerezler ve parolalar ayrı menü eylemleri ve ayrı kullanıcı onayıyla aktarılır. Parolalar Kuytu'nun yerel parola kasasına kaydedilir.
@@ -77,14 +77,13 @@ Linux'ta Firefox, Brave, Chrome, Chromium, Vivaldi, Opera ve Microsoft Edge içi
 | Firefox | `places.sqlite` yer imi/klasör/geçmiş + `cookies.sqlite` + `logins.json`/`key4.db` parolaları; istenirse parola CSV dosyası | Destekleniyor; güvenli HTTP/HTTPS URL'leri | Destekleniyor; ad/renk/daraltılmış durumu |
 | Brave | Yerleşik migrator: yer imleri/geçmiş/form verisi; Linux'ta parola/çerez için özel `v11` OS-keyring okuyucusu | SNSS v1/v3 + v5/v11 OS-keyring | SNSS v1/v3 + v5/v11 metadata |
 | Chromium / Chrome | Yerleşik migrator + Linux `v11` OS-keyring çerez/parola okuyucusu | SNSS v1/v3 + v5/v11 okuyucu | SNSS v1/v3 + v5/v11 metadata |
-| Vivaldi / Opera / Microsoft Edge | Linux otomatik profil keşfi; Bookmarks/History içe aktarma; v11 Secret Service/KWallet OS-keyring çerez/parola okuyucusu | SNSS v1/v3 + v5/v11 | SNSS grup metadata'sı; doğrulanmış kaynak dosyası bulunduğunda |
+| Vivaldi / Opera / Microsoft Edge | Linux otomatik profil keşfi; Bookmarks/History içe aktarma; v11 Secret Service/KWallet OS-keyring çerez/parola okuyucusu | SNSS v1/v3 + v5/v11 | Opera ve Edge'de gruplar; Vivaldi'de sekme yığınlarının adı ve rengi |
 
 ## Uygulama sırası ve kabul kriterleri
 
 1. Ayrıcalıklı Gecko migration UI'si: kaynak tarayıcı/profil keşfi, birleşik veri türü seçimi, hassas veri için ek onay ve sonuç özeti.
-2. Chromium ailesi v12 Secret Portal ve v20 App-Bound cookie/login/SNSS biçimleri için resmi OS anahtarlığı API desteği ekleme; başarısızsa güvenli ret.
-3. Firefox/Brave/Chromium kopya profilleriyle çerez/parola/oturum runtime doğrulaması; partitioned cookie ve yinelenen parola davranışını doğrulama.
-4. Aktarım önizleme/rapor ekranını ve yinelenen kayıt davranışını tamamlamak.
+2. Firefox/Brave/Chromium kopya profilleriyle çerez/parola/oturum runtime doğrulaması; partitioned cookie ve yinelenen parola davranışını doğrulama.
+3. Aktarım önizleme/rapor ekranını ve yinelenen kayıt davranışını tamamlamak.
 
 Tamamlandı sayılması için her kaynak tarayıcıda yer imleri, geçmiş, parolalar, çerezler, açık sekmeler ve Brave grup içeriği ayrı ayrı doğrulanmalı; eksik/şifreli/uyumsuz kayıtlar raporlanmalı. Yalnızca UI veya profil algılama eklemek aktarım özelliğinin tamamlandığı anlamına gelmez.
 
@@ -100,7 +99,7 @@ Saved passwords are decrypted with the source profile's own key database. `Kuytu
 
 ### Additional Chromium-family profiles
 
-Linux profile discovery also checks Vivaldi, Opera, and Microsoft Edge standard native/Flatpak locations. Vivaldi uses the Linux `chrome`/Chrome Safe Storage identity; Opera uses its `opera` identity; Microsoft Edge uses `msedge`/`microsoft-edge` Secret Service identities and Microsoft Edge-specific KWallet entries. If the expected keyring item is unavailable, decryption stops rather than substituting another browser's secret or a fixed legacy key.
+Linux profile discovery also checks Vivaldi, Opera, and Microsoft Edge standard native/Flatpak locations. Vivaldi uses the Linux `chrome`/Chrome Safe Storage identity; Opera and Microsoft Edge use the `chromium`/Chromium Safe Storage identity, because their Linux builds keep the names of Chromium. If the expected keyring item is unavailable, decryption stops rather than substituting another browser's secret or a fixed legacy key.
 
 
 Imported Chromium and Firefox session windows are recreated as separate Kuytu browser windows; tab groups remain scoped to their source window.

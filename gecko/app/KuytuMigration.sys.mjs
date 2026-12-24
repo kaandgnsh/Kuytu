@@ -244,6 +244,8 @@ async function openImportedTabs(parsed, sourceLabel, showSummary = true, { ask =
           // The page loads when the tab is opened; hundreds at once would fill the memory.
           createLazyBrowser: !entry.pinned,
           lazyTabTitle: entry.title,
+          // At the end and in this order. Else each tab opens next to the current one and in its group.
+          bulkOrderedOpen: true,
         });
         if (entry.pinned && !entry.groupId) targetBrowser.pinTab(tab);
         openedEntries.push({ ...entry, tab });
@@ -317,7 +319,7 @@ async function readChromiumSession(filePath, browserKey) {
     const key = await keyPromise;
     return decryptLinuxChromiumSessionCommand(encrypted, key);
   };
-  return parseChromiumSession(bytes, decryptCommand);
+  return parseChromiumSession(bytes, decryptCommand, browserKey);
 }
 
 async function importChromiumSession(browserKey, browserLabel) {
@@ -330,7 +332,7 @@ async function importChromiumSession(browserKey, browserLabel) {
   const filePath = file.path;
   const fileName = PathUtils.filename(filePath);
   if (!/^Session_[A-Za-z0-9_-]+$/.test(fileName)) {
-    Services.prompt.alert(window, "Kuytu", "Yalnızca Chromium/Brave Sessions/Session_* dosyası seçilebilir.");
+    Services.prompt.alert(window, "Kuytu", "Yalnızca Sessions veya Sessions_Encrypted klasöründeki Session_* dosyası seçilebilir.");
     return { error: "Desteklenmeyen oturum dosyası." };
   }
   try {
@@ -917,25 +919,15 @@ async function discoverChromiumProfiles(browserKey) {
 
 /** Find the files of a profile; a missing one is null. */
 async function findChromiumData(profilePath) {
-  const sessionsDir = PathUtils.join(profilePath, "Sessions");
-  let sessionFiles = [];
-  if (await IOUtils.exists(sessionsDir)) {
-    try {
-      sessionFiles = (await IOUtils.getChildren(sessionsDir))
-        .filter(path => /^Session_[A-Za-z0-9_-]+$/.test(PathUtils.filename(path)));
-    } catch (error) {
-      console.warn("Kuytu: could not enumerate Chromium session files.", error);
-    }
-  }
-  const sessionStats = await Promise.all(sessionFiles.map(async path => {
-    try {
-      const stat = await IOUtils.stat(path);
-      return { path, modified: Number(stat.lastModified || 0) };
-    } catch {
-      return { path, modified: 0 };
-    }
-  }));
-  sessionStats.sort((a, b) => b.modified - a.modified);
+  const newestSession = async folder => {
+    const files = await IOUtils.getChildren(PathUtils.join(profilePath, folder)).catch(() => []);
+    const sessions = await Promise.all(files
+      .filter(path => /^Session_[A-Za-z0-9_-]+$/.test(PathUtils.filename(path)))
+      .map(async path => ({ path, modified: Number((await IOUtils.stat(path).catch(() => null))?.lastModified || 1) })));
+    return sessions.reduce((newest, one) => (one.modified > newest.modified ? one : newest), { path: null, modified: 0 });
+  };
+  // Newer versions write every session twice. The encrypted one counts when the plain one is missing or old.
+  const [session, encryptedSession] = await Promise.all(["Sessions", "Sessions_Encrypted"].map(newestSession));
   const existing = async (...names) => {
     const path = PathUtils.join(profilePath, ...names);
     return await IOUtils.exists(path) ? path : null;
@@ -950,7 +942,7 @@ async function findChromiumData(profilePath) {
     permissions: await existing("Preferences"),
     zoom: await existing("Preferences"),
     downloads: await existing("History"),
-    session: sessionStats[0]?.path || null,
+    session: encryptedSession.modified > session.modified + 60000 ? encryptedSession.path : session.path,
   };
 }
 

@@ -50,7 +50,7 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner.
 - **Bağlantı:** Araç çubuğundaki düğme (gizli pencerede “Tor kapalı” / “Tor açık” yazar) Tor'a veya kendi proxy'ne bağlar, bağlantıyı keser, durumu ve isteğe bağlı olarak çıkış adresini gösterir. Gizli pencerelerin ve normal pencerelerin bağlantısı ayrıdır; bir sekme veya konteyner de Tor kullanabilir. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve bağlantı kesilince durdurur. Bağlantı koparsa sayfa açılmaz, doğrudan bağlantıya geçilmez. İstersen gizli pencereler hep Tor ile açılır.
 - **Ayarlar:** Ana menü > Ayarlar veya Ctrl+, görünümü, ana ekranı, korumaları, site izinlerini, bağlantıyı, kipleri ve veri aktarımını tek sayfada toplar.
-- **Yapay zekâ paneli:** Claude, ChatGPT, Copilot, Gemini, Le Chat ve adresini yazdığın her servis yan panelde aynı anda açık ve oturumlu kalır; simgeye basmak aralarında geçer. Bu bilgisayardaki model (Ollama, LM Studio, llama.cpp) de aynı panelde sohbet eder ve açık sayfayı okur; hiçbir şey internete gitmez.
+- **Yapay zekâ paneli:** Claude, ChatGPT, Copilot, Gemini, Le Chat ve adresini yazdığın her servis yan panelde aynı anda açık ve oturumlu kalır; simgeye basmak aralarında geçer. Bu bilgisayardaki model (Ollama, LM Studio, llama.cpp) de aynı panelde sohbet eder ve açık sayfayı okur; hepsinin modelleri tek listededir; hiçbir şey internete gitmez.
 - **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; aradaki çizgiler fareyle ve klavyeyle taşınır.
 - **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı. Bir sekmeyi yarı yarıya ötekinin üstüne getirip bekletmek ya da sağ tık > Sekmeyi yeni gruba ekle grup kurar; etikete çift tıklamak adını ve rengini değiştirir.
 - **Fare hareketleri:** Paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma.
@@ -76,7 +76,7 @@ Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapat
 
 Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar; Ayarlar > Siber güvenlik ve ana menü de aynı yere götürür. Panel açılır açılmaz çalışır; hazırlık istemez.
 
-**Bu site:** Açık sayfanın bağlantısını, sertifikasını, güvenlik başlıklarını, çerezlerini ve kullandığı yazılımları denetler; sorunları önem sırasıyla yazar. Sayfanın çağırdığı adresleri, bağlandığı sunucuları, formların gizli alanlarını ve kaynaktaki yorumları da listeler. Siteye ek istek göndermez, yalnızca tarayıcının zaten yüklediğini okur.
+**Bu site:** Açık sayfanın bağlantısını, sertifikasını, güvenlik başlıklarını, çerezlerini ve kullandığı yazılımları denetler; sorunları önem sırasıyla yazar. Sayfanın çağırdığı adresleri, bağlandığı sunucuları, formların gizli alanlarını ve kaynaktaki yorumları da listeler. Bilinen açığı olan 66 kütüphaneyi sürümünden tanır. Siteye ek istek göndermez, yalnızca tarayıcının zaten yüklediğini okur.
 
 ![Açık sayfanın güvenlik denetimi](docs/images/kuytu-bu-site.png)
 
@@ -450,4 +450,4 @@ Normal CI, yardımcı betiklerin sözdizimi ve sahte tarayıcı ikilisiyle yapı
 
 ## Lisans
 
-Kuytu'nun lisansı [Mozilla Public License 2.0](LICENSE)'dır. Firefox kaynak kodu ve üçüncü taraf bileşenler kendi lisanslarına tabidir. AMO eklentilerinin lisansları sırasıyla uBlock Origin GPL-3.0-only, SponsorBlock LGPL-3.0-only, Gesturefy GPL-3.0-only, Web Archives GPL-3.0-only ve Rein MPL-2.0'dır. Üçüncü taraf projelerin telif ve lisans bildirimleri korunmalıdır.
+Kuytu'nun lisansı [Mozilla Public License 2.0](LICENSE)'dır. Firefox kaynak kodu ve üçüncü taraf bileşenler kendi lisanslarına tabidir. AMO eklentilerinin lisansları sırasıyla uBlock Origin GPL-3.0-only, SponsorBlock LGPL-3.0-only, Gesturefy GPL-3.0-only, Web Archives GPL-3.0-only ve Rein MPL-2.0'dır. Kütüphane açıklarının listesi [RetireJS](https://github.com/RetireJS/retire.js)'ten gelir (Apache-2.0). Üçüncü taraf projelerin telif ve lisans bildirimleri korunmalıdır.

@@ -12,8 +12,8 @@ import { clearTimeout, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 const SITES_PREF = "kuytu.ai.sites";
 const ADDRESS_PREF = "kuytu.ai.localAddress";
 const MODEL_PREF = "kuytu.ai.localModel";
-// Ollama, LM Studio, llama.cpp.
-const USUAL_ADDRESSES = ["http://127.0.0.1:11434", "http://127.0.0.1:1234", "http://127.0.0.1:8080"];
+// Where the programs answer when nobody changed it.
+const PROGRAMS = { "http://127.0.0.1:11434": "Ollama", "http://127.0.0.1:1234": "LM Studio", "http://127.0.0.1:8080": "llama.cpp" };
 // The oldest messages do not fit into the memory of a small model.
 const MAX_HISTORY = 24000;
 const MAX_PAGE = 9000;
@@ -119,7 +119,7 @@ export const KuytuAI = {
     return Services.prefs.getStringPref(ADDRESS_PREF, "");
   },
 
-  /** An empty address searches the usual ones. */
+  /** An address besides the usual ones. */
   set address(typed) {
     Services.prefs.setStringPref(ADDRESS_PREF, typed.trim() && new URL(/:\/\//.test(typed) ? typed.trim() : `http://${typed.trim()}`).origin);
   },
@@ -132,9 +132,10 @@ export const KuytuAI = {
     Services.prefs.setStringPref(MODEL_PREF, name);
   },
 
-  /** Find the program that runs the models: { address, models }. Null when none answers. */
+  /** Ask every address for its models: [{ id, name, address, program }]. */
   async findModels() {
-    for (const address of this.address ? [this.address] : USUAL_ADDRESSES) {
+    const addresses = new Set([this.address, ...Object.keys(PROGRAMS)].filter(Boolean));
+    const lists = await Promise.all([...addresses].map(async address => {
       // AbortSignal.timeout() works only in a window.
       const stop = new AbortController();
       const timer = setTimeout(() => stop.abort(), 2500);
@@ -142,15 +143,16 @@ export const KuytuAI = {
         const response = await fetch(`${address}/v1/models`, { credentials: "omit", signal: stop.signal });
         const { data } = await response.json();
         // A model for search indexes cannot chat.
-        const models = data.map(({ id }) => id).filter(id => !/embed/i.test(id));
-        if (models.length) return { address, models };
+        return data.filter(({ id }) => !/embed/i.test(id))
+          .map(({ id }) => ({ id: `${address} ${id}`, name: id, address, program: PROGRAMS[address] ?? new URL(address).host }));
       } catch {
         // Nothing listens here, or it is another program.
+        return [];
       } finally {
         clearTimeout(timer);
       }
-    }
-    return null;
+    }));
+    return lists.flat();
   },
 
   /** Send the messages and yield the answer in parts: { text } or { thinking: true }. */

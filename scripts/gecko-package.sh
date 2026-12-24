@@ -57,6 +57,7 @@ Kuytu $version is a modified Firefox ESR $esr. It is not made or endorsed by Moz
 
 - **Firefox:** Mozilla Public License 2.0. Source: $upstream, tag \`$tag\`, commit \`$commit\`.
 - **Changes of Kuytu:** Mozilla Public License 2.0, see \`LICENSE-Kuytu\`. Source: https://github.com/kaandgnsh/Kuytu, commit \`$kuytu_commit\`. The repository is private; whoever received this package can ask its owner for the source.
+- **List of weak libraries in the security panel:** from RetireJS, Copyright Erlend Oftedal and contributors, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0), shortened.
 - **Libraries, fonts and other parts inside Firefox:** open \`about:license\` in the browser.
 EOF
   if [[ -d "$stage/$bundle/runtime/prism" ]]; then

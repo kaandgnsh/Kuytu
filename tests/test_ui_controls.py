@@ -36,6 +36,26 @@ class ToolsPaneText(HTMLParser):
 
 
 class UiControlTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_button_of_a_tool_works_again_after_it_was_used(self):
+        source = (UI / "sidebar.js").read_text()
+        function = source[source.index("function labButton("):source.index("function renderLabTarget(")]
+        script = """
+          const make = () => ({ addEventListener(_type, action) { this.click = action; } });
+          const showMessage = () => {}, refreshLabTargets = async () => {}, refreshLabNetwork = async () => {};
+          %s
+          (async () => {
+            for (const action of [async () => {}, async () => { throw new Error("no"); }]) {
+              const button = labButton("Open", "secondary", action);
+              const done = button.click();
+              if (!button.disabled) throw new Error("a second click must wait");
+              await done;
+              if (button.disabled) throw new Error("the button stays dead");
+            }
+          })().catch((error) => { console.error(error); process.exit(1); });
+        """ % function
+        subprocess.run(["node", "-e", script], check=True, timeout=30)
+
     def test_every_button_has_a_handler(self):
         pages = [*UI.glob("*.html"), ROOT / "gecko" / "newtab" / "newtab.html"]
         for page in pages:

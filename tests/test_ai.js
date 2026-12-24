@@ -63,7 +63,7 @@ const panel = fs.readFileSync(path.join(__dirname, "../gecko/app/kuytu-ai.js"), 
   assert.deepEqual(newestMessages([message(5), message(50)], 10).length, 1);
   assert.deepEqual(newestMessages([message(5)], 10).length, 1);
 
-  // Finding a program: the first one that has a model for chats.
+  // The models of all programs that answer, without those that cannot chat.
   const asked = [];
   globalThis.fetch = async (url, options) => {
     asked.push([url, options]);
@@ -73,9 +73,12 @@ const panel = fs.readFileSync(path.join(__dirname, "../gecko/app/kuytu-ai.js"), 
     const lines = ['{"choices":[{"delta":{"reasoning":"hm"}}]}', '{"choices":[{"delta":{"content":"Mer"}}]}', '{"choices":[{"delta":{"content":"haba"}}]}', '{"choices":[]}', "[DONE]"];
     return { ok: true, body: new Response(lines.map(line => `data: ${line}\n\n`).join("")).body };
   };
-  const server = await KuytuAI.findModels();
-  assert.deepEqual(server, { address: "http://127.0.0.1:1234", models: ["qwen"] });
-  const collect = async model => { const parts = []; for await (const part of KuytuAI.chat({ ...server, model, messages: [{ role: "user", content: "selam" }] })) parts.push(part); return parts; };
+  const model = (address, program) => ({ id: `${address} qwen`, name: "qwen", address, program });
+  assert.deepEqual(await KuytuAI.findModels(), [model("http://127.0.0.1:1234", "LM Studio"), model("http://127.0.0.1:8080", "llama.cpp")]);
+  KuytuAI.address = "192.168.1.5:5000";
+  assert.deepEqual((await KuytuAI.findModels())[0], model("http://192.168.1.5:5000", "192.168.1.5:5000"));
+  KuytuAI.address = "";
+  const collect = async model => { const parts = []; for await (const part of KuytuAI.chat({ address: "http://127.0.0.1:1234", model, messages: [{ role: "user", content: "selam" }] })) parts.push(part); return parts; };
   assert.deepEqual(await collect("qwen"), [{ thinking: true }, { text: "Mer" }, { text: "haba" }]);
   await assert.rejects(collect("missing"), /^Error: model not found$/);
   assert.ok(asked.every(([, { credentials }]) => credentials === "omit"));

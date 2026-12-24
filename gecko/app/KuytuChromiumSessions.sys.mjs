@@ -159,6 +159,27 @@ function readTabGroup(payload, view, start, end) {
   return { tabId, groupId: hasGroup ? groupKey(high, low) : null };
 }
 
+/** Vivaldi keeps the tab stack of a tab in a JSON text of its own. */
+function readVivaldiStack(view, end) {
+  const pickle = new PickleReader(view, 0, end);
+  const tabId = pickle.int32();
+  let data;
+  try {
+    data = JSON.parse(pickle.string());
+  } catch {}
+  if (typeof data?.group !== "string") return { tabId, stack: null };
+  return {
+    tabId,
+    stack: {
+      id: `vivaldi:${data.group}`,
+      label: typeof data.fixedGroupTitle === "string" ? data.fixedGroupTitle.slice(0, 128) : "",
+      // color1 to color9 are the colors 0 to 8 of Chromium.
+      color: Number(/^color([1-9])$/.exec(data.groupColor)?.[1] ?? 1) - 1,
+      collapsed: false,
+    },
+  };
+}
+
 function colorName(value) {
   // Chromium tab_groups::TabGroupColor persisted enum values.
   return ({
@@ -181,7 +202,7 @@ function colorName(value) {
  * encrypted SNSS versions and malformed files fail closed rather than
  * returning a misleading partial import.
  */
-export async function parseChromiumSession(input, decryptCommand = null) {
+export async function parseChromiumSession(input, decryptCommand = null, browserKey = "chromium") {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const view = viewOf(bytes);
   if (view.byteLength < 8 ||
@@ -243,6 +264,18 @@ export async function parseChromiumSession(input, decryptCommand = null) {
       payload.byteLength
     );
     const payloadLength = payload.byteLength;
+
+    if (browserKey === "vivaldi" && command > 20) {
+      // Vivaldi has two commands of its own here, so the later ones of Chromium are two higher.
+      if (command === 21) {
+        const { tabId, stack } = readVivaldiStack(payloadView, payloadLength);
+        const tab = tabs.get(tabId) || { id: tabId, navigations: [] };
+        tab.stackId = stack?.id;
+        tabs.set(tabId, tab);
+        if (stack) groups.set(stack.id, stack);
+      }
+      command = command > 22 ? command - 2 : -1;
+    }
 
     if (command === 0) {
       if (payloadLength < 8) fail("invalid tab-to-window record.");
@@ -352,7 +385,7 @@ export async function parseChromiumSession(input, decryptCommand = null) {
       url: chosen.url,
       title: chosen.title || chosen.url,
       order: Number.isInteger(tab.order) ? tab.order : Number.MAX_SAFE_INTEGER,
-      groupId: tab.groupId || null,
+      groupId: tab.stackId || tab.groupId || null,
       sourceWindowId: Number.isInteger(tab.windowId) ? tab.windowId : null,
       pinned: Boolean(tab.pinned),
     });

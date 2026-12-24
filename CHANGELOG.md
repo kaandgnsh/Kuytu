@@ -10,11 +10,12 @@
 
 ### Added
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
+- The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
 - Test this site prepares the pentest mode in one step: allowed target, permission record, HTTPS certificate and capture.
 - A captured request goes to the Repeater or to the clipboard as cURL with one click. The traffic has a search and hides images, fonts and styles.
 - AI panel: several services stay open and signed in side by side, and a click on an icon changes between them. Any other service can be added by its address.
-- A model on this computer (Ollama, LM Studio or llama.cpp) as one of these services. It can read the open page, and nothing leaves the computer.
+- A model on this computer as one of these services. The models of Ollama, LM Studio, llama.cpp and one more address are in one list. It can read the open page, and nothing leaves the computer.
 - Downloads that Prism runs are in the download panel of the browser with progress, speed and remaining time, and can be paused, continued and cancelled there. Prism must allow it once in its own settings.
 - The side panel and the vertical tabs can be on the right (Settings > Appearance).
 - Settings page: HTTPS-only mode, the oldest allowed TLS version, the certificate manager, the filter lists of uBlock Origin, and a switch between Prism and the browser for downloads.
@@ -22,6 +23,7 @@
 - The Scan tab can run Nmap, WhatWeb, Nikto, SSLScan and Subfinder on a computer from the SSH configuration. The checks, the arguments and the limits are the same, and the tool ends with the job.
 - Import of saved passwords directly from a Firefox profile, also when it has a primary password. The CSV file is no longer needed.
 - Import of payment cards (without the security code), zoom levels and the download list from Brave and the other Chromium browsers.
+- Import of tab stacks from Vivaldi, and of open tabs from the encrypted session files that new Chromium versions write.
 - Practice target: OWASP Juice Shop runs in an isolated Docker network without internet access, with one click to open it or to add it as a target.
 - Activity log of all active tests, readable only by the user.
 - Installed Wireshark, Burp Suite and ZAP open from the panel.
@@ -35,6 +37,11 @@
 - The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
+- Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.
+- The Open button of Wireshark, Burp Suite and ZAP in the panel worked only once.
+- The import from Edge and Opera asked for a password in the keyring under a name that these browsers do not use on Linux.
+- The panel did not find an installed testssl.sh, because Arch and Debian name the program `testssl`.
+- Closing the save dialog of an export was shown as an error.
 - Three of the add-ons were downloaded again at every start.
 - The WhatWeb package of BlackArch (0.6.4) does not start, because its start script asks for a gem folder that is missing. The panel starts the program without that script.
 - Bold text in the settings, the panels and the new tab was drawn thin when the font came from the Inter package.

@@ -73,89 +73,30 @@ async function runCommand(commandName, args) {
   return output.replace(/[\r\n]+$/, "");
 }
 
+// The Linux builds of Vivaldi keep the names of Chrome, those of Opera and Edge the names of Chromium.
+const KEYRING_NAMES = {
+  brave: ["brave", "Brave"],
+  chrome: ["chrome", "Chrome"],
+  vivaldi: ["chrome", "Chrome"],
+  chromium: ["chromium", "Chromium"],
+  opera: ["chromium", "Chromium"],
+  edge: ["chromium", "Chromium"],
+};
+
 export async function getLinuxChromiumSafeStorageSecret(browserKey) {
-  const identities = {
-    brave: {
-      applications: ["brave"],
-      secretServices: [["Brave Safe Storage", "Brave"]],
-      wallets: [["Brave Keys", "Brave Safe Storage"]],
-    },
-    chrome: {
-      applications: ["chrome"],
-      secretServices: [["Chrome Safe Storage", "Chrome"]],
-      wallets: [["Chrome Keys", "Chrome Safe Storage"]],
-    },
-    chromium: {
-      applications: ["chromium"],
-      secretServices: [["Chromium Safe Storage", "Chromium"]],
-      wallets: [["Chromium Keys", "Chromium Safe Storage"]],
-    },
-    vivaldi: {
-      // Vivaldi on Linux uses Chromium's Chrome keyring identity.
-      applications: ["chrome"],
-      secretServices: [["Chrome Safe Storage", "Chrome"]],
-      wallets: [["Chrome Keys", "Chrome Safe Storage"]],
-    },
-    opera: {
-      applications: ["opera"],
-      secretServices: [["Opera Safe Storage", "Opera"]],
-      wallets: [["Opera Keys", "Opera Safe Storage"]],
-    },
-    edge: {
-      // Edge uses its own Secret Service identity; KWallet may place the same
-      // browser-specific entry in either its own or Chromium's folder.
-      applications: ["msedge", "microsoft-edge"],
-      secretServices: [["Microsoft Edge Safe Storage", "Microsoft Edge"]],
-      wallets: [
-        ["Microsoft Edge Keys", "Microsoft Edge Safe Storage"],
-        ["Chromium Keys", "Microsoft Edge Safe Storage"],
-      ],
-    },
-  };
-  const identity = identities[browserKey];
-  if (!identity) throw new Error("Unsupported Chromium keyring identity.");
-
-  for (const application of identity.applications) {
+  const [application, name] = KEYRING_NAMES[browserKey] || [];
+  if (!application) throw new Error("Unsupported Chromium keyring identity.");
+  for (const [command, args] of [
+    ["secret-tool", ["lookup", "application", application, "xdg:schema", "chrome_libsecret_os_crypt_password_v2"]],
+    ["kwallet-query", ["-f", `${name} Keys`, "-r", `${name} Safe Storage`, "kdewallet"]],
+  ]) {
     try {
-      const secret = await runCommand("secret-tool", [
-        "lookup",
-        "application",
-        application,
-        "xdg:schema",
-        "chrome_libsecret_os_crypt_password_v2",
-      ]);
+      const secret = await runCommand(command, args);
       if (secret) return secret;
     } catch {
-      // Continue with the next app identity or wallet backend.
+      // The other keyring may have the key. There is no default password.
     }
   }
-
-  for (const [service, account] of identity.secretServices || []) {
-    try {
-      const secret = await runCommand("secret-tool", [
-        "lookup",
-        "service",
-        service,
-        "account",
-        account,
-      ]);
-      if (secret) return secret;
-    } catch {
-      // Continue with the exact browser-specific KWallet identity.
-    }
-  }
-
-  for (const [folder, entry] of identity.wallets) {
-    try {
-      const secret = await runCommand("kwallet-query", [
-        "-f", folder, "-r", entry, "kdewallet",
-      ]);
-      if (secret) return secret;
-    } catch {
-      // Do not substitute a default password or attempt to bypass the wallet.
-    }
-  }
-
   throw new Error(
     "The browser's Safe Storage key could not be read from Secret Service or KWallet. Unlock the source OS wallet and retry."
   );

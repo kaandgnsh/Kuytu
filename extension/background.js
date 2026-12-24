@@ -730,6 +730,8 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
     return;
   }
   const report = (error) => {
+    // Closing the save dialog is a choice, not an error.
+    if (/canceled by the user/.test(error?.message)) return;
     console.error('menu action failed.', error);
     void browser.notifications.create({
       type: 'basic', iconUrl: browser.runtime.getURL('ui/kuytu-icon.svg'), title: 'Kuytu',

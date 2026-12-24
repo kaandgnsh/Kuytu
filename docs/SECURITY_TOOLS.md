@@ -11,7 +11,7 @@ The tab follows the open page and needs no preparation. It reads what the browse
 - the connection: TLS version, protocol, address, certificate issuer and the days that are left;
 - the security headers, with the same rules as the captured traffic;
 - cookies with names of a session that lack `HttpOnly`, `Secure` or `SameSite`;
-- libraries with a version that has a known weakness, or that is no longer supported. The list is short and is kept by hand in `extension/ui/site.js`. A version alone does not prove that the weakness can be used;
+- libraries with a version that has a known weakness, or that is no longer supported. The list comes from [RetireJS](https://github.com/RetireJS/retire.js) (Apache License 2.0) and is part of the browser; `scripts/update-weak-libraries.py` renews it, and the panel shows its date. The version comes from the page or from the address of the script. A version alone does not prove that the weakness can be used;
 - a password form or another form that goes to an unencrypted address, and outside scripts without an integrity check;
 - the software, the addresses that the page calls, the servers it connects to, comments, hidden form fields and the names in the browser storage. Values that a visitor typed and the values of the storage are not read.
 
