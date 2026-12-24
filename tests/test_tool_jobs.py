@@ -20,7 +20,7 @@ import kuytu_daemon
 import tool_jobs
 
 FAKE_TOOL = """#!/bin/sh
-case "$1" in --version|-version|-Version) [ -e "{broken}" ] && {{ echo 'Could not find gem' >&2; exit 1; }}; echo 'fake 1.0'; exit 0;; esac
+case "$1" in --version|-version|-Version) [ -e "{broken}" ] && {{ echo 'name_error.rb:1: warning: old' >&2; echo 'Could not find gem' >&2; exit 1; }}; echo 'fake 1.0'; exit 0;; esac
 echo "args: $*"
 [ -e "{slow}" ] || exit 0
 sleep 60 & echo "child $!"; wait
@@ -229,6 +229,15 @@ class ToolJobTests(unittest.TestCase):
         self.assertIn("Could not find gem", tools["whatweb"]["problem"])
         self.broken.unlink()
         self.assertTrue(all(tool["works"] for tool in self.daemon.tool_policies()["tools"]))
+
+    def test_the_broken_whatweb_wrapper_of_blackarch_is_left_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            wrapper = pathlib.Path(folder) / "whatweb"
+            wrapper.write_text('#!/bin/sh\ncd /usr/share/whatweb\nexec bundle exec ruby whatweb "$@"\n')
+            self.assertEqual(tool_jobs.program(str(wrapper)), ["/usr/bin/ruby", "/usr/share/whatweb/whatweb"])
+            wrapper.write_text("#!/usr/bin/env ruby\n")
+            self.assertEqual(tool_jobs.program(str(wrapper)), [str(wrapper)])
+            self.assertEqual(tool_jobs.program(folder + "/absent"), [folder + "/absent"])
 
     def test_window_tools_open_without_a_target(self):
         with mock.patch("kuytu_daemon.subprocess.Popen") as popen:

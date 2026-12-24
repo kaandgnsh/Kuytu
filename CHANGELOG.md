@@ -36,6 +36,7 @@
 
 ### Fixed
 - Three of the add-ons were downloaded again at every start.
+- The WhatWeb package of BlackArch (0.6.4) does not start, because its start script asks for a gem folder that is missing. The panel starts the program without that script.
 - Bold text in the settings, the panels and the new tab was drawn thin when the font came from the Inter package.
 - On Arch and BlackArch one selected tool without a package (Greenbone) stopped the installation command for all others. Such a tool can no longer be selected.
 - The authorization form asked for an allow rule when only the switch of the scope guard was off, and some errors appeared in English in the Turkish interface.

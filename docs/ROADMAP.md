@@ -163,6 +163,8 @@
 
 **Güvenlik paneli (2026-12-24):** yerel bir alıştırma sayfasında ve example.com'da; Normal kipte sayfa denetimi, Çözücü ve seçili metni sağ tıkla çözme, sayfayı Pentest kipinde açma; boş bir Pentest profilinde tek adımda hazırlık (HTTP ve HTTPS, yeniden başlatmadan), izinsiz sitenin engellenmesi ve panelin bunu söylemesi, trafikte arama, isteği Repeater'a gönderip yineleme, İngilizce metinler. Kütüphane listesi elle tutulur ve sekiz kütüphaneyle sınırlıdır.
 
+**Tarama araçları (2026-12-24):** Nmap, WhatWeb, Nikto, SSLScan ve Subfinder panelden çalıştırıldı ve bitti: bu bilgisayarda BlackArch deposunun paketleriyle, resmî Kali konteynerinde SSH üzerinden. Hedefler yerel deneme sunucularıydı; Subfinder ayrılmış example.com adıyla denendi.
+
 **Ölçümler (2026-12-24, aynı bilgisayar ve oturum, 7 açılışın ortancası):**
 
 | | İlk görüntü | 20 sekmeli oturum | Bellek |
@@ -174,4 +176,4 @@ Firefox boş profille ölçüldü. Farkın nedeni motor değil, paketle gelen ek
 
 **Paketler (0.6.0, 2026-12-24):** Arch, deb, AppImage ve Flatpak üretildi. deb, temiz Debian ve Kali konteynerlerinde kuruldu, sayfa açtı ve kalıntısız kaldırıldı; aynı deneme Ubuntu 24.04 ve 22.04'te de geçti. Arch paketi (dosyaları açılarak) ve Flatpak internetten sayfa açtı. AppImage yalnız yerel bir sayfayla denendi: deneme makinesindeki güvenlik duvarı dış ağa izin vermedi. Bu denemeler ekransız kipte yapıldı.
 
-**Denenmeyenler:** gerçek Kali/BlackArch makineleri, Firefox'un gerçek profilinden aktarım. Bağımsız güvenlik denetimi yoktur.
+**Denenmeyenler:** kurulu bir Kali veya BlackArch makinesi, Firefox'un gerçek profilinden aktarım. Bağımsız güvenlik denetimi yoktur.

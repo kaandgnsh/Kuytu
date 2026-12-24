@@ -69,6 +69,20 @@ def _is_ip(host: str) -> bool:
         return False
 
 
+def program(path: str) -> list[str]:
+    """Return how to start the installed tool at path."""
+    try:
+        with open(path, "rb") as file:
+            wrapper = file.read(500)
+    except OSError:
+        return [path]
+    # BlackArch starts WhatWeb 0.6.4 through Bundler with a gem folder that its package lacks.
+    # The script itself runs with the gems of the system.
+    if b"cd /usr/share/whatweb\nexec bundle exec ruby whatweb" in wrapper:
+        return ["/usr/bin/ruby", "/usr/share/whatweb/whatweb"]
+    return [path]
+
+
 def remote_command(command: list[str]) -> str:
     """Return the text that ssh hands to the login shell of the other computer."""
     return "exec sh -c " + shlex.quote(REMOTE_SCRIPT.format(command=shlex.join(command)))

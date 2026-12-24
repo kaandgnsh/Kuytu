@@ -695,11 +695,12 @@ class KuytuDaemon:
                                      "minutes": policy.minutes, "needs": policy.needs, "problem": None}
             if path:
                 try:
-                    result = subprocess.run([path, *policy.version], stdin=subprocess.DEVNULL,
+                    result = subprocess.run([*tool_jobs.program(path), *policy.version], stdin=subprocess.DEVNULL,
                                             capture_output=True, text=True, errors="replace", timeout=10, check=False)
                     check["works"] = result.returncode == 0
                     if not check["works"]:
-                        lines = (result.stderr or result.stdout).strip().splitlines()
+                        lines = [line for line in (result.stderr or result.stdout).strip().splitlines()
+                                 if "warning: " not in line]
                         check["problem"] = next((line for line in lines if "not find" in line or "rror" in line),
                                                 lines[0] if lines else f"exit code {result.returncode}")[:300]
                 except (OSError, subprocess.TimeoutExpired) as exc:
@@ -781,9 +782,10 @@ class KuytuDaemon:
         for url, host, arguments in commands:
             job_id = str(uuid.uuid4())
             job_dir = ensure_private_dir(self.scan_jobs_dir / job_id)
-            command = [path, *arguments]
             if alias:
-                command = self._ssh_command(alias, tool_jobs.remote_command(command))
+                command = self._ssh_command(alias, tool_jobs.remote_command([path, *arguments]))
+            else:
+                command = [*tool_jobs.program(path), *arguments]
             if limiter:
                 command = [limiter, f"--fsize={MAX_TOOL_OUTPUT_BYTES}", "--", *command]
             jobs.append(self._enqueue({
