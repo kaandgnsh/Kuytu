@@ -118,7 +118,7 @@ The helper is not a credential testing engine. For approved engagement work, use
 - [x] Add curated tool-specific usage guidance and loopback-only network command previews.
 - [x] Fixed arguments, limits and scope checks for each active tool.
 - [x] Runtime-test Native Messaging on an Arch-based system.
-- [ ] Runtime-test Native Messaging on Kali and BlackArch.
+- [x] Runtime-test Native Messaging on Kali and BlackArch. On 2026-12-24 the Debian and Arch packages were installed in the official containers: the panel reached the daemon, found the installed tools, wrote the installation command, and an Nmap scan of a local test server finished. The other scan tools ran on CachyOS only.
 
 No tool is considered runtime-integrated merely because it appears in the catalogue.
 

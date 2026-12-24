@@ -50,7 +50,7 @@
 - [x] Content script'lerin native daemon komutlarına erişimi engellendi; yalnızca iki dar kapsamlı sekme sinyali açık bırakıldı.
 - [x] Scan Center hedef/kanıt dizinleri 0700 izinle sınırlandı.
 - [x] Nmap, Masscan, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, TLS, John, Hashcat, DNS, ClamAV, tcpdump ve Hydra için rehber/komut önizleme yardımcısı.
-- [ ] Kali ve BlackArch üzerinde gerçek test; paket isimlerini canlı depolarla doğrula.
+- [x] Kali ve BlackArch üzerinde gerçek test (2026-12-24, resmî konteynerler): panel daemon'a bağlandı, kurulu araçları tanıdı, kurulum komutunu yazdı, Nmap yerel deneme sunucusunu taradı. Paket isimleri canlı depolarla doğrulandı.
 - [x] Docker üzerinde internete kapalı Kuytu laboratuvar ağı oluşturma, denetleme ve güvenli kaldırma paneli.
 - [x] Docker host için salt okunur güvenlik ön kontrolü ve panelde uyarı gösterimi; yapılandırma değiştirmez, sandbox garantisi vermez.
 - [x] Kuytu laboratuvarı için uzak Docker context'lerini reddetme ve komutları doğrulanmış yerel context'e sabitleme.
