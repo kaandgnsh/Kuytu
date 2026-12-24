@@ -9,6 +9,9 @@
 ### Added
 - Settings page: HTTPS-only mode, the oldest allowed TLS version, the certificate manager, the filter lists of uBlock Origin, and a switch between Prism and the browser for downloads.
 - The Scan tab runs the installed Nmap, WhatWeb, Nikto, SSLScan and Subfinder against allowed targets: fixed arguments, a queue, a stop button, limits for time and output, and the output in the panel. An installation that does not work is named with its error.
+- The Scan tab can run Nmap, WhatWeb, Nikto, SSLScan and Subfinder on a computer from the SSH configuration. The checks, the arguments and the limits are the same, and the tool ends with the job.
+- Import of saved passwords directly from a Firefox profile, also when it has a primary password. The CSV file is no longer needed.
+- Import of payment cards (without the security code), zoom levels and the download list from Brave and the other Chromium browsers.
 - Practice target: OWASP Juice Shop runs in an isolated Docker network without internet access, with one click to open it or to add it as a target.
 - Activity log of all active tests, readable only by the user.
 - Installed Wireshark, Burp Suite and ZAP open from the panel.
@@ -16,6 +19,7 @@
 - `scripts/measure-performance.py` measures the start, the session restore and the memory use.
 
 ### Changed
+- The import finds Firefox profiles in `~/.config/mozilla/firefox` too, and offers the profile in use first.
 - A scan target can be a host name or an IP address without `http://`.
 - The connection button of a private window shows in words whether Tor is on.
 

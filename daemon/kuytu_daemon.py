@@ -26,6 +26,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import signal
 import socket
@@ -63,11 +64,18 @@ AUDIT_LIMIT_BYTES = 5 * 1024 * 1024
 # Active operations in the audit log, with the parameters that are written down.
 AUDITED_COMMANDS = {
     "proxy_start": (), "proxy_stop": (), "install_pentest_ca": (), "engagement_set": ("name", "scope", "date_to"),
-    "scan_start": ("targets", "profile"), "tool_start": ("tool", "targets"), "scan_stop": ("job_id",),
+    "scan_start": ("targets", "profile"), "tool_start": ("tool", "targets", "ssh"), "scan_stop": ("job_id",),
     "scan_stop_all": (), "tool_open": ("tool",), "repeater_send": ("method", "url"), "authz_test": ("flow_id",),
     "lab_target_download": ("target",), "lab_target_start": ("target",), "lab_target_stop": ("target",),
     "lab_target_delete": ("target",),
 }
+# Kuytu never asks for a password, never accepts an unknown host key and opens no other channel.
+SSH_OPTIONS = [f"-o{option}" for option in (
+    "BatchMode=yes", "StrictHostKeyChecking=yes", "ConnectTimeout=5", "ClearAllForwardings=yes",
+    "ForwardAgent=no", "PermitLocalCommand=no", "ProxyCommand=none", "ProxyJump=none",
+    "PasswordAuthentication=no", "KbdInteractiveAuthentication=no", "UpdateHostKeys=no",
+    "ControlMaster=no", "ControlPath=none", "RequestTTY=no", "ServerAliveInterval=15",
+)]
 # Colors, and the raw answers that Nmap prints for a service it does not know.
 TOOL_NOISE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|^(?:SF[-:]|=+NEXT SERVICE).*\n?", re.MULTILINE)
 
@@ -630,7 +638,9 @@ class KuytuDaemon:
         job["reason"] = reason
         job["finished_at"] = utc_now_iso()
         job["imported_findings"] = self._import_nuclei_results(job)
-        self._audit("job_finished", job=job["id"], tool=job.get("engine"), status=status,
+        if job.get("proc") and job["proc"].stdin:
+            job["proc"].stdin.close()
+        self._audit("job_finished", job=job["id"], tool=job.get("engine"), ssh=job.get("ssh"), status=status,
                     reason=reason, exit_code=job.get("exit_code"))
 
     def _advance_jobs(self) -> None:
@@ -660,9 +670,10 @@ class KuytuDaemon:
                     if not host_in_scope(host, allowlist, denylist) or not host_in_scope(host, engagement_scope):
                         raise PermissionError(f"Target {host} is no longer in scope")
                 with pathlib.Path(job["log_path"]).open("ab") as log:
+                    # The open input tells the other computer that the job is still wanted.
                     job["proc"] = subprocess.Popen(
-                        job["command"], stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                        env=job["env"], start_new_session=True)
+                        job["command"], stdin=subprocess.PIPE if job.get("ssh") else subprocess.DEVNULL,
+                        stdout=log, stderr=subprocess.STDOUT, env=job["env"], start_new_session=True)
             except (OSError, PermissionError) as exc:
                 self._finish_job(job, "failed", str(exc))
                 continue
@@ -670,7 +681,7 @@ class KuytuDaemon:
             job["started_at"] = utc_now_iso()
             job["deadline"] = time.monotonic() + job["minutes"] * 60
             running += 1
-            self._audit("job_started", job=job["id"], tool=job["engine"], targets=job["targets"],
+            self._audit("job_started", job=job["id"], tool=job["engine"], ssh=job.get("ssh"), targets=job["targets"],
                         engagement=(self._get_engagement() or {}).get("id"),
                         command=" ".join(job["command"]))
 
@@ -696,9 +707,55 @@ class KuytuDaemon:
             self.tool_checks[tool] = check
         return {"tools": [self.tool_checks[tool] for tool in tool_jobs.POLICIES]}
 
+    @staticmethod
+    def _ssh_command(alias: Any, remote: str) -> list[str]:
+        if not isinstance(alias, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", alias):
+            raise ValueError("SSH alias must be a simple host alias from your SSH config.")
+        ssh = shutil.which("ssh")
+        if not ssh:
+            raise RuntimeError("OpenSSH client (ssh) is not installed locally.")
+        return [ssh, *SSH_OPTIONS, "--", alias, remote]
+
+    def _ssh_output(self, alias: Any, script: str) -> str:
+        """Run a short script of Kuytu on the other computer and return what it prints."""
+        try:
+            result = subprocess.run(self._ssh_command(alias, "exec sh -c " + shlex.quote(script)),
+                                    stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                    errors="replace", timeout=15, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError(f"SSH connection to {alias} timed out") from exc
+        if result.returncode != 0:
+            raise RuntimeError(f"SSH connection to {alias} failed: {(result.stderr or 'no answer').strip()[-300:]}")
+        return result.stdout
+
+    def _remote_tool_path(self, alias: str, tool: str) -> str:
+        path = (self._ssh_output(alias, f"command -v {tool} || echo missing").strip().splitlines() or [""])[-1]
+        if not re.fullmatch(r"/[A-Za-z0-9_./+-]{1,255}", path):
+            raise RuntimeError(f"{tool} is not installed on {alias}")
+        return path
+
+    @staticmethod
+    def ssh_hosts() -> dict[str, Any]:
+        """List the plain host names of ~/.ssh/config as suggestions; nothing connects."""
+        hosts: list[str] = []
+        try:
+            lines = pathlib.Path("~/.ssh/config").expanduser().read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            lines = []
+        for line in lines:
+            key, *names = line.replace("=", " ", 1).split() or [""]
+            if key.lower() == "host":
+                hosts += [name for name in names if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", name)]
+        return {"hosts": list(dict.fromkeys(hosts))[:50]}
+
     @with_jobs_lock
     def start_tool(self, params: dict[str, Any]) -> dict[str, Any]:
-        """Queue one job per target for an installed tool, with fixed arguments."""
+        """Queue one job per target for an installed tool, with fixed arguments.
+
+        With "ssh" the tool runs on that computer; the scope, the authorization, the arguments and
+        the time limit stay the same.
+        """
+        alias = params.get("ssh") or None
         tool = str(params.get("tool", ""))
         if tool not in tool_jobs.POLICIES:
             raise ValueError("Kuytu does not start this tool")
@@ -706,7 +763,7 @@ class KuytuDaemon:
         targets, _mappings, _hosts, _local = self._prepare_scan_targets(
             params.get("targets"), allowlist, denylist, engagement_scope)
         self._check_queue(len(targets))
-        path = shutil.which(tool)
+        path = self._remote_tool_path(alias, tool) if alias else shutil.which(tool)
         if not path:
             raise RuntimeError(f"{tool} is not installed")
         commands = []
@@ -715,6 +772,8 @@ class KuytuDaemon:
             host = (parsed.hostname or "").rstrip(".").lower()
             port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
             address = resolve_repeater_addresses(host, port, allowlist, denylist, engagement_scope)[0][4]
+            if alias and ipaddress.ip_address(address).is_loopback:
+                raise ValueError(f"On {alias} the address {host} is another computer; use the network address of the target")
             target = tool_jobs.Target(url, parsed.scheme.lower(), host, port, address)
             commands.append((url, host, tool_jobs.build_command(tool, target)))
         limiter = shutil.which("prlimit")
@@ -723,11 +782,13 @@ class KuytuDaemon:
             job_id = str(uuid.uuid4())
             job_dir = ensure_private_dir(self.scan_jobs_dir / job_id)
             command = [path, *arguments]
+            if alias:
+                command = self._ssh_command(alias, tool_jobs.remote_command(command))
             if limiter:
                 command = [limiter, f"--fsize={MAX_TOOL_OUTPUT_BYTES}", "--", *command]
             jobs.append(self._enqueue({
                 "id": job_id, "engine": tool, "profile": None, "targets": [url], "target_count": 1,
-                "hosts": [host], "command": command, "env": self._direct_env(),
+                "hosts": [host], "ssh": alias, "command": command, "env": self._direct_env(),
                 "log_path": str(job_dir / "output.txt"), "results_path": "",
                 "minutes": tool_jobs.POLICIES[tool].minutes,
             }))
@@ -978,7 +1039,7 @@ class KuytuDaemon:
             jobs.append({
                 "id": job_id, "engine": job.get("engine"), "profile": job.get("profile"),
                 "status": job.get("status"), "target_count": job.get("target_count"),
-                "hosts": job.get("hosts", []), "queued_at": job.get("queued_at"),
+                "hosts": job.get("hosts", []), "ssh": job.get("ssh"), "queued_at": job.get("queued_at"),
                 "started_at": job.get("started_at"), "reason": job.get("reason"),
                 "finished_at": job.get("finished_at"), "exit_code": job.get("exit_code"),
                 "imported_findings": job.get("imported_findings", 0),
@@ -2494,11 +2555,6 @@ class KuytuDaemon:
     def ssh_environment_probe(self, params: dict[str, Any]) -> dict[str, Any]:
         """Inspect a user-configured Kali/BlackArch SSH alias without running tools."""
         alias = params.get("alias", "")
-        if not isinstance(alias, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", alias):
-            raise ValueError("SSH alias must be a simple host alias from your SSH config.")
-        ssh = shutil.which("ssh")
-        if not ssh:
-            raise RuntimeError("OpenSSH client (ssh) is not installed locally.")
         remote_script = (
             "printf '%s\\n' '---KUYTU_OS_RELEASE---'; "
             "cat /etc/os-release; "
@@ -2509,26 +2565,7 @@ class KuytuDaemon:
             "if found=$(command -v \"$name\" 2>/dev/null); then printf '%s=%s\\n' \"$name\" \"$found\"; fi; "
             "done"
         )
-        remote_command = "sh -c " + "'" + remote_script.replace("'", "'\\''") + "'"
-        try:
-            result = subprocess.run(
-                [ssh, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
-                 "-o", "ConnectTimeout=5", "-o", "ClearAllForwardings=yes",
-                 "-o", "ForwardAgent=no", "-o", "PermitLocalCommand=no",
-                 "-o", "ProxyCommand=none", "-o", "ProxyJump=none",
-                 "-o", "PasswordAuthentication=no", "-o", "KbdInteractiveAuthentication=no",
-                 "-o", "UpdateHostKeys=no", "-o", "ControlMaster=no",
-                 "-o", "ControlPath=none", "-o", "RequestTTY=no",
-                 "--", alias, remote_command],
-                stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                timeout=10, check=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise TimeoutError("SSH connection timed out after 10 seconds.") from exc
-        if result.returncode != 0:
-            detail = (result.stderr or "SSH connection failed").strip()[:500]
-            raise RuntimeError(detail)
-        output = result.stdout or ""
+        output = self._ssh_output(alias, remote_script)
         if len(output) > 65536:
             raise RuntimeError("Remote inventory response exceeded the 64 KiB safety limit.")
         if "---KUYTU_OS_RELEASE---" not in output or "---KUYTU_TOOLS---" not in output:
@@ -2851,6 +2888,8 @@ class KuytuDaemon:
                 data = self.tools_inventory()
             elif cmd == "tools_install_plan":
                 data = self.tools_install_plan(params)
+            elif cmd == "ssh_hosts":
+                data = self.ssh_hosts()
             elif cmd == "ssh_environment_probe":
                 data = self.ssh_environment_probe(params)
             elif cmd == "tool_assist":

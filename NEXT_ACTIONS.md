@@ -58,8 +58,8 @@
 - [x] OCI imaj kataloğu için salt-okunur durum API'si ve katı çevrimdışı doğrulayıcı; 0.6.0'dan beri katalogda kökeni incelenmiş OWASP Juice Shop vardır.
 - Kali/BlackArch konteyner ve sanal makineleri yapılmayacak (karar: 2026-12-24): Kuytu zaten bu sistemlerin içinde çalışır.
 - [x] Container laboratuvarı için uygulanması zorunlu güvenlik sözleşmesi yazıldı: değişmez imaj kimliği, açık indirme onayı, host erişimi sınırı, kaynak/log kotaları, lifecycle ve mevcut Scope/engagement kapıları (`docs/LAB_SECURITY_MODEL.md`).
-- [ ] Uzak araçları çalıştırma için ayrı yetki/kapsam protokolü, süreç denetimi ve loglar.
-- [ ] Aktif araçların her biri için Scan Center ile ortak açık kapsam/yetki kapısı.
+- [x] Uzak araçları çalıştırma: Tarama sekmesinin beş aracı SSH config takma adıyla başka makinede, aynı kapsam/yetki denetimi, sabit argümanlar, süre sınırı ve işlem kaydıyla çalışır; iş bitince uzaktaki süreç de biter.
+- [x] Kuytu'nun başlattığı her araç için Scan Center ile ortak açık kapsam/yetki kapısı (`_active_scope`).
 
 ## Aşama 2B — Tarayıcı verisi içe aktarma
 
@@ -70,7 +70,8 @@
 - [x] Firefox `cookies.sqlite` salt-okunur çerez aktarımı; private browsing ve farklı konteyner çerezleri atlanır.
 - [x] Firefox yer imleri/klasörleri ve geçmişini `places.sqlite` salt-okunur kaynağından içe aktar; içe alınan yer imleri ayrı klasörde gruplanır.
 - [x] Firefox ve diğer tarayıcıların resmi parola CSV dışa aktarımlarını `LoginCSVImport` ile içe aktar; düz metin CSV uyarısı ve sonuç raporu göster.
-- [ ] Firefox `logins.json` + `key4.db` dosyalarını doğrudan NSS ile çözerek CSV gerektirmeden içe aktar.
+- [x] Firefox `logins.json` + `key4.db` dosyalarını tarayıcının kendi NSS kitaplığıyla, salt okunur açarak aktar; AES ve 3DES kayıtları, ana parola sorma. Uydurma profillerle gerçek tarayıcıda denendi.
+- [x] Chromium ailesinden kart (CVC hariç), site yakınlaştırması ve indirme listesi aktarımı.
 - [ ] Chromium v12/Secret Portal ve v20/App-Bound şifreleme biçimleri için resmi OS anahtarlığı entegrasyonu.
 - [ ] Windows/macOS için özel Chromium OS-keyring çözümleyicileri; bu platformlarda native Gecko migrator kullanılabilir.
 - [ ] Secret Service/KWallet anahtar kimliklerini gerçek Brave/Chrome/Chromium/Vivaldi/Opera/Edge profilleriyle runtime doğrula.

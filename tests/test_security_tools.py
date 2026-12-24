@@ -123,11 +123,11 @@ class SecurityToolsTests(unittest.TestCase):
              mock.patch("kuytu_daemon.subprocess.run", return_value=completed) as run:
             result = self.daemon.ssh_environment_probe({"alias": "blackarch-lab"})
             remote_command = run.call_args.args[0][-1]
-            self.assertIn("StrictHostKeyChecking=yes", run.call_args.args[0])
-            self.assertIn("ProxyCommand=none", run.call_args.args[0])
-            self.assertIn("ForwardAgent=no", run.call_args.args[0])
-            self.assertIn("ProxyJump=none", run.call_args.args[0])
-            self.assertIn("ControlMaster=no", run.call_args.args[0])
+            self.assertIn("-oStrictHostKeyChecking=yes", run.call_args.args[0])
+            self.assertIn("-oProxyCommand=none", run.call_args.args[0])
+            self.assertIn("-oForwardAgent=no", run.call_args.args[0])
+            self.assertIn("-oProxyJump=none", run.call_args.args[0])
+            self.assertIn("-oControlMaster=no", run.call_args.args[0])
             self.assertIs(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
             self.assertIn("if found=$(command -v", remote_command)
         self.assertEqual(result["family"], "arch")

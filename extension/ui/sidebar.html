@@ -130,6 +130,12 @@
           <option value="subfinder">Subfinder</option>
         </select>
         <p id="scan-tool-help" class="privacy-note" role="status"></p>
+        <div id="scan-ssh-row">
+          <label class="field-label" for="scan-ssh" data-i18n="scanSsh">SSH makinesi (boşsa bu bilgisayar)</label>
+          <input id="scan-ssh" type="text" maxlength="64" list="scan-ssh-hosts" autocomplete="off" spellcheck="false" placeholder="kali-lab">
+          <datalist id="scan-ssh-hosts"></datalist>
+          <p id="scan-ssh-help" class="privacy-note" role="status" hidden></p>
+        </div>
         <div id="scan-profile-row">
           <label class="field-label" for="scan-profile" data-i18n="scanProfile">Tarama profili</label>
           <select id="scan-profile">

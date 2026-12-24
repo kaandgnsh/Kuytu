@@ -7,6 +7,7 @@ import datetime
 import json
 import os
 import pathlib
+import shutil
 import sys
 import tempfile
 import time
@@ -23,6 +24,14 @@ case "$1" in --version|-version|-Version) [ -e "{broken}" ] && {{ echo 'Could no
 echo "args: $*"
 [ -e "{slow}" ] || exit 0
 sleep 60 & echo "child $!"; wait
+"""
+# Like sshd, the remote side has a session of its own and only sees that its input ended.
+FAKE_SSH = """#!/bin/sh
+for last; do :; done
+while [ "$1" != -- ]; do shift; done
+[ "$2" = down ] && {{ echo 'Host key verification failed.' >&2; exit 255; }}
+[ "$2" = bare ] && PATH={bare}
+exec {setsid} --wait {sh} -c "$last"
 """
 
 
@@ -155,6 +164,63 @@ class ToolJobTests(unittest.TestCase):
         self.assertIn("x6", tool_jobs.build_command("nikto", target))
         # Host names cannot start with a dash, so they cannot look like an option.
         self.assertFalse(self.start(targets=["http://-oN/"])["ok"])
+
+    def use_ssh(self):
+        ssh = pathlib.Path(self.temp.name) / "bin" / "ssh"
+        bare = pathlib.Path(self.temp.name) / "bare"
+        bare.mkdir()
+        (bare / "sh").symlink_to(shutil.which("sh"))
+        ssh.write_text(FAKE_SSH.format(setsid=shutil.which("setsid"), sh=shutil.which("sh"), bare=bare))
+        ssh.chmod(0o755)
+        self.allow(["192.0.2.1", "127.0.0.1"])
+
+    def start_remote(self, alias="kali-lab", target="http://192.0.2.1:8080/", tool="nmap"):
+        return self.daemon.handle({"id": 7, "cmd": "tool_start", "params": {"tool": tool, "targets": [target], "ssh": alias}})
+
+    def test_a_tool_runs_on_the_ssh_computer_and_ends_with_the_job(self):
+        self.use_ssh()
+        reply = self.start_remote()
+        self.assertTrue(reply["ok"], reply)
+        job_id = reply["data"]["ids"][0]
+        job = self.wait_for(lambda: self.jobs()[job_id]["status"] == "completed" and self.jobs()[job_id])
+        self.assertIn("args: -sT -sV -Pn -n --max-rate 50", job["log_tail"])
+        self.assertIn(",8080 192.0.2.1", job["log_tail"])
+        self.assertEqual(job["ssh"], "kali-lab")
+        self.assertIn("StrictHostKeyChecking=yes", " ".join(self.daemon.scan_procs[job_id]["command"]))
+        self.assertIn('"ssh": "kali-lab"', self.daemon.audit_path.read_text())
+
+        # An exec keeps the number that the script prints: this process is the tool itself.
+        tool = pathlib.Path(self.temp.name) / "bin" / "nmap"
+        tool.write_text('#!/bin/sh\necho "child $$"\nexec sleep 60\n')
+        job_id = self.start_remote()["data"]["ids"][0]
+        child = self.wait_for(lambda: [line for line in self.jobs()[job_id]["log_tail"].splitlines() if line.startswith("child ")])
+        self.daemon.stop_scan(job_id)
+        self.wait_for(lambda: not self.is_running(int(child[0].split()[1])))
+
+    def test_ssh_keeps_the_checks_and_names_the_problem(self):
+        self.use_ssh()
+        for arguments, error in (
+            ({"alias": "bare"}, "nmap is not installed on bare"),
+            ({"alias": "down"}, "SSH connection to down failed: Host key verification failed."),
+            ({"alias": "-oProxyCommand=id"}, "simple host alias"),
+            ({"alias": "lab; id"}, "simple host alias"),
+            ({"target": "http://198.51.100.7/"}, "outside the active scope"),
+            ({"target": "http://127.0.0.1/"}, "another computer"),
+            ({"tool": "sqlmap"}, "does not start this tool"),
+        ):
+            reply = self.start_remote(**arguments)
+            self.assertFalse(reply["ok"], arguments)
+            self.assertIn(error, reply["error"])
+        self.assertEqual(self.jobs(), {})
+
+    def test_ssh_suggestions_are_the_plain_names_of_the_configuration(self):
+        folder = pathlib.Path(self.temp.name) / ".ssh"
+        folder.mkdir()
+        (folder / "config").write_text("Host kali-lab other\n  User x\nhost=third\n\nHost *.example !no ?\nMatch all\n")
+        with mock.patch.dict(os.environ, {"HOME": self.temp.name}):
+            self.assertEqual(self.daemon.ssh_hosts(), {"hosts": ["kali-lab", "other", "third"]})
+        with mock.patch.dict(os.environ, {"HOME": "/nonexistent"}):
+            self.assertEqual(self.daemon.ssh_hosts(), {"hosts": []})
 
     def test_a_broken_installation_is_named(self):
         self.broken.touch()

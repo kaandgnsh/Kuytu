@@ -102,19 +102,29 @@ class UiControlTests(unittest.TestCase):
                 self.assertNotEqual(text, turkish)
 
     def test_scan_errors_have_a_turkish_text(self):
-        errors = ["PermissionError: Target a.example is outside the active scope guard",
-                  "PermissionError: Target a.example is outside the active engagement authorization",
-                  "ValueError: Malformed scan target URL or port", "ValueError: sslscan needs an https:// target",
-                  "ValueError: subfinder needs a domain name, not an IP address"]
+        # The message, and the part of it that stands in the source of the daemon.
+        errors = {
+            "PermissionError: Target a.example is outside the active scope guard": "is outside the active scope guard",
+            "PermissionError: Target a.example is outside the active engagement authorization": "is outside the active engagement authorization",
+            "ValueError: Malformed scan target URL or port": "Malformed scan target URL or port",
+            "ValueError: sslscan needs an https:// target": "needs an https:// target",
+            "ValueError: subfinder needs a domain name, not an IP address": "needs a domain name, not an IP address",
+            "RuntimeError: nmap is not installed on lab": "is not installed on {alias}",
+            "TimeoutError: SSH connection to lab timed out": "SSH connection to {alias} timed out",
+            "RuntimeError: SSH connection to lab failed: refused": "SSH connection to {alias} failed: ",
+            "ValueError: SSH alias must be a simple host alias from your SSH config.": "SSH alias must be a simple host alias from your SSH config.",
+            "ValueError: On lab the address localhost is another computer; use the network address of the target":
+                "On {alias} the address {host} is another computer; use the network address of the target",
+        }
         daemon = "".join((ROOT / "daemon" / name).read_text(encoding="utf-8") for name in ("kuytu_daemon.py", "tool_jobs.py"))
         script = "const {findingTr}=require(process.argv[1]);console.log(JSON.stringify(JSON.parse(process.argv[2]).map(findingTr)))"
         output = subprocess.run(
-            ["node", "-e", script, str(UI / "findings_tr.js"), json.dumps(errors)],
+            ["node", "-e", script, str(UI / "findings_tr.js"), json.dumps(list(errors))],
             check=True, capture_output=True, text=True,
         ).stdout
-        for error, turkish in zip(errors, json.loads(output), strict=True):
+        for (error, source), turkish in zip(errors.items(), json.loads(output), strict=True):
             with self.subTest(error=error):
-                self.assertIn(re.split(r"example |sslscan |subfinder |ValueError: M", error)[-1], daemon)
+                self.assertIn(source, daemon)
                 self.assertNotIn("Error", turkish)
 
     def test_settings_page_shows_no_untranslated_error(self):

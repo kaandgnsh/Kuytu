@@ -58,7 +58,7 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Sağ tık menüsü:** Sekme grubunda aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
 - **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı profil HTTPS-Only kullanır ve uBlock Origin'de daha çok filtre listesi açar.
 - **Gizlilik:** Mozilla telemetrisi, deneyleri, çökme bildirimi ve güncelleyicisi yoktur. Çerez bildirimleri, site izin veriyorsa reddedilir.
-- **Veri aktarımı:** Ayarlar > Veri aktarımı; Firefox ve Chromium tabanlı tarayıcılardan yer imi, geçmiş, çerez, parola ve açık sekmeler. “Brave'den her şeyi aktar” hepsini, sekme grupları ve form kayıtlarıyla birlikte tek adımda alır. Firefox parolaları CSV dosyasıyla aktarılır.
+- **Veri aktarımı:** Ayarlar > Veri aktarımı; Firefox ve Chromium tabanlı tarayıcılardan yer imi, geçmiş, çerez, parola ve açık sekmeler. “Brave'den her şeyi aktar” hepsini, sekme grupları ve form kayıtlarıyla birlikte tek adımda alır. Kartlar (güvenlik kodu hariç), site yakınlaştırmaları ve indirme listesi de gelir. Firefox parolaları doğrudan profilden okunur; ana parola varsa sorulur.
 - **İndirmeler:** Prism indirme yöneticisi paketle gelir. Prism çalışmazsa indirme tarayıcıda kalır; Tor, vekil sunucu ve konteyner sekmelerindeki indirmeler ise gerçek IP adresin görünmesin diye her zaman tarayıcıda kalır.
 - **Güncellemeler:** İmzalı; davranışı seçilebilir ve geri alınabilir. Ayrıntı: [Güncelleme ve Paketler](docs/UPDATES.md).
 - İlk kurulumda AMO üzerinden kurulacak eklentiler: **uBlock Origin**, **SponsorBlock**, **Gesturefy**, **Web Archives**, **Rein: Remove YouTube Suggestions**, **Prism Download Manager**.
@@ -76,6 +76,10 @@ Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar
 **Yetki testi:** Her rol için ayrı bir konteynerde oturum aç. Trafik listesi isteği hangi konteynerin gönderdiğini gösterir; bir isteği aç, rolleri seç ve dene. Kuytu isteği her rolle ve oturumsuz yineler, aynı yanıtı alan rolü bulgu olarak yazar. Yalnızca kapsam ve yetki kaydı içindeki hedeflerde çalışır.
 
 ![Yetki testi sonucu](docs/images/kuytu-yetki-testi.png)
+
+**SSH'taki makinede tarama:** Tarama sekmesindeki beş araç, `~/.ssh/config` içindeki bir makinede de çalışır. Kapsam, yetki, sabit argümanlar ve süre sınırı aynıdır; iş durunca o makinedeki araç da kapanır.
+
+![SSH makinesinde çalışan Nmap ve çıktısı](docs/images/kuytu-ssh-tarama.png)
 
 **Tarama:** Nuclei'nin yanında kurulu Nmap, WhatWeb, Nikto, SSLScan ve Subfinder izinli hedefte çalışır. Aracı ve hedefi seçersin; argümanlar sabittir, süre ve çıktı sınırlıdır. Aynı anda iki iş yürür, kalanı sırada bekler ve her iş durdurulabilir. Her etkin işlem, yalnızca senin okuyabildiğin işlem kaydına yazılır. Parola deneyen ya da açıktan yararlanan araçları (Hydra, SQLmap, Metasploit) Kuytu çalıştırmaz.
 

@@ -12,6 +12,7 @@ only shows an example for those.
 from __future__ import annotations
 
 import ipaddress
+import shlex
 from typing import NamedTuple
 
 # Common services; the port of the target URL is added.
@@ -44,6 +45,18 @@ POLICIES = {
     "subfinder": ToolPolicy(("-version", "-duc"), 10, "domain"),
 }
 
+# Runs a tool on another computer. The tool must not outlive the job: when the connection ends,
+# the input of this script ends too, and the watcher stops the tool.
+REMOTE_SCRIPT = '''exec 3<&0
+{command} </dev/null &
+tool=$!
+{{ cat <&3; kill "$tool"; }} >/dev/null 2>&1 &
+watcher=$!
+wait "$tool"
+code=$?
+kill "$watcher" 2>/dev/null
+exit "$code"'''
+
 # Programs with a window of their own. They start without a target.
 WINDOW_TOOLS = ("wireshark", "burpsuite", "zaproxy")
 
@@ -54,6 +67,11 @@ def _is_ip(host: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+def remote_command(command: list[str]) -> str:
+    """Return the text that ssh hands to the login shell of the other computer."""
+    return "exec sh -c " + shlex.quote(REMOTE_SCRIPT.format(command=shlex.join(command)))
 
 
 def build_command(tool: str, target: Target) -> list[str]:

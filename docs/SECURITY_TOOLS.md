@@ -24,7 +24,7 @@ Wireshark, Burp Suite and ZAP have a window of their own. When they are installe
 
 ## Remote Kali / BlackArch inventory over SSH
 
-The Tools panel can inspect a remote Linux environment through a host alias already defined in the user's `~/.ssh/config`. The local daemon invokes OpenSSH with `BatchMode=yes`, `StrictHostKeyChecking=yes`, a short connection timeout and forwarding disabled. Host aliases are restricted to simple characters; credentials and private keys are never collected or persisted by Kuytu. The remote command is fixed and read-only: it reads `/etc/os-release` and checks whether curated executable names are present in PATH. It does not install packages, launch scanners, execute user-supplied shell text, or create a persistent session.
+The Tools panel can inspect a remote Linux environment through a host alias already defined in the user's `~/.ssh/config`. The local daemon invokes OpenSSH with `BatchMode=yes`, `StrictHostKeyChecking=yes`, a short connection timeout and forwarding disabled. Host aliases are restricted to simple characters; credentials and private keys are never collected or persisted by Kuytu. The command of this check is fixed and read-only: it reads `/etc/os-release` and checks whether curated executable names are present in PATH. It does not install packages, launch scanners, execute user-supplied shell text, or create a persistent session.
 
 Example SSH config entry (replace the documentation IP and key path with your own values):
 
@@ -38,7 +38,7 @@ Host kali-lab
 
 Before using the panel, connect once with `ssh kali-lab` and verify the displayed host-key fingerprint against the VM console or another trusted channel. Do not accept an unexpected host-key change.
 
-This is an SSH inventory probe, not a VM manager or interactive remote shell. The user must provision the Kali/BlackArch VM, configure SSH access and verify its host key independently. Remote package installation and remote tool execution remain disabled.
+This is neither a VM manager nor a remote shell. The user must provision the machine, configure SSH access and verify its host key independently. Kuytu installs no package there. The Scan tab can start its five tools there; see [Scans over SSH](#scans-over-ssh).
 
 ## Tool Assistant
 
@@ -67,6 +67,17 @@ Two jobs run at the same time; up to 20 more wait. **Stop** ends a waiting job o
 Nmap and SSLScan get the address that was checked. WhatWeb and Nikto get the name and look it up again, so a name server that changes its answer in between could lead them elsewhere.
 
 Tools that guess passwords or exploit a finding (Hydra, SQLmap, Metasploit and others) are left out on purpose. The panel shows an example for those.
+
+### Scans over SSH
+
+With a host alias in **SSH computer**, a tool of the table runs on that computer. Nuclei does not, because it needs the local container.
+
+- The scope, the engagement record, the fixed arguments, the queue and the limits for time and output are the same. The activity log also names the alias.
+- The SSH options are those of the environment check: a known host key, a key instead of a password, no forwarding. `ProxyJump` and `ProxyCommand` are off, so the computer must be reachable directly.
+- The tool must be in the PATH of that computer. Kuytu runs no other command there.
+- Kuytu refuses loopback targets, because `127.0.0.1` is another computer there. A private address such as `192.168.1.10` can also be another machine in the network of that computer; authorize the one that you mean.
+- Nmap and SSLScan get the address that this computer checked. WhatWeb, Nikto and Subfinder get the name, and the other computer looks it up.
+- The tool ends when the job is stopped, when its time is over and when Kuytu closes, because its connection ends then.
 
 ### Activity log
 

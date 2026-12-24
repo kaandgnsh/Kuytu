@@ -105,7 +105,13 @@ const FINDINGS_TR_PATTERNS = [
   [/^(?:\w+: )?Target (.+) is outside the active engagement authorization$/, (m) => `${m[1]} yetki kaydının kapsamında değil`],
   [/^(?:\w+: )?Malformed scan target URL or port$/, () => 'hedefin adresi ya da portu bozuk'],
   [/^(?:\w+: )?(\w+) needs an https:\/\/ target$/, (m) => `${m[1]} https:// ile başlayan bir hedef ister`],
-  [/^(?:\w+: )?(\w+) needs a domain name, not an IP address$/, (m) => `${m[1]} IP değil alan adı ister`]
+  [/^(?:\w+: )?(\w+) needs a domain name, not an IP address$/, (m) => `${m[1]} IP değil alan adı ister`],
+  [/^(?:\w+: )?(\S+) is not installed on (\S+)$/, (m) => `${m[1]}, ${m[2]} makinesinde kurulu değil`],
+  [/^(?:\w+: )?SSH connection to (\S+) timed out$/, (m) => `${m[1]} makinesi SSH isteğine yanıt vermedi`],
+  [/^(?:\w+: )?SSH connection to (\S+) failed: (.+)$/s, (m) => `${m[1]} makinesine SSH ile bağlanılamadı: ${m[2]}`],
+  [/^(?:\w+: )?SSH alias must be a simple host alias from your SSH config\.$/, () => 'SSH makinesi, ~/.ssh/config içindeki kısa ad olmalı'],
+  [/^(?:\w+: )?On (\S+) the address (\S+) is another computer; use the network address of the target$/,
+    (m) => `${m[2]} adresi ${m[1]} üzerinde o makinenin kendisidir; hedefin ağ adresini yaz`]
 ];
 /** Return the Turkish form of a daemon text; unknown text stays as it is. */
 function findingTr(text) {

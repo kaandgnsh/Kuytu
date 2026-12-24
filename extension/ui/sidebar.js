@@ -33,7 +33,7 @@ const TEXT = {
     noRepeaterBody:'Yanıt gövdesi yok veya redaksiyon nedeniyle gösterilmiyor.',
     scanCenter:'Tarama',scanTitle:'Yetkili tarama',scanHint:'Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır.',
     scanGuardRequired:'Pentest modu, kapsam koruması ve geçerli yetki kaydı gerekli.',scanGuardReady:'Yetki ve kapsam doğrulandı.',
-    scanTool:'Araç',scanOutput:'Aracın çıktısı',scanReason:'Neden: {reason}',scanToolMissing:'Bu araç kurulu değil. Kurulum komutunu Araçlar sekmesi hazırlar.',scanToolBroken:'Bu araç kurulu ama açılmıyor: {problem}',
+    scanTool:'Araç',scanSsh:'SSH makinesi (boşsa bu bilgisayar)',scanSshHelp:'{tool} bu bilgisayarda değil, {host} üzerinde çalışır; sonuç burada görünür. Hedef olarak o makineden görünen ağ adresini yaz.',scanOutput:'Aracın çıktısı',scanReason:'Neden: {reason}',scanToolMissing:'Bu araç kurulu değil. Kurulum komutunu Araçlar sekmesi hazırlar.',scanToolBroken:'Bu araç kurulu ama açılmıyor: {problem}',
     scanHelp_nuclei:'Bilinen açıkları şablonlarla arar. Docker gerektirir; resmi imaj sınırlı hız ve kaynakla çalışır. DoS, fuzz ve intrusive şablonlar hariçtir. Sonuçları elle doğrula.',
     scanHelp_nmap:'Hedefin yaygın 47 portuna ve adresteki porta bakar, açık servislerin sürümünü yazar. Yavaş tutulur (saniyede 50 paket), en çok 20 dakika sürer.',
     scanHelp_whatweb:'Tek istekle sitenin hangi yazılımları kullandığını tahmin eder. Yönlendirme izlemez.',
@@ -90,7 +90,7 @@ const TEXT = {
     noRepeaterBody:'No response body or it is hidden by redaction.',
     scanCenter:'Scan',scanTitle:'Authorized scan',scanHint:'Only HTTP(S) targets covered by the active scope and dated authorization can be scanned.',
     scanGuardRequired:'Pentest mode, scope enforcement and a current engagement authorization are required.',scanGuardReady:'Authorization and scope checks passed.',
-    scanTool:'Tool',scanOutput:'Output of the tool',scanReason:'Reason: {reason}',scanToolMissing:'This tool is not installed. The Tools tab prepares the install command.',scanToolBroken:'This tool is installed but does not start: {problem}',
+    scanTool:'Tool',scanSsh:'SSH computer (empty means this one)',scanSshHelp:'{tool} runs on {host}, not on this computer; the result appears here. Enter the network address of the target as {host} sees it.',scanOutput:'Output of the tool',scanReason:'Reason: {reason}',scanToolMissing:'This tool is not installed. The Tools tab prepares the install command.',scanToolBroken:'This tool is installed but does not start: {problem}',
     scanHelp_nuclei:'Looks for known weaknesses with templates. Needs Docker; the official image runs with limited rate and resources. DoS, fuzz and intrusive templates are left out. Verify the results by hand.',
     scanHelp_nmap:'Checks 47 common ports and the port of the address, and writes the versions of open services. Kept slow (50 packets a second), 20 minutes at most.',
     scanHelp_whatweb:'Guesses with one request which software a site uses. Follows no redirects.',
@@ -253,14 +253,23 @@ async function loadToolPolicies() {
     console.error(error);
   }
   updateScanAvailability();
+  daemon('ssh_hosts').then(({ hosts }) => $('scan-ssh-hosts').replaceChildren(...hosts.map((host) => new Option(host, host))), console.error);
+}
+// Nuclei runs in a local container.
+function scanSshHost() {
+  return $('scan-tool').value === 'nuclei' ? '' : $('scan-ssh').value.trim();
 }
 function updateScanAvailability() {
   const scopeReady = isScopeReady();
   const authorized = Boolean(lastEngagementStatus && lastEngagementStatus.active);
   const ready = scopeReady && authorized;
   const tool = $('scan-tool').value;
+  const host = scanSshHost();
   const policy = toolPolicies[tool];
-  const broken = policy && !policy.works;
+  const broken = !host && policy && !policy.works;
+  $('scan-ssh-row').hidden = tool === 'nuclei';
+  $('scan-ssh-help').hidden = !host;
+  $('scan-ssh-help').textContent = host ? t('scanSshHelp', { tool: $('scan-tool').selectedOptions[0].text, host }) : '';
   $('scan-profile-row').hidden = tool !== 'nuclei';
   $('scan-tool-help').textContent = !broken ? t('scanHelp_' + tool)
     : policy.installed ? t('scanToolBroken', { problem: policy.problem || '—' }) : t('scanToolMissing');
@@ -572,7 +581,7 @@ async function loadAudit() {
       heading.appendChild(make('strong', 'entry-title', name));
       if (state) heading.appendChild(make('span', 'severity', state));
       card.append(heading, make('p', 'entry-meta', new Date(entry.ts).toLocaleString(language)));
-      const detail = [entry.url || (entry.targets || entry.scope || []).join(', '), entry.error || (entry.reason !== 'user' && entry.reason && daemonReason(entry.reason))].filter(Boolean).join(' · ');
+      const detail = [entry.url || (entry.targets || entry.scope || []).join(', '), entry.ssh && 'SSH: ' + entry.ssh, entry.error || (entry.reason !== 'user' && entry.reason && daemonReason(entry.reason))].filter(Boolean).join(' · ');
       if (detail) card.appendChild(make('p', 'entry-meta', detail));
       return card;
     }));
@@ -596,7 +605,7 @@ function renderScanJob(job) {
     })));
   }
   if (Array.isArray(job.hosts) && job.hosts.length) {
-    card.appendChild(make('p', 'entry-meta', job.hosts.join(', ')));
+    card.appendChild(make('p', 'entry-meta', job.hosts.join(', ') + (job.ssh ? ' · SSH: ' + job.ssh : '')));
   }
   if (job.unreachable?.length) card.appendChild(make('p', 'message error', t('scanUnreachable', { hosts: job.unreachable.join(', ') })));
   if (job.reason && job.reason !== 'user') card.appendChild(make('p', 'message error', t('scanReason', { reason: daemonReason(job.reason) })));
@@ -659,7 +668,7 @@ async function startScan() {
     const tool = $('scan-tool').value;
     const result = tool === 'nuclei'
       ? await daemon('scan_start', { profile: $('scan-profile').value, targets })
-      : await daemon('tool_start', { tool, targets });
+      : await daemon('tool_start', { tool, targets, ssh: scanSshHost() });
     showMessage(t(result.status === 'queued' ? 'scanQueued' : 'scanStarted'));
     await refreshScans();
   } catch (error) {
@@ -950,7 +959,7 @@ async function probeSecuritySsh() {
     $('security-ssh-tools').hidden = false;
     showMessage(tr('Uzak ortam envanteri alındı; hiçbir güvenlik aracı çalıştırılmadı.'));
   } catch (error) {
-    $('security-ssh-result').textContent = tr('Bağlantı başarısız: ') + (error.message || String(error));
+    $('security-ssh-result').textContent = tr('Bağlantı başarısız: ') + daemonText(error.message || error);
     showMessage(tr('SSH bağlantısı kurulamadı.'), true);
   }
 }
@@ -1070,6 +1079,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
   $('tab-scanner').addEventListener('click', () => { setPane('scanner'); void loadToolPolicies(); });
   $('scan-tool').addEventListener('change', updateScanAvailability);
+  $('scan-ssh').addEventListener('input', updateScanAvailability);
   $('audit-log').addEventListener('toggle', loadAudit);
   $('tab-tools').addEventListener('click', () => { setPane('tools'); refreshToolsPane(); });
   $('refresh-tools').addEventListener('click', refreshTools);

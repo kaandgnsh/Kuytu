@@ -110,7 +110,7 @@ The bug button in the toolbar opens the **security panel** beside a page: captur
 
 In the pentest profile, the **access test** repeats a captured request as other containers and without a session, and reports each role that gets the same answer. See [Security Tools](docs/SECURITY_TOOLS.md#access-test).
 
-The Scan tab runs Nuclei and the installed Nmap, WhatWeb, Nikto, SSLScan and Subfinder against allowed targets. The arguments are fixed, two jobs run at a time, and each job can be stopped. Every active test is written to an activity log. To practise, the Tools tab starts OWASP Juice Shop in a Docker network without internet access; see its [limits](docs/LAB_SECURITY_MODEL.md).
+The Scan tab runs Nuclei and the installed Nmap, WhatWeb, Nikto, SSLScan and Subfinder against allowed targets. The arguments are fixed, two jobs run at a time, and each job can be stopped. The five installed tools can also run on a computer from `~/.ssh/config`, with the same checks. Every active test is written to an activity log. To practise, the Tools tab starts OWASP Juice Shop in a Docker network without internet access; see its [limits](docs/LAB_SECURITY_MODEL.md).
 
 ![A practice target in the panel and on the page](docs/images/kuytu-alistirma-hedefi.png)
 
