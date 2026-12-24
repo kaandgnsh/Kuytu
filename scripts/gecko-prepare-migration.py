@@ -15,6 +15,7 @@ LOCK = ROOT / "gecko" / "UPSTREAM.lock"
 SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-migration.js"): ROOT / "gecko" / "app" / "KuytuMigration.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-ui.js"): ROOT / "gecko" / "app" / "kuytu-ui.js",
+    pathlib.Path("browser/base/content/kuytu-security.svg"): ROOT / "gecko" / "app" / "kuytu-security.svg",
     pathlib.Path("browser/base/content/kuytu-split-view.js"): ROOT / "gecko" / "app" / "kuytu-split-view.js",
     pathlib.Path("browser/base/content/kuytu-split-view.css"): ROOT / "gecko" / "app" / "kuytu-split-view.css",
     pathlib.Path("browser/base/content/kuytu-settings.sys.mjs"): ROOT / "gecko" / "app" / "KuytuSettings.sys.mjs",

@@ -162,9 +162,19 @@ function bindActions() {
   byId("all-settings").addEventListener("click", () =>
     openTab("about:preferences", Services.scriptSecurityManager.getSystemPrincipal()));
   const kuytu = WebExtensionPolicy.getByID("kuytu@kuytu.local")?.extension;
-  byId("open-connection").disabled = !kuytu;
-  byId("open-connection").addEventListener("click", () =>
-    openTab(kuytu.baseURI.resolve("ui/connection.html"), kuytu.principal));
+  for (const [id, page] of [
+    ["open-connection", "ui/connection.html"],
+    ["open-security", "ui/sidebar.html"],
+    ["open-scope", "ui/options.html#pentest-settings"],
+  ]) {
+    byId(id).disabled = !kuytu;
+    byId(id).addEventListener("click", () => openTab(kuytu.baseURI.resolve(page), kuytu.principal));
+  }
+  // The targets belong to the pentest profile.
+  const pentest = Services.env.get("KUYTU_MODE") === "pentest";
+  byId("security-scope").hidden = !pentest;
+  byId("security-mode").hidden = pentest;
+  byId("open-pentest").addEventListener("click", () => byId("modes").querySelector('[data-mode="pentest"] button').click());
   byId("import-data").addEventListener("click", () =>
     browserWindow().document.getElementById("kuytu-import-browser-data").doCommand());
   byId("kuytu-version").textContent = kuytu?.version ?? "";

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.1 — Security tools in sight, named groups (not stable)
+
+### Added
+- The security panel has a toolbar button, a main menu item and its own section on the settings page. The first start of the pentest mode opens it. Before, only the hidden sidebar led to it.
+- The panel shows what is still missing before a test: targets, the permission record, the capture and the HTTPS certificate. It starts and stops the capture, and it opens the pentest mode.
+- "Change the name and color of the group…" in the tab menu; a double click on the group label opens the same editor.
+
+### Changed
+- The panel follows the captured traffic and running scans by itself.
+- A tab group without a name shows "Unnamed" instead of an empty label.
+- In the group editor you can pick a color first and then type the name.
+
+### Fixed
+- The import from Chromium browsers lost the names and colors of tab groups. Importing the session again names the groups that are still open.
+- A scan whose target did not answer looked like a clean result. The panel now names these targets.
+- The panel did not fit into a narrow sidebar.
+
 ## 0.5.0 — One application, own settings (not stable)
 
 ### Added

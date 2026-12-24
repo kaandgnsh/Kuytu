@@ -63,7 +63,7 @@
 - [x] Nmap, Masscan, Wireshark, Burp Suite, OWASP ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei, Nikto, WhatWeb, TLS/DNS/OSINT, Greenbone, ClamAV ve Docker ikili keşfi.
 - [x] Eksik araçlar için APT/Pacman kurulum komutu önizlemesi; otomatik sudo/paket kurulumu yok.
 - [x] Hydra için yalnızca loopback hedefli, placeholder kullanan, çalıştırılmayan laboratuvar komut yardımcısı.
-- [x] Dağıtım/araç kataloğu, Hydra Lab Helper ve genel Araç Yardımcısı için Security Tools paneli.
+- [x] Dağıtım/araç kataloğu, Hydra yardımcısı ve genel Araç Yardımcısı için güvenlik paneli.
 - [x] Araçlara özel rehber ve güvenli başlangıç komutu önizlemeleri; aktif ağ örnekleri loopback ile sınırlı, hiçbir komut çalıştırılmaz.
 - [x] Debian/Arch paket adı eşlemeleri ve BlackArch deposu etkin değilse uyarı.
 - [x] Yerel dpkg/pacman veritabanından kurulu paket sürümünü gösterme.
@@ -147,6 +147,8 @@
 **0.4.0 ile denenenler (2026-12-23):** yapıştırma koruması (elle kopyalama, `copy` olayı, `writeText`, `write`, aynı kökenli ve kum havuzlu çerçeve, izin hatırlama, kapatma), eklenti bekçisi (yerel deneme eklentisiyle sahip değişimi, sessiz yetki, onaylama, kaldırma), yetki testi (yerel sunucuda iki rolle HTTP ve HTTPS, gzip, veri değiştiren istek), sekme notu ve pencere başlığı. Eklenti bekçisi, gerçekten el değiştirmiş bir Mozilla eklentisiyle denenmedi.
 
 **0.5.0 ile denenenler (2026-12-24):** dört sekmeli ayrık görünüm (ekleme, çıkarma, sürükleme, çizgiler, yeniden açılış), sekme gruplarının iki temada kontrastı (en az 5,1:1), yeni sekme görselinin hazır gelmesi, site logoları, ayarlar sayfası, Ctrl+Shift+N, gizli pencerede HTTP, SOCKS5 ve gerçek Tor bağlantısı (kopunca doğrudan bağlantıya geçilmediği sayaçlı proxy ile ölçüldü), beş açılış biçiminde YouTube videosu ve gerçek bir Brave profilinden aktarım. Denemeler Xvfb üzerinde yapıldı; KDE Wayland oturumunda denenmedi.
+
+**0.5.1 ile denenenler (2026-12-24):** ekransız gerçek bir KWin/Wayland oturumunda gerçek fare ve klavye olaylarıyla; sekmeyi sürükleyerek gruplama, önce renk sonra ad verme, etikete çift tıklama, sekme menüsünden yeniden adlandırma, grup adları ve renkleriyle Chromium oturumu aktarma ve adsız kalan grupları yeniden aktarımla onarma; güvenlik panelini düğmeden, ana menüden, ayarlardan ve Pentest kipinin ilk açılışında açma; hedef, yetki kaydı, sertifika, HTTP ve HTTPS yakalama, bulgular, Repeater ve yerel sunucuya karşı baştan sona bir hızlı tarama.
 
 **Paketler:** 0.3.0 ile denendi, 0.4.x ve 0.5.x paketleri henüz üretilmedi. Kullanıcı kurulumu, Arch paketi ve Flatpak normal ve sıkı kipte açıldı. AppImage açılıyor ve yerel hizmete bağlanıyor; dış ağ bağlantısı, deneme makinesindeki güvenlik duvarı yüzünden denenemedi.
 

@@ -29,6 +29,7 @@ import shutil
 import signal
 import socket
 import sqlite3
+import ssl
 import struct
 import subprocess
 import tempfile
@@ -48,7 +49,8 @@ import proxy_addon  # noqa: E402
 import lab_images  # noqa: E402
 from scope import host_in_scope  # noqa: E402
 
-DAEMON_VERSION = "0.5.0"
+DAEMON_VERSION = "0.5.1"
+PENTEST_CA_NAME = "Kuytu Pentest Interception CA"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
 SAFE_REPLY_BYTES = 920 * 1024
 
@@ -726,6 +728,12 @@ class KuytuDaemon:
             path = pathlib.Path(str(job.get("log_path", "")))
             try:
                 if path.is_file():
+                    if job.get("status") != "running" and "unreachable" not in job:
+                        # Nuclei ends without an error when no target answered; that is not a clean result.
+                        job["unreachable"] = sorted(set(re.findall(
+                            r"Skipped (\S+) from target list as found unresponsive",
+                            path.read_text(encoding="utf-8", errors="replace"),
+                        )))
                     with path.open("rb") as stream:
                         stream.seek(max(0, path.stat().st_size - 4096))
                         log_tail = stream.read().decode("utf-8", errors="replace")
@@ -737,6 +745,7 @@ class KuytuDaemon:
                 "hosts": job.get("hosts", []), "started_at": job.get("started_at"),
                 "finished_at": job.get("finished_at"), "exit_code": job.get("exit_code"),
                 "imported_findings": job.get("imported_findings", 0),
+                "unreachable": job.get("unreachable", []),
                 "log_tail": proxy_addon.redact_text(log_tail)[-3000:],
             })
         jobs.sort(key=lambda item: str(item.get("started_at") or ""), reverse=True)
@@ -858,10 +867,23 @@ class KuytuDaemon:
             "capture_db": str(self.capture_db),
             "ca_cert_exists": ca_pem.exists(),
             "ca_cert_path": str(ca_pem),
+            "ca_installed": self._ca_installed(ca_pem),
             "state": self._load_proxy_state(),
         }
 
     # ---- Pentest CA install (strictly isolated) ----
+
+    @staticmethod
+    def _ca_installed(ca_pem: pathlib.Path) -> bool:
+        """Tell whether the open pentest profile trusts the certificate that the proxy uses now."""
+        database = pathlib.Path(os.environ.get("KUYTU_PROFILE", "")) / "cert9.db"
+        certutil = shutil.which("certutil")
+        if os.environ.get("KUYTU_MODE") != "pentest" or not certutil or not database.is_file() or not ca_pem.is_file():
+            return False
+        stored = subprocess.run(
+            [certutil, "-L", "-n", PENTEST_CA_NAME, "-r", "-d", f"sql:{database.parent}"], capture_output=True
+        )
+        return stored.returncode == 0 and stored.stdout == ssl.PEM_cert_to_DER_cert(ca_pem.read_text())
 
     def install_pentest_ca(self, profile_dir: str) -> dict[str, Any]:
         p = pathlib.Path(profile_dir).expanduser().resolve()
@@ -887,15 +909,14 @@ class KuytuDaemon:
                 capture_output=True,
                 text=True,
             )
-        cert_name = "Kuytu Pentest Interception CA"
         existing = subprocess.run(
-            [certutil, "-L", "-n", cert_name, "-d", f"sql:{p}"],
+            [certutil, "-L", "-n", PENTEST_CA_NAME, "-d", f"sql:{p}"],
             capture_output=True,
             text=True,
         )
         if existing.returncode == 0:
             subprocess.run(
-                [certutil, "-D", "-n", cert_name, "-d", f"sql:{p}"],
+                [certutil, "-D", "-n", PENTEST_CA_NAME, "-d", f"sql:{p}"],
                 check=True,
                 capture_output=True,
                 text=True,
@@ -903,7 +924,7 @@ class KuytuDaemon:
         subprocess.run(
             [
                 certutil, "-A",
-                "-n", cert_name,
+                "-n", PENTEST_CA_NAME,
                 "-t", "C,,",
                 "-i", str(ca_pem),
                 "-d", f"sql:{p}",
@@ -2281,6 +2302,19 @@ class KuytuDaemon:
                 "port": port, "command": command,
                 "warning": "Loopback-only command preview for an isolated lab; Kuytu never executes Hydra."}
 
+    @staticmethod
+    def open_pentest() -> dict[str, Any]:
+        """Start the browser with its separate pentest profile."""
+        launcher = os.environ.get("KUYTU_LAUNCHER", "")
+        if not os.access(launcher, os.X_OK):
+            raise RuntimeError("Open the pentest mode from the context menu of the Kuytu icon")
+        subprocess.Popen(
+            [launcher, "--mode", "pentest"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return {"started": True}
+
     # ---- Command dispatcher ----
 
     def handle(self, req: dict[str, Any]) -> dict[str, Any]:
@@ -2293,6 +2327,8 @@ class KuytuDaemon:
             if cmd == "ping":
                 data = {"pong": True, "version": DAEMON_VERSION, "pid": os.getpid(), "time_utc": utc_now_iso(),
                         "mode": os.environ.get("KUYTU_MODE"), "profile_dir": os.environ.get("KUYTU_PROFILE")}
+            elif cmd == "open_pentest":
+                data = self.open_pentest()
             elif cmd == "power_status":
                 data = read_linux_power_status()
             elif cmd == "status":

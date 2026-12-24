@@ -318,6 +318,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     await loadScopeAndEngagement();
     await loadPowerAndMediaSettings();
+    // The sections above grew after the browser had scrolled to the address.
+    if (location.hash === '#pentest-settings') $('pentest-settings').scrollIntoView();
   } catch (error) {
     $('message').textContent = t('failed', { e: error.message || error });
     $('message').classList.add('error');

@@ -2,6 +2,8 @@
 // English texts of the Security Tools pane, keyed by the Turkish text that the page or the daemon shows.
 // eslint-disable-next-line no-unused-vars
 const TOOLS_EN = {
+  'Güvenlik araçları': 'Security tools',
+  'Hydra yardımcısı': 'Hydra helper',
   'Kali Linux / BlackArch / Arch / Debian araçlarını algılar. Kurulum komutları yalnızca önizlenir.': 'Detects Kali Linux / BlackArch / Arch / Debian tools. Install commands are only previewed.',
   'Yenile': 'Refresh',
   'Dağıtım algılanıyor…': 'Detecting distribution…',

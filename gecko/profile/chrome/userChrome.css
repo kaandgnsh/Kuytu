@@ -96,6 +96,8 @@ tab-group {
   color: light-dark(color-mix(in oklab, var(--kuytu-group) 62%, var(--kuytu-text)), color-mix(in oklab, var(--kuytu-group) 80%, var(--kuytu-text))) !important;
   transition: background-color 150ms !important;
 }
+/* Firefox writes a zero width space for an empty name. */
+tab-group[label="\200b"] .tab-group-label::before { content: var(--kuytu-unnamed-group); font-style: italic; }
 .tab-group-label:hover { background: color-mix(in oklab, var(--kuytu-group) 36%, var(--kuytu-bg)) !important; }
 .tab-group-label-hover-highlight { padding: 0 !important; background: none !important; box-shadow: none !important; }
 #tabbrowser-tabs[tablist-has-focus] .tab-group-label.tablist-keyboard-focus { outline: 2px solid AccentColor !important; outline-offset: 1px !important; }
@@ -143,6 +145,8 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
   .tab-group-label { padding-inline: 0 !important; }
   .tab-group-label-hover-highlight::after { display: none !important; }
 }
+
+#kuytu-security-button { list-style-image: url("chrome://browser/content/kuytu-security.svg"); }
 
 /* Address bar */
 #nav-bar { padding-block: 4px !important; }

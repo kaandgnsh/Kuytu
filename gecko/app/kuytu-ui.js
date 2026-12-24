@@ -96,6 +96,8 @@
         document.getElementById("kuytu-site-permissions").doCommand()),
       button("kuytu-appmenu-protections", turkish ? "Korumalar" : "Protections", () =>
         document.getElementById("kuytu-protections").doCommand()),
+      button("kuytu-appmenu-security", turkish ? "Güvenlik paneli" : "Security panel", () =>
+        document.getElementById("kuytu-security-panel").doCommand()),
       button("kuytu-appmenu-import", turkish ? "Başka tarayıcıdan veri aktar…" : "Import from another browser…", () =>
         document.getElementById("kuytu-import-browser-data").doCommand())
     );
@@ -150,6 +152,28 @@
     document.getElementById("menu_ToolsPopup").append(item);
   };
 
+  const SECURITY_PANEL = "kuytu_kuytu_local-sidebar-action";
+
+  // The module of the settings page runs once; the button belongs to all windows.
+  const addSecurityPanel = async () => {
+    const item = document.createXULElement("menuitem");
+    item.id = "kuytu-security-panel";
+    item.setAttribute("label", turkish ? "Güvenlik paneli" : "Security panel");
+    item.addEventListener("command", () => SidebarController.toggle(SECURITY_PANEL));
+    document.getElementById("menu_ToolsPopup").append(item);
+
+    // The first pentest window shows where the tools are.
+    const SHOWN = "kuytu.security.panelShown";
+    if (Services.env.get("KUYTU_MODE") !== "pentest" || Services.prefs.getBoolPref(SHOWN, false)) return;
+    // The last session also restores whether a sidebar was open.
+    await SessionStore.promiseAllWindowsRestored;
+    while (!SidebarController.sidebars.has(SECURITY_PANEL)) {
+      await new Promise(resolve => window.addEventListener("SidebarItemAdded", resolve, { once: true }));
+    }
+    await SidebarController.show(SECURITY_PANEL);
+    Services.prefs.setBoolPref(SHOWN, true);
+  };
+
   // The style sheet shows this number on a closed tab group.
   const countGroupTabs = () => {
     const update = ({ target }) => {
@@ -160,6 +184,49 @@
     for (const type of ["TabGroupCreate", "TabGrouped", "TabUngrouped", "TabClose", "TabGroupCollapse"]) {
       gBrowser.tabContainer.addEventListener(type, update);
     }
+  };
+
+  // The engine opens the name and color of a group only with a right click on its label.
+  const addGroupEditing = () => {
+    const editor = gBrowser.tabGroupMenu;
+    document.documentElement.style.setProperty("--kuytu-unnamed-group", turkish ? '"Adsız"' : '"Unnamed"');
+    // The first click folds the group, which can move its label away from the second click.
+    let pressed = null;
+    gBrowser.tabContainer.addEventListener("mousedown", event => {
+      if (event.button) return;
+      if (event.detail === 1) {
+        const group = event.target.closest?.(".tab-group-label")?.group;
+        pressed = group && { group, collapsed: group.collapsed };
+      } else if (event.detail === 2 && pressed) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+    // Two clicks between two tabs would also change the size of the window.
+    gBrowser.tabContainer.addEventListener("mouseup", event => {
+      if (!event.button && event.detail === 2 && pressed) event.preventDefault();
+    }, true);
+    gBrowser.tabContainer.addEventListener("click", event => {
+      if (event.button || event.detail !== 2 || !pressed) return;
+      event.stopPropagation();
+      pressed.group.collapsed = pressed.collapsed;
+      editor.openEditModal(pressed.group);
+    }, true);
+
+    const item = document.createXULElement("menuitem");
+    item.id = "kuytu-edit-tab-group";
+    item.setAttribute("label", turkish ? "Grubun adını ve rengini değiştir…" : "Change the name and color of the group…");
+    item.addEventListener("command", () => editor.openEditModal(TabContextMenu.contextTab.group));
+    document.getElementById("context_ungroupTab").before(item);
+    const menu = document.getElementById("tabContextMenu");
+    menu.addEventListener("popupshowing", event => {
+      if (event.target === menu) item.hidden = !TabContextMenu.contextTab.group;
+    });
+
+    // A color picked with the mouse took the focus, and the name typed after it was lost.
+    editor.addEventListener("click", event => {
+      if (event.detail && event.target.matches(".tab-group-editor-swatches input")) editor.querySelector("#tab-group-name").focus();
+    });
   };
 
   // A page prepared before the new tab address changed must not be opened later.
@@ -223,6 +290,7 @@
     applyDefaultLayout();
     addPrivateWindowKey();
     countGroupTabs();
+    addGroupEditing();
     renewPreparedPage();
     addVerticalTabsItem();
     addSettingsItem("kuytu-site-permissions", turkish ? "Site izinleri" : "Site permissions", "permissions");
@@ -231,6 +299,7 @@
     addMainMenuItems();
     watchTitlePrefs();
     nameMode();
+    addSecurityPanel().catch(error => console.error("Kuytu: the security panel did not open.", error));
     startGuards().catch(error => console.error("Kuytu: a protection did not start.", error));
     confirmBuiltinAddons().catch(error => console.error("Kuytu: add-on defaults were not saved.", error));
   }, { once: true });

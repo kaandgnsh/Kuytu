@@ -38,4 +38,11 @@ const parts = (text) => text.match(/PARTS = (\{ search.*?\});/)[1];
 assert.equal(parts(scripts[0]), parts(newTabScripts), 'the defaults of the two pages differ');
 for (const part of all(html, /data-part="([^"]+)"/g)) assert.ok(parts(scripts[0]).includes(`${part}:`), part);
 
+// The button opens the sidebar page of the Kuytu add-on; Firefox makes this name from the id of the add-on.
+const manifest = JSON.parse(read('../extension/manifest.json'));
+const widget = manifest.browser_specific_settings.gecko.id.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+assert.ok(read('app/kuytu-ui.js').includes(`"${widget}-sidebar-action"`));
+assert.ok(read('profile/chrome/userChrome.css').includes('content/kuytu-security.svg'));
+assert.ok(read('../scripts/gecko-prepare-migration.py').includes('content/kuytu-security.svg'));
+
 console.log('settings page tests passed');

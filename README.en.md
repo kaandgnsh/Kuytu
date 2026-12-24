@@ -104,6 +104,10 @@ Tools > Protections controls four more features:
 
 ![The clipboard check stops a command](docs/images/kuytu-yapistirma-korumasi.png)
 
+The bug button in the toolbar opens the **security panel** beside a page: captured traffic, findings, Repeater, scans, installed tools and an isolated lab network. Its setup card shows what is missing before a test. Capture, Repeater and scans need the pentest mode; the tools tab works in every mode.
+
+![The security panel in pentest mode](docs/images/kuytu-guvenlik-paneli.png)
+
 In the pentest profile, the **access test** repeats a captured request as other containers and without a session, and reports each role that gets the same answer. See [Security Tools](docs/SECURITY_TOOLS.md#access-test).
 
 ![Kuytu new tab page](docs/images/kuytu-yeni-sekme.png)

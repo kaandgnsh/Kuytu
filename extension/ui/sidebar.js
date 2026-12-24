@@ -2,6 +2,10 @@
 
 const TEXT = {
   tr: {
+    setupTitle:'Hazırlık',setupOther:'Yakalama, Repeater ve tarama Pentest kipinde çalışır. Araçlar sekmesi her kipte çalışır.',openPentest:'Pentest kipini aç',
+    openPentestFailed:'Pentest kipi açılamadı. Kuytu simgesine sağ tıklayıp Pentest kipini seç.',stepScope:'İzinli hedefler',stepEngagement:'Yetki kaydı',stepCapture:'Trafik yakalama',stepCertificate:'HTTPS sertifikası',
+    stepDone:'tamam',stepMissing:'eksik',captureOn:'açık',captureOff:'kapalı',openScope:'Ayarla',startCapture:'Yakalamayı başlat',stopCapture:'Yakalamayı durdur',captureFailed:'Yakalama değiştirilemedi: {error}',
+    captureConsentDenied:'Site etkinliği ve içerik izni verilmedi; yakalama başlamadı.',
     subtitle:'Yerel trafik ve güvenlik çalışma alanı',connecting:'Bağlanıyor…',connected:'Daemon bağlı',offline:'Daemon bağlantısı yok',
     traffic:'Trafik',toolsTab:'Araçlar',findings:'Bulgular',refresh:'Yenile',requests:'İstek',blocked:'Engel',
     trafficTitle:'Yakalanan HTTP trafiği',trafficHint:'Yalnızca Kuytu yakalama proxy’sinden geçen istekler listelenir.',
@@ -27,13 +31,14 @@ const TEXT = {
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bayt',repeaterError:'Repeater isteği başarısız: {error}',
     repeaterRedacted:'Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. Kapsam denetimi olmadan istek gönderilemez.',engagementRequired:'Geçerli tarih aralığı olan bir yetkilendirme kaydı oluştur. Yetki dönemi dışında Repeater kapalıdır.',
     noRepeaterBody:'Yanıt gövdesi yok veya redaksiyon nedeniyle gösterilmiyor.',
-    scanCenter:'Tarama',scanTitle:'Yetkili Scan Center',scanHint:'Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır. Docker gerektirir.',
+    scanCenter:'Tarama',scanTitle:'Yetkili tarama',scanHint:'Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır. Docker gerektirir.',
     scanGuardRequired:'Pentest modu, kapsam koruması ve geçerli yetki kaydı gerekli.',scanGuardReady:'Yetki ve kapsam doğrulandı. Docker üzerindeki Nuclei motoru hazır.',
     scanProfile:'Tarama profili',scanQuick:'Hızlı • Kritik/Yüksek',scanStandard:'Standart • Kritik/Yüksek/Orta',scanDeep:'Derin • Düşük dahil',
     scanTargets:'Yetkili hedef URL\'leri (satır başına bir tane)',startScan:'Taramayı başlat',scanSafety:'Nuclei resmi Docker imajı, bridge ağı ve sınırlı hız/kaynakla çalışır. DoS, fuzz ve intrusive etiketli şablonlar hariçtir; yine de sonuçları manuel doğrula.',
     scanJobs:'Tarama işleri',scanNoJobs:'Henüz tarama işi yok.',scanStarting:'Tarama işi başlatılıyor…',scanStarted:'Tarama işi başlatıldı: {id}',
     scanStartError:'Tarama başlatılamadı: {error}',scanStop:'Durdur',scanStopError:'Tarama durdurulamadı: {error}',scanStopped:'Tarama durduruldu.',
-    scanStatus:'Durum: {status} • Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları',daemonFailed:'Yerel daemon isteği başarısız.',
+    scanStatus:'Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları',scanUnreachable:'Ulaşılamayan hedef: {hosts}. Bu sonuç hedefin güvenli olduğunu göstermez.',
+    scanState_running:'sürüyor',scanState_completed:'bitti',scanState_failed:'başarısız',scanState_stopped:'durduruldu',daemonFailed:'Yerel daemon isteği başarısız.',
     accessTitle:'Yetki testi',accessHint:'Bu isteği başka rollerle yineler ve yanıtları karşılaştırır. Her rol için ayrı bir konteynerde oturum aç.',
     accessChanges:'Bu istek hedefte veri değiştirebilir. Yine de gönder.',accessRun:'Seçili rollerle dene',accessNoSession:'Oturumsuz',accessDefault:'Konteynersiz',
     accessDeleted:'Silinmiş konteyner',accessRunning:'Roller deneniyor…',accessNoRole:'En az bir rol seç.',accessConfirm:'Bu istek veri değiştirebilir. Göndermek için önce yukarıdaki kutuyu işaretle.',accessError:'Yetki testi yapılamadı: {error}',
@@ -42,6 +47,10 @@ const TEXT = {
     accessDenied:'Erişim reddedildi',accessServerError:'Sunucu hatası; sonuç belirsiz',accessEmpty:'bu sitede oturumu yok',accessSimilar:'%{percent} benzer'
   },
   en: {
+    setupTitle:'Setup',setupOther:'Capture, Repeater and scans work in Pentest mode. The Tools tab works in every mode.',openPentest:'Open Pentest mode',
+    openPentestFailed:'Pentest mode did not open. Right-click the Kuytu icon and choose Pentest mode.',stepScope:'Allowed targets',stepEngagement:'Permission record',stepCapture:'Traffic capture',stepCertificate:'HTTPS certificate',
+    stepDone:'done',stepMissing:'missing',captureOn:'on',captureOff:'off',openScope:'Set up',startCapture:'Start capture',stopCapture:'Stop capture',captureFailed:'The capture could not be changed: {error}',
+    captureConsentDenied:'The site activity and content permission was not given; the capture did not start.',
     subtitle:'Local traffic and security workspace',connecting:'Connecting…',connected:'Daemon connected',offline:'Daemon unavailable',
     traffic:'Traffic',toolsTab:'Tools',findings:'Findings',refresh:'Refresh',requests:'Requests',blocked:'Blocked',
     trafficTitle:'Captured HTTP traffic',trafficHint:'Only requests passing through the Kuytu capture proxy are listed.',
@@ -67,13 +76,14 @@ const TEXT = {
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bytes',repeaterError:'Repeater request failed: {error}',
     repeaterRedacted:'Response headers and known secrets are redacted. Requests cannot be sent without scope enforcement.',engagementRequired:'Create an authorization record with a current date range. Repeater stays disabled outside the approved period.',
     noRepeaterBody:'No response body or it is hidden by redaction.',
-    scanCenter:'Scan',scanTitle:'Authorized Scan Center',scanHint:'Only HTTP(S) targets covered by the active scope and dated authorization can be scanned. Docker is required.',
+    scanCenter:'Scan',scanTitle:'Authorized scan',scanHint:'Only HTTP(S) targets covered by the active scope and dated authorization can be scanned. Docker is required.',
     scanGuardRequired:'Pentest mode, scope enforcement and a current engagement authorization are required.',scanGuardReady:'Authorization and scope checks passed. Docker Nuclei engine is ready.',
     scanProfile:'Scan profile',scanQuick:'Quick • Critical/High',scanStandard:'Standard • Critical/High/Medium',scanDeep:'Deep • Includes Low',
     scanTargets:'Authorized target URLs (one per line)',startScan:'Start scan',scanSafety:'Uses the official Nuclei Docker image, bridge network and bounded rate/resources. DoS, fuzz and intrusive tagged templates are excluded; manually verify findings.',
     scanJobs:'Scan jobs',scanNoJobs:'No scan jobs yet.',scanStarting:'Starting scan job…',scanStarted:'Scan job started: {id}',
     scanStartError:'Scan could not start: {error}',scanStop:'Stop',scanStopError:'Scan could not be stopped: {error}',scanStopped:'Scan stopped.',
-    scanStatus:'Status: {status} • Targets: {count} • Findings: {findings}',scanLog:'Recent log output',daemonFailed:'The local daemon request failed.',
+    scanStatus:'Targets: {count} • Findings: {findings}',scanLog:'Recent log output',scanUnreachable:'No answer from: {hosts}. This result does not show that the target is safe.',
+    scanState_running:'running',scanState_completed:'finished',scanState_failed:'failed',scanState_stopped:'stopped',daemonFailed:'The local daemon request failed.',
     accessTitle:'Access test',accessHint:'Repeats this request as other roles and compares the answers. Sign in to each role in its own container.',
     accessChanges:'This request can change data on the target. Send it anyway.',accessRun:'Try the selected roles',accessNoSession:'No session',accessDefault:'No container',
     accessDeleted:'Deleted container',accessRunning:'Trying the roles…',accessNoRole:'Choose at least one role.',accessConfirm:'This request can change data. Tick the box above to send it.',accessError:'The access test failed: {error}',
@@ -89,6 +99,8 @@ let offset = 0;
 const pageSize = 50;
 let totalFlows = 0;
 let lastState = {};
+let capturing = false;
+let certificateReady = false;
 let lastEngagementStatus = { active: false, reason: 'No authorization record loaded' };
 
 function t(key, values = {}) {
@@ -169,12 +181,48 @@ function setPane(name) {
   $('tab-repeater').classList.toggle('active', name === 'repeater');
   $('tab-scanner').classList.toggle('active', name === 'scanner');
 }
-function updateScanAvailability() {
+function isScopeReady() {
   const guard = lastState.scopeGuard || {};
-  const allowlist = Array.isArray(guard.allowlist)
-    ? guard.allowlist.filter((rule) => typeof rule === 'string' && rule.trim())
-    : [];
-  const scopeReady = lastState.mode === 'pentest' && Boolean(guard.enabled) && allowlist.length > 0;
+  return lastState.mode === 'pentest' && Boolean(guard.enabled) && Array.isArray(guard.allowlist)
+    && guard.allowlist.some((rule) => typeof rule === 'string' && rule.trim());
+}
+function updateSetup() {
+  const pentest = lastState.mode === 'pentest';
+  const steps = { scope: isScopeReady(), engagement: Boolean(lastEngagementStatus?.active), capture: capturing, certificate: certificateReady };
+  for (const [name, done] of Object.entries(steps)) {
+    const step = $('step-' + name);
+    step.classList.toggle('done', done);
+    step.dataset.state = t(name === 'capture' ? (done ? 'captureOn' : 'captureOff') : (done ? 'stepDone' : 'stepMissing'));
+  }
+  $('setup-mode').hidden = $('open-pentest').hidden = pentest;
+  $('setup-steps').hidden = $('open-scope').hidden = $('toggle-capture').hidden = !pentest;
+  $('toggle-capture').textContent = t(capturing ? 'stopCapture' : 'startCapture');
+  $('toggle-capture').disabled = !capturing && !steps.scope;
+}
+async function openPentest() {
+  try {
+    await daemon('open_pentest');
+    showMessage('');
+  } catch (error) {
+    console.error(error);
+    showMessage(t('openPentestFailed'), true);
+  }
+}
+async function toggleCapture() {
+  try {
+    // Firefox asks for this permission only as the direct answer to a click.
+    if (!capturing && !await browser.permissions.request({ data_collection: ['websiteActivity', 'websiteContent'] })) {
+      showMessage(t('captureConsentDenied'), true);
+      return;
+    }
+    await daemon(capturing ? 'proxy_stop' : 'proxy_start', capturing ? {} : { port: 18080 });
+    await refreshAll();
+  } catch (error) {
+    showMessage(t('captureFailed', { error: error.message || String(error) }), true);
+  }
+}
+function updateScanAvailability() {
+  const scopeReady = isScopeReady();
   const authorized = Boolean(lastEngagementStatus && lastEngagementStatus.active);
   const ready = scopeReady && authorized;
   $('start-scan').disabled = !ready;
@@ -182,11 +230,7 @@ function updateScanAvailability() {
 }
 
 function updateRepeaterAvailability() {
-  const guard = lastState.scopeGuard || {};
-  const allowlist = Array.isArray(guard.allowlist)
-    ? guard.allowlist.filter((rule) => typeof rule === 'string' && rule.trim())
-    : [];
-  const scopeReady = lastState.mode === 'pentest' && Boolean(guard.enabled) && allowlist.length > 0;
+  const scopeReady = isScopeReady();
   const authorized = Boolean(lastEngagementStatus && lastEngagementStatus.active);
   const ready = scopeReady && authorized;
   $('send-repeater').disabled = !ready;
@@ -203,14 +247,18 @@ async function refreshStatus() {
   $('blocked').textContent = String(stats.blockedRequests || 0);
   try {
     const proxy = await daemon('proxy_status');
+    capturing = Boolean(proxy.running);
+    certificateReady = Boolean(proxy.ca_installed);
     $('daemon-state').textContent = proxy.running
       ? t('proxyRunning', { port: proxy.port || 18080 })
       : t('connected');
     lastEngagementStatus = await daemon('engagement_get');
   } catch (_error) {
+    capturing = false;
     $('daemon-state').textContent = t('offline');
     lastEngagementStatus = { active: false, reason: 'Native daemon unavailable' };
   }
+  updateSetup();
   updateRepeaterAvailability();
   updateScanAvailability();
 }
@@ -250,7 +298,6 @@ async function loadTraffic(reset = false) {
   if (reset) {
     offset = 0;
     totalFlows = 0;
-    $('flows').replaceChildren(make('p', 'empty', t('loading')));
   }
   try {
     await loadContainers();
@@ -258,7 +305,7 @@ async function loadTraffic(reset = false) {
     const rows = Array.isArray(result.flows) ? result.flows : [];
     if (reset) $('flows').replaceChildren();
     rows.forEach((flow) => $('flows').appendChild(renderFlowRow(flow)));
-    offset += rows.length;
+    offset = (reset ? 0 : offset) + rows.length;
     totalFlows = Number(result.total || 0);
     if (reset && rows.length === 0) $('flows').appendChild(make('p', 'empty', t('emptyTraffic')));
     $('load-more').hidden = offset >= totalFlows || rows.length < pageSize;
@@ -475,19 +522,20 @@ function renderScanJob(job) {
   const heading = make('div', 'finding-heading');
   heading.append(
     make('strong', 'entry-title', (job.engine || 'nuclei') + ' · ' + (job.profile || 'quick')),
-    make('span', 'severity', String(job.status || 'unknown').toUpperCase())
+    make('span', 'severity', t('scanState_' + job.status))
   );
   card.appendChild(heading);
   card.appendChild(make('p', 'entry-meta', t('scanStatus', {
-    status: job.status || 'unknown',
     count: job.target_count || 0,
     findings: job.imported_findings || 0
   })));
   if (Array.isArray(job.hosts) && job.hosts.length) {
     card.appendChild(make('p', 'entry-meta', job.hosts.join(', ')));
   }
+  if (job.unreachable?.length) card.appendChild(make('p', 'message error', t('scanUnreachable', { hosts: job.unreachable.join(', ') })));
   if (job.log_tail) {
     const details = make('details', 'scan-log');
+    details.dataset.job = job.id;
     details.appendChild(make('summary', '', t('scanLog')));
     details.appendChild(make('pre', '', job.log_tail));
     card.appendChild(details);
@@ -501,13 +549,22 @@ function renderScanJob(job) {
   return card;
 }
 
+let scanTimer;
+let scanRunning = false;
 async function refreshScans() {
+  clearTimeout(scanTimer);
   try {
     const result = await daemon('scan_list', { limit: 20 });
     const jobs = Array.isArray(result.jobs) ? result.jobs : [];
+    const openLogs = new Set([...$('scan-jobs').querySelectorAll('details[open]')].map(node => node.dataset.job));
     $('scan-jobs').replaceChildren();
     if (!jobs.length) $('scan-jobs').appendChild(make('p', 'empty', t('scanNoJobs')));
     jobs.forEach(job => $('scan-jobs').appendChild(renderScanJob(job)));
+    for (const node of $('scan-jobs').querySelectorAll('details')) node.open = openLogs.has(node.dataset.job);
+    const wasRunning = scanRunning;
+    scanRunning = jobs.some(job => job.status === 'running');
+    if (scanRunning) scanTimer = setTimeout(refreshScans, 4000);
+    else if (wasRunning) await loadFindings();
   } catch (error) {
     $('scan-jobs').replaceChildren(make('p', 'empty error', t('loadError', { error: error.message || error })));
   }
@@ -873,6 +930,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     await browser.storage.local.set({ kuytu_ui_lang: language });
     if (!$('tools-pane').hidden) refreshToolsPane();
     await refreshAll();
+  });
+  $('open-pentest').addEventListener('click', openPentest);
+  $('open-scope').addEventListener('click', () => browser.tabs.create({ url: browser.runtime.getURL('ui/options.html#pentest-settings') }));
+  $('toggle-capture').addEventListener('click', toggleCapture);
+  // The targets are changed on another page.
+  browser.storage.onChanged.addListener((_changes, area) => { if (area === 'local') void refreshStatus(); });
+  window.addEventListener('focus', () => void refreshStatus());
+  let pageLoaded;
+  browser.tabs.onUpdated.addListener((_tabId, change) => {
+    if (change.status !== 'complete') return;
+    clearTimeout(pageLoaded);
+    pageLoaded = setTimeout(async () => {
+      await refreshStatus();
+      // A longer list was asked for with "Load more"; it stays until the next refresh.
+      if (capturing && offset <= pageSize) await Promise.all([loadTraffic(true), loadFindings()]);
+    }, 400);
   });
   $('tab-traffic').addEventListener('click', () => setPane('traffic'));
   $('tab-findings').addEventListener('click', () => setPane('findings'));

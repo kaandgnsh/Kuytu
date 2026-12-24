@@ -7,7 +7,9 @@ import datetime
 import json
 import os
 import pathlib
+import shutil
 import sqlite3
+import subprocess
 import sys
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -871,6 +873,44 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         (nested / "prefs.js").write_text("// not a named Pentest profile", encoding="utf-8")
         with self.assertRaises(PermissionError):
             self.daemon.install_pentest_ca(str(nested))
+
+    def test_scan_names_the_targets_that_did_not_answer(self):
+        log = pathlib.Path(self.temp.name) / "docker.log"
+        line = "[INF] Skipped {} from target list as found unresponsive permanently: Get ...\n"
+        log.write_text(line.format("192.0.2.1:80") * 2 + line.format("192.0.2.9:443") + "[INF] Scan completed\n", encoding="utf-8")
+        job = {"id": "job", "proc": None, "status": "running", "log_path": str(log), "imported": True}
+        self.daemon.scan_procs["job"] = job
+        self.assertEqual(self.daemon.list_scans()["jobs"][0]["unreachable"], [])
+        job["status"] = "completed"
+        self.assertEqual(self.daemon.list_scans()["jobs"][0]["unreachable"], ["192.0.2.1:80", "192.0.2.9:443"])
+
+    @unittest.skipUnless(shutil.which("certutil") and shutil.which("openssl"), "certutil and openssl are needed")
+    def test_status_tells_whether_the_open_profile_trusts_the_current_ca(self):
+        profile = pathlib.Path(self.temp.name) / "pentest"
+        profile.mkdir()
+        (profile / "prefs.js").write_text("// test profile", encoding="utf-8")
+        ca_pem = self.daemon.mitm_confdir / "mitmproxy-ca-cert.pem"
+
+        def new_ca():
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=test", "-days", "2",
+                            "-keyout", os.devnull, "-out", str(ca_pem)], check=True, capture_output=True)
+
+        new_ca()
+        with patch.dict(os.environ, {"KUYTU_MODE": "pentest", "KUYTU_PROFILE": str(profile)}):
+            self.assertFalse(self.daemon.proxy_status()["ca_installed"])
+            self.daemon.install_pentest_ca(str(profile))
+            self.assertTrue(self.daemon.proxy_status()["ca_installed"])
+            with patch.dict(os.environ, {"KUYTU_MODE": "normal"}):
+                self.assertFalse(self.daemon.proxy_status()["ca_installed"])
+            new_ca()
+            self.assertFalse(self.daemon.proxy_status()["ca_installed"])
+
+    def test_pentest_mode_opens_through_the_launcher(self):
+        with patch.dict(os.environ, {"KUYTU_LAUNCHER": ""}), self.assertRaises(RuntimeError):
+            self.daemon.open_pentest()
+        with patch.dict(os.environ, {"KUYTU_LAUNCHER": "/bin/true"}), patch("kuytu_daemon.subprocess.Popen") as start:
+            self.assertEqual(self.daemon.open_pentest(), {"started": True})
+        self.assertEqual(start.call_args.args[0], ["/bin/true", "--mode", "pentest"])
 
     def test_repeater_requires_a_current_authorization_record(self):
         self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})

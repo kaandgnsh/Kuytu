@@ -25,10 +25,26 @@
     <button id="tab-traffic" class="nav-button active" type="button" data-i18n="traffic">Trafik</button>
     <button id="tab-findings" class="nav-button" type="button" data-i18n="findings">Bulgular</button>
     <button id="tab-repeater" class="nav-button" type="button" data-i18n="repeater">Repeater</button>
-    <button id="tab-scanner" class="nav-button" type="button" data-i18n="scanCenter">Scan Center</button>
+    <button id="tab-scanner" class="nav-button" type="button" data-i18n="scanCenter">Tarama</button>
     <button id="tab-tools" class="nav-button" type="button" data-i18n="toolsTab">Araçlar</button>
     <button id="refresh" class="icon-button" type="button" data-i18n="refresh">Yenile</button>
   </nav>
+
+  <section class="panel setup" aria-labelledby="setup-title">
+    <h2 id="setup-title" data-i18n="setupTitle">Hazırlık</h2>
+    <p id="setup-mode" data-i18n="setupOther" hidden>Yakalama, Repeater ve tarama Pentest kipinde çalışır. Araçlar sekmesi her kipte çalışır.</p>
+    <ul id="setup-steps" class="setup-steps" hidden>
+      <li id="step-scope" data-i18n="stepScope">İzinli hedefler</li>
+      <li id="step-engagement" data-i18n="stepEngagement">Yetki kaydı</li>
+      <li id="step-capture" data-i18n="stepCapture">Trafik yakalama</li>
+      <li id="step-certificate" data-i18n="stepCertificate">HTTPS sertifikası</li>
+    </ul>
+    <div class="setup-actions">
+      <button id="open-pentest" class="primary" type="button" data-i18n="openPentest" hidden>Pentest kipini aç</button>
+      <button id="open-scope" class="secondary" type="button" data-i18n="openScope" hidden>Ayarla</button>
+      <button id="toggle-capture" class="primary" type="button" data-i18n="startCapture" hidden>Yakalamayı başlat</button>
+    </div>
+  </section>
 
   <section class="stats">
     <div><strong id="total">0</strong><small data-i18n="requests">İstek</small></div>
@@ -97,7 +113,7 @@
     <section id="scanner-pane" hidden>
       <div class="section-head">
         <div>
-          <h1 data-i18n="scanTitle">Yetkili Scan Center</h1>
+          <h1 data-i18n="scanTitle">Yetkili tarama</h1>
           <p data-i18n="scanHint">Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır. Docker gerektirir.</p>
         </div>
         <button id="refresh-scans" class="secondary" type="button" data-i18n="refresh">Yenile</button>
@@ -159,7 +175,7 @@
 
     <section id="tools-pane" hidden>
       <div class="section-head">
-        <div><h1>Security Tools</h1><p>Kali Linux / BlackArch / Arch / Debian araçlarını algılar. Kurulum komutları yalnızca önizlenir.</p></div>
+        <div><h1>Güvenlik araçları</h1><p>Kali Linux / BlackArch / Arch / Debian araçlarını algılar. Kurulum komutları yalnızca önizlenir.</p></div>
         <button id="refresh-tools" class="secondary" type="button">Yenile</button>
       </div>
       <div class="panel scan-panel">
@@ -226,7 +242,7 @@
         <p id="tool-assist-warning" class="privacy-note" hidden></p>
       </div>
       <div class="panel scan-panel">
-        <h2>Hydra Lab Helper</h2>
+        <h2>Hydra yardımcısı</h2>
         <p class="privacy-note">Yalnızca localhost / loopback laboratuvarları için komut önizlemesi üretir. Komut çalıştırılmaz; gerçek hesaplara veya harici hedeflere yönelik kullanım yoktur.</p>
         <label class="field-label" for="hydra-service">Protokol</label>
         <select id="hydra-service"><option value="ssh">SSH</option><option value="ftp">FTP</option><option value="http-get">HTTP GET</option><option value="http-post-form">HTTP POST form</option><option value="rdp">RDP</option><option value="smb">SMB</option></select>

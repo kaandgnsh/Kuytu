@@ -2,9 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* Registers about:kuytu, the settings page of Kuytu, and reads and writes the settings
- * that the new tab add-on keeps in its own storage. */
+/* Registers about:kuytu, the settings page of Kuytu, and the toolbar button of the security
+ * panel. Reads and writes the settings that the new tab add-on keeps in its own storage. */
 
+import { CustomizableUI } from "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs";
 import { ExtensionStorageIDB } from "resource://gre/modules/ExtensionStorageIDB.sys.mjs";
 
 const PAGE = "chrome://browser/content/kuytu-settings.html";
@@ -35,6 +36,15 @@ Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(
   "@mozilla.org/network/protocol/about;1?what=kuytu",
   { createInstance: iid => new AboutKuytu().QueryInterface(iid) }
 );
+
+const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
+CustomizableUI.createWidget({
+  id: "kuytu-security-button",
+  defaultArea: CustomizableUI.AREA_NAVBAR,
+  label: turkish ? "Güvenlik paneli" : "Security panel",
+  tooltiptext: turkish ? "Güvenlik paneli: trafik, bulgular, Repeater, tarama, araçlar" : "Security panel: traffic, findings, Repeater, scans, tools",
+  onCommand: event => event.target.ownerDocument.getElementById("kuytu-security-panel").doCommand(),
+});
 
 // The same way in as the storage inspector of the developer tools.
 async function withNewTabStorage(use) {

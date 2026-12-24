@@ -1,5 +1,9 @@
 # Kuytu Security Tools
 
+## Open the panel
+
+The bug button in the toolbar opens the security panel beside a page. The main menu and Settings > Cyber security lead to it as well. The setup card lists what is missing before a test: allowed targets, the permission record, the traffic capture and the HTTPS certificate. The certificate exists after the first capture; install it with **Set up** and restart the pentest mode. Capture, Repeater and scans work only in pentest mode. The tools tab works in every mode.
+
 ## Supported environments
 
 The local daemon detects Linux distribution metadata from `/etc/os-release` and selects a package-manager family:
@@ -42,7 +46,7 @@ The helper is deliberately a curated starting point, not a complete man-page rep
 
 ## Scan Center
 
-Scan Center runs the official Nuclei image in Docker. It needs pentest mode, an enabled scope list and an engagement record that is valid today. The first scan downloads the image and the public templates into `nuclei/` under the Kuytu data directory; later scans reuse them. The container runs as the current user, at 20 requests per second with 10 at a time, and leaves out templates tagged DoS, fuzz or intrusive. For a loopback target it uses the host network; otherwise the bridge network. Findings are imported into the Findings list. Verify them by hand.
+Scan Center runs the official Nuclei image in Docker. It needs pentest mode, an enabled scope list and an engagement record that is valid today. The first scan downloads the image and the public templates into `nuclei/` under the Kuytu data directory; later scans reuse them. The container runs as the current user, at 20 requests per second with 10 at a time, and leaves out templates tagged DoS, fuzz or intrusive. For a loopback target it uses the host network; otherwise the bridge network. Findings are imported into the Findings list. Verify them by hand. Nuclei ends without an error when a target does not answer; the panel names such targets, because an empty result says nothing about them. A firewall that blocks containers from this computer causes this for its own network addresses; use `127.0.0.1` instead.
 
 A tool that stops idle containers can end a scan early. Exclude containers whose name starts with `kuytu-` in such a tool.
 

@@ -93,7 +93,7 @@ Workflow sabitlenmiş commit'i doğrular, gerçek Gecko derlemesini çalıştır
 
 Kuytu; ayrı Normal, Sıkı ve Pentest profilleri, geçici Gizli oturum, Kuytu markalaması ve Gecko tabanlı tarayıcı kabuğu üzerine kuruludur. Özellikler gerçek tarayıcıda denendi; neyin denendiğini ve denenmediğini [yol haritası](docs/ROADMAP.md) listeler. GPU ile video çözme, DRM ve kapsamlı gizlilik sızıntısı testleri yapılmadı; bağımsız güvenlik denetimi yoktur.
 
-0.5.0 ile Kuytu ayarlar sayfası, gizli pencerede bağlantı düğmesi, dört sekmeli ayrık görünüm, Brave'den toplu aktarım ve tek uygulama simgesi eklendi. 0.4.0 ile yapıştırma koruması, eklenti bekçisi, sekme notları, sayfa adını göstermeyen pencere başlığı ve konteyner rolleriyle yetki testi eklendi.
+0.5.1 ile güvenlik paneline araç çubuğu düğmesi, ayar bölümü ve hazırlık listesi, sekme gruplarına kolay ad ve renk verme eklendi. 0.5.0 ile Kuytu ayarlar sayfası, gizli pencerede bağlantı düğmesi, dört sekmeli ayrık görünüm, Brave'den toplu aktarım ve tek uygulama simgesi eklendi. 0.4.0 ile yapıştırma koruması, eklenti bekçisi, sekme notları, sayfa adını göstermeyen pencere başlığı ve konteyner rolleriyle yetki testi eklendi.
 
 Ayrıntılı özellik durumu için ana [README](README.md) ve [Geliştirme Yol Haritası](docs/ROADMAP.md) dosyalarına bak.
 

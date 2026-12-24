@@ -35,7 +35,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertEqual(manifest["name"], "Kuytu")
         self.assertIn("Gizlilik odaklı", manifest["description"])
         self.assertEqual(manifest["browser_action"]["default_title"], "Kuytu Denetimleri")
-        self.assertEqual(manifest["sidebar_action"]["default_title"], "Kuytu Paneli")
+        self.assertEqual(manifest["sidebar_action"]["default_title"], "Güvenlik paneli")
 
         popup = (EXT / "ui" / "popup.js").read_text(encoding="utf-8")
         self.assertIn("energyBattery:'Pil: {percent}'", popup)
