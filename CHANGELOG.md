@@ -41,6 +41,7 @@
 - The Open button of Wireshark, Burp Suite and ZAP in the panel worked only once.
 - The import from Edge and Opera asked for a password in the keyring under a name that these browsers do not use on Linux.
 - The panel did not find an installed testssl.sh, because Arch and Debian name the program `testssl`.
+- On a system without the program `cmp` a new version never renewed the files of the profile.
 - Closing the save dialog of an export was shown as an error.
 - Three of the add-ons were downloaded again at every start.
 - The WhatWeb package of BlackArch (0.6.4) does not start, because its start script asks for a gem folder that is missing. The panel starts the program without that script.

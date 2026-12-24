@@ -6,6 +6,9 @@ config_root="${XDG_CONFIG_HOME:-${HOME}/.config}/kuytu"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$repo_root/gecko/UPSTREAM.lock")"
 
+# Small systems have no "cmp".
+same() { [[ -r "$1" && -r "$2" && "$(<"$1")" == "$(<"$2")" ]]; }
+
 usage() {
   cat <<'EOF'
 Usage: kuytu [--mode normal|strict|pentest] [--private] [--new-window | --private-window] [URL ...]
@@ -88,7 +91,7 @@ if [[ "$mode" == strict && ! -w "$(dirname "$binary")" && -x "$(dirname "$binary
   binary="$(dirname "$binary")-strict/${binary##*/}"
   distribution_dir="$(dirname "$binary")/distribution"
 fi
-if ! cmp -s "$policies" "$distribution_dir/policies.json"; then
+if ! same "$policies" "$distribution_dir/policies.json"; then
   # A system package is read-only and already holds the standard policies.
   if [[ -w "$(dirname "$binary")" ]]; then
     install -D -m 644 "$policies" "$distribution_dir/policies.json"
@@ -142,7 +145,7 @@ chmod 700 "$profile_dir"
 for file in user.js chrome/userChrome.css chrome/userContent.css; do
   target="$profile_dir/$file"
   shipped="$profile_dir/.kuytu-shipped/${file##*/}"
-  if [[ ! -e "$target" ]] || cmp -s "$target" "$shipped"; then
+  if [[ ! -e "$target" ]] || same "$target" "$shipped"; then
     install -D -m 644 "$repo_root/gecko/profile/$file" "$target"
     if [[ "$file" == user.js && "$mode" != normal ]]; then
       cat "$repo_root/gecko/profile/$mode.js" >> "$target"
