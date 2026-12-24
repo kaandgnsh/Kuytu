@@ -62,12 +62,12 @@ const TXT = {
     deny:'Engellenen alan adları / IP aralıkları',
     save:'Ayarları kaydet',
     saved:'Kapsam ayarları kaydedildi.',
-    empty:'Korumayı etkinleştirmek için en az bir izin kuralı gir.',
+    empty:'Korumayı etkinleştirmek için en az bir izin kuralı gir.', guardOff:'Önce “Kapsam denetimini etkinleştir” kutusunu işaretle.',
     safety:'Yetkilendirme sınırı',
     safetyText:'Kapsam kaydı teknik bir güvenlik önlemidir; hukuki izin yerine geçmez. Yalnızca sahibi olduğunuz veya açıkça test etme yetkiniz bulunan sistemleri ekleyin.',
     failed:'İşlem başarısız: {e}',
     daemonFailed:'Yerel daemon isteği başarısız.', scopeUpdateFailed:'Kapsam ayarları güncellenemedi.',
-    confirmAuthorityRequired:'Bu sistemleri test etme yetkini açıkça onaylamalısın.', engagementFieldsRequired:'Çalışma adı, yetkilendiren kişi/kurum ve iki tarih de zorunludur.',
+    confirmAuthorityRequired:'Bu sistemleri test etme yetkini açıkça onaylamalısın.', engagementFieldsRequired:'Çalışma adı, yetkilendiren kişi/kurum ve iki tarih de zorunludur.', engagementDateOrder:'Bitiş tarihi başlangıç tarihinden önce olamaz.',
     invalidDateRange:'Bitiş tarihi başlangıç tarihinden önce olamaz.', engagementRecordMissing:'Daemon yetkilendirme kaydı döndürmedi.', energySettingsFailed:'Güç ayarları kaydedilemedi.', profileRequired:'Profil klasörünün yolunu gir.',
     caTitle:'Pentest TLS sertifikası',
     caHelp:'Önce yakalama proxy’sini başlat. Pentest profilini kullanıyorsan klasör yolu hazır gelir. Yüklemeden sonra Kuytu Pentest’i yeniden başlat. Normal veya Sıkı profillere CA yüklenmez.',
@@ -152,12 +152,12 @@ const TXT = {
     deny:'Blocked hostnames / IP ranges',
     save:'Save settings',
     saved:'Scope settings saved.',
-    empty:'Add at least one allow rule before enabling enforcement.',
+    empty:'Add at least one allow rule before enabling enforcement.', guardOff:'Turn on scope enforcement first.',
     safety:'Authorization boundary',
     safetyText:'A scope record is a technical safeguard, not legal permission. Add only systems you own or are explicitly authorized to test.',
     failed:'Operation failed: {e}',
     daemonFailed:'The local daemon request failed.', scopeUpdateFailed:'Could not update scope settings.',
-    confirmAuthorityRequired:'Confirm explicitly that you are authorised to test these systems.', engagementFieldsRequired:'Engagement name, authoriser and both dates are required.',
+    confirmAuthorityRequired:'Confirm explicitly that you are authorised to test these systems.', engagementFieldsRequired:'Engagement name, authoriser and both dates are required.', engagementDateOrder:'The end date cannot be before the start date.',
     invalidDateRange:'The end date cannot be before the start date.', engagementRecordMissing:'The daemon did not return an engagement record.', energySettingsFailed:'Could not save power settings.', profileRequired:'Enter the profile directory path.',
     caTitle:'Pentest TLS certificate',
     caHelp:'Start the capture proxy first. In the Pentest profile the directory is filled in for you. Restart Kuytu Pentest after installing. The CA is never installed into Normal or Strict profiles.',
@@ -384,7 +384,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const allowlist = lines('allow');
     if (!$('enabled').checked || allowlist.length === 0) {
-      $('engagement-message').textContent = t('empty');
+      $('engagement-message').textContent = t(allowlist.length ? 'guardOff' : 'empty');
       $('engagement-message').classList.add('error');
       return;
     }
@@ -393,7 +393,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const date_from = $('engagement-from').value;
     const date_to = $('engagement-to').value;
     if (!$('confirm-authority').checked) {
-      $('engagement-message').textContent = t('engFailed', { error: 'Explicitly confirm that you are authorised to test these systems.' });
+      $('engagement-message').textContent = t('engFailed', { error: t('confirmAuthorityRequired') });
       $('engagement-message').classList.add('error');
       return;
     }
@@ -403,7 +403,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     if (date_to < date_from) {
-      $('engagement-message').textContent = t('engFailed', { error: 'End date cannot precede start date.' });
+      $('engagement-message').textContent = t('engFailed', { error: t('engagementDateOrder') });
       $('engagement-message').classList.add('error');
       return;
     }

@@ -46,7 +46,7 @@ const TEXT = {
     audit_tool_open:'Araç açıldı',audit_repeater_send:'Repeater isteği',audit_authz_test:'Yetki testi',audit_engagement_set:'Yetki kaydı yazıldı',audit_proxy_start:'Yakalama başladı',audit_proxy_stop:'Yakalama durdu',audit_install_pentest_ca:'HTTPS sertifikası yüklendi',
     audit_lab_target_download:'Alıştırma hedefi indiriliyor',audit_lab_target_start:'Alıştırma hedefi başlatıldı',audit_lab_target_stop:'Alıştırma hedefi durduruldu',audit_lab_target_delete:'Alıştırma imajı silindi',
     scanProfile:'Tarama profili',scanQuick:'Hızlı • Kritik/Yüksek',scanStandard:'Standart • Kritik/Yüksek/Orta',scanDeep:'Derin • Düşük dahil',
-    scanTargets:'Yetkili hedef URL\'leri (satır başına bir tane)',startScan:'Taramayı başlat',
+    scanTargets:'Yetkili hedefler: URL, alan adı veya IP (satır başına bir tane)',startScan:'Taramayı başlat',
     scanJobs:'Tarama işleri',scanNoJobs:'Henüz tarama işi yok.',scanStarting:'Tarama işi başlatılıyor…',scanStarted:'Tarama başladı.',scanQueued:'Sıraya alındı; aynı anda iki iş çalışır.',
     scanStartError:'Tarama başlatılamadı: {error}',scanStop:'Durdur',scanStopError:'Tarama durdurulamadı: {error}',scanStopped:'Tarama durduruldu.',
     scanStatus:'Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları',scanUnreachable:'Ulaşılamayan hedef: {hosts}. Bu sonuç hedefin güvenli olduğunu göstermez.',
@@ -103,7 +103,7 @@ const TEXT = {
     audit_tool_open:'Tool opened',audit_repeater_send:'Repeater request',audit_authz_test:'Access test',audit_engagement_set:'Authorization saved',audit_proxy_start:'Capture started',audit_proxy_stop:'Capture stopped',audit_install_pentest_ca:'HTTPS certificate installed',
     audit_lab_target_download:'Practice target download',audit_lab_target_start:'Practice target started',audit_lab_target_stop:'Practice target stopped',audit_lab_target_delete:'Practice image deleted',
     scanProfile:'Scan profile',scanQuick:'Quick • Critical/High',scanStandard:'Standard • Critical/High/Medium',scanDeep:'Deep • Includes Low',
-    scanTargets:'Authorized target URLs (one per line)',startScan:'Start scan',
+    scanTargets:'Authorized targets: URL, host name or IP (one per line)',startScan:'Start scan',
     scanJobs:'Scan jobs',scanNoJobs:'No scan jobs yet.',scanStarting:'Starting scan job…',scanStarted:'Scan started.',scanQueued:'Added to the queue; two jobs run at the same time.',
     scanStartError:'Scan could not start: {error}',scanStop:'Stop',scanStopError:'Scan could not be stopped: {error}',scanStopped:'Scan stopped.',
     scanStatus:'Targets: {count} • Findings: {findings}',scanLog:'Recent log output',scanUnreachable:'No answer from: {hosts}. This result does not show that the target is safe.',
@@ -645,7 +645,10 @@ async function startScan() {
     updateScanAvailability();
     return;
   }
-  const targets = $('scan-targets').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  // The daemon wants a URL; a name or an address alone gets the scheme that the tool needs.
+  const scheme = $('scan-tool').value === 'sslscan' ? 'https://' : 'http://';
+  const targets = $('scan-targets').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
+    .map(x => /^[a-z][a-z0-9+.-]*:\/\//i.test(x) ? x : scheme + x);
   if (!targets.length) {
     showMessage(t('scanStartError', { error: t('scanTargets') }), true);
     return;
@@ -660,7 +663,7 @@ async function startScan() {
     showMessage(t(result.status === 'queued' ? 'scanQueued' : 'scanStarted'));
     await refreshScans();
   } catch (error) {
-    showMessage(t('scanStartError', { error: error.message || error }), true);
+    showMessage(t('scanStartError', { error: daemonText(error.message || error) }), true);
   } finally {
     updateScanAvailability();
   }
@@ -897,12 +900,12 @@ async function refreshTools() {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.value = tool.id;
-      checkbox.disabled = tool.installed;
+      checkbox.disabled = tool.installed || !tool.package;
       checkbox.className = 'tool-select';
       row.append(checkbox, make('strong', 'entry-title', tool.id),
         make('span', 'entry-meta', daemonText(tool.category)),
         make('span', 'entry-meta', tool.version ? (tr('Paket ') + tool.version) : (tool.installed ? tr('Paket sürümü yok') : '')),
-        make('span', 'severity', tool.installed ? tr('Kurulu') : tr('Eksik')));
+        make('span', 'severity', tool.installed ? tr('Kurulu') : tool.package ? tr('Eksik') : tr('Paketi yok')));
       if (tool.window && tool.installed) {
         row.appendChild(labButton(tr('Aç'), 'secondary', () => daemon('tool_open', { tool: tool.id })));
       }

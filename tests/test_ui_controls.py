@@ -101,6 +101,28 @@ class UiControlTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertNotEqual(text, turkish)
 
+    def test_scan_errors_have_a_turkish_text(self):
+        errors = ["PermissionError: Target a.example is outside the active scope guard",
+                  "PermissionError: Target a.example is outside the active engagement authorization",
+                  "ValueError: Malformed scan target URL or port", "ValueError: sslscan needs an https:// target",
+                  "ValueError: subfinder needs a domain name, not an IP address"]
+        daemon = "".join((ROOT / "daemon" / name).read_text(encoding="utf-8") for name in ("kuytu_daemon.py", "tool_jobs.py"))
+        script = "const {findingTr}=require(process.argv[1]);console.log(JSON.stringify(JSON.parse(process.argv[2]).map(findingTr)))"
+        output = subprocess.run(
+            ["node", "-e", script, str(UI / "findings_tr.js"), json.dumps(errors)],
+            check=True, capture_output=True, text=True,
+        ).stdout
+        for error, turkish in zip(errors, json.loads(output), strict=True):
+            with self.subTest(error=error):
+                self.assertIn(re.split(r"example |sslscan |subfinder |ValueError: M", error)[-1], daemon)
+                self.assertNotIn("Error", turkish)
+
+    def test_settings_page_shows_no_untranslated_error(self):
+        source = (UI / "options.js").read_text(encoding="utf-8")
+        self.assertNotRegex(source, r"error: '[A-Z]")
+        for key in ("guardOff:", "engagementDateOrder:", "confirmAuthorityRequired:"):
+            self.assertEqual(source.count(key), 2, key)
+
 
 if __name__ == "__main__":
     unittest.main()

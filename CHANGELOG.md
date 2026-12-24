@@ -16,9 +16,12 @@
 - `scripts/measure-performance.py` measures the start, the session restore and the memory use.
 
 ### Changed
+- A scan target can be a host name or an IP address without `http://`.
 - The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
+- On Arch and BlackArch one selected tool without a package (Greenbone) stopped the installation command for all others. Such a tool can no longer be selected.
+- The authorization form asked for an allow rule when only the switch of the scope guard was off, and some errors appeared in English in the Turkish interface.
 - Plasma showed the icon of Firefox for Kuytu in the task bar when Firefox was installed too. The program file is now also called `kuytu`, and small sizes of the icon have their own drawing.
 - Alt+click on a link did nothing, although Prism promises that it leaves the download to the browser. It now saves the file with the browser.
 - Wrong package names for Wireshark, dig, Docker and Greenbone in the install command.

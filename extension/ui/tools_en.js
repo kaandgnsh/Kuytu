@@ -82,6 +82,7 @@ const TOOLS_EN = {
   'Paket sürümü yok': 'No package version',
   'Kurulu': 'Installed',
   'Eksik': 'Missing',
+  'Paketi yok': 'No package',
   'Önce kurulacak araçları seç.': 'Select the tools to install first.',
   'Seçilen araçlar zaten kurulu.': 'The selected tools are already installed.',
   'Kurulum komutu önizlendi; otomatik çalıştırılmadı.': 'Install command previewed; it was not run.',
