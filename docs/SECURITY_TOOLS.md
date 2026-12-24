@@ -12,13 +12,15 @@ The local daemon detects Linux distribution metadata from `/etc/os-release` and 
 - **BlackArch / Arch / CachyOS / Manjaro:** Pacman.
 - Other distributions: read-only binary discovery remains available; no package command is proposed.
 
-This is detection and command planning, not a promise that every package name exists in every derivative. Package names have separate Debian/Arch overrides for known differences (including Metasploit and DNS utilities). On Arch derivatives Kuytu checks whether a `[blackarch]` section is enabled in `/etc/pacman.conf`; if not, the panel warns that BlackArch-only packages may not resolve. Kuytu does not add repositories, import keys, refresh package databases, invoke sudo, or run a package manager automatically. The user reviews and runs any suggested package command.
+This is detection and command planning, not a promise that every package name exists in every derivative. The package names were checked on 2026-12-24 against the BlackArch repository and inside a Kali rolling container. Greenbone is in neither Arch nor BlackArch, so the panel proposes no command for it there. On Arch derivatives Kuytu checks whether a `[blackarch]` section is enabled in `/etc/pacman.conf`; if not, the panel warns that BlackArch-only packages may not resolve. Kuytu does not add repositories, import keys, refresh package databases, invoke sudo, or run a package manager automatically. The user reviews and runs any suggested package command.
 
 ## Tool catalogue
 
 The panel discovers installed binaries for network discovery (Nmap, Masscan), packet analysis (Wireshark, tcpdump), web testing (Burp Suite, OWASP ZAP, FFUF, Gobuster, SQLmap, Nikto, WhatWeb), authentication and offline hash auditing (Hydra, John the Ripper, Hashcat), validation and vulnerability checks (Metasploit, Nuclei, Greenbone), TLS/DNS/OSINT (sslscan, testssl.sh, dig, whois, Amass, Subfinder), malware scanning (ClamAV), and isolated runtime support (Docker).
 
-Availability is based on executable discovery in PATH. Where the local dpkg or pacman database has a matching installed package, Kuytu also displays that package's installed version; manually installed binaries without package metadata are shown without a version. A missing binary does not imply the package is available in the configured repositories. Actual binary self-reported version compatibility, GUI launch and service lifecycle remain future work.
+Availability is based on executable discovery in PATH. Where the local dpkg or pacman database has a matching installed package, Kuytu also displays that package's installed version; manually installed binaries without package metadata are shown without a version. A missing binary does not imply the package is available in the configured repositories. For the tools that Kuytu starts itself, the panel also runs the version command once and names an installation that does not work.
+
+Wireshark, Burp Suite and ZAP have a window of their own. When they are installed, **Open** starts them without a target.
 
 ## Remote Kali / BlackArch inventory over SSH
 
@@ -42,11 +44,37 @@ This is an SSH inventory probe, not a VM manager or interactive remote shell. Th
 
 The Tools panel includes a curated helper for Nmap, Masscan, Wireshark, Burp Suite, ZAP, Metasploit, FFUF, Gobuster, SQLmap, Nuclei, Nikto, WhatWeb, SSLScan, testssl.sh, John the Ripper, Hashcat, dig, WHOIS, Amass, Subfinder, Greenbone, ClamAV, tcpdump, Docker and Hydra. It returns short usage notes and a copyable argument-array preview; it never invokes a shell or launches a tool. Network-active examples are pinned to loopback lab services. Masscan is deliberately limited to a help-only preview because it is not a suitable loopback scanner. Passive OSINT examples use the reserved example.com domain. Offline hash examples use explicit local file placeholders and warn that only owned or explicitly authorised hashes may be audited. GUI and console previews do not launch the application. Local file and packet-capture examples are also previews only.
 
-The helper is deliberately a curated starting point, not a complete man-page replacement. It does not yet validate installed versions, dynamically inspect each tool's capabilities, execute jobs, or supervise cancellation and output.
+The helper is a starting point, not a replacement for the manual page. It never runs a command; the Scan tab does that for a few tools.
 
-## Scan Center
+## Scan tab
 
-Scan Center runs the official Nuclei image in Docker. It needs pentest mode, an enabled scope list and an engagement record that is valid today. The first scan downloads the image and the public templates into `nuclei/` under the Kuytu data directory; later scans reuse them. The container runs as the current user, at 20 requests per second with 10 at a time, and leaves out templates tagged DoS, fuzz or intrusive. For a loopback target it uses the host network; otherwise the bridge network. Findings are imported into the Findings list. Verify them by hand. Nuclei ends without an error when a target does not answer; the panel names such targets, because an empty result says nothing about them. A firewall that blocks containers from this computer causes this for its own network addresses; use `127.0.0.1` instead.
+The Scan tab needs pentest mode, an enabled scope list and an engagement record that is valid today. The daemon checks all three itself, and again when a waiting job starts.
+
+### Installed tools
+
+The user chooses a tool and a target, never an argument. The arguments are fixed in `daemon/tool_jobs.py`:
+
+| Tool | What it does | Limits |
+|---|---|---|
+| Nmap | Versions of the services on 47 common ports and the port of the target | connect scan, 50 packets per second, 20 minutes |
+| WhatWeb | Software of a site | one request, no redirects, 5 minutes |
+| Nikto | Known misconfigurations and forgotten files | no denial-of-service tests, no update check, 20 minutes |
+| SSLScan | TLS versions, ciphers and certificate | HTTPS targets only, 5 minutes |
+| Subfinder | Subdomains from public sources | sends nothing to the target; the sources learn the domain name, 10 minutes |
+
+Two jobs run at the same time; up to 20 more wait. **Stop** ends a waiting job or everything that a running one started. A job also ends at its time limit, when the pentest mode is left and when the browser closes. The output is kept up to 20 MB in the private state directory, and the panel shows the end of it with known secrets masked. The tools connect directly, never through Tor or a proxy of the browser.
+
+Nmap and SSLScan get the address that was checked. WhatWeb and Nikto get the name and look it up again, so a name server that changes its answer in between could lead them elsewhere.
+
+Tools that guess passwords or exploit a finding (Hydra, SQLmap, Metasploit and others) are left out on purpose. The panel shows an example for those.
+
+### Activity log
+
+`audit.jsonl` in the state directory records scans, tools, Repeater requests, access tests, practice targets, the capture and each authorization: the time, the target, the exact command and the result, also for refused requests. The file is readable only by the user, known secrets are masked, and it is rotated at 5 MB with one older file kept. The user of the computer can edit it, so it is a memory aid and not evidence.
+
+### Nuclei
+
+Nuclei runs from its official image in Docker. The first scan downloads the image and the public templates into `nuclei/` under the Kuytu data directory; later scans reuse them. The container runs as the current user, at 20 requests per second with 10 at a time, and leaves out templates tagged DoS, fuzz or intrusive. For a loopback target or a practice target it uses the host network; otherwise the bridge network. Findings are imported into the Findings list. Verify them by hand. Nuclei ends without an error when a target does not answer; the panel names such targets, because an empty result says nothing about them. A firewall that blocks containers from this computer causes this for its own network addresses; use `127.0.0.1` instead.
 
 A tool that stops idle containers can end a scan early. Exclude containers whose name starts with `kuytu-` in such a tool.
 
@@ -81,40 +109,28 @@ The helper is not a credential testing engine. For approved engagement work, use
 - [x] Add distro-specific package overrides for known Debian/Arch package-name differences.
 - [x] Detect a configured BlackArch repository and warn when it is absent.
 - [x] Add strict, read-only SSH inventory for configured Kali/BlackArch hosts.
-- [ ] Validate the full catalogue against live Kali and BlackArch repositories.
+- [x] Validate the package names against live Kali and BlackArch repositories.
 - [x] Read installed package versions from local dpkg/pacman databases without invoking external commands.
-- [ ] Add safe GUI launch adapters and lifecycle supervision for supported tools.
-- [ ] Add VM/container lab profiles with explicit network isolation.
-- [ ] Add structured job output, cancellation and audit logs.
+- [x] Open installed tools that have a window.
+- [x] Practice targets in an isolated container network.
+- [x] Job output, queue, cancellation and activity log.
+- [ ] Virtual machine profiles for Kali and BlackArch.
 - [x] Add curated tool-specific usage guidance and loopback-only network command previews.
-- [ ] Add tool-specific authorization policies before any active tool can run.
+- [x] Fixed arguments, limits and scope checks for each active tool.
 - [x] Runtime-test Native Messaging on an Arch-based system.
 - [ ] Runtime-test Native Messaging on Kali and BlackArch.
 
 No tool is considered runtime-integrated merely because it appears in the catalogue.
 
 
-## Kuytu-managed isolated lab network
+## Practice targets and the lab network
 
-The Security Tools panel can create, inspect and remove a dedicated Docker bridge network named `kuytu-lab`. Creation uses Docker's `--internal` flag, so the network has no external network connectivity. Kuytu labels the network with `io.kuytu.managed=true` and verifies both that label and the Docker `Internal` property before allowing removal. A same-named network without both properties is never adopted or removed. Removal is refused while containers remain attached; the operator must stop and detach them explicitly.
+The Tools tab runs OWASP Juice Shop, a deliberately weak web shop, in Docker on this computer: **Download** (517 MB on disk), **Start**, **Open**, **Add as target**, **Stop** and **Delete image**. It runs in the network `kuytu-lab`, which has no internet access, and stops when the browser closes. **Add as target** writes its address into the authorization form; the user confirms and saves it like any other target.
 
-This is a network foundation only. It does not pull images, create containers, mount host paths, expose ports, or start vulnerable targets. Container lifecycle, lab templates, resource quotas and per-container audit logs remain future work. Docker daemon access is controlled by the host operating system; membership in the Docker group is effectively privileged and should be treated accordingly.
-
-
-## Container laboratory security boundary
-
-The current `kuytu-lab` feature manages an empty Docker internal network only. It does not yet create or run Kali/BlackArch containers and must not be described as a complete sandbox. Docker's `--internal` network option blocks ordinary external routing, but it is not by itself proof that a container cannot reach host services through bridge/gateway paths. Host firewall enforcement, hardened container settings, immutable image verification, resource quotas, lifecycle supervision and Scope/engagement integration are still required before launching any lab image. The full implementation contract is in [LAB_SECURITY_MODEL.md](LAB_SECURITY_MODEL.md).
-
+The panel can create, inspect and remove the network as well. Removal needs the Kuytu label and the internal setting, and is refused while a container is connected. [LAB_SECURITY_MODEL.md](LAB_SECURITY_MODEL.md) describes the limits of a practice target and what they do not cover.
 
 ## Docker environment preflight
 
-The Security Tools panel can run a read-only `docker info --format` inspection and display the daemon/server version, kernel, storage driver, cgroup configuration, and whether Docker reports rootless, seccomp and AppArmor security options. It does not change daemon settings, pull images, or create/start containers. Missing indicators are shown as review warnings, not as proof that the host is insecure: distributions may enforce other controls, and Docker's reported options are not a complete security audit. A successful preflight does not certify container isolation or make the current lab network a sandbox. Mock-based regression tests cover the parser, warning cases, missing Docker CLI and UI wiring.
+The Security Tools panel can run a read-only `docker info --format` inspection and display the daemon/server version, kernel, storage driver, cgroup configuration, and whether Docker reports rootless, seccomp and AppArmor security options. It does not change daemon settings, pull images, or create/start containers. Missing indicators are shown as review warnings, not as proof that the host is insecure: distributions may enforce other controls, and Docker's reported options are not a complete security audit. A successful preflight does not certify container isolation. Mock-based regression tests cover the parser, warning cases, missing Docker CLI and UI wiring.
 
 The lab network controls and host preflight now refuse Docker contexts whose endpoint is not a local Unix socket. Commands are pinned to the verified context with `--context`, so a configured SSH/TCP Docker context is not silently used for Kuytu lab operations.
-
-
-## Kuytu lab image catalogue (metadata foundation)
-
-The daemon exposes a read-only catalogue status command backed by `daemon/lab_image_catalog.json`. The catalogue currently contains **zero approved images** on purpose: no Kali or BlackArch digest and publisher-provenance record has been independently verified for this release. Kuytu does not guess digests or treat mutable tags such as `:latest` as trusted identities.
-
-The offline validator rejects mutable tags, malformed/non-pinned references, unsupported architectures, missing publisher/digest verification flags, non-HTTPS source URLs and invalid review dates. A passing record is still marked `launchable: false`; image pull and container execution remain disabled. The validator makes no network request and does not itself prove that the recorded evidence is genuine. A human review process and independently reproducible provenance verification are still required before adding an entry.

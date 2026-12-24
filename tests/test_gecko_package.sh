@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-export KUYTU_BUNDLE_PRISM=0  # no network in tests
+export KUYTU_BUNDLE_PRISM=0 KUYTU_CHECK_SOURCE=0  # no network in tests
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 tmp="$(mktemp -d)"
@@ -42,6 +42,8 @@ mkdir "$tmp/extract"
 tar -xzf "$archive" -C "$tmp/extract"
 bundle="$(find "$tmp/extract" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 bash -n "$bundle/install.sh"
+grep -qF "commit \`$(cat "$app/.kuytu-upstream-commit")\`" "$bundle/NOTICE.md"
+! grep -q 'Prism download manager' "$bundle/NOTICE.md"
 grep -q 'runtime/scripts/gecko-run.sh' "$bundle/install.sh"
 mkdir -p "$config/kuytu/profiles/default/chrome"
 printf '/* user customization */\n' > "$config/kuytu/profiles/default/chrome/userChrome.css"
@@ -60,7 +62,7 @@ HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/sc
 bash "$bundle/stage.sh" "$bundle" "$tmp/pkg" /usr io.example.Kuytu
 grep -qx 'Exec=kuytu --mode strict' "$tmp/pkg/usr/share/applications/io.example.Kuytu.desktop"
 grep -qx 'Icon=io.example.Kuytu' "$tmp/pkg/usr/share/applications/io.example.Kuytu.desktop"
-[[ -f "$tmp/pkg/usr/share/icons/hicolor/22x22/apps/io.example.Kuytu.png" ]]
+[[ -f "$tmp/pkg/usr/share/icons/hicolor/22x22/apps/io.example.Kuytu.png" && -f "$tmp/pkg/usr/share/licenses/kuytu/NOTICE.md" ]]
 # The strict mode of a read-only package starts its own copy, under the same name.
 root="$tmp/pkg/usr/lib/kuytu"
 chmod a-w "$root/app"
@@ -71,4 +73,10 @@ cat > "$tmp/pkg/usr/lib/kuytu/runtime/scripts/gecko-run.sh" <<< 'echo "$KUYTU_LA
 launcher="$tmp/pkg/usr/bin/kuytu"
 [[ "$(APPDIR=/other APPIMAGE=/other.AppImage bash "$launcher")" == "$(readlink -f "$root")/kuytu" ]]
 [[ "$(APPDIR="$tmp/pkg" APPIMAGE=/home/me/Kuytu.AppImage bash "$launcher")" == /home/me/Kuytu.AppImage ]]
+# The Debian package holds the same tree, owned by root.
+bash "$repo_root/scripts/gecko-package-linux.sh" "$archive" "$tmp/linux" deb >/dev/null
+(cd "$tmp" && ar x "$tmp"/linux/kuytu_*_amd64.deb)
+[[ "$(cat "$tmp/debian-binary")" == 2.0 ]]
+tar -xOf "$tmp/control.tar.gz" ./control | grep -qx "Version: $(cat "$repo_root/gecko/VERSION")"
+tar -tvf "$tmp/data.tar.xz" ./usr/bin/kuytu ./usr/lib/kuytu/app/kuytu | grep -c 'root/root' | grep -qx 2
 echo "Gecko release archive, checksum, installer, desktop entry, system layout, and profile launch checks passed."

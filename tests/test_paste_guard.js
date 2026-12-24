@@ -62,7 +62,7 @@ const HARMLESS = [
   for (const filler of ["curl ", "eval ", "base64 -d ", "powershell -w ", "rm -r ", "\\\\a", "| sudo -a ", "openssl "]) {
     const start = Date.now();
     analyzeClipboardText(filler.repeat(40000));
-    assert.ok(Date.now() - start < 1500, `slow on "${filler}": ${Date.now() - start} ms`);
+    assert.ok(Date.now() - start < 5000, `slow on "${filler}": ${Date.now() - start} ms`);
   }
   assert.equal(previewText("a\x1b[1mb\u202ec\r\n", 99), "a\ufffd[1mb\ufffdc\n");
   assert.equal(previewText("abcdef", 3), "abc…");

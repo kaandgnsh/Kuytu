@@ -120,16 +120,27 @@
       </div>
       <div class="panel scan-panel">
         <p id="scan-guard" class="scope-hint" role="status" aria-live="polite" data-i18n="scanGuardRequired">Pentest modu, kapsam koruması ve geçerli yetki kaydı gerekli.</p>
-        <label class="field-label" for="scan-profile" data-i18n="scanProfile">Tarama profili</label>
-        <select id="scan-profile">
-          <option value="quick" data-i18n="scanQuick">Hızlı • Kritik/Yüksek</option>
-          <option value="standard" data-i18n="scanStandard">Standart • Kritik/Yüksek/Orta</option>
-          <option value="deep" data-i18n="scanDeep">Derin • Düşük dahil</option>
+        <label class="field-label" for="scan-tool" data-i18n="scanTool">Araç</label>
+        <select id="scan-tool">
+          <option value="nuclei">Nuclei</option>
+          <option value="nmap">Nmap</option>
+          <option value="whatweb">WhatWeb</option>
+          <option value="nikto">Nikto</option>
+          <option value="sslscan">SSLScan</option>
+          <option value="subfinder">Subfinder</option>
         </select>
+        <p id="scan-tool-help" class="privacy-note" role="status"></p>
+        <div id="scan-profile-row">
+          <label class="field-label" for="scan-profile" data-i18n="scanProfile">Tarama profili</label>
+          <select id="scan-profile">
+            <option value="quick" data-i18n="scanQuick">Hızlı • Kritik/Yüksek</option>
+            <option value="standard" data-i18n="scanStandard">Standart • Kritik/Yüksek/Orta</option>
+            <option value="deep" data-i18n="scanDeep">Derin • Düşük dahil</option>
+          </select>
+        </div>
         <label class="field-label" for="scan-targets" data-i18n="scanTargets">Yetkili hedef URL'leri (satır başına bir tane)</label>
         <textarea id="scan-targets" rows="5" maxlength="8192" spellcheck="false" placeholder="https://authorized.example/"></textarea>
         <button id="start-scan" class="primary full" type="button" data-i18n="startScan" disabled>Taramayı başlat</button>
-        <p class="privacy-note" data-i18n="scanSafety">Nuclei resmi Docker imajı, bridge ağı ve sınırlı hız/kaynakla çalışır. DoS, fuzz ve intrusive etiketli şablonlar hariçtir; yine de sonuçları manuel doğrula.</p>
       </div>
       <div class="section-head scan-jobs-head">
         <h2 data-i18n="scanJobs">Tarama işleri</h2>
@@ -137,6 +148,11 @@
       <div id="scan-jobs" class="entry-list" aria-live="polite">
         <p class="empty" data-i18n="scanNoJobs">Henüz tarama işi yok.</p>
       </div>
+      <details id="audit-log" class="panel scan-panel">
+        <summary data-i18n="auditTitle">İşlem kaydı</summary>
+        <p class="privacy-note" data-i18n="auditHint">Etkin testler, araçlar ve alıştırma hedefleri zamanıyla bu bilgisayarda kaydedilir. Bilinen sırlar maskelenir.</p>
+        <div id="audit-list" class="entry-list"></div>
+      </details>
     </section>
     <section id="repeater-pane" hidden>
       <div class="section-head">
@@ -186,8 +202,13 @@
         <button id="tools-install-copy" class="secondary full" type="button" hidden>Kurulum komutunu kopyala</button>
       </div>
       <div class="panel scan-panel">
+        <h2>Alıştırma hedefleri</h2>
+        <p class="privacy-note">Bilerek açık bırakılmış uygulamalar; bu bilgisayarda, internete kapalı ağda çalışır. Yalnızca sen başlatınca çalışır, tarayıcı kapanınca durur.</p>
+        <div id="lab-targets" class="entry-list" aria-live="polite"></div>
+      </div>
+      <div class="panel scan-panel">
         <h2>İzole Laboratuvar Ağı</h2>
-        <p class="privacy-note">Kuytu yalnızca Docker üzerinde internete çıkışı olmayan (<code>--internal</code>) bir ağ oluşturur. Konteyner veya hedef başlatmaz. Var olan, Kuytu etiketi taşımayan ağlara dokunmaz.</p>
+        <p class="privacy-note">Alıştırma hedefleri bu ağda çalışır; ağın internete çıkışı yoktur (<code>--internal</code>). Kuytu etiketi taşımayan ağlara dokunmaz.</p>
         <p id="lab-network-status" class="scope-hint" role="status" aria-live="polite">Laboratuvar ağı durumu denetleniyor…</p>
         <button id="lab-network-refresh" class="secondary full" type="button">Durumu yenile</button>
         <button id="lab-network-create" class="secondary full" type="button">İzole laboratuvar ağı oluştur</button>
@@ -198,12 +219,6 @@
           <button id="lab-environment-refresh" class="secondary full" type="button">Docker ortamını denetle</button>
           <p id="lab-environment-status" class="scope-hint" role="status" aria-live="polite">Henüz denetlenmedi.</p>
           <ul id="lab-environment-warnings" class="privacy-note" hidden></ul>
-        </div>
-        <div class="subpanel">
-          <h3>Güvenilir laboratuvar imaj kataloğu</h3>
-          <p class="privacy-note">Yalnızca değişmez OCI digest'i ve yayıncı kökeni doğrulanmış imajlar kabul edilir. Katalog denetimi salt okunurdur; indirme ve çalıştırma kapalıdır.</p>
-          <button id="lab-image-catalog-refresh" class="secondary full" type="button">İmaj kataloğunu denetle</button>
-          <p id="lab-image-catalog-status" class="scope-hint" role="status" aria-live="polite">Henüz denetlenmedi.</p>
         </div>
       </div>
       <div class="panel scan-panel">

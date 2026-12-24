@@ -75,6 +75,7 @@ const TXT = {
     installCa:'CA’yı bu profile yükle',
     caDone:'CA yüklendi • SHA-256: {fingerprint}',
     caFailed:'CA yüklenemedi: {error}',
+    practiceName:'Alıştırma',practiceAuthoriser:'Kendim (kendi bilgisayarım)',practiceAdded:'{target} izin listesine yazıldı. Yetkini onaylayıp yetkilendirmeyi kaydet.',
     engagementTitle:'Yetkilendirme kaydı',
     engagementHelp:'Repeater gibi aktif istekler için yetkilendiren kişi/kurum ve geçerli tarih aralığı kaydedilir. Hedefler, yukarıdaki izin listesiyle sınırlıdır.',
     engagementNameLabel:'Çalışma / müşteri adı',
@@ -164,6 +165,7 @@ const TXT = {
     installCa:'Install CA into this profile',
     caDone:'CA installed • SHA-256: {fingerprint}',
     caFailed:'Could not install CA: {error}',
+    practiceName:'Practice',practiceAuthoriser:'Myself (my own computer)',practiceAdded:'{target} was added to the allowlist. Confirm your authority and save the authorization.',
     engagementTitle:'Authorization record',
     engagementHelp:'Active requests such as Repeater require an authorising person/organisation and a valid date range. Targets are limited to the allowlist above.',
     engagementNameLabel:'Engagement / client name',
@@ -304,6 +306,21 @@ async function loadScopeAndEngagement() {
   }
 }
 
+// The Security Tools pane hands over the address of a running practice target. Nothing is saved
+// here: the user confirms the authorization like for any other target.
+function addPracticeTarget() {
+  const target = new URLSearchParams(location.search).get('target');
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(target || '')) return;
+  $('pentest-settings').open = true;
+  $('enabled').checked = true;
+  if (!lines('allow').includes(target)) $('allow').value = [...lines('allow'), target].join('\n');
+  $('engagement-name').value ||= t('practiceName');
+  $('engagement-authoriser').value ||= t('practiceAuthoriser');
+  const pentest = currentMode === 'pentest';
+  $('engagement-message').textContent = pentest ? t('practiceAdded', { target }) : t('engPentestOnly');
+  $('engagement-message').classList.toggle('error', !pentest);
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   const stored = await browser.storage.local.get('kuytu_ui_lang').catch(() => ({}));
   language = stored.kuytu_ui_lang === 'en' ? 'en' : 'tr';
@@ -317,6 +334,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   try {
     await loadScopeAndEngagement();
+    addPracticeTarget();
     await loadPowerAndMediaSettings();
     // The sections above grew after the browser had scrolled to the address.
     if (location.hash === '#pentest-settings') $('pentest-settings').scrollIntoView();

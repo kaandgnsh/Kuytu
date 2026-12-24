@@ -29,8 +29,8 @@ class SecurityToolsTests(unittest.TestCase):
                            "tool-assist-select", "tool-assist-preview",
                            "tool-assist-copy", "hydra-copy", "tools-install-copy"):
             self.assertIn('id="' + element_id + '"', sidebar_html)
-        self.assertIn('id="lab-image-catalog-refresh"', sidebar_html)
-        self.assertIn("refreshLabImageCatalog", sidebar_js)
+        self.assertIn('id="lab-targets"', sidebar_html)
+        self.assertIn("lab_target_list", sidebar_js)
         self.assertIn("ssh_environment_probe", sidebar_js)
         self.assertIn("previewToolAssist", sidebar_js)
         self.assertIn("copyHydraCommand", sidebar_js)
@@ -277,13 +277,13 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[1].args[0][-1], "default")
 
 
-    def test_lab_image_catalog_is_empty_and_never_enables_pull_or_run(self):
-        result = self.daemon.lab_image_catalog_status()
-        self.assertEqual(result["approved_count"], 0)
-        self.assertEqual(result["images"], [])
-        self.assertFalse(result["pull_enabled"])
-        self.assertFalse(result["run_enabled"])
-        self.assertTrue(result["read_only"])
+    def test_lab_image_catalog_pins_every_target_and_records_its_origin(self):
+        document = json.loads((ROOT / "daemon" / "lab_image_catalog.json").read_text(encoding="utf-8"))
+        entries = validate_catalog_document(document)
+        self.assertTrue(entries)
+        for entry in entries:
+            self.assertRegex(entry["reference"], r"@sha256:[0-9a-f]{64}$")
+            self.assertIn("commit", entry["provenance"])
 
     def test_lab_image_catalog_rejects_mutable_tags_and_missing_provenance(self):
         entry = {
@@ -313,14 +313,39 @@ class SecurityToolsTests(unittest.TestCase):
             "license": "Apache-2.0", "source_url": "https://example.invalid/project",
             "purpose": "Test fixture only", "reviewed_at": "2026-12-23",
             "verified_at": "2026-12-23", "digest_verified": True,
-            "provenance_verified": True,
+            "provenance_verified": True, "provenance": "Built from commit 1 by the project's workflow",
+            "port": 3000, "size_mb": 100, "memory_mb": 256, "writable": ["/app/data"],
         }
         result = validate_catalog_document({
             "schema_version": 1, "policy": "digest-and-provenance-required",
             "images": [entry],
         })
         self.assertEqual(result[0]["reference"], repository + "@" + digest)
-        self.assertFalse(result[0]["launchable"])
+        for change in ({"port": 0}, {"port": True}, {"memory_mb": 64_000}, {"provenance": ""}, {"writable": ["/"]},
+                       {"writable": ["/app/../etc"]}, {"writable": ["/app/data:/host"]}):
+            with self.assertRaises(ValueError, msg=change):
+                validate_catalog_document({
+                    "schema_version": 1, "policy": "digest-and-provenance-required",
+                    "images": [{**entry, **change}],
+                })
+
+    def test_package_names_are_those_of_the_distributions(self):
+        """Checked against the BlackArch repository and Kali rolling on 2026-12-24."""
+        def packages(release):
+            with mock.patch("kuytu_daemon.pathlib.Path.read_text", return_value=release), \
+                 mock.patch("kuytu_daemon.read_installed_package_versions", return_value={}), \
+                 mock.patch("kuytu_daemon.shutil.which", return_value=None):
+                return self.daemon.tools_inventory(), {tool["id"]: tool["package"] for tool in self.daemon.tools_inventory()["tools"]}
+        inventory, kali = packages('ID=kali\nPRETTY_NAME="Kali GNU/Linux Rolling"\nID_LIKE=debian\n')
+        self.assertEqual((inventory["family"], inventory["package_manager"]), ("debian", "apt"))
+        self.assertEqual([kali[name] for name in ("dig", "docker", "metasploit", "testssl", "wireshark")],
+                         ["bind9-dnsutils", "docker.io", "metasploit-framework", "testssl.sh", "wireshark"])
+        inventory, arch = packages("ID=arch\n")
+        self.assertEqual([arch[name] for name in ("dig", "docker", "wireshark", "testssl", "greenbone")],
+                         ["bind", "docker", "wireshark-qt", "testssl.sh", None])
+        with mock.patch.object(self.daemon, "tools_inventory", return_value=inventory):
+            with self.assertRaisesRegex(ValueError, "No package"):
+                self.daemon.tools_install_plan({"tools": ["greenbone"]})
 
     def test_docker_lab_preflight_reports_missing_cli_without_running_commands(self):
         with mock.patch("kuytu_daemon.shutil.which", return_value=None), \

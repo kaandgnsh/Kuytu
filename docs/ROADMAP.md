@@ -73,16 +73,17 @@
 - [x] Content script mesaj sınırı sıkılaştırıldı: web içeriği daemon komutlarına ve güvenlik modu değişikliklerine erişemez; Node regresyon testi CI'a eklendi.
 - [x] Scan Center hedef/kanıt dizinleri kullanıcıya özel 0700 izinle saklanıyor.
 - [x] Yakalanan isteği gönderen konteynerin kaydı ve rollerle yetki testi.
-- [ ] Kali ve BlackArch gerçek sistemlerinde dağıtım algılama ve paket adlarını doğrula.
-- [ ] Gerçek binary sürümü/uyumluluğu, GUI araçlarını güvenli başlatma ve servis yaşam döngüsü.
+- [x] Dağıtım algılama ve paket adları gerçek Kali konteynerinde ve gerçek BlackArch deposunda doğrulandı (BlackArch kurulu bir makinede değil).
+- [x] Kuytu'nun başlattığı araçlarda çalışmayan kurulumu nedeniyle gösterme; Wireshark, Burp Suite ve ZAP'ı panelden açma. Sistem servislerini (ör. Greenbone) Kuytu yönetmez.
 - [x] Docker üzerinde Kuytu etiketli, `--internal` internet çıkışı olmayan laboratuvar ağı oluşturma/durum/kaldırma; yalnızca boş ve doğrulanmış Kuytu ağı kaldırılır.
 - [x] Docker host ortamı için salt okunur güvenlik ön kontrolü: daemon/kernel/storage/cgroup ve bildirilen rootless/seccomp/AppArmor göstergeleri; bu kontrol sandbox doğrulaması değildir.
 - [x] Laboratuvar ağı işlemlerini doğrulanmış yerel Unix-socket Docker context'ine sabitleme; uzak TCP/SSH context'lerini reddetme.
 - [x] Docker ön kontrolü için mock tabanlı regresyon testleri eklendi; çalıştırma sonucu henüz doğrulanmadı.
-- [ ] İzole VM/container laboratuvar profilleri, güvenli imaj kataloğu ve konteyner yaşam döngüsü; mevcut özellik yalnızca ağ temelidir.
-- [ ] Her aktif aracın ayrı yetki/kapsam politikası, iş kuyruğu, durdurma ve denetim günlüğü.
+- [x] İzole alıştırma hedefi (OWASP Juice Shop): incelenmiş imaj kataloğu, indirme, başlatma, durdurma, silme ve uygulanan sınırların geri okunarak denetlenmesi.
+- [ ] Kali/BlackArch sanal makine profilleri.
+- [x] Nmap, WhatWeb, Nikto, SSLScan ve Subfinder: sabit argümanlar, kapsam ve yetki denetimi, iş kuyruğu, süre ve çıktı sınırı, durdurma ve işlem kaydı.
 - [x] Native Messaging gerçek binary, Arch paketi, AppImage ve Flatpak üzerinde denendi.
-- [x] Gelecekteki container laboratuvarı için imaj güveni, ağ sınırları, kaynak kotaları, yaşam döngüsü, denetim kayıtları ve Scope entegrasyonunu tanımlayan güvenlik sözleşmesi (`docs/LAB_SECURITY_MODEL.md`). Bu bir tasarım sözleşmesidir; container çalıştırma özelliğinin tamamlandığı anlamına gelmez.
+- [x] Alıştırma hedeflerinin sınırları, ölçülen sonuçlar ve kapsanmayan riskler (`docs/LAB_SECURITY_MODEL.md`).
 
 ### 3. Sekmeler, arayüz ve çalışma alanları
 

@@ -640,6 +640,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
             })
         command = popen.call_args.args[0]
         self.assertEqual(result["status"], "running")
+        self.daemon.scan_procs.clear()  # There is no process to stop.
         self.assertIn("projectdiscovery/nuclei:v3.11.1", command)
         self.assertEqual(command[command.index("--network") + 1], "bridge")
         self.assertIn("--memory", command)
@@ -692,7 +693,6 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
             "status": "completed",
             "results_path": str(results),
             "log_path": str(job_dir / "docker.log"),
-            "imported": False,
             "imported_findings": 0,
             "started_at": kuytu_daemon.utc_now_iso(),
             "target_count": 1,
@@ -878,7 +878,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         log = pathlib.Path(self.temp.name) / "docker.log"
         line = "[INF] Skipped {} from target list as found unresponsive permanently: Get ...\n"
         log.write_text(line.format("192.0.2.1:80") * 2 + line.format("192.0.2.9:443") + "[INF] Scan completed\n", encoding="utf-8")
-        job = {"id": "job", "proc": None, "status": "running", "log_path": str(log), "imported": True}
+        job = {"id": "job", "proc": None, "status": "running", "log_path": str(log)}
         self.daemon.scan_procs["job"] = job
         self.assertEqual(self.daemon.list_scans()["jobs"][0]["unreachable"], [])
         job["status"] = "completed"

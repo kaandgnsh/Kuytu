@@ -31,14 +31,26 @@ const TEXT = {
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bayt',repeaterError:'Repeater isteği başarısız: {error}',
     repeaterRedacted:'Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. Kapsam denetimi olmadan istek gönderilemez.',engagementRequired:'Geçerli tarih aralığı olan bir yetkilendirme kaydı oluştur. Yetki dönemi dışında Repeater kapalıdır.',
     noRepeaterBody:'Yanıt gövdesi yok veya redaksiyon nedeniyle gösterilmiyor.',
-    scanCenter:'Tarama',scanTitle:'Yetkili tarama',scanHint:'Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır. Docker gerektirir.',
-    scanGuardRequired:'Pentest modu, kapsam koruması ve geçerli yetki kaydı gerekli.',scanGuardReady:'Yetki ve kapsam doğrulandı. Docker üzerindeki Nuclei motoru hazır.',
+    scanCenter:'Tarama',scanTitle:'Yetkili tarama',scanHint:'Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır.',
+    scanGuardRequired:'Pentest modu, kapsam koruması ve geçerli yetki kaydı gerekli.',scanGuardReady:'Yetki ve kapsam doğrulandı.',
+    scanTool:'Araç',scanOutput:'Aracın çıktısı',scanReason:'Neden: {reason}',scanToolMissing:'Bu araç kurulu değil. Kurulum komutunu Araçlar sekmesi hazırlar.',scanToolBroken:'Bu araç kurulu ama açılmıyor: {problem}',
+    scanHelp_nuclei:'Bilinen açıkları şablonlarla arar. Docker gerektirir; resmi imaj sınırlı hız ve kaynakla çalışır. DoS, fuzz ve intrusive şablonlar hariçtir. Sonuçları elle doğrula.',
+    scanHelp_nmap:'Hedefin yaygın 47 portuna ve adresteki porta bakar, açık servislerin sürümünü yazar. Yavaş tutulur (saniyede 50 paket), en çok 20 dakika sürer.',
+    scanHelp_whatweb:'Tek istekle sitenin hangi yazılımları kullandığını tahmin eder. Yönlendirme izlemez.',
+    scanHelp_nikto:'Web sunucusunda bilinen yanlış ayar ve unutulmuş dosyaları arar; çok istek gönderir, sunucu günlüğünde görünür. Hizmet engelleme testleri kapalıdır, en çok 20 dakika sürer.',
+    scanHelp_sslscan:'HTTPS hedefinin TLS sürümlerini, şifrelerini ve sertifikasını listeler.',
+    scanHelp_subfinder:'Alan adının alt alanlarını herkese açık kaynaklardan toplar; hedefe istek göndermez, ama alan adını bu kaynaklar öğrenir.',
+    reasonTimeLimit:'süre sınırı doldu',reasonBrowserClosed:'tarayıcı kapandı',
+    auditTitle:'İşlem kaydı',auditHint:'Etkin testler, araçlar ve alıştırma hedefleri zamanıyla bu bilgisayarda kaydedilir. Bilinen sırlar maskelenir.',auditEmpty:'Henüz kayıt yok.',auditRefused:'reddedildi',
+    audit_job_started:'Başladı',audit_job_finished:'Bitti',audit_scan_start:'Tarama istendi',audit_tool_start:'Araç istendi',audit_scan_stop:'Durdurma istendi',audit_scan_stop_all:'Tüm işler durduruldu',
+    audit_tool_open:'Araç açıldı',audit_repeater_send:'Repeater isteği',audit_authz_test:'Yetki testi',audit_engagement_set:'Yetki kaydı yazıldı',audit_proxy_start:'Yakalama başladı',audit_proxy_stop:'Yakalama durdu',audit_install_pentest_ca:'HTTPS sertifikası yüklendi',
+    audit_lab_target_download:'Alıştırma hedefi indiriliyor',audit_lab_target_start:'Alıştırma hedefi başlatıldı',audit_lab_target_stop:'Alıştırma hedefi durduruldu',audit_lab_target_delete:'Alıştırma imajı silindi',
     scanProfile:'Tarama profili',scanQuick:'Hızlı • Kritik/Yüksek',scanStandard:'Standart • Kritik/Yüksek/Orta',scanDeep:'Derin • Düşük dahil',
-    scanTargets:'Yetkili hedef URL\'leri (satır başına bir tane)',startScan:'Taramayı başlat',scanSafety:'Nuclei resmi Docker imajı, bridge ağı ve sınırlı hız/kaynakla çalışır. DoS, fuzz ve intrusive etiketli şablonlar hariçtir; yine de sonuçları manuel doğrula.',
-    scanJobs:'Tarama işleri',scanNoJobs:'Henüz tarama işi yok.',scanStarting:'Tarama işi başlatılıyor…',scanStarted:'Tarama işi başlatıldı: {id}',
+    scanTargets:'Yetkili hedef URL\'leri (satır başına bir tane)',startScan:'Taramayı başlat',
+    scanJobs:'Tarama işleri',scanNoJobs:'Henüz tarama işi yok.',scanStarting:'Tarama işi başlatılıyor…',scanStarted:'Tarama başladı.',scanQueued:'Sıraya alındı; aynı anda iki iş çalışır.',
     scanStartError:'Tarama başlatılamadı: {error}',scanStop:'Durdur',scanStopError:'Tarama durdurulamadı: {error}',scanStopped:'Tarama durduruldu.',
     scanStatus:'Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları',scanUnreachable:'Ulaşılamayan hedef: {hosts}. Bu sonuç hedefin güvenli olduğunu göstermez.',
-    scanState_running:'sürüyor',scanState_completed:'bitti',scanState_failed:'başarısız',scanState_stopped:'durduruldu',daemonFailed:'Yerel daemon isteği başarısız.',
+    scanState_queued:'sırada',scanState_running:'sürüyor',scanState_completed:'bitti',scanState_failed:'başarısız',scanState_stopped:'durduruldu',daemonFailed:'Yerel daemon isteği başarısız.',
     accessTitle:'Yetki testi',accessHint:'Bu isteği başka rollerle yineler ve yanıtları karşılaştırır. Her rol için ayrı bir konteynerde oturum aç.',
     accessChanges:'Bu istek hedefte veri değiştirebilir. Yine de gönder.',accessRun:'Seçili rollerle dene',accessNoSession:'Oturumsuz',accessDefault:'Konteynersiz',
     accessDeleted:'Silinmiş konteyner',accessRunning:'Roller deneniyor…',accessNoRole:'En az bir rol seç.',accessConfirm:'Bu istek veri değiştirebilir. Göndermek için önce yukarıdaki kutuyu işaretle.',accessError:'Yetki testi yapılamadı: {error}',
@@ -76,14 +88,26 @@ const TEXT = {
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bytes',repeaterError:'Repeater request failed: {error}',
     repeaterRedacted:'Response headers and known secrets are redacted. Requests cannot be sent without scope enforcement.',engagementRequired:'Create an authorization record with a current date range. Repeater stays disabled outside the approved period.',
     noRepeaterBody:'No response body or it is hidden by redaction.',
-    scanCenter:'Scan',scanTitle:'Authorized scan',scanHint:'Only HTTP(S) targets covered by the active scope and dated authorization can be scanned. Docker is required.',
-    scanGuardRequired:'Pentest mode, scope enforcement and a current engagement authorization are required.',scanGuardReady:'Authorization and scope checks passed. Docker Nuclei engine is ready.',
+    scanCenter:'Scan',scanTitle:'Authorized scan',scanHint:'Only HTTP(S) targets covered by the active scope and dated authorization can be scanned.',
+    scanGuardRequired:'Pentest mode, scope enforcement and a current engagement authorization are required.',scanGuardReady:'Authorization and scope checks passed.',
+    scanTool:'Tool',scanOutput:'Output of the tool',scanReason:'Reason: {reason}',scanToolMissing:'This tool is not installed. The Tools tab prepares the install command.',scanToolBroken:'This tool is installed but does not start: {problem}',
+    scanHelp_nuclei:'Looks for known weaknesses with templates. Needs Docker; the official image runs with limited rate and resources. DoS, fuzz and intrusive templates are left out. Verify the results by hand.',
+    scanHelp_nmap:'Checks 47 common ports and the port of the address, and writes the versions of open services. Kept slow (50 packets a second), 20 minutes at most.',
+    scanHelp_whatweb:'Guesses with one request which software a site uses. Follows no redirects.',
+    scanHelp_nikto:'Looks for known misconfigurations and forgotten files on a web server; sends many requests that show in the server log. Denial-of-service tests are off, 20 minutes at most.',
+    scanHelp_sslscan:'Lists the TLS versions, ciphers and the certificate of an HTTPS target.',
+    scanHelp_subfinder:'Collects subdomains from public sources; sends nothing to the target, but those sources learn the domain name.',
+    reasonTimeLimit:'time limit reached',reasonBrowserClosed:'browser closed',
+    auditTitle:'Activity log',auditHint:'Active tests, tools and practice targets are recorded on this computer with their time. Known secrets are masked.',auditEmpty:'No entries yet.',auditRefused:'refused',
+    audit_job_started:'Started',audit_job_finished:'Finished',audit_scan_start:'Scan requested',audit_tool_start:'Tool requested',audit_scan_stop:'Stop requested',audit_scan_stop_all:'All jobs stopped',
+    audit_tool_open:'Tool opened',audit_repeater_send:'Repeater request',audit_authz_test:'Access test',audit_engagement_set:'Authorization saved',audit_proxy_start:'Capture started',audit_proxy_stop:'Capture stopped',audit_install_pentest_ca:'HTTPS certificate installed',
+    audit_lab_target_download:'Practice target download',audit_lab_target_start:'Practice target started',audit_lab_target_stop:'Practice target stopped',audit_lab_target_delete:'Practice image deleted',
     scanProfile:'Scan profile',scanQuick:'Quick • Critical/High',scanStandard:'Standard • Critical/High/Medium',scanDeep:'Deep • Includes Low',
-    scanTargets:'Authorized target URLs (one per line)',startScan:'Start scan',scanSafety:'Uses the official Nuclei Docker image, bridge network and bounded rate/resources. DoS, fuzz and intrusive tagged templates are excluded; manually verify findings.',
-    scanJobs:'Scan jobs',scanNoJobs:'No scan jobs yet.',scanStarting:'Starting scan job…',scanStarted:'Scan job started: {id}',
+    scanTargets:'Authorized target URLs (one per line)',startScan:'Start scan',
+    scanJobs:'Scan jobs',scanNoJobs:'No scan jobs yet.',scanStarting:'Starting scan job…',scanStarted:'Scan started.',scanQueued:'Added to the queue; two jobs run at the same time.',
     scanStartError:'Scan could not start: {error}',scanStop:'Stop',scanStopError:'Scan could not be stopped: {error}',scanStopped:'Scan stopped.',
     scanStatus:'Targets: {count} • Findings: {findings}',scanLog:'Recent log output',scanUnreachable:'No answer from: {hosts}. This result does not show that the target is safe.',
-    scanState_running:'running',scanState_completed:'finished',scanState_failed:'failed',scanState_stopped:'stopped',daemonFailed:'The local daemon request failed.',
+    scanState_queued:'waiting',scanState_running:'running',scanState_completed:'finished',scanState_failed:'failed',scanState_stopped:'stopped',daemonFailed:'The local daemon request failed.',
     accessTitle:'Access test',accessHint:'Repeats this request as other roles and compares the answers. Sign in to each role in its own container.',
     accessChanges:'This request can change data on the target. Send it anyway.',accessRun:'Try the selected roles',accessNoSession:'No session',accessDefault:'No container',
     accessDeleted:'Deleted container',accessRunning:'Trying the roles…',accessNoRole:'Choose at least one role.',accessConfirm:'This request can change data. Tick the box above to send it.',accessError:'The access test failed: {error}',
@@ -133,7 +157,7 @@ function refreshToolsPane() {
   void refreshTools();
   void refreshLabNetwork();
   void refreshLabEnvironment();
-  void refreshLabImageCatalog();
+  void refreshLabTargets();
 }
 function localise() {
   document.documentElement.lang = language;
@@ -221,11 +245,27 @@ async function toggleCapture() {
     showMessage(t('captureFailed', { error: error.message || String(error) }), true);
   }
 }
+let toolPolicies = {};
+async function loadToolPolicies() {
+  try {
+    toolPolicies = Object.fromEntries((await daemon('tool_policies')).tools.map((tool) => [tool.id, tool]));
+  } catch (error) {
+    console.error(error);
+  }
+  updateScanAvailability();
+}
 function updateScanAvailability() {
   const scopeReady = isScopeReady();
   const authorized = Boolean(lastEngagementStatus && lastEngagementStatus.active);
   const ready = scopeReady && authorized;
-  $('start-scan').disabled = !ready;
+  const tool = $('scan-tool').value;
+  const policy = toolPolicies[tool];
+  const broken = policy && !policy.works;
+  $('scan-profile-row').hidden = tool !== 'nuclei';
+  $('scan-tool-help').textContent = !broken ? t('scanHelp_' + tool)
+    : policy.installed ? t('scanToolBroken', { problem: policy.problem || '—' }) : t('scanToolMissing');
+  $('scan-tool-help').classList.toggle('error', Boolean(broken));
+  $('start-scan').disabled = !ready || Boolean(broken);
   $('scan-guard').textContent = !scopeReady ? t('scanGuardRequired') : (!authorized ? t('engagementRequired') : t('scanGuardReady'));
 }
 
@@ -517,30 +557,57 @@ async function exportFindings(format) {
     showMessage(t('exportError', { error: error.message || error }), true);
   }
 }
+function daemonReason(reason) {
+  return { 'time limit': t('reasonTimeLimit'), 'browser closed': t('reasonBrowserClosed') }[reason] || reason;
+}
+async function loadAudit() {
+  if (!$('audit-log').open) return;
+  try {
+    const { entries } = await daemon('audit_list', { limit: 100 });
+    $('audit-list').replaceChildren(...entries.map((entry) => {
+      const card = make('article', 'entry');
+      const heading = make('div', 'finding-heading');
+      const name = [t('audit_' + entry.event), entry.tool || entry.target].filter(Boolean).join(' · ');
+      const state = entry.status ? t('scanState_' + entry.status) : entry.ok === false ? t('auditRefused') : '';
+      heading.appendChild(make('strong', 'entry-title', name));
+      if (state) heading.appendChild(make('span', 'severity', state));
+      card.append(heading, make('p', 'entry-meta', new Date(entry.ts).toLocaleString(language)));
+      const detail = [entry.url || (entry.targets || entry.scope || []).join(', '), entry.error || (entry.reason !== 'user' && entry.reason && daemonReason(entry.reason))].filter(Boolean).join(' · ');
+      if (detail) card.appendChild(make('p', 'entry-meta', detail));
+      return card;
+    }));
+    if (!entries.length) $('audit-list').appendChild(make('p', 'empty', t('auditEmpty')));
+  } catch (error) {
+    $('audit-list').replaceChildren(make('p', 'empty error', t('loadError', { error: error.message || error })));
+  }
+}
 function renderScanJob(job) {
   const card = make('article', 'entry scan-job');
   const heading = make('div', 'finding-heading');
   heading.append(
-    make('strong', 'entry-title', (job.engine || 'nuclei') + ' · ' + (job.profile || 'quick')),
+    make('strong', 'entry-title', job.engine + (job.profile ? ' · ' + job.profile : '')),
     make('span', 'severity', t('scanState_' + job.status))
   );
   card.appendChild(heading);
-  card.appendChild(make('p', 'entry-meta', t('scanStatus', {
-    count: job.target_count || 0,
-    findings: job.imported_findings || 0
-  })));
+  if (job.engine === 'nuclei') {
+    card.appendChild(make('p', 'entry-meta', t('scanStatus', {
+      count: job.target_count || 0,
+      findings: job.imported_findings || 0
+    })));
+  }
   if (Array.isArray(job.hosts) && job.hosts.length) {
     card.appendChild(make('p', 'entry-meta', job.hosts.join(', ')));
   }
   if (job.unreachable?.length) card.appendChild(make('p', 'message error', t('scanUnreachable', { hosts: job.unreachable.join(', ') })));
+  if (job.reason && job.reason !== 'user') card.appendChild(make('p', 'message error', t('scanReason', { reason: daemonReason(job.reason) })));
   if (job.log_tail) {
     const details = make('details', 'scan-log');
     details.dataset.job = job.id;
-    details.appendChild(make('summary', '', t('scanLog')));
+    details.appendChild(make('summary', '', t(job.engine === 'nuclei' ? 'scanLog' : 'scanOutput')));
     details.appendChild(make('pre', '', job.log_tail));
     card.appendChild(details);
   }
-  if (job.status === 'running') {
+  if (job.status === 'running' || job.status === 'queued') {
     const stop = make('button', 'small secondary', t('scanStop'));
     stop.type = 'button';
     stop.addEventListener('click', () => stopScan(job.id));
@@ -561,8 +628,9 @@ async function refreshScans() {
     if (!jobs.length) $('scan-jobs').appendChild(make('p', 'empty', t('scanNoJobs')));
     jobs.forEach(job => $('scan-jobs').appendChild(renderScanJob(job)));
     for (const node of $('scan-jobs').querySelectorAll('details')) node.open = openLogs.has(node.dataset.job);
+    await loadAudit();
     const wasRunning = scanRunning;
-    scanRunning = jobs.some(job => job.status === 'running');
+    scanRunning = jobs.some(job => job.status === 'running' || job.status === 'queued');
     if (scanRunning) scanTimer = setTimeout(refreshScans, 4000);
     else if (wasRunning) await loadFindings();
   } catch (error) {
@@ -585,11 +653,11 @@ async function startScan() {
   $('start-scan').disabled = true;
   showMessage(t('scanStarting'));
   try {
-    const result = await daemon('scan_start', {
-      profile: $('scan-profile').value,
-      targets
-    });
-    showMessage(t('scanStarted', { id: result.id || '—' }));
+    const tool = $('scan-tool').value;
+    const result = tool === 'nuclei'
+      ? await daemon('scan_start', { profile: $('scan-profile').value, targets })
+      : await daemon('tool_start', { tool, targets });
+    showMessage(t(result.status === 'queued' ? 'scanQueued' : 'scanStarted'));
     await refreshScans();
   } catch (error) {
     showMessage(t('scanStartError', { error: error.message || error }), true);
@@ -711,7 +779,7 @@ async function refreshLabEnvironment() {
     statusNode.textContent = facts.join(' · ');
     for (const warning of (Array.isArray(result.warnings) ? result.warnings : [])) {
       const item = document.createElement('li');
-      item.textContent = tr(warning);
+      item.textContent = daemonText(warning);
       warningsNode.appendChild(item);
     }
     warningsNode.hidden = warningsNode.childElementCount === 0;
@@ -722,24 +790,68 @@ async function refreshLabEnvironment() {
   }
 }
 
-async function refreshLabImageCatalog() {
-  const statusNode = $('lab-image-catalog-status');
-  const button = $('lab-image-catalog-refresh');
-  button.disabled = true;
-  statusNode.textContent = tr('İmaj kataloğu yerel dosyadan okunuyor…');
-  try {
-    const result = await daemon('lab_image_catalog_status');
-    if (!result.available) {
-      statusNode.textContent = tr(result.message) || tr('İmaj kataloğu kullanılamıyor.');
-      return;
+let labTimer;
+function labButton(label, className, action) {
+  const button = make('button', 'small ' + className, label);
+  button.type = 'button';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      await action();
+      showMessage('');
+    } catch (error) {
+      showMessage(error.message || String(error), true);
     }
-    statusNode.textContent = result.approved_count + tr(' doğrulanmış imaj. ') +
-      tr(result.message) +
-      tr(' Pull: kapalı · Run: kapalı · Salt okunur.');
+    await refreshLabTargets();
+    await refreshLabNetwork();
+  });
+  return button;
+}
+function renderLabTarget(target) {
+  const card = make('article', 'entry');
+  const heading = make('div', 'finding-heading');
+  const states = {
+    missing: tr('indirilmedi'), downloading: tr('indiriliyor…'), stopped: tr('kapalı'),
+    starting: tr('başlıyor…'), running: tr('çalışıyor')
+  };
+  heading.append(make('strong', 'entry-title', target.name), make('span', 'severity', states[target.state]));
+  card.append(heading, make('p', 'entry-meta', daemonText(target.purpose)),
+    make('p', 'entry-meta', tr('Disk: ') + target.size_mb + ' MB · ' + tr('Bellek sınırı: ') + target.memory_mb + ' MB'));
+  if (target.url) card.appendChild(make('p', 'entry-meta', target.url));
+  if (target.problem) card.appendChild(make('p', 'message error', target.problem));
+  const act = (name) => () => daemon('lab_target_' + name, { target: target.id });
+  const actions = make('div', 'finding-actions');
+  if (target.state === 'missing') actions.appendChild(labButton(tr('İndir'), 'secondary', act('download')));
+  if (target.state === 'stopped') {
+    actions.append(labButton(tr('Başlat'), 'primary', act('start')), labButton(tr('İmajı sil'), 'secondary', act('delete')));
+  }
+  if (target.state === 'running') {
+    actions.append(
+      labButton(tr('Aç'), 'primary', () => browser.tabs.create({ url: target.url })),
+      labButton(tr('Hedef olarak ekle'), 'secondary', () => browser.tabs.create({
+        url: browser.runtime.getURL('ui/options.html') + '?target=' + new URL(target.url).hostname + '#pentest-settings'
+      })));
+  }
+  if (target.state === 'running' || target.state === 'starting') actions.appendChild(labButton(tr('Durdur'), 'secondary', act('stop')));
+  const origin = make('details', 'scan-log');
+  origin.append(make('summary', '', tr('İmajın kaynağı')), make('p', '', target.publisher + ' · ' + target.source_url),
+    make('p', '', target.reference), make('p', '', daemonText(target.provenance)));
+  card.append(actions, origin);
+  return card;
+}
+async function refreshLabTargets() {
+  clearTimeout(labTimer);
+  const list = $('lab-targets');
+  try {
+    const result = await daemon('lab_target_list');
+    const open = Boolean(list.querySelector('details[open]'));
+    list.replaceChildren(...(result.available
+      ? result.targets.map(renderLabTarget)
+      : [make('p', 'empty', result.reason || tr('Docker kullanılamıyor.'))]));
+    if (open) list.querySelector('details').open = true;
+    if (result.targets.some(({ state }) => state === 'downloading' || state === 'starting')) labTimer = setTimeout(refreshLabTargets, 3000);
   } catch (error) {
-    statusNode.textContent = tr('İmaj kataloğu denetimi başarısız: ') + (error.message || String(error));
-  } finally {
-    button.disabled = false;
+    list.replaceChildren(make('p', 'empty error', error.message || String(error)));
   }
 }
 
@@ -776,7 +888,7 @@ async function refreshTools() {
     const list = $('tools-list');
     list.replaceChildren();
     if (result.repository_warning) {
-      const warning = make('p', 'privacy-note', result.repository_warning);
+      const warning = make('p', 'privacy-note', daemonText(result.repository_warning));
       warning.setAttribute('role', 'alert');
       list.appendChild(warning);
     }
@@ -791,6 +903,9 @@ async function refreshTools() {
         make('span', 'entry-meta', daemonText(tool.category)),
         make('span', 'entry-meta', tool.version ? (tr('Paket ') + tool.version) : (tool.installed ? tr('Paket sürümü yok') : '')),
         make('span', 'severity', tool.installed ? tr('Kurulu') : tr('Eksik')));
+      if (tool.window && tool.installed) {
+        row.appendChild(labButton(tr('Aç'), 'secondary', () => daemon('tool_open', { tool: tool.id })));
+      }
       list.appendChild(row);
     });
   } catch (error) {
@@ -806,7 +921,7 @@ async function makeToolsInstallPlan() {
     $('tools-install-command').hidden = false;
     $('tools-install-command').textContent = [
       result.command ? result.command.join(' ') : (result.note || tr('Seçilen araçlar zaten kurulu.')),
-      ...(result.warnings || [])
+      ...(result.warnings || []).map(daemonText)
     ].join('\n\n');
     $('tools-install-copy').hidden = !result.command;
     showMessage(tr('Kurulum komutu önizlendi; otomatik çalıştırılmadı.'));
@@ -950,12 +1065,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-traffic').addEventListener('click', () => setPane('traffic'));
   $('tab-findings').addEventListener('click', () => setPane('findings'));
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
-  $('tab-scanner').addEventListener('click', () => setPane('scanner'));
+  $('tab-scanner').addEventListener('click', () => { setPane('scanner'); void loadToolPolicies(); });
+  $('scan-tool').addEventListener('change', updateScanAvailability);
+  $('audit-log').addEventListener('toggle', loadAudit);
   $('tab-tools').addEventListener('click', () => { setPane('tools'); refreshToolsPane(); });
   $('refresh-tools').addEventListener('click', refreshTools);
   $('lab-network-refresh').addEventListener('click', refreshLabNetwork);
   $('lab-environment-refresh').addEventListener('click', refreshLabEnvironment);
-  $('lab-image-catalog-refresh').addEventListener('click', refreshLabImageCatalog);
   $('lab-network-create').addEventListener('click', createLabNetwork);
   $('lab-network-remove').addEventListener('click', removeLabNetwork);
 

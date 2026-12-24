@@ -78,7 +78,15 @@ const FINDINGS_TR = {
   'Passive subdomain discovery': 'Pasif alt alan adı keşfi',
   'Vulnerability management': 'Açık yönetimi',
   'Malware scanning': 'Zararlı yazılım taraması',
-  'Isolated tool runtime': 'Yalıtılmış araç ortamı'
+  'Isolated tool runtime': 'Yalıtılmış araç ortamı',
+  'A web shop with more than 100 deliberate weaknesses to practise on': 'Alıştırma için 100’den çok açığı bilerek bırakılmış bir web mağazası',
+  'The digest is the one that the registry serves for the tag v20.5.0. The build record in the image names commit ab1f9935be5aaaaab0e9f9cfe5daf6f237764f23 and run 46196613238 of the project\'s own release workflow on GitHub; that run succeeded and the tag v20.5.0 points to the same commit. The record is not signed, so it proves as much as the publisher\'s accounts.': 'Özet, kayıt sunucusunun v20.5.0 etiketi için verdiği özettir. İmajdaki derleme kaydı ab1f9935be5aaaaab0e9f9cfe5daf6f237764f23 commit\'ini ve projenin GitHub\'daki kendi sürüm işinin 46196613238 numaralı çalışmasını gösterir; o çalışma başarılıdır ve v20.5.0 etiketi aynı commit\'i gösterir. Kayıt imzalı değildir; yani ancak yayıncının hesapları kadar güvenilirdir.',
+  'Docker rootless mode is not reported; daemon access should be treated as host-privileged.': 'Docker rootless kipini bildirmiyor; Docker erişimini tam yetkili say.',
+  'Docker did not report seccomp in SecurityOptions; verify daemon security configuration.': 'Docker seccomp bildirmedi; Docker güvenlik ayarlarını denetle.',
+  'Cgroup v2 was not confirmed; container resource enforcement needs host-specific review.': 'Cgroup v2 doğrulanmadı; konteyner kaynak sınırlarını ayrıca denetle.',
+  'AppArmor was not reported; another mandatory-access-control layer may be in use.': 'AppArmor bildirilmedi; başka bir erişim denetimi kullanılıyor olabilir.',
+  'BlackArch repository is not configured. Kuytu will not add repositories or import keys automatically.': 'BlackArch deposu tanımlı değil. Kuytu depo eklemez, anahtar içe aktarmaz.',
+  'BlackArch repository is not enabled; BlackArch-only packages may not resolve. Configure repositories manually using official BlackArch documentation.': 'BlackArch deposu etkin değil; yalnızca orada bulunan paketler kurulamayabilir. Depoyu BlackArch belgelerine göre elle ekle.'
 };
 const FINDINGS_TR_PATTERNS = [
   [/^Header (.+) absent$/, (m) => `${m[1]} başlığı gönderilmemiş`],

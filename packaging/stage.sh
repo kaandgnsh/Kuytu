@@ -29,6 +29,7 @@ for png in "$bundle/icons"/*.png; do
   install -D -m 644 "$png" "$dest/share/icons/hicolor/${size}x$size/apps/$app_id.png"
 done
 install -D -m 644 "$bundle/LICENSE-Kuytu" "$dest/share/licenses/kuytu/LICENSE"
+install -m 644 "$bundle/NOTICE.md" "$dest/share/licenses/kuytu/NOTICE.md"
 daemon="$prefix/lib/kuytu/runtime/daemon/kuytu_daemon.py"
 sed "s#@KUYTU_DAEMON_PATH@#$daemon#" "$bundle/runtime/daemon/org.kuytu.daemon.json" \
   > "$dest/lib/mozilla/native-messaging-hosts/org.kuytu.daemon.json"

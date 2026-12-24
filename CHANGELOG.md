@@ -7,10 +7,17 @@
 
 ### Added
 - Settings page: HTTPS-only mode, the oldest allowed TLS version, the certificate manager, the filter lists of uBlock Origin, and a switch between Prism and the browser for downloads.
+- The Scan tab runs the installed Nmap, WhatWeb, Nikto, SSLScan and Subfinder against allowed targets: fixed arguments, a queue, a stop button, limits for time and output, and the output in the panel. An installation that does not work is named with its error.
+- Practice target: OWASP Juice Shop runs in an isolated Docker network without internet access, with one click to open it or to add it as a target.
+- Activity log of all active tests, readable only by the user.
+- Installed Wireshark, Burp Suite and ZAP open from the panel.
+- `scripts/measure-performance.py` measures the start, the session restore and the memory use.
 
 ### Fixed
 - Plasma showed the icon of Firefox for Kuytu in the task bar when Firefox was installed too. The program file is now also called `kuytu`, and small sizes of the icon have their own drawing.
 - Alt+click on a link did nothing, although Prism promises that it leaves the download to the browser. It now saves the file with the browser.
+- Wrong package names for Wireshark, dig, Docker and Greenbone in the install command.
+- Warnings about Docker and BlackArch were in English in the Turkish panel.
 - In strict mode the switch for page names in window titles looked changeable, but every start set it back.
 
 ## 0.5.1 — Security tools in sight, named groups (not stable)

@@ -18,6 +18,7 @@ from __future__ import annotations
 import atexit
 import base64
 import datetime
+import functools
 import hashlib
 import http.client
 import ipaddress
@@ -34,6 +35,7 @@ import struct
 import subprocess
 import tempfile
 import sys
+import threading
 import time
 import urllib.parse
 import uuid
@@ -47,12 +49,27 @@ if str(DAEMON_DIR) not in sys.path:
 
 import proxy_addon  # noqa: E402
 import lab_images  # noqa: E402
+import tool_jobs  # noqa: E402
 from scope import host_in_scope  # noqa: E402
 
-DAEMON_VERSION = "0.5.1"
+DAEMON_VERSION = "0.6.0"
 PENTEST_CA_NAME = "Kuytu Pentest Interception CA"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
 SAFE_REPLY_BYTES = 920 * 1024
+MAX_RUNNING_JOBS = 2
+MAX_QUEUED_JOBS = 20
+MAX_TOOL_OUTPUT_BYTES = 20 * 1024 * 1024
+AUDIT_LIMIT_BYTES = 5 * 1024 * 1024
+# Active operations in the audit log, with the parameters that are written down.
+AUDITED_COMMANDS = {
+    "proxy_start": (), "proxy_stop": (), "install_pentest_ca": (), "engagement_set": ("name", "scope", "date_to"),
+    "scan_start": ("targets", "profile"), "tool_start": ("tool", "targets"), "scan_stop": ("job_id",),
+    "scan_stop_all": (), "tool_open": ("tool",), "repeater_send": ("method", "url"), "authz_test": ("flow_id",),
+    "lab_target_download": ("target",), "lab_target_start": ("target",), "lab_target_stop": ("target",),
+    "lab_target_delete": ("target",),
+}
+# Colors, and the raw answers that Nmap prints for a service it does not know.
+TOOL_NOISE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|^(?:SF[-:]|=+NEXT SERVICE).*\n?", re.MULTILINE)
 
 DEFAULT_STATE_DIR = pathlib.Path(
     os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state"))
@@ -424,6 +441,15 @@ def compare_access(reference: bytes, status: int, body: bytes) -> tuple[str, flo
     return ("same" if similarity >= 0.95 else "partial" if similarity >= 0.6 else "different"), similarity
 
 
+def with_jobs_lock(method):
+    """The watcher thread and a request must not change the job list at the same time."""
+    @functools.wraps(method)
+    def locked(self, *args, **kwargs):
+        with self.jobs_lock:
+            return method(self, *args, **kwargs)
+    return locked
+
+
 class KuytuDaemon:
     """Stateful controller for Kuytu's privileged local operations."""
 
@@ -444,6 +470,14 @@ class KuytuDaemon:
         self.tor_proc: subprocess.Popen[bytes] | None = None
         self.scan_procs: dict[str, dict[str, Any]] = {}
         self.scan_jobs_dir = ensure_private_dir(self.state_dir / "scans")
+        self.audit_path = self.state_dir / "audit.jsonl"
+        # The watcher moves the queue on while no request arrives.
+        self.jobs_lock = threading.RLock()
+        self.jobs_watcher: threading.Thread | None = None
+        self.closing = threading.Event()
+        self.tool_checks: dict[str, dict[str, Any]] = {}
+        self.lab_pulls: dict[str, subprocess.Popen[bytes]] = {}
+        self.lab_started: set[str] = set()
         self._init_db()
         atexit.register(self.shutdown)
 
@@ -478,39 +512,267 @@ class KuytuDaemon:
         os.replace(tmp, self.proxy_state_path)
 
     def shutdown(self) -> None:
+        """Stop everything. The browser kills this process a few seconds after it has closed."""
+        self.closing.set()
+        with self.jobs_lock:
+            jobs = [job for job in self.scan_procs.values() if job.get("status") in {"queued", "running"}]
+            alive = [job["proc"] for job in jobs if job.get("proc") and job["proc"].poll() is None]
+            self._stop_containers_later([job["container_name"] for job in jobs if job.get("proc") and job.get("container_name")]
+                                        + sorted(self.lab_started))
+            self.lab_started.clear()
+            for proc in alive:
+                os.killpg(proc.pid, signal.SIGTERM)
+            end = time.monotonic() + 1
+            for proc in alive:
+                try:
+                    proc.wait(max(0, end - time.monotonic()))
+                except subprocess.TimeoutExpired:
+                    os.killpg(proc.pid, signal.SIGKILL)
+            for job in jobs:
+                self._finish_job(job, "stopped", "browser closed")
+        for pull in self.lab_pulls.values():
+            if pull.poll() is None:
+                pull.terminate()
         self.stop_proxy()
         self.tor_stop()
-        for job_id in list(self.scan_procs.keys()):
-            self._terminate_scan(job_id)
 
-    def _terminate_scan(self, job_id: str) -> bool:
+    @staticmethod
+    def _stop_containers_later(names: list[str]) -> None:
+        """Let Docker stop the containers in a process that outlives this one."""
+        docker = shutil.which("docker")
+        if names and docker:
+            subprocess.Popen([docker, "stop", "--time", "3", *names], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    # ---- Audit log ----
+
+    def _audit(self, event: str, **fields: Any) -> None:
+        """Append one line about an active operation; secrets in addresses are masked."""
+        def masked(value: Any) -> Any:
+            if isinstance(value, list):
+                return [masked(item) for item in value[:50]]
+            return proxy_addon.redact_text(value)[:2000] if isinstance(value, str) else value
+
+        entry = {"ts": utc_now_iso(), "event": event}
+        entry.update({key: masked(value) for key, value in fields.items() if value not in (None, "", [])})
+        try:
+            if self.audit_path.exists() and self.audit_path.stat().st_size > AUDIT_LIMIT_BYTES:
+                os.replace(self.audit_path, self.audit_path.with_suffix(".old.jsonl"))
+            descriptor = os.open(self.audit_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            with os.fdopen(descriptor, "a", encoding="utf-8") as stream:
+                stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except OSError as exc:
+            print(f"Kuytu: the audit log was not written: {exc}", file=sys.stderr)
+
+    def audit_list(self, limit: int = 100) -> dict[str, Any]:
+        try:
+            lines = self.audit_path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            lines = []
+        entries = []
+        for line in reversed(lines[-max(1, min(int(limit), 1000)):]):
+            try:
+                entries.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue  # The computer went off while this line was written.
+        return {"entries": entries, "total": len(lines), "path": str(self.audit_path)}
+
+    # ---- Job queue: Nuclei scans and installed tools ----
+
+    def _active_scope(self) -> tuple[list[str], list[str], list[str]]:
+        """Return allowlist, denylist and authorized scope, or refuse the active test."""
+        state = self._load_proxy_state()
+        if state.get("operating_mode") != "pentest":
+            raise PermissionError("Active scans are available only in Pentest mode")
+        if not state.get("scope_enabled") or state.get("scope_block") is False:
+            raise PermissionError("Fail-closed scope enforcement must be enabled")
+        allowlist = state.get("scope_allowlist")
+        denylist = state.get("scope_denylist", [])
+        if not isinstance(allowlist, list) or not allowlist or not isinstance(denylist, list):
+            raise PermissionError("A valid active scope allowlist is required")
+        engagement = self.engagement_status()
+        if not engagement.get("active"):
+            raise PermissionError(engagement.get("reason") or "An active engagement authorization is required")
+        engagement_scope = (engagement.get("engagement") or {}).get("scope", [])
+        if not isinstance(engagement_scope, list) or not engagement_scope:
+            raise PermissionError("The active engagement has no authorized targets")
+        return allowlist, denylist, engagement_scope
+
+    def _enqueue(self, job: dict[str, Any]) -> dict[str, Any]:
+        """Add a checked job; it starts at once when a slot is free."""
+        job = {"proc": None, "status": "queued", "queued_at": utc_now_iso(), "started_at": None,
+               "finished_at": None, "exit_code": None, "reason": None, "imported_findings": 0, **job}
+        with self.jobs_lock:
+            self._check_queue(1)
+            self.scan_procs[job["id"]] = job
+            self._advance_jobs()
+            if self.jobs_watcher is None or not self.jobs_watcher.is_alive():
+                self.jobs_watcher = threading.Thread(target=self._watch_jobs, daemon=True)
+                self.jobs_watcher.start()
+        if job["status"] == "failed":
+            raise RuntimeError(job["reason"] or "The job did not start")
+        return job
+
+    def _check_queue(self, more: int) -> None:
+        if more + sum(job.get("status") == "queued" for job in self.scan_procs.values()) > MAX_QUEUED_JOBS:
+            raise RuntimeError(f"At most {MAX_QUEUED_JOBS} jobs may wait in the queue")
+
+    def _watch_jobs(self) -> None:
+        while not self.closing.wait(2):
+            with self.jobs_lock:
+                self._advance_jobs()
+                if not any(job.get("status") in {"queued", "running"} for job in self.scan_procs.values()):
+                    self.jobs_watcher = None
+                    return
+
+    def _finish_job(self, job: dict[str, Any], status: str, reason: str | None = None) -> None:
+        job["status"] = status
+        job["reason"] = reason
+        job["finished_at"] = utc_now_iso()
+        job["imported_findings"] = self._import_nuclei_results(job)
+        self._audit("job_finished", job=job["id"], tool=job.get("engine"), status=status,
+                    reason=reason, exit_code=job.get("exit_code"))
+
+    def _advance_jobs(self) -> None:
+        """Record finished jobs, stop those over their time limit and start waiting ones."""
+        running = 0
+        for job_id, job in list(self.scan_procs.items()):
+            proc = job.get("proc")
+            if job.get("status") != "running" or not proc:
+                continue
+            code = proc.poll()
+            if code is not None:
+                job["exit_code"] = code
+                self._finish_job(job, "completed" if code == 0 else "failed")
+            elif time.monotonic() > job.get("deadline", float("inf")):
+                self._terminate_scan(job_id, "time limit")
+            else:
+                running += 1
+        for job in list(self.scan_procs.values()):
+            if running >= MAX_RUNNING_JOBS:
+                return
+            if job.get("status") != "queued":
+                continue
+            try:
+                # The scope or the authorization can have changed while the job waited.
+                allowlist, denylist, engagement_scope = self._active_scope()
+                for host in job["hosts"]:
+                    if not host_in_scope(host, allowlist, denylist) or not host_in_scope(host, engagement_scope):
+                        raise PermissionError(f"Target {host} is no longer in scope")
+                with pathlib.Path(job["log_path"]).open("ab") as log:
+                    job["proc"] = subprocess.Popen(
+                        job["command"], stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                        env=job["env"], start_new_session=True)
+            except (OSError, PermissionError) as exc:
+                self._finish_job(job, "failed", str(exc))
+                continue
+            job["status"] = "running"
+            job["started_at"] = utc_now_iso()
+            job["deadline"] = time.monotonic() + job["minutes"] * 60
+            running += 1
+            self._audit("job_started", job=job["id"], tool=job["engine"], targets=job["targets"],
+                        engagement=(self._get_engagement() or {}).get("id"),
+                        command=" ".join(job["command"]))
+
+    def tool_policies(self) -> dict[str, Any]:
+        """List the tools Kuytu can start, and whether the installed program really runs."""
+        for tool, policy in tool_jobs.POLICIES.items():
+            if self.tool_checks.get(tool, {}).get("works"):
+                continue
+            path = shutil.which(tool)
+            check: dict[str, Any] = {"id": tool, "installed": bool(path), "works": False,
+                                     "minutes": policy.minutes, "needs": policy.needs, "problem": None}
+            if path:
+                try:
+                    result = subprocess.run([path, *policy.version], stdin=subprocess.DEVNULL,
+                                            capture_output=True, text=True, errors="replace", timeout=10, check=False)
+                    check["works"] = result.returncode == 0
+                    if not check["works"]:
+                        lines = (result.stderr or result.stdout).strip().splitlines()
+                        check["problem"] = next((line for line in lines if "not find" in line or "rror" in line),
+                                                lines[0] if lines else f"exit code {result.returncode}")[:300]
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    check["problem"] = str(exc)[:300]
+            self.tool_checks[tool] = check
+        return {"tools": [self.tool_checks[tool] for tool in tool_jobs.POLICIES]}
+
+    @with_jobs_lock
+    def start_tool(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Queue one job per target for an installed tool, with fixed arguments."""
+        tool = str(params.get("tool", ""))
+        if tool not in tool_jobs.POLICIES:
+            raise ValueError("Kuytu does not start this tool")
+        allowlist, denylist, engagement_scope = self._active_scope()
+        targets, _mappings, _hosts, _local = self._prepare_scan_targets(
+            params.get("targets"), allowlist, denylist, engagement_scope)
+        self._check_queue(len(targets))
+        path = shutil.which(tool)
+        if not path:
+            raise RuntimeError(f"{tool} is not installed")
+        commands = []
+        for url in targets:
+            parsed = urllib.parse.urlsplit(url)
+            host = (parsed.hostname or "").rstrip(".").lower()
+            port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+            address = resolve_repeater_addresses(host, port, allowlist, denylist, engagement_scope)[0][4]
+            target = tool_jobs.Target(url, parsed.scheme.lower(), host, port, address)
+            commands.append((url, host, tool_jobs.build_command(tool, target)))
+        limiter = shutil.which("prlimit")
+        jobs = []
+        for url, host, arguments in commands:
+            job_id = str(uuid.uuid4())
+            job_dir = ensure_private_dir(self.scan_jobs_dir / job_id)
+            command = [path, *arguments]
+            if limiter:
+                command = [limiter, f"--fsize={MAX_TOOL_OUTPUT_BYTES}", "--", *command]
+            jobs.append(self._enqueue({
+                "id": job_id, "engine": tool, "profile": None, "targets": [url], "target_count": 1,
+                "hosts": [host], "command": command, "env": self._direct_env(),
+                "log_path": str(job_dir / "output.txt"), "results_path": "",
+                "minutes": tool_jobs.POLICIES[tool].minutes,
+            }))
+        return {"ids": [job["id"] for job in jobs], "status": jobs[0]["status"], "engine": tool}
+
+    @staticmethod
+    def open_window_tool(tool: str) -> dict[str, Any]:
+        """Open a tool that has its own window; it gets no target and no project."""
+        path = shutil.which(tool) if tool in tool_jobs.WINDOW_TOOLS else None
+        if not path:
+            raise ValueError("This tool is not installed or has no window")
+        subprocess.Popen([path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        return {"started": True}
+
+    @staticmethod
+    def _direct_env() -> dict[str, str]:
+        return {key: value for key, value in os.environ.items()
+                if key.lower() not in {"http_proxy", "https_proxy", "all_proxy", "no_proxy"}}
+
+    def _terminate_scan(self, job_id: str, reason: str = "user") -> bool:
         entry = self.scan_procs.get(job_id)
         if not entry:
             return False
         proc = entry.get("proc")
         container = str(entry.get("container_name") or "")
         docker = shutil.which("docker")
-        if container and docker:
+        if proc and container and docker:
             try:
                 subprocess.run([docker, "stop", "--time", "3", container],
                                capture_output=True, text=True, timeout=8, check=False)
             except (OSError, subprocess.TimeoutExpired):
                 pass
         if proc and proc.poll() is None:
-            proc.terminate()
+            # The job leads its own session, so the group holds everything it started.
+            os.killpg(proc.pid, signal.SIGTERM)
             try:
                 proc.wait(timeout=3)
             except subprocess.TimeoutExpired:
-                proc.kill()
+                os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait(timeout=2)
-        entry["status"] = "stopped"
-        entry["finished_at"] = utc_now_iso()
-        if not entry.get("imported"):
-            entry["imported_findings"] = self._import_nuclei_results(entry)
-            entry["imported"] = True
+        self._finish_job(entry, "stopped", reason)
         return True
 
-    # ---- Authorized Scan Center: isolated Nuclei container ----
+    # ---- Nuclei runs in a container of its own ----
 
     def _prepare_scan_targets(self, raw_targets: Any, allowlist: list[str],
                               denylist: list[str], engagement_scope: list[str]
@@ -520,7 +782,8 @@ class KuytuDaemon:
         targets: list[str] = []
         mappings: set[tuple[str, str]] = set()
         hosts: set[str] = set()
-        loopback = False
+        local = False
+        lab_addresses = self._lab_addresses()
         for raw in raw_targets:
             if not isinstance(raw, str) or not raw.strip() or len(raw) > 8192:
                 raise ValueError("Every scan target must be a non-empty URL string")
@@ -545,7 +808,8 @@ class KuytuDaemon:
             if not host_in_scope(hostname, engagement_scope):
                 raise PermissionError(f"Target {hostname} is outside the active engagement authorization")
             resolved = resolve_repeater_addresses(hostname, port, allowlist, denylist, engagement_scope)
-            loopback = loopback or any(ipaddress.ip_address(entry[4]).is_loopback for entry in resolved)
+            local = local or any(ipaddress.ip_address(entry[4]).is_loopback or entry[4] in lab_addresses
+                                 for entry in resolved)
             try:
                 ipaddress.ip_address(hostname)
                 literal_ip = True
@@ -559,24 +823,11 @@ class KuytuDaemon:
             if target not in targets:
                 targets.append(target)
                 hosts.add(hostname)
-        return targets, sorted(mappings), sorted(hosts), loopback
+        return targets, sorted(mappings), sorted(hosts), local
 
+    @with_jobs_lock
     def start_scan(self, params: dict[str, Any]) -> dict[str, Any]:
-        state = self._load_proxy_state()
-        if state.get("operating_mode") != "pentest":
-            raise PermissionError("Active scans are available only in Pentest mode")
-        if not state.get("scope_enabled") or state.get("scope_block") is False:
-            raise PermissionError("Fail-closed scope enforcement must be enabled")
-        allowlist = state.get("scope_allowlist")
-        denylist = state.get("scope_denylist", [])
-        if not isinstance(allowlist, list) or not allowlist or not isinstance(denylist, list):
-            raise PermissionError("A valid active scope allowlist is required")
-        engagement = self.engagement_status()
-        if not engagement.get("active"):
-            raise PermissionError(engagement.get("reason") or "An active engagement authorization is required")
-        engagement_scope = (engagement.get("engagement") or {}).get("scope", [])
-        if not isinstance(engagement_scope, list) or not engagement_scope:
-            raise PermissionError("The active engagement has no authorized targets")
+        allowlist, denylist, engagement_scope = self._active_scope()
 
         profiles = {
             # Thousands of templates run: far below Nuclei's default of 150 requests
@@ -589,11 +840,8 @@ class KuytuDaemon:
         if profile not in profiles:
             raise ValueError("Scan profile must be quick, standard or deep")
         severity, rate, concurrency = profiles[profile]
-        if sum(1 for item in self.scan_procs.values()
-               if item.get("status") == "running" and item.get("proc") and item["proc"].poll() is None) >= 2:
-            raise RuntimeError("At most two Scan Center jobs may run at once")
 
-        targets, mappings, hosts, loopback = self._prepare_scan_targets(
+        targets, mappings, hosts, local = self._prepare_scan_targets(
             params.get("targets"), allowlist, denylist, engagement_scope
         )
         docker = shutil.which("docker")
@@ -619,8 +867,9 @@ class KuytuDaemon:
         nuclei_home = ensure_private_dir(self.data_dir / "nuclei")
         command = [
             docker, "run", "--rm", "--pull=missing",
-            # Inside a bridged container 127.0.0.1 is the container, not this computer.
-            "--name", container, "--network", "host" if loopback else "bridge",
+            # Inside a bridged container 127.0.0.1 is the container, not this computer, and the
+            # lab network cannot be reached.
+            "--name", container, "--network", "host" if local else "bridge",
             "--user", f"{os.getuid()}:{os.getgid()}", "--env", "HOME=/nuclei",
             "--memory", "1g", "--cpus", "1.5", "--pids-limit", "96",
             "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
@@ -640,24 +889,17 @@ class KuytuDaemon:
             "-no-interactsh", "-disable-redirects",
             "-jsonl", "-omit-raw", "-no-color", "-output", "/reports/results.jsonl",
         ])
-        clean_env = {k: v for k, v in os.environ.items()
-                     if k.lower() not in {"http_proxy", "https_proxy", "all_proxy", "no_proxy"}}
         try:
-            with log_file.open("ab") as log:
-                process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log,
-                                           stderr=subprocess.STDOUT, env=clean_env,
-                                           start_new_session=True)
-        except Exception:
+            job = self._enqueue({
+                "id": job_id, "engine": "nuclei", "profile": profile, "container_name": container,
+                "targets": targets, "target_count": len(targets), "hosts": hosts,
+                "command": command, "env": self._direct_env(), "minutes": 120,
+                "results_path": str(results_file), "log_path": str(log_file),
+            })
+        except RuntimeError:
             targets_file.unlink(missing_ok=True)
             raise
-        self.scan_procs[job_id] = {
-            "id": job_id, "proc": process, "container_name": container,
-            "profile": profile, "engine": "nuclei", "status": "running",
-            "target_count": len(targets), "hosts": hosts, "started_at": utc_now_iso(),
-            "finished_at": None, "exit_code": None, "results_path": str(results_file),
-            "log_path": str(log_file), "imported": False, "imported_findings": 0,
-        }
-        return {"id": job_id, "status": "running", "engine": "nuclei",
+        return {"id": job_id, "status": job["status"], "engine": "nuclei",
                 "profile": profile, "target_count": len(targets), "hosts": hosts,
                 "rate_limit": rate}
 
@@ -710,61 +952,58 @@ class KuytuDaemon:
             conn.close()
         return count
 
+    @with_jobs_lock
     def list_scans(self, limit: int = 20) -> dict[str, Any]:
         limit = max(1, min(int(limit), 50))
         jobs = []
+        self._advance_jobs()
         for job_id, job in self.scan_procs.items():
-            proc = job.get("proc")
-            if proc and job.get("status") == "running":
-                code = proc.poll()
-                if code is not None:
-                    job["exit_code"] = code
-                    job["status"] = "completed" if code == 0 else "failed"
-                    job["finished_at"] = utc_now_iso()
-            if job.get("status") in {"completed", "failed", "stopped"} and not job.get("imported"):
-                job["imported_findings"] = self._import_nuclei_results(job)
-                job["imported"] = True
+            # The output of a tool is its result; Nuclei reports through the findings.
+            tail = 3000 if job.get("engine") == "nuclei" else 12000
             log_tail = ""
             path = pathlib.Path(str(job.get("log_path", "")))
             try:
                 if path.is_file():
-                    if job.get("status") != "running" and "unreachable" not in job:
+                    if job.get("status") not in {"queued", "running"} and "unreachable" not in job:
                         # Nuclei ends without an error when no target answered; that is not a clean result.
                         job["unreachable"] = sorted(set(re.findall(
                             r"Skipped (\S+) from target list as found unresponsive",
                             path.read_text(encoding="utf-8", errors="replace"),
                         )))
                     with path.open("rb") as stream:
-                        stream.seek(max(0, path.stat().st_size - 4096))
+                        stream.seek(max(0, path.stat().st_size - tail))
                         log_tail = stream.read().decode("utf-8", errors="replace")
             except OSError:
                 pass
             jobs.append({
                 "id": job_id, "engine": job.get("engine"), "profile": job.get("profile"),
                 "status": job.get("status"), "target_count": job.get("target_count"),
-                "hosts": job.get("hosts", []), "started_at": job.get("started_at"),
+                "hosts": job.get("hosts", []), "queued_at": job.get("queued_at"),
+                "started_at": job.get("started_at"), "reason": job.get("reason"),
                 "finished_at": job.get("finished_at"), "exit_code": job.get("exit_code"),
                 "imported_findings": job.get("imported_findings", 0),
                 "unreachable": job.get("unreachable", []),
-                "log_tail": proxy_addon.redact_text(log_tail)[-3000:],
+                "log_tail": TOOL_NOISE.sub("", proxy_addon.redact_text(log_tail))[-tail:],
             })
-        jobs.sort(key=lambda item: str(item.get("started_at") or ""), reverse=True)
+        jobs.sort(key=lambda item: str(item.get("queued_at") or item.get("started_at") or ""), reverse=True)
         return {"jobs": jobs[:limit], "total": len(jobs)}
 
+    @with_jobs_lock
     def stop_scan(self, job_id: str) -> dict[str, Any]:
         key = str(job_id).strip()
         job = self.scan_procs.get(key)
         if not job:
             raise KeyError("Scan job not found")
-        if job.get("status") != "running":
+        if job.get("status") not in {"queued", "running"}:
             return {"stopped": False, "job_id": key, "status": job.get("status")}
         self._terminate_scan(key)
         return {"stopped": True, "job_id": key, "imported_findings": job.get("imported_findings", 0)}
 
+    @with_jobs_lock
     def stop_all_scans(self) -> dict[str, Any]:
         stopped = 0
         for job_id, job in list(self.scan_procs.items()):
-            if job.get("status") == "running" and self.stop_scan(job_id).get("stopped"):
+            if job.get("status") in {"queued", "running"} and self.stop_scan(job_id).get("stopped"):
                 stopped += 1
         return {"stopped": stopped}
 
@@ -1882,29 +2121,135 @@ class KuytuDaemon:
             )
         return docker, context
 
-    def lab_image_catalog_status(self) -> dict[str, Any]:
-        """Read the reviewed image catalogue; never pulls, inspects or starts images."""
-        catalog_path = DAEMON_DIR / "lab_image_catalog.json"
+    # ---- Practice targets: reviewed images in the isolated lab network ----
+
+    def _docker(self, *args: str, timeout: int = 15) -> str:
+        """Run one Docker command against the verified local context and return its output."""
+        docker, context = self._local_docker_context()
+        result = subprocess.run([docker, "--context", context, *args], stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True, timeout=timeout, check=False)
+        if result.returncode != 0:
+            raise RuntimeError((result.stderr or result.stdout or "Docker command failed").strip()[:1000])
+        return result.stdout.strip()
+
+    @staticmethod
+    def _lab_catalog() -> dict[str, dict[str, Any]]:
+        document = json.loads((DAEMON_DIR / "lab_image_catalog.json").read_text(encoding="utf-8"))
+        return {entry["id"]: entry for entry in lab_images.validate_catalog_document(document)}
+
+    def _lab_entry(self, target_id: str) -> dict[str, Any]:
+        entry = self._lab_catalog().get(target_id)
+        if not entry:
+            raise ValueError("Unknown practice target")
+        return entry
+
+    def _lab_container(self, entry: dict[str, Any]) -> dict[str, Any] | None:
+        """Return the container of a target; one that Kuytu did not start is never touched."""
+        name = "kuytu-lab-" + entry["id"]
         try:
-            document = json.loads(catalog_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise RuntimeError(f"Could not read Kuytu lab image catalogue: {exc}") from exc
-        entries = lab_images.validate_catalog_document(document)
-        return {
-            "available": True,
-            "schema_version": document["schema_version"],
-            "approved_count": len(entries),
-            "images": entries,
-            "pull_enabled": False,
-            "run_enabled": False,
-            "read_only": True,
-            "message": (
-                "Henüz digest ve yayıncı kökeni doğrulanmış imaj yok. "
-                "Katalog boş; hiçbir imaj indirilemez veya başlatılamaz."
-                if not entries else
-                "Katalog kayıtları doğrulandı; indirme ve çalıştırma bu aşamada kapalı."
-            ),
-        }
+            info = json.loads(self._docker("container", "inspect", name))[0]
+        except RuntimeError as exc:
+            if "no such container" in str(exc).lower():
+                return None
+            raise
+        if (info["Config"].get("Labels") or {}).get(self.KUYTU_LAB_LABEL) != "true" or info["Config"]["Image"] != entry["reference"]:
+            raise PermissionError(f"A container named {name} exists, but Kuytu did not start it")
+        return info
+
+    def _lab_addresses(self) -> set[str]:
+        """Return the addresses of the running practice targets."""
+        try:
+            containers = [self._lab_container(entry) for entry in self._lab_catalog().values()]
+        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+            return set()
+        return {info["NetworkSettings"]["Networks"][self.KUYTU_LAB_NETWORK]["IPAddress"]
+                for info in containers if info and self.KUYTU_LAB_NETWORK in info["NetworkSettings"]["Networks"]} - {""}
+
+    def lab_target_list(self) -> dict[str, Any]:
+        """Show the reviewed targets and their state; changes nothing and downloads nothing."""
+        try:
+            self._local_docker_context()
+        except (RuntimeError, PermissionError) as exc:
+            return {"available": False, "reason": str(exc), "targets": []}
+        targets = []
+        for entry in self._lab_catalog().values():
+            target = {key: entry[key] for key in ("id", "name", "purpose", "publisher", "source_url",
+                                                  "reference", "provenance", "size_mb", "memory_mb")}
+            target.update(state="missing", url=None, problem=None)
+            pull = self.lab_pulls.get(entry["id"])
+            if pull and pull.poll() is None:
+                target["state"] = "downloading"
+            else:
+                try:
+                    self._docker("image", "inspect", "--format", "{{.Id}}", entry["reference"])
+                    target["state"] = "stopped"
+                except RuntimeError:
+                    if pull and pull.returncode:
+                        log = self.state_dir / f"lab-{entry['id']}.log"
+                        target["problem"] = log.read_text(encoding="utf-8", errors="replace").strip()[-500:]
+            info = self._lab_container(entry) if target["state"] == "stopped" else None
+            if info and info["State"]["Running"]:
+                address = info["NetworkSettings"]["Networks"][self.KUYTU_LAB_NETWORK]["IPAddress"]
+                target["url"] = f"http://{address}:{entry['port']}/"
+                target["state"] = "running" if tcp_probe(address, entry["port"]) else "starting"
+            targets.append(target)
+        return {"available": True, "reason": None, "targets": targets}
+
+    def lab_target_download(self, target_id: str) -> dict[str, Any]:
+        entry = self._lab_entry(target_id)
+        docker, context = self._local_docker_context()
+        pull = self.lab_pulls.get(target_id)
+        if not pull or pull.poll() is not None:
+            with (self.state_dir / f"lab-{target_id}.log").open("wb") as log:
+                # The digest in the reference is the check: Docker refuses any other content.
+                self.lab_pulls[target_id] = subprocess.Popen(
+                    [docker, "--context", context, "pull", "--quiet", entry["reference"]],
+                    stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        return {"state": "downloading"}
+
+    def lab_target_start(self, target_id: str) -> dict[str, Any]:
+        entry = self._lab_entry(target_id)
+        info = self._lab_container(entry)
+        if info and info["State"]["Running"]:
+            return {"state": "running"}
+        available = next((int(line.split()[1]) // 1024 for line in pathlib.Path("/proc/meminfo").read_text().splitlines()
+                          if line.startswith("MemAvailable:")), 0)
+        if available < entry["memory_mb"] + 512:
+            raise RuntimeError(f"Not enough free memory: {available} MB, needed {entry['memory_mb'] + 512} MB")
+        self.lab_network_create()
+        options = ["--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                   "--memory", f"{entry['memory_mb']}m", "--memory-swap", f"{entry['memory_mb']}m",
+                   "--cpus", "1.5", "--pids-limit", "200", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
+                   "--log-opt", "max-size=5m", "--log-opt", "max-file=1"]
+        # Each start fills these folders from the image again; --rm deletes them with the container.
+        for folder in entry["writable"]:
+            options += ["--volume", folder]
+        container = self._docker(
+            "run", "--detach", "--rm", "--pull=never", "--name", "kuytu-lab-" + target_id,
+            "--label", f"{self.KUYTU_LAB_LABEL}=true", "--network", self.KUYTU_LAB_NETWORK,
+            *options, entry["reference"], timeout=30)
+        self.lab_started.add(container)
+        # Docker can ignore an option it does not support, so the result is checked.
+        host = json.loads(self._docker("container", "inspect", container))[0]["HostConfig"]
+        if (host["Privileged"] or not host["ReadonlyRootfs"] or host["CapDrop"] != ["ALL"] or host["PortBindings"]
+                or host["NetworkMode"] != self.KUYTU_LAB_NETWORK or not host["Memory"] or not host["PidsLimit"]
+                or "no-new-privileges" not in str(host["SecurityOpt"])):
+            self.lab_target_stop(target_id)
+            raise RuntimeError("Docker did not apply the isolation settings, so the target was stopped")
+        return {"state": "starting"}
+
+    def lab_target_stop(self, target_id: str) -> dict[str, Any]:
+        info = self._lab_container(self._lab_entry(target_id))
+        if info:
+            self._docker("stop", "--time", "3", info["Id"], timeout=14)
+            self.lab_started.discard(info["Id"])
+        return {"state": "stopped"}
+
+    def lab_target_delete(self, target_id: str) -> dict[str, Any]:
+        """Delete the downloaded image; Docker refuses while a container uses it."""
+        entry = self._lab_entry(target_id)
+        self._docker("image", "rm", entry["reference"])
+        return {"state": "missing"}
 
     def lab_network_status(self) -> dict[str, Any]:
         """Inspect the dedicated internal-only Docker network; never starts containers."""
@@ -2076,21 +2421,22 @@ class KuytuDaemon:
         ]
         # Package names differ between Debian derivatives and Arch/BlackArch.
         package_overrides = {
-            "debian": {"metasploit": "metasploit-framework", "dig": "dnsutils",
-                       "greenbone": "gvm", "testssl": "testssl.sh"},
-            "arch": {"dig": "bind-tools", "greenbone": "gvm", "testssl": "testssl.sh"},
+            "debian": {"metasploit": "metasploit-framework", "dig": "bind9-dnsutils",
+                       "greenbone": "gvm", "testssl": "testssl.sh", "docker": "docker.io"},
+            "arch": {"dig": "bind", "greenbone": None, "testssl": "testssl.sh", "wireshark": "wireshark-qt"},
         }
         package_names = [
             package_overrides.get(family, {}).get(key, package)
             for key, _category, _binary, package in catalog
         ]
-        package_versions = read_installed_package_versions(package_names, family)
+        package_versions = read_installed_package_versions([name for name in package_names if name], family)
         items = []
         for (key, category, binary, _base_package), package in zip(catalog, package_names):
             path = shutil.which(binary)
             package_version = package_versions.get(package)
             items.append({"id": key, "category": category, "binary": binary,
                           "package": package, "installed": bool(path), "path": path,
+                          "window": key in tool_jobs.WINDOW_TOOLS,
                           "version": package_version,
                           "version_source": "system-package-database" if package_version else None})
 
@@ -2127,6 +2473,8 @@ class KuytuDaemon:
                 raise ValueError(f"Unknown tool: {name}")
             item = by_id[name]
             if not item["installed"]:
+                if not item["package"]:
+                    raise ValueError(f"No package of this distribution contains {name}")
                 selected.append(item["package"])
         packages = sorted(set(selected))
         if not packages:
@@ -2323,6 +2671,7 @@ class KuytuDaemon:
         params = req.get("params") or {}
         if not isinstance(params, dict):
             return {"ok": False, "id": req_id, "error": "params must be an object"}
+        audited = {key: params[key] for key in AUDITED_COMMANDS.get(cmd, ()) if key in params}
         try:
             if cmd == "ping":
                 data = {"pong": True, "version": DAEMON_VERSION, "pid": os.getpid(), "time_utc": utc_now_iso(),
@@ -2341,6 +2690,14 @@ class KuytuDaemon:
                 data = self.proxy_status()
             elif cmd == "scan_start":
                 data = self.start_scan(params)
+            elif cmd == "tool_policies":
+                data = self.tool_policies()
+            elif cmd == "tool_start":
+                data = self.start_tool(params)
+            elif cmd == "tool_open":
+                data = self.open_window_tool(str(params.get("tool", "")))
+            elif cmd == "audit_list":
+                data = self.audit_list(limit=int(params.get("limit", 100)))
             elif cmd == "scan_list":
                 data = self.list_scans(limit=int(params.get("limit", 20)))
             elif cmd == "scan_stop":
@@ -2478,8 +2835,10 @@ class KuytuDaemon:
                 data = self.quarantine_scan(str(params.get("filename", "")))
             elif cmd == "integrity_check":
                 data = self.integrity_check(params.get("manifest_path"))
-            elif cmd == "lab_image_catalog_status":
-                data = self.lab_image_catalog_status()
+            elif cmd == "lab_target_list":
+                data = self.lab_target_list()
+            elif cmd in {"lab_target_download", "lab_target_start", "lab_target_stop", "lab_target_delete"}:
+                data = getattr(self, cmd)(str(params.get("target", "")))
             elif cmd == "lab_environment_status":
                 data = self.lab_environment_status()
             elif cmd == "lab_network_status":
@@ -2500,8 +2859,12 @@ class KuytuDaemon:
                 data = self.hydra_lab_helper(params)
             else:
                 return {"ok": False, "id": req_id, "error": f"Unknown command: {cmd}"}
+            if cmd in AUDITED_COMMANDS:
+                self._audit(cmd, ok=True, **audited)
             return {"ok": True, "id": req_id, "data": data}
         except Exception as exc:
+            if cmd in AUDITED_COMMANDS:
+                self._audit(cmd, ok=False, error=str(exc), **audited)
             return {"ok": False, "id": req_id, "error": f"{type(exc).__name__}: {exc}"}
 
     def serve_stdio(self) -> int:

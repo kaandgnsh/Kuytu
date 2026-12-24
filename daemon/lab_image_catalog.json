@@ -1,5 +1,31 @@
 {
   "schema_version": 1,
   "policy": "digest-and-provenance-required",
-  "images": []
+  "images": [
+    {
+      "id": "juice-shop",
+      "name": "OWASP Juice Shop 20.5.0",
+      "upstream": "juice-shop/juice-shop",
+      "repository": "docker.io/bkimminich/juice-shop",
+      "digest": "sha256:c9fee339f833aafdcd7da115c9b99409f2766de5e2882f0267838efafbfedd09",
+      "reference": "docker.io/bkimminich/juice-shop@sha256:c9fee339f833aafdcd7da115c9b99409f2766de5e2882f0267838efafbfedd09",
+      "architectures": ["amd64", "arm64"],
+      "publisher": "OWASP Juice Shop project",
+      "license": "MIT",
+      "source_url": "https://github.com/juice-shop/juice-shop",
+      "purpose": "A web shop with more than 100 deliberate weaknesses to practise on",
+      "port": 3000,
+      "size_mb": 517,
+      "memory_mb": 768,
+      "writable": [
+        "/juice-shop/data", "/juice-shop/logs", "/juice-shop/ftp",
+        "/juice-shop/i18n", "/juice-shop/frontend/dist", "/juice-shop/uploads"
+      ],
+      "reviewed_at": "2026-12-24",
+      "verified_at": "2026-12-24",
+      "digest_verified": true,
+      "provenance_verified": true,
+      "provenance": "The digest is the one that the registry serves for the tag v20.5.0. The build record in the image names commit ab1f9935be5aaaaab0e9f9cfe5daf6f237764f23 and run 46196613238 of the project's own release workflow on GitHub; that run succeeded and the tag v20.5.0 points to the same commit. The record is not signed, so it proves as much as the publisher's accounts."
+    }
+  ]
 }

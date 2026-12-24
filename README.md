@@ -77,7 +77,13 @@ Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar
 
 ![Yetki testi sonucu](docs/images/kuytu-yetki-testi.png)
 
-Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Yerel paket veritabanından sürüm bilgisi gösterebilir; eksik araçlar için APT/Pacman komutunu yalnızca önizler. Araç Yardımcısı seçili araç için kısa rehber ve güvenli başlangıç komutu üretir; aktif ağ örnekleri loopback ile sınırlıdır ve hiçbir komut çalıştırılmaz. Hydra için ayrıca loopback laboratuvar yardımcısı bulunur. Kali/BlackArch SSH envanter denetimi, kullanıcının SSH config takma adı ve strict host-key doğrulamasıyla kullanılabilir; bu bir VM yöneticisi veya uzak araç çalıştırma sistemi değildir. Kali/BlackArch gerçek sistem testi, VM yaşam döngüsü ve araçları güvenli çalıştırma henüz tamamlanmamıştır. Ayrıntılar: [Security Tools mimarisi](docs/SECURITY_TOOLS.md).
+**Tarama:** Nuclei'nin yanında kurulu Nmap, WhatWeb, Nikto, SSLScan ve Subfinder izinli hedefte çalışır. Aracı ve hedefi seçersin; argümanlar sabittir, süre ve çıktı sınırlıdır. Aynı anda iki iş yürür, kalanı sırada bekler ve her iş durdurulabilir. Her etkin işlem, yalnızca senin okuyabildiğin işlem kaydına yazılır. Parola deneyen ya da açıktan yararlanan araçları (Hydra, SQLmap, Metasploit) Kuytu çalıştırmaz.
+
+**Alıştırma hedefi:** Bilerek açık bırakılmış OWASP Juice Shop bu bilgisayarda, internete kapalı bir Docker ağında çalışır. Araçlar sekmesinden indir, başlat, aç veya hedef olarak ekle; tarayıcı kapanınca durur. [Sınırları ve kapsamadıkları](docs/LAB_SECURITY_MODEL.md).
+
+![Alıştırma hedefi panelde ve sayfada](docs/images/kuytu-alistirma-hedefi.png)
+
+Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Yerel paket veritabanından sürüm bilgisi gösterebilir; eksik araçlar için APT/Pacman komutunu yalnızca önizler. Araç Yardımcısı seçili araç için kısa rehber ve güvenli başlangıç komutu üretir; bu komutları çalıştırmaz. Hydra için ayrıca loopback laboratuvar yardımcısı bulunur. Kali/BlackArch SSH envanter denetimi, kullanıcının SSH config takma adı ve strict host-key doğrulamasıyla kullanılabilir; bu bir VM yöneticisi veya uzak araç çalıştırma sistemi değildir. Kali/BlackArch için sanal makine profili yoktur. Ayrıntılar: [Security Tools mimarisi](docs/SECURITY_TOOLS.md).
 
 ### Sınırlar
 

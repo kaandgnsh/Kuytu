@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Turn a release archive from gecko-package.sh into Arch, AppImage and Flatpak packages.
-usage='Usage: gecko-package-linux.sh <Kuytu-Linux-x86_64-*.tar.gz> <output-directory> [arch] [appimage] [flatpak]'
+# Turn a release archive from gecko-package.sh into Arch, Debian, AppImage and Flatpak packages.
+usage='Usage: gecko-package-linux.sh <Kuytu-Linux-x86_64-*.tar.gz> <output-directory> [arch] [deb] [appimage] [flatpak]'
 archive="$(readlink -f "${1:?$usage}")"
 mkdir -p "${2:?$usage}"
 output="$(cd "$2" && pwd -P)"
 shift 2
 formats=("$@")
-(( ${#formats[@]} )) || formats=(arch appimage flatpak)
+(( ${#formats[@]} )) || formats=(arch deb appimage flatpak)
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 name="$(basename "$archive" .tar.gz)"
 [[ "$name" =~ ^Kuytu-Linux-x86_64-([0-9.]+)-ESR-([0-9.]+)$ ]] || { echo "$usage" >&2; exit 2; }
@@ -28,6 +28,37 @@ package_arch() {
   (cd "$work/arch" && PKGDEST="$output" makepkg --nodeps --force && makepkg --printsrcinfo > .SRCINFO)
   install -D -m 644 "$work/arch/PKGBUILD" "$output/aur/PKGBUILD"
   install -D -m 644 "$work/arch/.SRCINFO" "$output/aur/.SRCINFO"
+}
+
+# For Debian, Ubuntu and Kali. A .deb is an ar archive of two tar files, so dpkg is not needed.
+package_deb() {
+  local dir="$work/deb"
+  mkdir -p "$dir/root" "$dir/control"
+  bash "$bundle/stage.sh" "$bundle" "$dir/root" /usr
+  # Debian keeps license texts here.
+  install -d "$dir/root/usr/share/doc/kuytu"
+  mv "$dir/root/usr/share/licenses/kuytu/LICENSE" "$dir/root/usr/share/doc/kuytu/copyright"
+  mv "$dir/root/usr/share/licenses/kuytu/NOTICE.md" "$dir/root/usr/share/doc/kuytu/"
+  rm -r "$dir/root/usr/share/licenses"
+  cat > "$dir/control/control" <<EOF
+Package: kuytu
+Version: $version
+Architecture: amd64
+Maintainer: kaandgnsh <125386712+kaandgnsh@users.noreply.github.com>
+Installed-Size: $(du -sk "$dir/root" | cut -f1)
+Depends: python3, libc6, libgtk-3-0t64 | libgtk-3-0, libdbus-glib-1-2, libasound2t64 | libasound2, libxt6t64 | libxt6, libx11-xcb1, libpci3
+Recommends: libpulse0, libnss3-tools
+Suggests: tor, mitmproxy, docker.io, libwebkit2gtk-4.1-0
+Section: web
+Priority: optional
+Homepage: https://github.com/kaandgnsh/Kuytu
+Description: Privacy-focused web browser based on Firefox ESR
+EOF
+  tar -C "$dir/control" --owner=0 --group=0 --numeric-owner -czf "$dir/control.tar.gz" .
+  tar -C "$dir/root" --owner=0 --group=0 -cJf "$dir/data.tar.xz" .
+  echo 2.0 > "$dir/debian-binary"
+  rm -f -- "$output/kuytu_${version}_amd64.deb"
+  (cd "$dir" && ar rcD "$output/kuytu_${version}_amd64.deb" debian-binary control.tar.gz data.tar.xz)
 }
 
 package_appimage() {
@@ -58,7 +89,7 @@ package_flatpak() {
 
 for format in "${formats[@]}"; do
   case "$format" in
-    arch|appimage|flatpak) "package_$format" ;;
+    arch|deb|appimage|flatpak) "package_$format" ;;
     *) echo "$usage" >&2; exit 2 ;;
   esac
 done

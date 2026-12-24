@@ -12,7 +12,8 @@ from typing import Any
 _DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 _REPOSITORY = re.compile(r"^[a-z0-9]+(?:[._-][a-z0-9]+)*(?::[0-9]+)?/[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)*$")
 _ARCHITECTURES = {"amd64", "arm64"}
-_REQUIRED_TEXT = ("id", "name", "upstream", "repository", "publisher", "license", "source_url", "purpose")
+_REQUIRED_TEXT = ("id", "name", "upstream", "repository", "publisher", "license", "source_url", "purpose", "provenance")
+_LIMITS = {"port": (1, 65535), "size_mb": (1, 10_000), "memory_mb": (64, 4096)}
 
 
 def validate_catalog_document(document: Any) -> list[dict[str, Any]]:
@@ -53,6 +54,14 @@ def validate_catalog_document(document: Any) -> list[dict[str, Any]]:
             raise ValueError(f"Image {image_id} has no verified publisher provenance.")
         if not isinstance(item.get("digest_verified"), bool) or not item["digest_verified"]:
             raise ValueError(f"Image {image_id} has no verified digest record.")
+        for field, (low, high) in _LIMITS.items():
+            if type(item.get(field)) is not int or not low <= item[field] <= high:
+                raise ValueError(f"Image {image_id} needs {field} between {low} and {high}.")
+        writable = item.get("writable")
+        if not isinstance(writable, list) or not all(
+            isinstance(path, str) and re.fullmatch(r"(?:/[A-Za-z0-9_.-]+){2,}", path) and ".." not in path for path in writable
+        ):
+            raise ValueError(f"Image {image_id} needs a list of writable folders below its application folder.")
         if not item["source_url"].startswith("https://"):
             raise ValueError(f"Image {image_id} source must use HTTPS.")
         try:
@@ -71,8 +80,9 @@ def validate_catalog_document(document: Any) -> list[dict[str, Any]]:
             "purpose": item["purpose"],
             "reviewed_at": item["reviewed_at"],
             "verified_at": item["verified_at"],
-            "digest_verified": True,
-            "provenance_verified": True,
-            "launchable": False,
+            "provenance": item["provenance"],
+            "source_url": item["source_url"],
+            "writable": writable,
+            **{field: item[field] for field in _LIMITS},
         })
     return validated

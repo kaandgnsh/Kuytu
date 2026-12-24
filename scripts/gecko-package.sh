@@ -27,6 +27,17 @@ for required in gecko/distribution/policies.json gecko/profile/user.js gecko/pro
 done
 [[ -f "$repo_root/icon/kuytu.svg" && -d "$repo_root/icon/png" && -f "$repo_root/LICENSE" ]] || { echo "Kuytu icon or license missing." >&2; exit 1; }
 
+# A release must be reproducible: the locked commit is still the one Mozilla tagged, and every
+# change of Kuytu is in a commit that the notice can name.
+tag="$(awk -F': ' '/^release_tag: / {print $2; exit}' "$lock")"
+upstream="$(awk -F': ' '/^upstream_repository: / {print $2; exit}' "$lock")"
+kuytu_commit="$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || echo unknown)"
+if [[ "${KUYTU_CHECK_SOURCE:-1}" != 0 ]]; then
+  tagged="$(git ls-remote "$upstream" "refs/tags/$tag" "refs/tags/$tag^{}" | tail -n1 | cut -f1)"
+  [[ "$tagged" == "$commit" ]] || { echo "Mozilla's tag $tag names ${tagged:-nothing}, but the lock names $commit." >&2; exit 1; }
+  [[ -z "$(git -C "$repo_root" status --porcelain)" ]] || { echo 'Commit all changes before you create a release archive.' >&2; exit 1; }
+fi
+
 mkdir -p "$output_dir"
 output_dir="$(cd "$output_dir" && pwd -P)"
 stage="$(mktemp -d)"
@@ -38,6 +49,24 @@ ln -f "$stage/$bundle/app/firefox" "$stage/$bundle/app/kuytu"
 cp -a "$runtime" "$stage/$bundle/runtime"
 [[ "${KUYTU_BUNDLE_PRISM:-1}" == 0 ]] || bash "$repo_root/scripts/gecko-prepare-prism.sh" "$stage/$bundle/runtime/prism"
 cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"
+{
+  cat <<EOF
+# Sources and licenses
+
+Kuytu $version is a modified Firefox ESR $esr. It is not made or endorsed by Mozilla.
+
+- **Firefox:** Mozilla Public License 2.0. Source: $upstream, tag \`$tag\`, commit \`$commit\`.
+- **Changes of Kuytu:** Mozilla Public License 2.0, see \`LICENSE-Kuytu\`. Source: https://github.com/kaandgnsh/Kuytu, commit \`$kuytu_commit\`. The repository is private; whoever received this package can ask its owner for the source.
+- **Libraries, fonts and other parts inside Firefox:** open \`about:license\` in the browser.
+EOF
+  if [[ -d "$stage/$bundle/runtime/prism" ]]; then
+    echo '- **Prism download manager:** MIT License, unmodified. Its license and the notices of its libraries are in `runtime/prism`.'
+  fi
+  cat <<'EOF'
+
+The browser downloads uBlock Origin (GPL-3.0), SponsorBlock (LGPL-3.0) and the Prism add-on (MIT) from Mozilla on its first start. They are not part of this package.
+EOF
+} > "$stage/$bundle/NOTICE.md"
 cp "$repo_root/icon/kuytu.svg" "$stage/$bundle/kuytu.svg"
 cp -r "$repo_root/icon/png" "$stage/$bundle/icons"
 cp "$repo_root/packaging/stage.sh" "$repo_root/packaging/launcher.sh" "$repo_root/packaging/kuytu.desktop" "$stage/$bundle/"
