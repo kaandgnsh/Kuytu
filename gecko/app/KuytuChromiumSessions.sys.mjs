@@ -147,15 +147,15 @@ function readGroupMetadata(view, payloadStart, payloadEnd) {
 }
 
 function readTabGroup(payload, view, start, end) {
-  // Chromium's persisted TabGroupPayload is a fixed-layout POD:
-  // int32 tab id, two uint64 token halves, bool, then structure padding.
-  if (end - start < 21) {
+  // Chromium writes this C++ structure as it lies in memory: int32 tab id, 4 bytes of
+  // padding, two uint64 token halves, bool, then padding up to 32 bytes.
+  if (end - start < 25) {
     fail("truncated tab-group association record.");
   }
   const tabId = view.getInt32(start, true);
-  const high = view.getBigUint64(start + 4, true);
-  const low = view.getBigUint64(start + 12, true);
-  const hasGroup = view.getUint8(start + 20) !== 0;
+  const high = view.getBigUint64(start + 8, true);
+  const low = view.getBigUint64(start + 16, true);
+  const hasGroup = view.getUint8(start + 24) !== 0;
   return { tabId, groupId: hasGroup ? groupKey(high, low) : null };
 }
 

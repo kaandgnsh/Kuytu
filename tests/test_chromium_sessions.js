@@ -54,7 +54,8 @@ function navigation(tabId, index, url, title) {
   return pickle(payload);
 }
 function groupAssociation(tabId, high, low, hasGroup = true) {
-  return Buffer.concat([i32(tabId), u64(high), u64(low), bool(hasGroup), Buffer.alloc(3)]);
+  // The layout of real files: 32 bytes with the padding of the C++ structure.
+  return Buffer.concat([i32(tabId), Buffer.alloc(4), u64(high), u64(low), bool(hasGroup), Buffer.alloc(7)]);
 }
 function groupMetadata(high, low, title, color, collapsed) {
   return pickle(Buffer.concat([

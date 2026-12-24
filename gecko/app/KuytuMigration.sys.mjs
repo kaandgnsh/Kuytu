@@ -169,6 +169,9 @@ async function openAdditionalBrowserWindow() {
   return newWindow;
 }
 
+const groupLabel = label =>
+  typeof label === "string" ? label.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 128) : "";
+
 // `ask: false` runs without questions, for an import the user already confirmed.
 async function openImportedTabs(parsed, sourceLabel, showSummary = true, { ask = true } = {}) {
   if (!parsed.tabs.length) {
@@ -256,9 +259,7 @@ async function openImportedTabs(parsed, sourceLabel, showSummary = true, { ask =
         const tabGroup = targetBrowser.addTabGroup(
           members.map(entry => entry.tab),
           {
-            label: typeof group.label === "string"
-              ? group.label.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 128)
-              : "",
+            label: groupLabel(group.label),
             color: safeGroupColor(group.color),
             insertBefore: members[0].tab,
           }
@@ -951,15 +952,25 @@ const CHROMIUM_IMPORTS = {
   }],
   session: ["Açık sekmeler", 64, async (path, browserKey, browserLabel) => {
     const parsed = await readChromiumSession(path, browserKey);
-    const open = new Set();
+    const open = new Map();
     for (const { gBrowser } of Services.wm.getEnumerator("navigator:browser")) {
-      for (const tab of gBrowser?.tabs || []) open.add(tab.linkedBrowser.currentURI.spec);
+      for (const tab of gBrowser?.tabs || []) open.set(tab.linkedBrowser.currentURI.spec, tab);
+    }
+    // An open group without a name takes the name and color it has in the other browser.
+    let named = 0;
+    for (const { id, label, color } of parsed.groups) {
+      const group = label && parsed.tabs.filter(tab => tab.groupId === id)
+        .map(tab => open.get(tab.url)?.group).find(candidate => candidate && !candidate.label);
+      if (!group) continue;
+      group.label = groupLabel(label);
+      group.color = safeGroupColor(color);
+      named++;
     }
     const found = parsed.tabs.length;
     parsed.tabs = parsed.tabs.filter(tab => !open.has(tab.url));
     const result = await openImportedTabs(parsed, browserLabel, false, { ask: false });
     if (result.rejected) throw new Error(`${found} sekme var; sınır ${MAX_IMPORTED_TABS}.`);
-    return `${result.opened} sekme açıldı, ${found - parsed.tabs.length} zaten açıktı, ${result.restoredGroups} grup korundu`;
+    return `${result.opened} sekme açıldı, ${found - parsed.tabs.length} zaten açıktı, ${result.restoredGroups} grup korundu, ${named} gruba adı verildi`;
   }],
 };
 
