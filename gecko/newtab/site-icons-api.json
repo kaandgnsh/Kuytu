@@ -1,0 +1,17 @@
+[
+  {
+    "namespace": "kuytuSiteIcons",
+    "description": "Pictures that show the logo of a web page.",
+    "functions": [
+      {
+        "name": "find",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "url", "type": "string", "format": "url" },
+          { "name": "source", "type": "string", "enum": ["app", "browser", "site"] }
+        ]
+      }
+    ]
+  }
+]

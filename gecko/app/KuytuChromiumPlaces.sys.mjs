@@ -335,6 +335,8 @@ export async function importChromiumHistory(historyPath) {
     database = await Sqlite.openConnection({
       path: historyPath,
       readOnly: true,
+      // A running browser keeps its databases locked.
+      ignoreLockingMode: true,
       sharedMemoryCache: false,
     });
     const rows = await database.execute(
@@ -355,7 +357,10 @@ export async function importChromiumHistory(historyPath) {
       visit_time: row.getResultByName("visit_time"),
       transition: row.getResultByName("transition"),
     }));
-    const pageInfos = buildChromiumHistoryPageInfos(values);
+    // Places skips some addresses, such as very long ones; do not report them as imported.
+    const pageInfos = buildChromiumHistoryPageInfos(values).filter(page =>
+      PlacesUtils.history.canAddURI(Services.io.newURI(page.url))
+    );
     if (!pageInfos.length) return { imported: 0, visits: 0, skippedDuplicates: 0 };
     const existingVisitKeys = await queryExistingChromiumHistoryVisitKeys(PlacesUtils, pageInfos);
     const filteredPageInfos = filterNewChromiumHistoryPageInfos(pageInfos, existingVisitKeys);
@@ -376,4 +381,85 @@ export async function importChromiumHistory(historyPath) {
   } finally {
     if (database) await database.close();
   }
+}
+
+/** Import the values that were typed into web forms (the "autofill" table of Web Data). */
+export async function importChromiumFormHistory(webDataPath) {
+  const { Sqlite } = ChromeUtils.importESModule(
+    "resource://gre/modules/Sqlite.sys.mjs"
+  );
+  const { FormHistory } = ChromeUtils.importESModule(
+    "resource://gre/modules/FormHistory.sys.mjs"
+  );
+  const database = await Sqlite.openConnection({
+    path: webDataPath,
+    readOnly: true,
+    ignoreLockingMode: true,
+    sharedMemoryCache: false,
+  });
+  let rows;
+  try {
+    rows = await database.execute(
+      "SELECT name, value, count, date_created, date_last_used FROM autofill"
+    );
+  } finally {
+    await database.close();
+  }
+  const keyOf = (fieldname, value) => JSON.stringify([fieldname, value]);
+  const known = new Set(
+    (await FormHistory.search(["fieldname", "value"], {})).map(entry => keyOf(entry.fieldname, entry.value))
+  );
+  const changes = [];
+  for (const row of rows) {
+    const fieldname = row.getResultByName("name");
+    const value = row.getResultByName("value");
+    if (!fieldname || !value || known.has(keyOf(fieldname, value))) continue;
+    changes.push({
+      op: "add",
+      fieldname,
+      value,
+      timesUsed: Math.max(1, Number(row.getResultByName("count"))),
+      // Chromium stores seconds, Gecko microseconds.
+      firstUsed: row.getResultByName("date_created") * 1000000,
+      lastUsed: row.getResultByName("date_last_used") * 1000000,
+    });
+  }
+  if (changes.length) await FormHistory.update(changes);
+  return { imported: changes.length, skipped: rows.length - changes.length };
+}
+
+const PERMISSION_TYPES = {
+  notifications: "desktop-notification",
+  geolocation: "geo",
+  media_stream_camera: "camera",
+  media_stream_mic: "microphone",
+};
+
+/** Read the allowed (1) and blocked (2) sites from the Preferences file. */
+export function readChromiumPermissions(preferences) {
+  const exceptions = preferences?.profile?.content_settings?.exceptions || {};
+  const result = [];
+  for (const [source, type] of Object.entries(PERMISSION_TYPES)) {
+    for (const [pattern, { setting } = {}] of Object.entries(exceptions[source] || {})) {
+      if (setting !== 1 && setting !== 2) continue;
+      // "https://example.com:443,*"; a pattern such as "[*.]example.com" has no origin.
+      const [site] = pattern.split(",");
+      if (!/^https?:\/\/[^*]+$/.test(site) || !URL.canParse(site)) continue;
+      result.push({ origin: new URL(site).origin, type, allow: setting === 1 });
+    }
+  }
+  return result;
+}
+
+export async function importChromiumPermissions(preferencesPath) {
+  const permissions = readChromiumPermissions(await IOUtils.readJSON(preferencesPath));
+  let imported = 0;
+  for (const { origin, type, allow } of permissions) {
+    const principal = Services.scriptSecurityManager.createContentPrincipalFromOrigin(origin);
+    // A choice made in Kuytu stays.
+    if (Services.perms.testExactPermissionFromPrincipal(principal, type) !== Services.perms.UNKNOWN_ACTION) continue;
+    Services.perms.addFromPrincipal(principal, type, allow ? Services.perms.ALLOW_ACTION : Services.perms.DENY_ACTION);
+    imported++;
+  }
+  return { imported, skipped: permissions.length - imported };
 }

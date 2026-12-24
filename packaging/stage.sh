@@ -29,34 +29,5 @@ daemon="$prefix/lib/kuytu/runtime/daemon/kuytu_daemon.py"
 sed "s#@KUYTU_DAEMON_PATH@#$daemon#" "$bundle/runtime/daemon/org.kuytu.daemon.json" \
   > "$dest/lib/mozilla/native-messaging-hosts/org.kuytu.daemon.json"
 
-cat > "$dest/share/applications/$app_id.desktop" <<EOF
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Kuytu
-GenericName=Web Browser
-GenericName[tr]=Web Tarayıcısı
-Exec=kuytu %U
-Icon=$app_id
-Terminal=false
-Categories=Network;WebBrowser;
-MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
-StartupNotify=true
-StartupWMClass=kuytu
-Actions=strict;pentest;private;
-
-[Desktop Action strict]
-Name=Strict profile
-Name[tr]=Sıkı profil
-Exec=kuytu --mode strict %U
-
-[Desktop Action pentest]
-Name=Pentest profile
-Name[tr]=Pentest profili
-Exec=kuytu --mode pentest %U
-
-[Desktop Action private]
-Name=Private session
-Name[tr]=Gizli oturum
-Exec=kuytu --private %U
-EOF
+install -m 644 "$bundle/kuytu.desktop" "$dest/share/applications/$app_id.desktop"
+sed -i -e 's/@EXEC@/kuytu/' -e "s/@ICON@/$app_id/" "$dest/share/applications/$app_id.desktop"

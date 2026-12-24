@@ -28,10 +28,10 @@ async function main() {
     1700000000123
   );
   assert.equal(chromiumTimestampToUnixMilliseconds(0), 0);
-  assert.equal(chromiumSameSiteToGecko(0), 256); // Unspecified
-  assert.equal(chromiumSameSiteToGecko(1), 0); // None
-  assert.equal(chromiumSameSiteToGecko(2), 1); // Lax
-  assert.equal(chromiumSameSiteToGecko(3), 2); // Strict
+  assert.equal(chromiumSameSiteToGecko(-1), 256); // Unspecified
+  assert.equal(chromiumSameSiteToGecko(0), 0); // None
+  assert.equal(chromiumSameSiteToGecko(1), 1); // Lax
+  assert.equal(chromiumSameSiteToGecko(2), 2); // Strict
   assert.equal(chromiumSameSiteToGecko(99), 256);
   const baseDomain = host => host.split(".").slice(-2).join(".");
   assert.equal(
@@ -39,11 +39,16 @@ async function main() {
     "(https,example.com)"
   );
   assert.equal(
-    chromiumPartitionKeyToGecko("https://sub.example.com", true, baseDomain),
+    chromiumPartitionKeyToGecko("https://sub.example.com", true, baseDomain, ".www.example.com"),
     "(https,example.com,f)"
   );
   assert.equal(
-    chromiumPartitionKeyToGecko("https://sub.example.com:8443", true, baseDomain),
+    chromiumPartitionKeyToGecko("https://sub.example.com", true, baseDomain, ".embedded.test"),
+    "(https,example.com)",
+    "an ordinary third-party frame has no ancestor mark in Gecko"
+  );
+  assert.equal(
+    chromiumPartitionKeyToGecko("https://sub.example.com:8443", true, baseDomain, "example.com"),
     "(https,example.com,8443,f)"
   );
   assert.equal(chromiumPartitionKeyToGecko("file:///tmp/a", false), null);

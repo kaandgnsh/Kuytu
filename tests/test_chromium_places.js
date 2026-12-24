@@ -139,3 +139,22 @@ main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
+
+import("../gecko/app/KuytuChromiumPlaces.sys.mjs").then(({ readChromiumPermissions }) => {
+  const exceptions = {
+    notifications: {
+      "https://allowed.test:443,*": { setting: 1 },
+      "https://blocked.test:8443,*": { setting: 2 },
+      "https://[*.]pattern.test,*": { setting: 1 },
+      "https://asked.test:443,*": { setting: 3 },
+      "chrome-extension://abc/,*": { setting: 1 },
+    },
+    media_stream_camera: { "http://localhost:8080,*": { setting: 1 }, "https://no-setting.test:443,*": {} },
+  };
+  assert.deepEqual(readChromiumPermissions({ profile: { content_settings: { exceptions } } }), [
+    { origin: "https://allowed.test", type: "desktop-notification", allow: true },
+    { origin: "https://blocked.test:8443", type: "desktop-notification", allow: false },
+    { origin: "http://localhost:8080", type: "camera", allow: true },
+  ]);
+  assert.deepEqual(readChromiumPermissions({}), []);
+}).catch(error => { console.error(error); process.exitCode = 1; });

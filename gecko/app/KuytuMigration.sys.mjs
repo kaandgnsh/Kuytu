@@ -27,7 +27,9 @@ const { importFirefoxCookies } = ChromeUtils.importESModule(
 );
 const {
   importChromiumBookmarks,
+  importChromiumFormHistory,
   importChromiumHistory,
+  importChromiumPermissions,
 } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-chromium-places.sys.mjs"
 );
@@ -43,6 +45,7 @@ const {
 
 const MENU_ID = "kuytu-import-browser-data";
 const MENU_CONTAINER_ID = "kuytu-migration-menu";
+const BRAVE_EVERYTHING_MENU_ID = "kuytu-import-brave-everything";
 const BRAVE_SESSION_MENU_ID = "kuytu-import-brave-session";
 const CHROME_SESSION_MENU_ID = "kuytu-import-chrome-session";
 const CHROMIUM_SESSION_MENU_ID = "kuytu-import-chromium-session";
@@ -87,6 +90,8 @@ async function readOnlySqliteCounts(databasePath, queries) {
     database = await Sqlite.openConnection({
       path: databasePath,
       readOnly: true,
+      // A running browser keeps its databases locked.
+      ignoreLockingMode: true,
       sharedMemoryCache: false,
     });
     const counts = [];
@@ -164,7 +169,8 @@ async function openAdditionalBrowserWindow() {
   return newWindow;
 }
 
-async function openImportedTabs(parsed, sourceLabel, showSummary = true) {
+// `ask: false` runs without questions, for an import the user already confirmed.
+async function openImportedTabs(parsed, sourceLabel, showSummary = true, { ask = true } = {}) {
   if (!parsed.tabs.length) {
     if (showSummary) {
       Services.prompt.alert(window, "Kuytu", "İçe aktarılabilecek güvenli HTTP/HTTPS sekmesi bulunamadı.");
@@ -191,7 +197,7 @@ async function openImportedTabs(parsed, sourceLabel, showSummary = true) {
   const groupCount = parsed.groups.filter(group =>
     parsed.tabs.some(tab => tab.groupId === group.id)
   ).length;
-  const accepted = Services.prompt.confirm(
+  const accepted = !ask || Services.prompt.confirm(
     window,
     "Sekmeleri içe aktar",
     `${sourceLabel}: ${parsed.tabs.length} sekme, ${sourceWindows.size} pencere ve ${groupCount} sekme grubu Kuytu'ya açılacak.\n\nKaynak dosya salt okunur işlenecek. Yalnızca güvenli HTTP/HTTPS adresleri ve grup bilgileri aktarılacak; parolalar ve çerezler bu işlemde içe aktarılmayacak.\n\nDevam edilsin mi?`
@@ -226,6 +232,9 @@ async function openImportedTabs(parsed, sourceLabel, showSummary = true) {
         const tab = targetBrowser.addTab(entry.url, {
           triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}),
           inBackground: true,
+          // The page loads when the tab is opened; hundreds at once would fill the memory.
+          createLazyBrowser: !entry.pinned,
+          lazyTabTitle: entry.title,
         });
         if (entry.pinned && !entry.groupId) targetBrowser.pinTab(tab);
         openedEntries.push({ ...entry, tab });
@@ -283,38 +292,42 @@ async function openImportedTabs(parsed, sourceLabel, showSummary = true) {
   return { opened, failed, restoredGroups, createdWindows, mergedWindows, ungroupedFallback };
 }
 
-async function importChromiumSession(browserKey, browserLabel, sourcePath = null) {
-  const file = sourcePath ? null : await chooseFile(
+async function readChromiumSession(filePath, browserKey) {
+  const info = await IOUtils.stat(filePath);
+  if (info.size > 64 * 1024 * 1024) throw new Error("Session file exceeds the 64 MiB safety limit.");
+  const bytes = await IOUtils.read(filePath);
+  let keyPromise;
+  const decryptCommand = async encrypted => {
+    if (!IS_LINUX) {
+      throw new Error("Encrypted SNSS v5 session import currently requires the Linux OS keyring.");
+    }
+    if (!keyPromise) {
+      keyPromise = (async () => {
+        const secret = await getLinuxChromiumSafeStorageSecret(browserKey);
+        return deriveLinuxCookieKey(secret);
+      })();
+    }
+    const key = await keyPromise;
+    return decryptLinuxChromiumSessionCommand(encrypted, key);
+  };
+  return parseChromiumSession(bytes, decryptCommand);
+}
+
+async function importChromiumSession(browserKey, browserLabel) {
+  const file = await chooseFile(
     `${browserLabel} oturum dosyasını seç`,
     "Chromium session files",
     "Session_*"
   );
-  if (!sourcePath && !file) return { cancelled: true };
-  const filePath = sourcePath || file.path;
+  if (!file) return { cancelled: true };
+  const filePath = file.path;
   const fileName = PathUtils.filename(filePath);
   if (!/^Session_[A-Za-z0-9_-]+$/.test(fileName)) {
     Services.prompt.alert(window, "Kuytu", "Yalnızca Chromium/Brave Sessions/Session_* dosyası seçilebilir.");
     return { error: "Desteklenmeyen oturum dosyası." };
   }
   try {
-    const info = await IOUtils.stat(filePath);
-    if (info.size > 64 * 1024 * 1024) throw new Error("Session file exceeds the 64 MiB safety limit.");
-    const bytes = await IOUtils.read(filePath);
-    let keyPromise;
-    const decryptCommand = async encrypted => {
-      if (!IS_LINUX) {
-        throw new Error("Encrypted SNSS v5 session import currently requires the Linux OS keyring.");
-      }
-      if (!keyPromise) {
-        keyPromise = (async () => {
-          const secret = await getLinuxChromiumSafeStorageSecret(browserKey);
-          return deriveLinuxCookieKey(secret);
-        })();
-      }
-      const key = await keyPromise;
-      return decryptLinuxChromiumSessionCommand(encrypted, key);
-    };
-    const parsed = await parseChromiumSession(bytes, decryptCommand);
+    const parsed = await readChromiumSession(filePath, browserKey);
     return await openImportedTabs(parsed, browserLabel);
   } catch (error) {
     Services.prompt.alert(
@@ -354,14 +367,14 @@ async function importFirefoxSession() {
 }
 
 
-async function importChromiumCookies(browserKey, browserLabel, sourcePath = null) {
-  const file = sourcePath ? null : await chooseFile(
+async function importChromiumCookies(browserKey, browserLabel) {
+  const file = await chooseFile(
     `${browserLabel} çerez veritabanını seç`,
     "Chromium Cookies database",
     "Cookies"
   );
-  if (!sourcePath && !file) return;
-  const filePath = sourcePath || file.path;
+  if (!file) return;
+  const filePath = file.path;
   if (PathUtils.filename(filePath) !== "Cookies") {
     Services.prompt.alert(window, "Kuytu", "Yalnızca Chromium Cookies veritabanı seçilebilir.");
     return;
@@ -788,6 +801,9 @@ function chromiumProfileRoots(browserKey) {
     : PathUtils.join(home, ".config");
   const roots = {
     brave: [
+      PathUtils.join(configHome, "BraveSoftware", "Brave-Origin"),
+      PathUtils.join(configHome, "BraveSoftware", "Brave-Origin-Beta"),
+      PathUtils.join(configHome, "BraveSoftware", "Brave-Origin-Nightly"),
       PathUtils.join(configHome, "BraveSoftware", "Brave-Browser"),
       PathUtils.join(configHome, "BraveSoftware", "Brave-Browser-Beta"),
       PathUtils.join(configHome, "BraveSoftware", "Brave-Browser-Dev"),
@@ -858,11 +874,130 @@ async function discoverChromiumProfiles(browserKey) {
         await IOUtils.exists(history)
       ) {
         seen.add(path);
-        profiles.push({ path, name: PathUtils.filename(path) });
+        const stat = await IOUtils.stat(history).catch(() => null);
+        profiles.push({ path, name: PathUtils.filename(path), lastUsed: Number(stat?.lastModified || 0) });
       }
     }
   }
-  return profiles;
+  // An old installation leaves its profile behind: the one in use comes first.
+  return profiles.sort((a, b) => b.lastUsed - a.lastUsed);
+}
+
+/** Find the files of a profile; a missing one is null. */
+async function findChromiumData(profilePath) {
+  const sessionsDir = PathUtils.join(profilePath, "Sessions");
+  let sessionFiles = [];
+  if (await IOUtils.exists(sessionsDir)) {
+    try {
+      sessionFiles = (await IOUtils.getChildren(sessionsDir))
+        .filter(path => /^Session_[A-Za-z0-9_-]+$/.test(PathUtils.filename(path)));
+    } catch (error) {
+      console.warn("Kuytu: could not enumerate Chromium session files.", error);
+    }
+  }
+  const sessionStats = await Promise.all(sessionFiles.map(async path => {
+    try {
+      const stat = await IOUtils.stat(path);
+      return { path, modified: Number(stat.lastModified || 0) };
+    } catch {
+      return { path, modified: 0 };
+    }
+  }));
+  sessionStats.sort((a, b) => b.modified - a.modified);
+  const existing = async (...names) => {
+    const path = PathUtils.join(profilePath, ...names);
+    return await IOUtils.exists(path) ? path : null;
+  };
+  return {
+    bookmarks: await existing("Bookmarks"),
+    history: await existing("History"),
+    cookies: await existing("Network", "Cookies") || await existing("Cookies"),
+    passwords: await existing("Login Data"),
+    forms: await existing("Web Data"),
+    permissions: await existing("Preferences"),
+    session: sessionStats[0]?.path || null,
+  };
+}
+
+async function limitFileSize(path, mebibytes) {
+  const info = await IOUtils.stat(path);
+  if (info.size > mebibytes * 1024 * 1024) throw new Error(`Dosya ${mebibytes} MiB sınırını aşıyor.`);
+}
+
+const CHROMIUM_IMPORTS = {
+  bookmarks: ["Yer imleri", 64, async (path, browserKey, browserLabel) => {
+    const result = await importChromiumBookmarks(path, browserLabel);
+    return `${result.imported} aktarıldı, ${result.skippedDuplicates} zaten vardı`;
+  }],
+  history: ["Geçmiş", 1024, async path => {
+    const result = await importChromiumHistory(path);
+    return `${result.imported} sayfa ve ${result.visits} ziyaret aktarıldı, ${result.skippedDuplicates} yinelenen ziyaret atlandı`;
+  }],
+  cookies: ["Çerezler", 512, async (path, browserKey) => {
+    const result = await importLinuxChromiumCookies(path, browserKey);
+    return `${result.imported} aktarıldı, ${result.expired} süresi dolmuş, ${result.skipped - result.expired} aktarılamadı`;
+  }],
+  passwords: ["Parolalar", 512, async (path, browserKey) => {
+    const result = await importLinuxChromiumLogins(path, browserKey);
+    return `${result.imported} aktarıldı, ${result.skipped} atlandı (zaten var ya da "kaydetme" denmiş)`;
+  }],
+  forms: ["Form geçmişi", 512, async path => {
+    const result = await importChromiumFormHistory(path);
+    return `${result.imported} aktarıldı, ${result.skipped} zaten vardı`;
+  }],
+  permissions: ["Site izinleri", 64, async path => {
+    const result = await importChromiumPermissions(path);
+    return `${result.imported} aktarıldı, ${result.skipped} zaten vardı`;
+  }],
+  session: ["Açık sekmeler", 64, async (path, browserKey, browserLabel) => {
+    const parsed = await readChromiumSession(path, browserKey);
+    const open = new Set();
+    for (const { gBrowser } of Services.wm.getEnumerator("navigator:browser")) {
+      for (const tab of gBrowser?.tabs || []) open.add(tab.linkedBrowser.currentURI.spec);
+    }
+    const found = parsed.tabs.length;
+    parsed.tabs = parsed.tabs.filter(tab => !open.has(tab.url));
+    const result = await openImportedTabs(parsed, browserLabel, false, { ask: false });
+    if (result.rejected) throw new Error(`${found} sekme var; sınır ${MAX_IMPORTED_TABS}.`);
+    return `${result.opened} sekme açıldı, ${found - parsed.tabs.length} zaten açıktı, ${result.restoredGroups} grup korundu`;
+  }],
+};
+
+/** Import the chosen kinds of data without questions. One that fails does not stop the others. */
+async function importChromiumData(browserKey, browserLabel, files, selected) {
+  const report = [];
+  for (const [id, [title, limit, run]] of Object.entries(CHROMIUM_IMPORTS)) {
+    if (!selected.has(id) || !files[id]) continue;
+    try {
+      await limitFileSize(files[id], limit);
+      report.push(`${title}: ${await run(files[id], browserKey, browserLabel)}`);
+    } catch (error) {
+      console.error(`Kuytu: ${id} import failed.`, error);
+      report.push(`${title}: aktarılamadı. ${error.message}`);
+    }
+  }
+  return report;
+}
+
+/** One question, then everything from the profile that was used last. */
+async function importEverythingFromChromium(browserKey, browserLabel) {
+  const [profile] = await discoverChromiumProfiles(browserKey);
+  if (!profile) {
+    Services.prompt.alert(window, "Profil bulunamadı", `${browserLabel} için desteklenen konumlarda profil bulunamadı.`);
+    return;
+  }
+  if (!Services.prompt.confirm(
+    window,
+    `${browserLabel} verilerinin hepsini aktar`,
+    `Profil: ${profile.path}\n\nYer imleri, geçmiş, çerezler, parolalar, form geçmişi, site izinleri ve açık sekmeler Kuytu'ya kopyalanacak. ${browserLabel} verileri değişmez.\n\nÇerezlerle birlikte açık oturumların da gelir; aynı çerez Kuytu'da varsa ${browserLabel} çerezi onun yerine geçer. Cüzdan kilitliyse masaüstü parolasını sorar. En güncel veriler için önce ${browserLabel} tarayıcısını kapat.\n\nDevam edilsin mi?`
+  )) return;
+  const report = await importChromiumData(
+    browserKey,
+    browserLabel,
+    await findChromiumData(profile.path),
+    new Set(Object.keys(CHROMIUM_IMPORTS))
+  );
+  Services.prompt.alert(window, `${browserLabel} aktarım raporu`, report.join("\n\n"));
 }
 
 async function importChromiumProfileAutomatically(browserKey, browserLabel) {
@@ -884,46 +1019,15 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
     if (!profile) return;
   }
 
-  const sessionsDir = PathUtils.join(profile.path, "Sessions");
-  let sessionFiles = [];
-  if (await IOUtils.exists(sessionsDir)) {
-    try {
-      sessionFiles = (await IOUtils.getChildren(sessionsDir))
-        .filter(path => /^Session_[A-Za-z0-9_-]+$/.test(PathUtils.filename(path)));
-    } catch (error) {
-      console.warn("Kuytu: could not enumerate Chromium session files.", error);
-    }
-  }
-  const sessionStats = await Promise.all(sessionFiles.map(async path => {
-    try {
-      const stat = await IOUtils.stat(path);
-      return { path, modified: Number(stat.lastModified || 0) };
-    } catch {
-      return { path, modified: 0 };
-    }
-  }));
-  sessionStats.sort((a, b) => b.modified - a.modified);
-  const sessionPath = sessionStats[0]?.path || null;
-  const cookieCandidates = [
-    PathUtils.join(profile.path, "Network", "Cookies"),
-    PathUtils.join(profile.path, "Cookies"),
-  ];
-  const cookiePath = (await Promise.all(cookieCandidates.map(async path =>
-    await IOUtils.exists(path) ? path : null
-  ))).find(Boolean) || null;
-  const loginPath = PathUtils.join(profile.path, "Login Data");
-  const bookmarksPath = PathUtils.join(profile.path, "Bookmarks");
-  const historyPath = PathUtils.join(profile.path, "History");
-  const hasLogins = await IOUtils.exists(loginPath);
-  const hasBookmarks = await IOUtils.exists(bookmarksPath);
-  const hasHistory = await IOUtils.exists(historyPath);
-  if (!sessionPath && !cookiePath && !hasLogins && !hasBookmarks && !hasHistory) {
+  const files = await findChromiumData(profile.path);
+  const { bookmarks: bookmarksPath, history: historyPath, cookies: cookiePath, passwords: loginPath } = files;
+  if (!Object.values(files).some(Boolean)) {
     Services.prompt.alert(window, "Profil verisi bulunamadı", "Seçilen profilde aktarılabilir yer imi, geçmiş, oturum, çerez veya parola verisi bulunamadı.");
     return;
   }
 
   let bookmarksPreview = "Bookmarks dosyası bulundu; kayıt sayısı okunamadı";
-  if (hasBookmarks) {
+  if (bookmarksPath) {
     try {
       bookmarksPreview = `${(await countChromiumBookmarkURLs(bookmarksPath)).toLocaleString()} yer imi`;
     } catch (error) {
@@ -931,7 +1035,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
     }
   }
   let historyPreview = "History veritabanı bulundu; kayıt sayısı okunamadı";
-  if (hasHistory) {
+  if (historyPath) {
     try {
       const info = await IOUtils.stat(historyPath);
       if (info.size > 1024 * 1024 * 1024) throw new Error("1 GiB sınırı");
@@ -957,7 +1061,7 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
     }
   }
   let passwordsPreview = "Login Data veritabanı bulundu; kayıt sayısı okunamadı";
-  if (hasLogins) {
+  if (loginPath) {
     try {
       const info = await IOUtils.stat(loginPath);
       if (info.size > 512 * 1024 * 1024) throw new Error("512 MiB sınırı");
@@ -973,52 +1077,20 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   const selected = chooseMigrationDataTypes({
     title: `${browserLabel} profilini aktar`,
     profile: `Profil: ${profile.name}\n${profile.path}`,
-    warning: "Kaynak tarayıcı tamamen kapalı olmalı. Kaynak veritabanları salt okunur açılır. Çerezler ve parolalar hassas veridir ve varsayılan olarak seçili değildir. Yalnızca Linux OS anahtarlığında bulunan desteklenen v11 kayıtları çözülebilir; v12/v20 kayıtları atlanır.",
+    warning: "En güncel veriler için kaynak tarayıcıyı kapat. Kaynak veritabanları salt okunur açılır. Çerezler ve parolalar hassas veridir ve varsayılan olarak seçili değildir. Yalnızca Linux OS anahtarlığında bulunan desteklenen v11 kayıtları çözülebilir; v12/v20 kayıtları atlanır.",
     items: [
-      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: bookmarksPreview, available: hasBookmarks, checked: true },
-      { id: "history", label: "Gezinme geçmişi", detail: historyPreview, available: hasHistory, checked: true },
-      { id: "session", label: "Açık sekmeler ve sekme grupları", detail: "En yeni bulunan SNSS Session dosyası", available: Boolean(sessionPath), checked: true },
+      { id: "bookmarks", label: "Yer imleri ve klasörler", detail: bookmarksPreview, available: Boolean(bookmarksPath), checked: true },
+      { id: "history", label: "Gezinme geçmişi", detail: historyPreview, available: Boolean(historyPath), checked: true },
+      { id: "session", label: "Açık sekmeler ve sekme grupları", detail: "En yeni bulunan SNSS Session dosyası", available: Boolean(files.session), checked: true },
+      { id: "forms", label: "Form geçmişi", detail: "Web formlarına yazılan değerler", available: Boolean(files.forms), checked: true },
+      { id: "permissions", label: "Site izinleri", detail: "Bildirim, konum, kamera ve mikrofon seçimleri", available: Boolean(files.permissions), checked: true },
       { id: "cookies", label: "Çerezler", detail: cookiesPreview, available: Boolean(cookiePath), checked: false },
-      { id: "passwords", label: "Kayıtlı parolalar", detail: passwordsPreview, available: hasLogins, checked: false },
+      { id: "passwords", label: "Kayıtlı parolalar", detail: passwordsPreview, available: Boolean(loginPath), checked: false },
     ],
   });
   if (!selected) return;
 
-  const report = [];
-  if (selected.has("bookmarks")) {
-    try {
-      const info = await IOUtils.stat(bookmarksPath);
-      if (info.size > 64 * 1024 * 1024) throw new Error("Bookmarks dosyası 64 MiB sınırını aşıyor.");
-      const result = await importChromiumBookmarks(bookmarksPath, browserLabel);
-      report.push(`Yer imleri: ${result.imported}; yinelenen URL nedeniyle atlanan: ${result.skippedDuplicates || 0}`);
-    } catch (error) {
-      report.push(`Yer imi aktarımı başarısız: ${error.message}`);
-    }
-  }
-  if (selected.has("history")) {
-    try {
-      const info = await IOUtils.stat(historyPath);
-      if (info.size > 1024 * 1024 * 1024) throw new Error("History veritabanı 1 GiB sınırını aşıyor.");
-      const result = await importChromiumHistory(historyPath);
-      report.push(`Geçmiş sayfası: ${result.imported}; ziyaret: ${result.visits}; yinelenen ziyaret nedeniyle atlanan: ${result.skippedDuplicates || 0}`);
-    } catch (error) {
-      report.push(`Geçmiş aktarımı başarısız: ${error.message}`);
-    }
-  }
-  if (selected.has("session")) {
-    const session = await importChromiumSession(browserKey, browserLabel, sessionPath);
-    if (session?.cancelled) report.push("Oturum aktarımı kullanıcı tarafından iptal edildi.");
-    else if (session?.error) report.push(`Oturum aktarımı başarısız: ${session.error}`);
-    else report.push(`Oturum: ${session?.opened || 0} sekme açıldı; ${session?.restoredGroups || 0} grup korundu.`);
-  }
-  if (selected.has("cookies")) {
-    await importChromiumCookies(browserKey, browserLabel, cookiePath);
-    report.push("Çerez aktarımı ayrı çerez raporunda ayrıntılandırıldı.");
-  }
-  if (selected.has("passwords")) {
-    await importChromiumLogins(browserKey, browserLabel, loginPath);
-    report.push("Parola aktarımı ayrı parola raporunda ayrıntılandırıldı.");
-  }
+  const report = await importChromiumData(browserKey, browserLabel, files, selected);
   if (!report.length) report.push("Seçilen veri türlerinden hiçbiri aktarılmadı.");
   Services.prompt.alert(window, `${browserLabel} profil aktarımı raporu`, report.join("\n\n"));
 }
@@ -1055,14 +1127,14 @@ async function importFirefoxCookieDatabase() {
   }
 }
 
-async function importChromiumLogins(browserKey, browserLabel, sourcePath = null) {
-  const file = sourcePath ? null : await chooseFile(
+async function importChromiumLogins(browserKey, browserLabel) {
+  const file = await chooseFile(
     `${browserLabel} parola veritabanını seç`,
     "Chromium Login Data database",
     "Login Data"
   );
-  if (!sourcePath && !file) return;
-  const filePath = sourcePath || file.path;
+  if (!file) return;
+  const filePath = file.path;
   if (PathUtils.filename(filePath) !== "Login Data") {
     Services.prompt.alert(window, "Kuytu", "Yalnızca Chromium Login Data veritabanı seçilebilir.");
     return;
@@ -1101,7 +1173,8 @@ async function importFromDetectedBrowser() {
     }
     for (const [browserKey, browserLabel] of CHROMIUM_BROWSERS) {
       if ((await discoverChromiumProfiles(browserKey)).length) {
-        sources.push([browserLabel, () => importChromiumProfileAutomatically(browserKey, browserLabel)]);
+        sources.push([`${browserLabel}: her şeyi aktar`, () => importEverythingFromChromium(browserKey, browserLabel)]);
+        sources.push([`${browserLabel}: seçerek aktar`, () => importChromiumProfileAutomatically(browserKey, browserLabel)]);
       }
     }
   }
@@ -1159,6 +1232,14 @@ function installMenuItems() {
     "Başka tarayıcıdan veri aktar…",
     importFromDetectedBrowser
   );
+  if (IS_LINUX) {
+    addToolsMenuItem(
+      migrationPopup,
+      BRAVE_EVERYTHING_MENU_ID,
+      "Brave'den her şeyi aktar…",
+      () => importEverythingFromChromium("brave", "Brave")
+    );
+  }
   addToolsMenuItem(
     migrationPopup,
     BRAVE_SESSION_MENU_ID,

@@ -94,11 +94,12 @@ class PickleReader {
   }
 
   string16() {
+    // The length counts UTF-16 code units, not bytes.
     const length = this.int32();
-    if (length < 0 || length > 1024 * 1024 || (length & 1)) {
+    if (length < 0 || length > 1024 * 1024) {
       fail("invalid UTF-16 string length in SNSS payload.");
     }
-    return new TextDecoder("utf-16le", { fatal: false }).decode(this.bytes(length));
+    return new TextDecoder("utf-16le", { fatal: false }).decode(this.bytes(length * 2));
   }
 }
 

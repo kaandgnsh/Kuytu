@@ -15,6 +15,8 @@ mkdir -p "$home" "$app/distribution" "$runtime" "$out"
 cp -a "$repo_root/gecko/." "$runtime/gecko/"
 mkdir -p "$runtime/scripts"
 cp "$repo_root/scripts/gecko-run.sh" "$runtime/scripts/"
+mkdir -p "$runtime/daemon"
+cp "$repo_root/daemon/org.kuytu.daemon.json" "$runtime/daemon/"
 cp "$repo_root/icon/kuytu.svg" "$tmp/kuytu.svg"
 printf '%s\n' "$(awk -F': ' '/^release_commit: / {print $2; exit}' "$repo_root/gecko/UPSTREAM.lock")" > "$app/.kuytu-upstream-commit"
 cat > "$app/firefox" <<'MOCK'
@@ -40,7 +42,6 @@ tar -xzf "$archive" -C "$tmp/extract"
 bundle="$(find "$tmp/extract" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 bash -n "$bundle/install.sh"
 grep -q 'runtime/scripts/gecko-run.sh' "$bundle/install.sh"
-grep -q 'kuytu-private.desktop' "$bundle/install.sh"
 mkdir -p "$config/kuytu/profiles/default/chrome"
 printf '/* user customization */\n' > "$config/kuytu/profiles/default/chrome/userChrome.css"
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$bundle/install.sh"
@@ -50,7 +51,17 @@ grep -q 'privacy.resistFingerprinting", true' "$config/kuytu/profiles/strict/use
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode normal https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode strict https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode pentest https://example.org
-for desktop in kuytu.desktop kuytu-strict.desktop kuytu-pentest.desktop kuytu-private.desktop; do
-  [[ -f "$data/applications/$desktop" ]]
-done
-echo "Gecko release archive, checksum, installer, desktop entries, and profile launch checks passed."
+[[ "$(ls "$data/applications" | grep '\.desktop$')" == kuytu.desktop ]]
+desktop-file-validate "$data/applications/kuytu.desktop" 2>/dev/null || ! command -v desktop-file-validate >/dev/null
+HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-verify-install.sh"
+
+# The packages for all users have the same entry, and their own start command.
+bash "$bundle/stage.sh" "$bundle" "$tmp/pkg" /usr io.example.Kuytu
+grep -qx 'Exec=kuytu --mode strict' "$tmp/pkg/usr/share/applications/io.example.Kuytu.desktop"
+grep -qx 'Icon=io.example.Kuytu' "$tmp/pkg/usr/share/applications/io.example.Kuytu.desktop"
+cat > "$tmp/pkg/usr/lib/kuytu/runtime/scripts/gecko-run.sh" <<< 'echo "$KUYTU_LAUNCHER"'
+launcher="$tmp/pkg/usr/bin/kuytu"
+root="$tmp/pkg/usr/lib/kuytu"
+[[ "$(APPDIR=/other APPIMAGE=/other.AppImage bash "$launcher")" == "$(readlink -f "$root")/kuytu" ]]
+[[ "$(APPDIR="$tmp/pkg" APPIMAGE=/home/me/Kuytu.AppImage bash "$launcher")" == /home/me/Kuytu.AppImage ]]
+echo "Gecko release archive, checksum, installer, desktop entry, system layout, and profile launch checks passed."

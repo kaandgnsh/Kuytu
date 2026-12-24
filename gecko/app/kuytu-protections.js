@@ -4,12 +4,11 @@
 
 "use strict";
 
+/* The protections section of about:kuytu. `text` comes from kuytu-settings.js. */
+
 const { KuytuAddonGuard } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-addon-guard.sys.mjs"
 );
-
-const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
-const text = (tr, en) => (turkish ? tr : en);
 
 function bindSwitch(box) {
   const { pref, inverted } = box.dataset;
@@ -34,10 +33,10 @@ function heldRow({ id, name, version, reason }) {
       node.disabled = true;
       try {
         await action();
-        document.getElementById("status").textContent = "";
+        document.getElementById("held-status").textContent = "";
       } catch (error) {
         console.error(error);
-        document.getElementById("status").textContent = failure;
+        document.getElementById("held-status").textContent = failure;
         node.disabled = false;
       }
     });
@@ -56,15 +55,10 @@ function heldRow({ id, name, version, reason }) {
 function renderHeld() {
   const held = KuytuAddonGuard.held();
   document.getElementById("held").replaceChildren(...held.map(heldRow));
-  document.getElementById("empty").hidden = held.length > 0;
+  document.getElementById("held-empty").hidden = held.length > 0;
 }
 
 window.addEventListener("load", () => {
-  if (!turkish) {
-    document.documentElement.lang = "en";
-    document.title = "Protections";
-    document.querySelectorAll("[data-en]").forEach(node => { node.textContent = node.dataset.en; });
-  }
   document.querySelectorAll("[data-pref]").forEach(bindSwitch);
   Services.obs.addObserver(renderHeld, "kuytu-addon-guard-changed");
   window.addEventListener("unload", () => Services.obs.removeObserver(renderHeld, "kuytu-addon-guard-changed"), { once: true });

@@ -330,8 +330,8 @@ def verify_mozilla_signed_xpi(path: Path) -> tuple[bool, str]:
             gecko_id = gecko.get("id") if isinstance(gecko, dict) else None
             if gecko_id != EXTENSION_ID:
                 return False, f"Unexpected extension ID: {gecko_id!r}"
-            if manifest.get("version") != "0.4.1":
-                return False, f"Expected Kuytu 0.4.1, found {manifest.get('version')!r}"
+            if manifest.get("version") != "0.5.0":
+                return False, f"Expected Kuytu 0.5.0, found {manifest.get('version')!r}"
             signatures = [
                 name for name in names
                 if name.startswith("meta-inf/") and name.endswith((".rsa", ".sf"))

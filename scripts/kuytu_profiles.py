@@ -270,6 +270,9 @@ def _desktop_escape(argument: str) -> str:
     return '"' + escaped + '"'
 
 
+DESKTOP_FILE = "kuytu-profiles.desktop"
+
+
 def install_desktop_launchers(
     profiles_dir: pathlib.Path,
     applications_dir: pathlib.Path | None = None,
@@ -286,34 +289,37 @@ def install_desktop_launchers(
     for mode in PROFILE_DIRECTORY_NAMES:
         validate_profile(profile_path(root, mode), expected_mode=mode)
     destination.mkdir(parents=True, exist_ok=True, mode=0o700)
-    written: list[str] = []
+    path = destination / DESKTOP_FILE
+    if path.is_symlink():
+        raise FileExistsError(f"Refusing to replace a symlink: {path}")
+    if path.exists() and "X-Kuytu-Managed=true" not in path.read_text(encoding="utf-8", errors="replace"):
+        raise FileExistsError(f"Refusing to overwrite an unowned desktop entry: {path}")
 
-    for mode, display_name in PROFILE_DIRECTORY_NAMES.items():
-        path = destination / f"kuytu-{mode}.desktop"
-        if path.is_symlink():
-            raise FileExistsError(f"Refusing to replace a symlink: {path}")
-        if path.exists() and "X-Kuytu-Managed=true" not in path.read_text(encoding="utf-8", errors="replace"):
-            raise FileExistsError(f"Refusing to overwrite an unowned desktop entry: {path}")
-        command = " ".join(_desktop_escape(value) for value in (
+    def command(mode: str) -> str:
+        return " ".join(_desktop_escape(value) for value in (
             interpreter, str(script), "--profiles-dir", str(root), "launch", mode
         ))
-        desktop = (
-            "[Desktop Entry]\n"
-            "Version=1.0\n"
-            "Type=Application\n"
-            f"Name={display_name}\n"
-            f"Comment=Launch the Kuytu {mode} LibreWolf profile\n"
-            f"Exec={command}\n"
-            "Terminal=false\n"
-            "StartupNotify=true\n"
-            "Categories=Network;WebBrowser;\n"
-            "Icon=web-browser\n"
-            "X-Kuytu-Managed=true\n"
-            f"X-Kuytu-Profile={mode}\n"
-        )
-        _atomic_write(path, desktop, mode=0o644)
-        written.append(str(path))
-    return written
+
+    desktop = (
+        "[Desktop Entry]\n"
+        "Version=1.0\n"
+        "Type=Application\n"
+        "Name=Kuytu Profiles\n"
+        "Comment=Launch a Kuytu LibreWolf profile\n"
+        f"Exec={command('normal')}\n"
+        "Terminal=false\n"
+        "StartupNotify=true\n"
+        "Categories=Network;WebBrowser;\n"
+        "Icon=web-browser\n"
+        "X-Kuytu-Managed=true\n"
+        f"Actions={';'.join(PROFILE_DIRECTORY_NAMES)};\n"
+    )
+    for mode, display_name in PROFILE_DIRECTORY_NAMES.items():
+        desktop += f"\n[Desktop Action {mode}]\nName={display_name}\nExec={command(mode)}\n"
+    # Older versions wrote one entry per mode.
+    remove_desktop_launchers(destination)
+    _atomic_write(path, desktop, mode=0o644)
+    return [str(path)]
 
 
 def remove_desktop_launchers(applications_dir: pathlib.Path | None = None) -> list[str]:
@@ -322,8 +328,8 @@ def remove_desktop_launchers(applications_dir: pathlib.Path | None = None) -> li
         raise ValueError("XDG_DATA_HOME must be an absolute path")
     destination = (applications_dir or (xdg_data / "applications")).expanduser().resolve()
     removed: list[str] = []
-    for mode in PROFILE_DIRECTORY_NAMES:
-        path = destination / f"kuytu-{mode}.desktop"
+    for name in (DESKTOP_FILE, *(f"kuytu-{mode}.desktop" for mode in PROFILE_DIRECTORY_NAMES)):
+        path = destination / name
         if path.is_symlink() or not path.is_file():
             continue
         content = path.read_text(encoding="utf-8", errors="replace")
@@ -424,7 +430,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list", help="List the three Kuytu profiles")
     desktop = sub.add_parser("desktop", help="Manage user-scoped desktop launchers")
     desktop_actions = desktop.add_subparsers(dest="desktop_action", required=True)
-    desktop_actions.add_parser("install", help="Install Normal, Strict and Pentest launchers")
+    desktop_actions.add_parser("install", help="Install one launcher with an action for each profile")
     desktop_actions.add_parser("remove", help="Remove only Kuytu-managed launchers")
     overrides = sub.add_parser("overrides", help="Manage shared LibreWolf default preferences")
     override_actions = overrides.add_subparsers(dest="override_action", required=True)

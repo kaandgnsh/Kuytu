@@ -1,0 +1,124 @@
+diff --git a/browser/components/tabbrowser/content/tab.js b/browser/components/tabbrowser/content/tab.js
+index 8f2ebf3a0bd4..ae2fe910d809 100644
+--- a/browser/components/tabbrowser/content/tab.js
++++ b/browser/components/tabbrowser/content/tab.js
+@@ -896,6 +896,9 @@
+             ? "tabbrowser-tab-label-tab-split-view-left"
+             : "tabbrowser-tab-label-tab-split-view-right";
+           break;
++        default:
++          // The position (3 of 4) is announced through aria-posinset.
++          this.removeAttribute("aria-label");
+       }
+       if (l10nId) {
+         const ariaLabel = gBrowser.tabLocalization.formatValueSync(l10nId, {
+diff --git a/browser/components/tabbrowser/content/tabsplitview.js b/browser/components/tabbrowser/content/tabsplitview.js
+index 6e86e5690da9..ea0e84c0a61d 100644
+--- a/browser/components/tabbrowser/content/tabsplitview.js
++++ b/browser/components/tabbrowser/content/tabsplitview.js
+@@ -152,6 +152,7 @@
+     #observeTabChanges() {
+       if (!this.#tabChangeObserver) {
+         this.#tabChangeObserver = new window.MutationObserver(mutations => {
++          this.#dropRemovedTabs();
+           if (this.tabs.length) {
+             this.hasActiveTab = this.tabs.some(tab => tab.selected);
+             this.tabs.forEach((tab, index) => {
+@@ -186,6 +187,28 @@
+       });
+     }
+ 
++    /**
++     * Kuytu: a split view of three or four tabs goes on when one of them is
++     * closed or moved out. With one tab left, unsplitTabs() ends it as before.
++     */
++    #dropRemovedTabs() {
++      const removed = this.#tabs.filter(tab => tab.parentElement !== this);
++      if (!removed.length || this.tabs.length < 2) {
++        return;
++      }
++      const wasActive = this.hasActiveTab;
++      this.#tabs = this.#tabs.filter(tab => !removed.includes(tab));
++      gBrowser.tabpanels.removeTabsFromSplitview(
++        removed.filter(tab => !tab.splitview)
++      );
++      this.hasActiveTab = this.tabs.some(tab => tab.selected);
++      if (this.hasActiveTab) {
++        this.#activate();
++      } else if (wasActive) {
++        this.#suspend();
++      }
++    }
++
+     get splitViewId() {
+       return parseInt(this.getAttribute("splitViewId"));
+     }
+@@ -327,6 +350,9 @@
+         if (tab.pinned) {
+           return;
+         }
++        if (indexOfReplacedTab < 0 && this.#tabs.length >= 4) {
++          return;
++        }
+         let tabToMove =
+           this.documentGlobal === tab.documentGlobal
+             ? tab
+@@ -432,11 +458,12 @@
+      *   The trigger method for reversing tabs. Used for telemetry.
+      */
+     reverseTabs(trigger = null) {
+-      const [firstTab, secondTab] = this.#tabs;
+       this.#shouldMoveAllTabsAtOnce = false;
+-      gBrowser.moveTabBefore(secondTab, firstTab);
++      for (const tab of this.#tabs.slice(1)) {
++        gBrowser.moveTabBefore(tab, this.tabs[0]);
++      }
+       this.#shouldMoveAllTabsAtOnce = true;
+-      this.#tabs = [secondTab, firstTab];
++      this.#tabs = this.tabs;
+       if (this.hasActiveTab) {
+         gBrowser.showSplitViewPanels(this.#tabs);
+         updateUrlbarButton.arm();
+diff --git a/toolkit/content/widgets/tabbox.js b/toolkit/content/widgets/tabbox.js
+index b906bbf3c9f3..ceb04975d083 100644
+--- a/toolkit/content/widgets/tabbox.js
++++ b/toolkit/content/widgets/tabbox.js
+@@ -573,23 +573,31 @@
+       const splitViewTabSelected =
+         gBrowser.selectedTab.splitview && updatedValue;
+       this.toggleAttribute("splitview", updatedValue);
+-      this.splitViewSplitter.hidden = !splitViewTabSelected;
++      // Kuytu: three or four panels form a grid with its own dividers.
++      const panes = splitViewTabSelected ? this.#splitViewPanels.length : 0;
++      this.setAttribute("panes", panes);
++      this.splitViewSplitter.hidden = !splitViewTabSelected || panes > 2;
+       const selectedPanel = this.selectedPanel;
+ 
+       if (splitViewTabSelected) {
+         // Ensure panels are in the correct DOM order so that focus moves
+         // as expected when tabbing across a splitview
+-        const firstPanel = document.getElementById(this.splitViewPanels[0]);
+-        const secondPanel = document.getElementById(this.splitViewPanels[1]);
+-        if (firstPanel && secondPanel) {
+-          // Does secondPanel follow firstPanel? Move firstPanel before secondPanel if necessary
++        const panels = this.splitViewPanels.map(id =>
++          document.getElementById(id)
++        );
++        const [firstPanel] = panels;
++        for (let i = panels.length - 1; i > 0; i--) {
++          const [previous, panel] = [panels[i - 1], panels[i]];
++          // Does panel follow previous? Move previous before panel if necessary
+           if (
++            previous &&
++            panel &&
+             !(
+-              firstPanel.compareDocumentPosition(secondPanel) &
++              previous.compareDocumentPosition(panel) &
+               Node.DOCUMENT_POSITION_FOLLOWING
+             )
+           ) {
+-            firstPanel.parentElement.moveBefore(firstPanel, secondPanel);
++            previous.parentElement.moveBefore(previous, panel);
+           }
+         }
+         // Ensure the splitter is in-between the panels

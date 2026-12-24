@@ -23,7 +23,7 @@ expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$repo_root/geck
 printf '%s\n' "$expected" > "$data_home/kuytu/app/.kuytu-upstream-commit"
 cat > "$data_home/kuytu/app/firefox" <<'MOCK'
 #!/usr/bin/env bash
-printf '%s\n' "$@" "mode-env=$KUYTU_MODE" > "${KUYTU_TEST_ARGS}"
+printf '%s\n' "$@" "mode-env=$KUYTU_MODE" "launcher=$KUYTU_LAUNCHER" > "${KUYTU_TEST_ARGS}"
 profile=""
 previous=""
 for arg in "$@"; do
@@ -83,6 +83,8 @@ grep -q "$strict_profile" "$tmp/args"
 grep -q 'https://example.org' "$tmp/args"
 [[ "$strict_profile" != "$normal_profile" ]]
 grep -qx 'mode-env=strict' "$tmp/args"
+# The settings page starts the other modes with this command.
+grep -qx "launcher=$data_home/kuytu/runtime/scripts/gecko-run.sh" "$tmp/args"
 
 run_kuytu --mode pentest https://example.org
 pentest_profile="$config_home/kuytu/profiles/pentest"

@@ -38,7 +38,7 @@ cp -a "$runtime" "$stage/$bundle/runtime"
 [[ "${KUYTU_BUNDLE_PRISM:-1}" == 0 ]] || bash "$repo_root/scripts/gecko-prepare-prism.sh" "$stage/$bundle/runtime/prism"
 cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"
 cp "$repo_root/icon/kuytu.svg" "$stage/$bundle/kuytu.svg"
-cp "$repo_root/packaging/stage.sh" "$repo_root/packaging/launcher.sh" "$stage/$bundle/"
+cp "$repo_root/packaging/stage.sh" "$repo_root/packaging/launcher.sh" "$repo_root/packaging/kuytu.desktop" "$stage/$bundle/"
 cat > "$stage/$bundle/INSTALL.md" <<'EOF'
 # Kuytu Linux user install bundle
 
@@ -54,7 +54,7 @@ bash install.sh
 ```
 
 The installer places the app/runtime in `~/.local/share/kuytu`, creates `~/.local/bin/kuytu`,
-and adds desktop menu launchers for normal, strict, pentest and private profiles.
+and adds Kuytu to the application menu. The menu of its icon opens the strict, pentest and private modes.
 No root access is required. Existing Kuytu profiles are preserved.
 
 ## Launch
@@ -112,31 +112,19 @@ install -m 644 "$root/kuytu.svg" "$icons/kuytu.svg"
 cat > "$bin_dir/kuytu" <<EOF
 #!/usr/bin/env bash
 export KUYTU_FIREFOX_BIN="$data_home/kuytu/app/firefox"
+export KUYTU_LAUNCHER="$bin_dir/kuytu"
 exec /bin/bash "$data_home/kuytu/runtime/scripts/gecko-run.sh" "\$@"
 EOF
 chmod 755 "$bin_dir/kuytu"
-write_desktop() {
-  local file="$1" name="$2" args="$3" comment="$4"
-  cat > "$applications/$file" <<EOF
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=$name
-GenericName=Web Browser
-Comment=$comment
-Exec="$bin_dir/kuytu" $args %U
-Icon=kuytu
-Terminal=false
-Categories=Network;WebBrowser;
-MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
-StartupNotify=true
-StartupWMClass=kuytu
-EOF
-}
-write_desktop kuytu.desktop "Kuytu" "--mode normal" "Günlük gezinme profili"
-write_desktop kuytu-strict.desktop "Kuytu — Sıkı" "--mode strict" "Ayrı gizlilik profili"
-write_desktop kuytu-pentest.desktop "Kuytu — Pentest" "--mode pentest" "Yetkili güvenlik testleri profili"
-write_desktop kuytu-private.desktop "Kuytu — Gizli" "--private" "Geçici gizli oturum"
+desktop="$(<"$root/kuytu.desktop")"
+desktop="${desktop//@EXEC@/"\"$bin_dir/kuytu\""}"
+printf '%s\n' "${desktop//@ICON@/kuytu}" > "$applications/kuytu.desktop"
+# Up to 0.4, each mode was an application of its own. Remove only the files this installer wrote.
+for mode in strict pentest private; do
+  if grep -qF "Exec=\"$bin_dir/kuytu\" --" "$applications/kuytu-$mode.desktop" 2>/dev/null; then
+    rm -f -- "$applications/kuytu-$mode.desktop"
+  fi
+done
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$applications" || true
 echo "Kuytu installed at $data_home/kuytu"
 echo "Launch with: $bin_dir/kuytu"

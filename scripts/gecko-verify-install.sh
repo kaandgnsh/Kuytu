@@ -29,10 +29,16 @@ grep -q 'privacy.resistFingerprinting", true' "$config_home/kuytu/profiles/stric
 [[ -f "$config_home/kuytu/profiles/pentest/user.js" ]] || fail "Pentest profile config missing"
 pass "Strict and pentest profiles are provisioned separately"
 
-for desktop in kuytu.desktop kuytu-strict.desktop kuytu-pentest.desktop kuytu-private.desktop; do
-  [[ -f "$data_home/applications/$desktop" ]] || fail "Desktop launcher missing: $desktop"
+desktop="$data_home/applications/kuytu.desktop"
+[[ -f "$desktop" ]] || fail "Desktop entry missing: $desktop"
+for args in " %U" " --new-window" " --private-window" " --private" " --mode strict" " --mode pentest"; do
+  grep -qxF "Exec=\"$HOME/.local/bin/kuytu\"$args" "$desktop" || fail "Desktop entry does not start: kuytu$args"
 done
-pass "All four desktop launchers exist"
+for mode in strict pentest private; do
+  ! grep -qsF "Exec=\"$HOME/.local/bin/kuytu\" --" "$data_home/applications/kuytu-$mode.desktop" ||
+    fail "Old desktop entry of a mode is still there: kuytu-$mode.desktop"
+done
+pass "One desktop entry offers all modes"
 
 "$binary" --version >/dev/null 2>&1 || fail "Browser --version invocation failed"
 pass "Browser executable responds to --version"

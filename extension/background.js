@@ -12,6 +12,9 @@ workspaceTabs.listen();
 
 let routingState = KuytuRouting.defaultRoutingState();
 const containers = KuytuContainers.create(browser, () => routingState, () => saveRoutingState());
+const connection = KuytuConnection.create({
+  browser, state: () => routingState, save: () => saveRoutingState(), refreshTor: () => refreshTorHealth(true), stopTor, callDaemon,
+});
 let nativePort = null;
 let nextReqId = 1;
 const pendingNative = new Map();
@@ -64,7 +67,14 @@ function recordDecision(details, decision) {
   }
 }
 
-function handleProxyRequest(details) {
+// Without the null, Firefox could try its own connection after a proxy that is down.
+const failClosed = (proxy) => (proxy.type === 'direct' ? proxy : [proxy, null]);
+
+async function handleProxyRequest(details) {
+  // A request at startup waits until the stored routes are known.
+  await routingReady;
+  const isPrivate = details.incognito || String(details.cookieStoreId).startsWith('firefox-private');
+  if (isPrivate && !(await connection.startPrivate())) return failClosed(KuytuRouting.FAIL_CLOSED_BLACKHOLE);
   const decision = KuytuRouting.decideRoute(details, routingState);
   recordDecision(details, decision);
   // Contact the native daemon only when this request actually needs Tor.
@@ -72,16 +82,18 @@ function handleProxyRequest(details) {
   if (decision.reason === 'tor-killswitch-down') {
     // Tor may only need to be started, so the request waits for one check.
     return refreshTorHealth().then((healthy) => (
-      healthy ? KuytuRouting.decideRoute(details, routingState).proxy : decision.proxy
+      failClosed(healthy ? KuytuRouting.decideRoute(details, routingState).proxy : decision.proxy)
     ));
   }
-  if (decision.proxy && decision.proxy.type === 'socks') void refreshTorHealth();
-  return decision.proxy;
+  if (decision.reason.startsWith('tor:')) void refreshTorHealth();
+  return failClosed(decision.proxy);
 }
 
 // Register synchronously before any async storage load so early startup
 // requests are always mediated fail-closed.
 browser.proxy.onRequest.addListener(handleProxyRequest, { urls: ['<all_urls>'] });
+
+const routingReady = loadRoutingState();
 
 browser.proxy.onError.addListener((err) => {
   runtimeStats.lastProxyError = String(err && err.message ? err.message : err);
@@ -91,7 +103,13 @@ async function loadRoutingState() {
   try {
     const stored = await browser.storage.local.get(STORAGE_KEY);
     if (stored && stored[STORAGE_KEY]) {
-      routingState = Object.assign(KuytuRouting.defaultRoutingState(), stored[STORAGE_KEY]);
+      const { torInPrivateDefault, ...saved } = stored[STORAGE_KEY];
+      routingState = Object.assign(KuytuRouting.defaultRoutingState(), saved);
+      // Kuytu 0.4 stored this choice as a switch.
+      if (torInPrivateDefault === true) routingState.privateDefault = { kind: 'tor' };
+      // The private windows of the last session are gone, and their choice with them.
+      delete routingState.containerRoutes['firefox-private'];
+      routingState.captureStarted = false;
     }
   } catch (_e) {
     // Keep fail-closed defaults
@@ -103,6 +121,22 @@ async function saveRoutingState() {
     await browser.storage.local.set({ [STORAGE_KEY]: routingState });
   } catch (_e) {
     // Ignore storage error
+  }
+  await guardAgainstLeaks();
+}
+
+let leakGuard = null;
+async function guardAgainstLeaks() {
+  const needed = KuytuRouting.hasProxiedRoute(routingState);
+  if (needed === leakGuard) return;
+  leakGuard = needed;
+  const { networkPredictionEnabled, webRTCIPHandlingPolicy } = browser.privacy.network;
+  if (needed) {
+    await networkPredictionEnabled.set({ value: false });
+    await webRTCIPHandlingPolicy.set({ value: 'disable_non_proxied_udp' });
+  } else {
+    await networkPredictionEnabled.clear({});
+    await webRTCIPHandlingPolicy.clear({});
   }
 }
 
@@ -174,6 +208,10 @@ function callDaemon(cmd, params = {}, timeoutMs = 15000) {
     pendingNative.set(id, {
       resolve: (msg) => {
         clearTimeout(timer);
+        if (msg.ok && (cmd === 'proxy_start' || cmd === 'proxy_stop')) {
+          routingState.captureStarted = cmd === 'proxy_start';
+          void connection.paint();
+        }
         resolve(msg);
       },
       reject: (err) => {
@@ -739,6 +777,13 @@ let torHealthLastAttemptAt = 0;
 let torHealthCheckPromise = null;
 const TOR_HEALTH_MIN_INTERVAL_MS = 10000;
 
+/* The last health check says nothing about Tor any more once it is stopped. */
+function stopTor() {
+  runtimeStats.torReachable = null;
+  torHealthLastAttemptAt = 0;
+  return callDaemon('tor_stop');
+}
+
 async function refreshTorHealth(force = false) {
   // Share an in-flight probe so a manual check and a blocked request observe
   // the same result instead of reporting a stale false value.
@@ -753,13 +798,18 @@ async function refreshTorHealth(force = false) {
   torHealthCheckPromise = (async () => {
     try {
       const host = routingState.torHost || '127.0.0.1';
-      const port = routingState.torPort || 9050;
-      let response = await callDaemon('tor_status', { host, port }, 5000);
+      let response;
+      // A Tor service listens on 9050, Tor Browser on 9150.
+      for (const port of [9050, 9150]) {
+        response = await callDaemon('tor_status', { host, port });
+        if (response && response.ok && response.data.reachable) break;
+      }
       if (response && response.ok && response.data.installed && !response.data.reachable && host === '127.0.0.1') {
-        response = await callDaemon('tor_start', { port }, 15000);
+        response = await callDaemon('tor_start', { port: 9050 }, 15000);
       }
       const data = response && response.ok && response.data ? response.data : {};
-      const healthy = Boolean(response && response.ok && data.installed && data.reachable);
+      const healthy = Boolean(response && response.ok && data.reachable);
+      if (healthy) routingState.torPort = data.port;
       routingState.torAlive = healthy;
       runtimeStats.torReachable = healthy;
       runtimeStats.torHealthError = healthy
@@ -914,12 +964,15 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         if (result.ok && msg.route.kind === 'tor') await refreshTorHealth(true);
         return result;
       });
-    case 'kuytu_set_private_tor':
-      routingState.torInPrivateDefault = msg.enabled === true;
-      return saveRoutingState().then(async () => {
-        if (routingState.torInPrivateDefault) await refreshTorHealth(true);
-        return { ok: true };
+    case 'kuytu_connection_get':
+      return Promise.resolve({
+        ...connection.get(msg.scope), privateDefault: routingState.privateDefault,
+        proxies: [routingState.lastProxy, ...Object.values(routingState.containerRoutes).map((route) => route.proxy)].filter(Boolean),
       });
+    case 'kuytu_connection_set':
+      return connection.connect(msg.scope, msg.route).then(({ ok }) => ({ ok }));
+    case 'kuytu_private_default':
+      return connection.setDefault(msg.route);
     case 'kuytu_download_video':
       return downloadVideo(sender.tab, msg.url);
     case 'kuytu_set_scope': {
@@ -981,13 +1034,13 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   }
 });
 
-// Load persisted state immediately on startup.
-loadRoutingState().then(async () => {
+routingReady.then(async () => {
   // Reset persisted Tor health synchronously before the first asynchronous
   // startup task. A new browser session must fail closed until a fresh probe.
   routingState.torAlive = false;
   runtimeStats.torReachable = null;
   runtimeStats.torHealthError = null;
+  void connection.listen();
   void containers.cleanDisposable().catch((error) => console.error('disposable containers were not cleaned.', error));
 
   routingState.energySaver = Object.assign({

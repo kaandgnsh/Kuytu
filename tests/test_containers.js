@@ -40,10 +40,10 @@ assert.equal(cleanRoute(null), null);
   const inside = decideRoute({ url: 'https://example.org/', cookieStoreId: work }, state);
   assert.deepEqual(inside.proxy, { ...proxy, proxyDNS: true });
   assert.equal(decideRoute({ url: 'https://example.org/', cookieStoreId: 'firefox-default' }, state).proxy.type, 'direct');
-  // Private windows work without Tor unless the user turns Tor on.
+  // Private windows work without Tor unless the user connects them to it.
   const privatePage = { url: 'https://example.org/', cookieStoreId: 'firefox-private', incognito: true };
   assert.equal(decideRoute(privatePage, state).blocked, false);
-  assert.equal(decideRoute(privatePage, { ...state, torInPrivateDefault: true }).blocked, true);
+  assert.equal(decideRoute(privatePage, { ...state, containerRoutes: { 'firefox-private': { kind: 'tor' } } }).blocked, true);
 
   const { cookieStoreId } = await containers.openDisposable('https://example.org/');
   await containers.cleanDisposable();

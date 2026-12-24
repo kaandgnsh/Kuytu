@@ -8,11 +8,13 @@ expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$repo_root/geck
 
 usage() {
   cat <<'EOF'
-Usage: bash scripts/gecko-run.sh [--mode normal|strict|pentest] [--private] [URL ...]
+Usage: kuytu [--mode normal|strict|pentest] [--private] [--new-window | --private-window] [URL ...]
   --mode normal   Daily profile (default)
   --mode strict   Separate strict privacy profile
   --mode pentest  Separate profile for authorized security testing
   --private       Temporary profile removed when the browser exits
+  --new-window, --private-window
+                  New window of the profile, also when its browser is already open
   --update [mode notify|ask|auto|off | rollback]
                   Update now, or change how updates work
 EOF
@@ -145,4 +147,6 @@ done
 
 # The add-on asks the daemon, which inherits this, so its tools match the profile.
 export KUYTU_MODE="$mode" KUYTU_PROFILE="$profile_dir"
+# The settings page starts the other modes with this command.
+export KUYTU_LAUNCHER="${KUYTU_LAUNCHER:-$repo_root/scripts/gecko-run.sh}"
 "$binary" --profile "$profile_dir" "${launch_args[@]}" "$@"

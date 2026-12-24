@@ -1,12 +1,25 @@
 {
   "manifest_version": 2,
   "name": "Kuytu Yeni Sekme",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Kuytu için yerel, gizlilik odaklı yeni sekme ve hızlı erişim ekranı.",
   "browser_specific_settings": {
     "gecko": {
       "id": "newtab@kuytu-browser.local",
       "strict_min_version": "115.0"
+    }
+  },
+  "background": {
+    "scripts": ["artwork.js", "background.js", "site-icons.js"]
+  },
+  "experiment_apis": {
+    "kuytuSiteIcons": {
+      "schema": "site-icons-api.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "script": "site-icons-api.js",
+        "paths": [["kuytuSiteIcons"]]
+      }
     }
   },
   "chrome_url_overrides": {
@@ -25,5 +38,5 @@
     "https://tr.wikipedia.org/*",
     "unlimitedStorage"
   ],
-  "content_security_policy": "script-src 'self'; object-src 'self'; connect-src 'self' https://commons.wikimedia.org https://tr.wikipedia.org; img-src 'self' blob: data: https://upload.wikimedia.org https://thumb.wikimedia.org"
+  "content_security_policy": "script-src 'self'; object-src 'self'; connect-src 'self' https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://tr.wikipedia.org; img-src 'self' blob: data: https://upload.wikimedia.org https://thumb.wikimedia.org"
 }

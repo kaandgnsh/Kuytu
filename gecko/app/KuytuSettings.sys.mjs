@@ -1,0 +1,71 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Registers about:kuytu, the settings page of Kuytu, and reads and writes the settings
+ * that the new tab add-on keeps in its own storage. */
+
+import { ExtensionStorageIDB } from "resource://gre/modules/ExtensionStorageIDB.sys.mjs";
+
+const PAGE = "chrome://browser/content/kuytu-settings.html";
+const NEW_TAB_ADDON = "newtab@kuytu-browser.local";
+
+class AboutKuytu {
+  QueryInterface = ChromeUtils.generateQI(["nsIAboutModule"]);
+
+  // Without URI_SAFE_FOR_UNTRUSTED_CONTENT no web page can open or frame it.
+  getURIFlags() {
+    return Ci.nsIAboutModule.ALLOW_SCRIPT | Ci.nsIAboutModule.IS_SECURE_CHROME_UI;
+  }
+
+  getChromeURI() {
+    return Services.io.newURI(PAGE);
+  }
+
+  newChannel(uri, loadInfo) {
+    const channel = Services.io.newChannelFromURIWithLoadInfo(this.getChromeURI(), loadInfo);
+    channel.originalURI = uri;
+    return channel;
+  }
+}
+
+Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(
+  Components.ID("{8d5f0f2c-6a1b-4a53-9f0e-2b7a4c1d9e36}"),
+  "Kuytu settings page",
+  "@mozilla.org/network/protocol/about;1?what=kuytu",
+  { createInstance: iid => new AboutKuytu().QueryInterface(iid) }
+);
+
+// The same way in as the storage inspector of the developer tools.
+async function withNewTabStorage(use) {
+  const extension = WebExtensionPolicy.getByID(NEW_TAB_ADDON)?.extension;
+  if (!extension) throw new Error("The new tab add-on is not running.");
+  const { storagePrincipal } = await ExtensionStorageIDB.selectBackend({ extension });
+  const storage = await ExtensionStorageIDB.open(
+    storagePrincipal.deserialize ? storagePrincipal.deserialize(globalThis, true) : storagePrincipal
+  );
+  try {
+    return await use(storage);
+  } finally {
+    storage.close();
+  }
+}
+
+export const NewTabSettings = {
+  /** Return the stored values; `defaults` names the keys, as in browser.storage.local. */
+  get(defaults) {
+    return withNewTabStorage(storage => storage.get(defaults));
+  },
+
+  /** Store the values and tell the open new tab pages. */
+  async set(values) {
+    const changes = await withNewTabStorage(storage => storage.set(values));
+    if (changes) ExtensionStorageIDB.notifyListeners(NEW_TAB_ADDON, changes);
+  },
+
+  /** Run `listener` after each change until the returned function is called. */
+  watch(listener) {
+    ExtensionStorageIDB.addOnChangedListener(NEW_TAB_ADDON, listener);
+    return () => ExtensionStorageIDB.removeOnChangedListener(NEW_TAB_ADDON, listener);
+  },
+};

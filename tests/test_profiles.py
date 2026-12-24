@@ -115,33 +115,35 @@ class KuytuProfileTests(unittest.TestCase):
         profiles_root = self.root / "Profiles With Spaces"
         for mode in ("normal", "strict", "pentest"):
             create_profile(profiles_root, mode)
+        applications.mkdir()
+        (applications / "kuytu-strict.desktop").write_text("X-Kuytu-Managed=true\n", encoding="utf-8")
         written = install_desktop_launchers(
             profiles_root,
             applications_dir=applications,
             cli_path=self.root / "kuytu-profile",
             python_executable="/usr/bin/python3",
         )
-        self.assertEqual(len(written), 3)
-        normal = (applications / "kuytu-normal.desktop").read_text(encoding="utf-8")
-        self.assertIn("X-Kuytu-Managed=true", normal)
+        # One application with an action per mode; the old entries of single modes go away.
+        self.assertEqual([path.name for path in applications.iterdir()], ["kuytu-profiles.desktop"])
+        self.assertEqual(written, [str(applications / "kuytu-profiles.desktop")])
+        entry = (applications / "kuytu-profiles.desktop").read_text(encoding="utf-8")
+        self.assertEqual(entry.splitlines()[0], "[Desktop Entry]")
+        self.assertIn("X-Kuytu-Managed=true", entry)
+        self.assertIn("Actions=normal;strict;pentest;", entry)
         for mode in ("normal", "strict", "pentest"):
-            entry = (applications / f"kuytu-{mode}.desktop").read_text(encoding="utf-8")
-            self.assertEqual(entry.splitlines()[0], "[Desktop Entry]")
-            self.assertIn(f"Name=Kuytu {mode.capitalize()}", entry)
-            self.assertEqual(entry.splitlines()[-1], f"X-Kuytu-Profile={mode}")
-        self.assertNotIn("--no-remote", normal)  # the CLI applies this when launching
-        self.assertIn("--profiles-dir", normal)
-        self.assertIn("Profiles With Spaces", normal)
-        self.assertIn("launch", normal)
-        removed = remove_desktop_launchers(applications_dir=applications)
-        self.assertEqual(len(removed), 3)
+            self.assertIn(f"[Desktop Action {mode}]\nName=Kuytu {mode.capitalize()}\n", entry)
+            self.assertIn(f'"launch" "{mode}"', entry)
+        self.assertNotIn("--no-remote", entry)  # the CLI applies this when launching
+        self.assertIn("--profiles-dir", entry)
+        self.assertIn("Profiles With Spaces", entry)
+        self.assertEqual(remove_desktop_launchers(applications_dir=applications), written)
 
     def test_desktop_launcher_install_refuses_unowned_entry(self):
         for mode in ("normal", "strict", "pentest"):
             create_profile(self.root, mode)
         applications = self.root / "applications"
         applications.mkdir()
-        foreign = applications / "kuytu-normal.desktop"
+        foreign = applications / "kuytu-profiles.desktop"
         foreign.write_text("[Desktop Entry]\nName=Personal launcher\n", encoding="utf-8")
         with self.assertRaisesRegex(FileExistsError, "unowned"):
             install_desktop_launchers(self.root, applications_dir=applications)

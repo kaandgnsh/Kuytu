@@ -50,11 +50,12 @@ function defaultRoutingState() {
     torHost: '127.0.0.1',
     torPort: 9050,
     torAlive: false, // Fail closed until an on-demand health check confirms Tor is reachable.
-    torInPrivateDefault: false, // Opt-in: without a running Tor service every private page would be blocked.
-    privateWindowTorOverrides: {}, // windowId -> boolean
+    privateDefault: { kind: 'direct' }, // The route that a new private session starts with.
+    lastProxy: null, // Offered again in the connection panel.
     tabTorOverrides: {}, // tabId -> boolean
     containerRoutes: {}, // cookieStoreId -> { kind: 'direct'|'tor'|'proxy', proxy?, isolateNonce? }
     pentestProxy: { enabled: true, preset: 'kuytu_mitm', type: 'http', host: '127.0.0.1', port: 18080 },
+    captureStarted: false, // Kuytu's own proxy runs only between Start and Stop of the user.
     scopeGuard: {
       enabled: false,
       blockOutOfScope: true,
@@ -235,7 +236,10 @@ function decideRoute(details, state) {
     if (cRoute && cRoute.kind === 'tor') {
       return buildTorProxy(cfg, cookieStoreId);
     }
-    if (cfg.pentestProxy && cfg.pentestProxy.enabled) {
+    // Before the capture starts there is no proxy to send requests to. Once it is started,
+    // a proxy that dies blocks them: they must not leave without being recorded.
+    const waitsForCapture = cfg.pentestProxy && cfg.pentestProxy.preset === 'kuytu_mitm' && !cfg.captureStarted;
+    if (cfg.pentestProxy && cfg.pentestProxy.enabled && !waitsForCapture) {
       const base = PROXY_PRESETS[cfg.pentestProxy.preset] || {
         type: cfg.pentestProxy.type || 'http',
         host: cfg.pentestProxy.host || '127.0.0.1',
@@ -268,9 +272,14 @@ function decideRoute(details, state) {
     return buildTorProxy(cfg, cookieStoreId);
   }
 
+  // The connection of the private windows applies to all of their requests, so a tab
+  // cannot leave it. Without one, a private tab may still use Tor.
+  const privateRoute = isPrivate && cfg.containerRoutes && cfg.containerRoutes[cookieStoreId];
+  const privateConnected = Boolean(privateRoute) && privateRoute.kind !== 'direct';
+
   // Per-tab override (T1).
   const tabId = details.tabId;
-  if (typeof tabId === 'number' && tabId >= 0 && cfg.tabTorOverrides &&
+  if (!privateConnected && typeof tabId === 'number' && tabId >= 0 && cfg.tabTorOverrides &&
       Object.prototype.hasOwnProperty.call(cfg.tabTorOverrides, tabId)) {
     if (cfg.tabTorOverrides[tabId]) {
       return buildTorProxy(cfg, `tab_${tabId}_${cookieStoreId}`);
@@ -301,20 +310,6 @@ function decideRoute(details, state) {
     return { proxy: { type: 'direct' }, reason: 'direct-pin-z2', blocked: false };
   }
 
-  // Private windows default to Tor in both normal and strict modes (O3, T2).
-  if (isPrivate) {
-    const winKey = details.windowId !== undefined ? String(details.windowId) : cookieStoreId;
-    const override = cfg.privateWindowTorOverrides &&
-      Object.prototype.hasOwnProperty.call(cfg.privateWindowTorOverrides, winKey)
-      ? cfg.privateWindowTorOverrides[winKey]
-      : undefined;
-    const useTor = override !== undefined ? Boolean(override) : Boolean(cfg.torInPrivateDefault);
-    if (useTor) {
-      return buildTorProxy(cfg, `priv_${winKey}`);
-    }
-    return { proxy: { type: 'direct' }, reason: 'private-window-tor-off', blocked: false };
-  }
-
   return { proxy: { type: 'direct' }, reason: 'default-direct', blocked: false };
 }
 
@@ -337,18 +332,20 @@ function advanceCircuitEpochs(state, details) {
     keys.add(`tab_${info.tabId}_${cookieStoreId}`);
   }
 
-  // Private-window routing uses priv_<windowId>, not the cookie store key.
-  const isPrivate = Boolean(info.incognito) || cookieStoreId.startsWith('firefox-private');
-  if (isPrivate) {
-    const windowKey = info.windowId !== undefined ? String(info.windowId) : cookieStoreId;
-    keys.add(`priv_${windowKey}`);
-  }
-
   for (const key of keys) next[key] = (Number(next[key]) || 0) + 1;
   return { circuitEpoch: next, keys: Array.from(keys) };
 }
 
+/* While any route uses Tor or a proxy, the engine must not look up names or send
+ * WebRTC packets on its own: neither goes through proxy.onRequest. */
+function hasProxiedRoute(state) {
+  return Object.values(state.containerRoutes).some((route) => route.kind !== 'direct') ||
+    Object.values(state.disposableContainers).some((container) => container.tor) ||
+    Object.values(state.tabTorOverrides).some(Boolean);
+}
+
 const KuytuRouting = {
+  hasProxiedRoute,
   FAIL_CLOSED_BLACKHOLE,
   DEFAULT_DIRECT_PIN_DOMAINS,
   PROXY_PRESETS,

@@ -10,6 +10,7 @@ const {
   defaultRoutingState,
   decideRoute,
   advanceCircuitEpochs,
+  hasProxiedRoute,
   FAIL_CLOSED_BLACKHOLE,
 } = require('../extension/routing.js');
 
@@ -43,10 +44,10 @@ test('missing cookieStoreId fails closed in every mode', () => {
 });
 
 test('Tor starts fail-closed before a health probe succeeds', () => {
-  const state = { ...defaultRoutingState(), torInPrivateDefault: true };
+  const state = { ...defaultRoutingState(), containerRoutes: { 'firefox-private': { kind: 'tor' } } };
   assert.equal(state.torAlive, false);
   const result = decideRoute(
-    { url: 'https://example.com', cookieStoreId: 'firefox-default', incognito: true, windowId: 5 },
+    { url: 'https://example.com', cookieStoreId: 'firefox-private', incognito: true },
     state
   );
   assert.equal(result.blocked, true);
@@ -64,21 +65,27 @@ test('Tor kill switch never falls back to direct', () => {
   assert.deepEqual(result.proxy, FAIL_CLOSED_BLACKHOLE);
 });
 
-test('private windows can use Tor and isolate by window', () => {
-  const result = decide('https://example.com', { torInPrivateDefault: true }, { incognito: true, windowId: 42 });
-  assert.equal(result.proxy.type, 'socks');
-  assert.equal(result.proxy.proxyDNS, true);
-  assert.match(result.proxy.username, /priv_42/);
+test('the private connection applies to every private request and to nothing else', () => {
+  const routes = { containerRoutes: { 'firefox-private': { kind: 'tor' } } };
+  const inPrivate = { cookieStoreId: 'firefox-private', incognito: true };
+  // A service worker has no tab; a tab cannot leave the connection.
+  for (const [details, overrides] of [[{}, {}], [{ tabId: -1 }, {}], [{ tabId: 7 }, { 7: false }]]) {
+    const { proxy } = decide('https://example.com', { ...routes, tabTorOverrides: overrides }, { ...inPrivate, ...details });
+    assert.equal(proxy.type, 'socks');
+    assert.equal(proxy.proxyDNS, true);
+    assert.equal(proxy.username, 'kuytu_firefox-private');
+  }
+  assert.equal(decide('https://example.com', routes).proxy.type, 'direct');
+  assert.equal(decide('https://example.com', {}, inPrivate).proxy.type, 'direct');
 });
 
-test('an explicit private-window override can disable Tor', () => {
-  const result = decide(
-    'https://example.com',
-    { torInPrivateDefault: true, privateWindowTorOverrides: { '42': false } },
-    { incognito: true, windowId: 42 }
-  );
-  assert.equal(result.proxy.type, 'direct');
-  assert.equal(result.reason, 'private-window-tor-off');
+test('the engine may look up names only while nothing uses a proxy', () => {
+  const state = defaultRoutingState();
+  assert.equal(hasProxiedRoute(state), false);
+  assert.equal(hasProxiedRoute({ ...state, containerRoutes: { a: { kind: 'direct' } } }), false);
+  assert.equal(hasProxiedRoute({ ...state, containerRoutes: { a: { kind: 'proxy' } } }), true);
+  assert.equal(hasProxiedRoute({ ...state, tabTorOverrides: { 3: true } }), true);
+  assert.equal(hasProxiedRoute({ ...state, disposableContainers: { a: { tor: true } } }), true);
 });
 
 test('normal-mode banking pin remains direct without an explicit container route', () => {
@@ -118,7 +125,7 @@ test('pentest scope guard blocks an empty allowlist', () => {
 test('pentest scope guard permits allowlisted hosts and subdomains', () => {
   const result = decide(
     'https://api.example.com',
-    { mode: 'pentest', scopeGuard: { enabled: true, blockOutOfScope: true, allowlist: ['example.com'], denylist: [] } }
+    { mode: 'pentest', captureStarted: true, scopeGuard: { enabled: true, blockOutOfScope: true, allowlist: ['example.com'], denylist: [] } }
   );
   assert.equal(result.blocked, false);
   assert.equal(result.proxy.type, 'http');
@@ -140,8 +147,18 @@ test('loopback stays direct outside pentest mode', () => {
   assert.equal(result.reason, 'loopback-direct');
 });
 
+test('sites open directly in pentest mode until the capture starts', () => {
+  const at = (state) => decide('https://www.youtube.com/', { mode: 'pentest', ...state });
+  assert.equal(at({}).proxy.type, 'direct');
+  assert.equal(at({ captureStarted: true }).proxy.port, 18080);
+  // Another proxy is the choice of the user, so it is never left out.
+  assert.equal(at({ pentestProxy: { enabled: true, preset: 'burp' } }).proxy.port, 8080);
+  // The scope list also holds without a capture.
+  assert.equal(at({ scopeGuard: { enabled: true, blockOutOfScope: true, allowlist: ['example.com'], denylist: [] } }).blocked, true);
+});
+
 test('pentest mode sends loopback through the configured interception proxy', () => {
-  const result = decide('http://127.0.0.1:3000/', { mode: 'pentest' });
+  const result = decide('http://127.0.0.1:3000/', { mode: 'pentest', captureStarted: true });
   assert.equal(result.proxy.type, 'http');
   assert.equal(result.reason, 'pentest-proxy:kuytu_mitm');
 });
@@ -157,14 +174,12 @@ test('New Identity advances the active tab Tor isolation key', () => {
   assert.deepEqual(result.keys.sort(), ['firefox-default', 'tab_17_firefox-default']);
 });
 
-test('New Identity advances private-window and cookie-store Tor keys', () => {
-  const state = defaultRoutingState();
-  const result = advanceCircuitEpochs(state, {
-    cookieStoreId: 'firefox-private', tabId: 9, windowId: 42, incognito: true
-  });
-  assert.equal(result.circuitEpoch['firefox-private'], 1);
-  assert.equal(result.circuitEpoch['priv_42'], 1);
-  assert.deepEqual(result.keys.sort(), ['firefox-private', 'priv_42']);
+test('New Identity gives a private window a new Tor circuit', () => {
+  const state = Object.assign(defaultRoutingState(), { torAlive: true, containerRoutes: { 'firefox-private': { kind: 'tor' } } });
+  const details = { url: 'https://example.com', cookieStoreId: 'firefox-private', tabId: 9, windowId: 42, incognito: true };
+  const before = decideRoute(details, state).proxy.password;
+  state.circuitEpoch = advanceCircuitEpochs(state, details).circuitEpoch;
+  assert.notEqual(decideRoute(details, state).proxy.password, before);
 });
 
 test('New Identity changes the active tab SOCKS authentication epoch', () => {
@@ -183,7 +198,7 @@ test('New Identity changes the active tab SOCKS authentication epoch', () => {
 
 test('only the proxy of Kuytu learns the container, and containers never share a connection', () => {
   const at = (pentestProxy, cookieStoreId = 'firefox-container-3') =>
-    decide('https://shop.example/', { mode: 'pentest', pentestProxy: { enabled: true, ...pentestProxy } }, { cookieStoreId }).proxy;
+    decide('https://shop.example/', { mode: 'pentest', captureStarted: true, pentestProxy: { enabled: true, ...pentestProxy } }, { cookieStoreId }).proxy;
   const own = at({ preset: 'kuytu_mitm' });
   assert.equal(atob(own.proxyAuthorizationHeader.replace('Basic ', '')), 'kuytu:firefox-container-3');
   assert.equal(own.connectionIsolationKey, 'firefox-container-3');

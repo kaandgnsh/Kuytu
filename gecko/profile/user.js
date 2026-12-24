@@ -13,7 +13,6 @@ user_pref("nimbus.rollouts.enabled", false);
 user_pref("app.shield.optoutstudies.enabled", false);
 user_pref("app.normandy.enabled", false);
 user_pref("toolkit.telemetry.enabled", false);
-user_pref("browser.uidensity", 0);
 user_pref("browser.tabs.insertAfterCurrent", true);
 // Predictable tab behavior: new tabs stay in the background and Ctrl+Tab
 // follows recently used tabs instead of only the visual tab order.

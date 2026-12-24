@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; object-src 'none'">
+  <meta name="viewport" content="width=device-width">
+  <title>Ayarlar</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <script src="chrome://browser/content/kuytu-settings.js" defer></script>
+  <script src="chrome://browser/content/kuytu-protections.js" defer></script>
+  <script src="chrome://browser/content/kuytu-permissions.js" defer></script>
+</head>
+<body>
+  <nav aria-labelledby="title">
+    <h1 id="title" data-en="Settings">Ayarlar</h1>
+    <a href="#appearance" data-en="Appearance">Görünüm</a>
+    <a href="#home" data-en="Home page">Ana ekran</a>
+    <a href="#protections" data-en="Protections">Korumalar</a>
+    <a href="#permissions" data-en="Site permissions">Site izinleri</a>
+    <a href="#connection" data-en="Connection">Bağlantı</a>
+    <a href="#modes" data-en="Modes">Kipler</a>
+    <a href="#data" data-en="Import">Veri aktarımı</a>
+    <a href="#about" data-en="About">Hakkında</a>
+  </nav>
+  <main>
+    <div class="group">
+      <div class="row">
+        <div><b data-en="All browser settings">Tüm tarayıcı ayarları</b>
+          <small data-en="Startup, search engine, passwords, downloads, language and everything else">Açılış, arama motoru, parolalar, indirmeler, dil ve diğer her şey</small></div>
+        <button id="all-settings" data-en="Open">Aç</button>
+      </div>
+    </div>
+
+    <section id="appearance" aria-labelledby="appearance-title">
+      <h2 id="appearance-title" data-en="Appearance">Görünüm</h2>
+      <div class="group">
+        <label class="row"><span><b data-en="Vertical tabs">Dikey sekmeler</b>
+          <small data-en="Shows the tabs in a list on the side.">Sekmeleri yanda liste olarak gösterir.</small></span>
+          <input id="vertical-tabs" type="checkbox" role="switch"></label>
+        <label class="row"><span><b data-en="Compact window">Sıkışık görünüm</b>
+          <small data-en="Makes the tab bar and the toolbar lower, so the page gets more room.">Sekme ve araç çubuğunu alçaltır, sayfaya daha çok yer kalır.</small></span>
+          <input id="compact" type="checkbox" role="switch"></label>
+        <label class="row"><span><b data-en="Full screen button">Tam ekran düğmesi</b>
+          <small data-en="Shows it in the toolbar. F11 always works.">Araç çubuğunda gösterir. F11 her zaman çalışır.</small></span>
+          <input id="fullscreen-button" type="checkbox" role="switch"></label>
+      </div>
+    </section>
+
+    <section id="home" aria-labelledby="home-title">
+      <h2 id="home-title" data-en="Home page">Ana ekran</h2>
+      <div class="group" id="home-settings">
+        <label class="row"><b data-en="Background picture">Arka plan resmi</b>
+          <input type="checkbox" role="switch" data-key="kuytu_artwork_enabled"></label>
+        <label class="row"><span><b data-en="Kind of picture">Resim türü</b>
+          <small id="own-picture" data-en="You use a picture of your own. You can remove it on the home page, under Edit." hidden>Kendi resmin kullanılıyor. Ana ekrandaki Düzenle bölümünden kaldırabilirsin.</small></span>
+          <select data-key="kuytu_artwork_category">
+            <option value="paintings" data-en="Paintings">Tablolar</option>
+            <option value="landscapes" data-en="Landscapes">Manzaralar</option>
+            <option value="architecture" data-en="Architecture">Mimari</option>
+            <option value="nature" data-en="Nature">Doğa</option>
+          </select></label>
+        <label class="row"><b data-en="New picture">Yeni resim</b>
+          <select data-key="kuytu_artwork_refresh">
+            <option value="tab" data-en="In every new tab">Her yeni sekmede</option>
+            <option value="hourly" data-en="Once an hour">Saatte bir</option>
+            <option value="daily" data-en="Once a day">Günde bir</option>
+          </select></label>
+        <label class="row"><b data-en="Darken the picture">Resmi karart</b>
+          <input type="checkbox" role="switch" data-part="dim"></label>
+        <label class="row"><b data-en="Search bar">Arama çubuğu</b>
+          <select data-part="position">
+            <option value="top" data-en="Top">En üstte</option>
+            <option value="middle" data-en="Middle">Ortada</option>
+            <option value="bottom" data-en="Bottom">En altta</option>
+            <option value="off" data-en="Hidden">Gizle</option>
+          </select></label>
+        <label class="row"><b data-en="Shortcuts">Kısayollar</b>
+          <input type="checkbox" role="switch" data-part="shortcuts"></label>
+        <label class="row"><b data-en="Bookmarks">Yer imleri</b>
+          <input type="checkbox" role="switch" data-part="bookmarks"></label>
+      </div>
+      <p id="home-status" class="status" role="status"></p>
+    </section>
+
+    <section id="protections" aria-labelledby="protections-title">
+      <h2 id="protections-title" data-en="Protections">Korumalar</h2>
+      <div class="group">
+        <label class="row"><span><b data-en="Check copied commands">Kopyalanan komutları denetle</b>
+          <small data-en="Stops a page that puts a harmful command on the clipboard and asks you. The text is checked on this computer. No check finds every attack.">Panoya zararlı bir komut koyan sayfayı durdurur ve sana sorar. Metin bu bilgisayarda denetlenir. Hiçbir denetim her saldırıyı yakalamaz.</small></span>
+          <input type="checkbox" role="switch" data-pref="kuytu.pasteGuard.enabled"></label>
+        <label class="row"><span><b data-en="Watch add-on updates">Eklenti güncellemelerini izle</b>
+          <small data-en="Holds an update when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.">Eklentinin sahibi değişmişse ya da eklenti sessizce güçlü bir yetki istiyorsa güncellemeyi bekletir. Eski sürüm çalışmayı sürdürür.</small></span>
+          <input type="checkbox" role="switch" data-pref="kuytu.addonGuard.enabled"></label>
+        <label class="row"><span><b data-en="Hide page names in window titles">Pencere başlığında sayfa adını gizle</b>
+          <small data-en="Other programs can read window titles. The title and the task bar then show only “Kuytu”. Private windows always do this.">Başka programlar pencere başlıklarını okuyabilir. Açıkken başlıkta ve görev çubuğunda yalnızca “Kuytu” yazar. Gizli pencerelerde her zaman böyledir.</small></span>
+          <input type="checkbox" role="switch" data-pref="privacy.exposeContentTitleInWindow" data-inverted="true"></label>
+        <label class="row"><span><b data-en="Tab notes">Sekme notları</b>
+          <small data-en="Right-click a tab to add a note to its page. Notes stay in this profile.">Sekmeye sağ tıklayıp sayfasına not ekle. Notlar bu profilde kalır.</small></span>
+          <input type="checkbox" role="switch" data-pref="browser.tabs.notes.enabled"></label>
+      </div>
+      <h3 data-en="Held add-on updates">Bekletilen eklenti güncellemeleri</h3>
+      <div class="group">
+        <p id="held-empty" class="empty" data-en="No update is held.">Bekleyen güncelleme yok.</p>
+        <ul id="held"></ul>
+      </div>
+      <p id="held-status" class="status" role="status"></p>
+    </section>
+
+    <section id="permissions" aria-labelledby="permissions-title">
+      <h2 id="permissions-title" data-en="Site permissions">Site izinleri</h2>
+      <input id="filter" type="search" placeholder="Site ara" aria-label="Site ara">
+      <div class="group">
+        <div id="permission-list" tabindex="0" role="region" aria-labelledby="permissions-title">
+          <table>
+            <thead><tr><th>Site</th><th data-en="Permission">İzin</th><th data-en="State">Durum</th><th data-en="Duration">Süre</th><td></td></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="permissions-empty" class="empty" hidden data-en="No site permissions are stored. Your answers to camera, location or notification requests appear here.">Kayıtlı site izni yok. Bir site kamera, konum veya bildirim istediğinde verdiğin yanıt burada görünür.</p>
+      </div>
+    </section>
+
+    <section id="connection" aria-labelledby="connection-title">
+      <h2 id="connection-title" data-en="Connection">Bağlantı</h2>
+      <div class="group">
+        <div class="row">
+          <div><b data-en="Tor and proxy">Tor ve vekil sunucu</b>
+            <small data-en="Choose the route of your traffic, connect and disconnect.">Trafiğinin hangi yoldan çıkacağını seç, bağlan ve bağlantıyı kes.</small></div>
+          <button id="open-connection" data-en="Open">Aç</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="modes" aria-labelledby="modes-title">
+      <h2 id="modes-title" data-en="Modes">Kipler</h2>
+      <p data-en="Each mode has its own history, logins and settings, and opens in its own window.">Her kipin geçmişi, oturumları ve ayarları ayrıdır; ayrı pencerede açılır.</p>
+      <div class="group">
+        <div class="row" data-mode="normal">
+          <div><b>Normal</b>
+            <small data-en="For every day.">Günlük kullanım için.</small></div>
+          <span class="current" data-en="Open now" hidden>Şu an açık</span>
+          <button data-en="Open">Aç</button>
+        </div>
+        <div class="row" data-mode="strict">
+          <div><b data-en="Strict">Sıkı</b>
+            <small data-en="Stronger privacy. Some sites may not work.">Daha güçlü gizlilik. Bazı siteler çalışmayabilir.</small></div>
+          <span class="current" data-en="Open now" hidden>Şu an açık</span>
+          <button data-en="Open">Aç</button>
+        </div>
+        <div class="row" data-mode="pentest">
+          <div><b>Pentest</b>
+            <small data-en="Security tests you have permission for, with the scan tools.">İzinli güvenlik testleri için, tarama araçlarıyla.</small></div>
+          <span class="current" data-en="Open now" hidden>Şu an açık</span>
+          <button data-en="Open">Aç</button>
+        </div>
+        <div class="row" data-mode="private">
+          <div><b data-en="Private">Gizli</b>
+            <small data-en="A temporary profile that is deleted when you close it.">Kapatınca silinen geçici profil.</small></div>
+          <span class="current" data-en="Open now" hidden>Şu an açık</span>
+          <button data-en="Open">Aç</button>
+        </div>
+      </div>
+      <p id="modes-status" class="status" role="status"></p>
+    </section>
+
+    <section id="data" aria-labelledby="data-title">
+      <h2 id="data-title" data-en="Import">Veri aktarımı</h2>
+      <div class="group">
+        <div class="row">
+          <div><b data-en="Import from another browser">Başka tarayıcıdan aktar</b>
+            <small data-en="Bookmarks, history, cookies, passwords and open tabs from Brave, Chrome, Firefox and others">Brave, Chrome, Firefox ve diğerlerinden yer imleri, geçmiş, çerezler, parolalar ve açık sekmeler</small></div>
+          <button id="import-data" data-en="Import…">Aktar…</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" aria-labelledby="about-title">
+      <h2 id="about-title" data-en="About">Hakkında</h2>
+      <div class="group">
+        <dl class="row"><dt>Kuytu</dt><dd id="kuytu-version"></dd></dl>
+        <dl class="row"><dt data-en="Engine">Motor</dt><dd id="engine-version"></dd></dl>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

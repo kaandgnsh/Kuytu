@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Kuytu",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Gizlilik odaklı yönlendirme, fare hareketleri, web arşivleri, SponsorBlock ve otomatik güç tasarrufu.",
   "author": "kaandgnsh",
   "browser_specific_settings": {
@@ -50,6 +50,7 @@
       "workspaces.js",
       "workspace_tabs.js",
       "containers.js",
+      "connection.js",
       "background.js"
     ],
     "persistent": true
@@ -105,7 +106,7 @@
       "run_at": "document_idle"
     }
   ],
-  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; frame-src 'self' http: https:",
+  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'self' https://check.torproject.org; frame-src 'self' http: https:",
   "commands": {
     "workspace-next": {
       "suggested_key": {

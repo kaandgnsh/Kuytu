@@ -1,0 +1,41 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Kuytu
+GenericName=Web Browser
+GenericName[tr]=Web Tarayıcısı
+Comment=Browse the web
+Comment[tr]=Web'de gezin
+Exec=@EXEC@ %U
+Icon=@ICON@
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=kuytu
+Actions=new-window;new-private-window;private-session;strict;pentest;
+
+[Desktop Action new-window]
+Name=New Window
+Name[tr]=Yeni Pencere
+Exec=@EXEC@ --new-window
+
+[Desktop Action new-private-window]
+Name=New Private Window
+Name[tr]=Yeni Gizli Pencere
+Exec=@EXEC@ --private-window
+
+[Desktop Action private-session]
+Name=Private Session (temporary profile)
+Name[tr]=Gizli Oturum (geçici profil)
+Exec=@EXEC@ --private
+
+[Desktop Action strict]
+Name=Strict Mode
+Name[tr]=Sıkı Kip
+Exec=@EXEC@ --mode strict
+
+[Desktop Action pentest]
+Name=Pentest Mode
+Name[tr]=Pentest Kipi
+Exec=@EXEC@ --mode pentest

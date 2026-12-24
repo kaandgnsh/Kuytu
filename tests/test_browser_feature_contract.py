@@ -238,7 +238,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         root = ROOT / "gecko" / "newtab"
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         html = (root / "newtab.html").read_text(encoding="utf-8")
-        script = (root / "newtab.js").read_text(encoding="utf-8")
+        script = "".join((root / name).read_text(encoding="utf-8") for name in ("artwork.js", "background.js", "newtab.js"))
         styles = (root / "newtab.css").read_text(encoding="utf-8")
         opensearch = (root / "wikipedia-opensearch.xml").read_text(encoding="utf-8")
         self.assertIn("https://commons.wikimedia.org/*", manifest["permissions"])
@@ -271,7 +271,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
     def test_newtab_local_artwork_picker_preserves_original_quality_and_profile_local(self):
         root = ROOT / "gecko" / "newtab"
         html = (root / "newtab.html").read_text(encoding="utf-8")
-        script = (root / "newtab.js").read_text(encoding="utf-8")
+        script = "".join((root / name).read_text(encoding="utf-8") for name in ("artwork.js", "background.js", "newtab.js"))
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         self.assertIn('id="artwork-file"', html)
         self.assertIn('accept="image/jpeg,image/png,image/webp"', html)
@@ -291,7 +291,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         root = ROOT / "gecko" / "newtab"
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         html = (root / "newtab.html").read_text(encoding="utf-8")
-        script = (root / "newtab.js").read_text(encoding="utf-8")
+        script = "".join((root / name).read_text(encoding="utf-8") for name in ("artwork.js", "background.js", "newtab.js"))
         styles = (root / "newtab.css").read_text(encoding="utf-8")
         self.assertIn("https://tr.wikipedia.org/*", manifest["permissions"])
         self.assertIn("https://tr.wikipedia.org", manifest["content_security_policy"])
@@ -306,7 +306,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("(direction > 0 ? 0 : suggestionItems.length - 1)", script)
         self.assertIn("function renderArtwork(index)", script)
         self.assertIn("await fetchFeaturedPaintings", script)
-        self.assertIn("artworkItems = items;", script)
+        self.assertIn("artworkItems = items.length ? items : [FIRST_ARTWORK];", script)
         self.assertIn('$("artwork-prev").addEventListener("click"', script)
         self.assertIn('$("artwork-next").addEventListener("click"', script)
         self.assertIn("artworkIndex - 1", script)
@@ -318,7 +318,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
     def test_newtab_custom_artwork_and_preferences_contract(self):
         root = ROOT / "gecko" / "newtab"
         html = (root / "newtab.html").read_text(encoding="utf-8")
-        script = (root / "newtab.js").read_text(encoding="utf-8")
+        script = "".join((root / name).read_text(encoding="utf-8") for name in ("artwork.js", "background.js", "newtab.js"))
         self.assertEqual(html.count('id="artwork-file"'), 1)
         self.assertIn('id="artwork-category"', html)
         self.assertIn('id="artwork-refresh"', html)
@@ -333,7 +333,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("MAX_LOCAL_IMAGE_BYTES", script)
         self.assertIn("MAX_LOCAL_IMAGE_DATA_URL_LENGTH", script)
         self.assertIn('browser.storage.local.remove("kuytu_artwork_custom_image")', script)
-        self.assertIn("if (stored.kuytu_artwork_custom_image) renderLocalArtwork", script)
+        self.assertIn("renderLocalArtwork(stored.kuytu_artwork_custom_image);", script)
         self.assertNotIn("CUSTOM_ARTWORK_DB", script)
         self.assertNotIn("handleCustomArtwork", script)
         self.assertNotIn("artwork-clear-custom", html)
@@ -348,7 +348,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         root = ROOT / "gecko" / "newtab"
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         html = (root / "newtab.html").read_text(encoding="utf-8")
-        script = (root / "newtab.js").read_text(encoding="utf-8")
+        script = "".join((root / name).read_text(encoding="utf-8") for name in ("artwork.js", "background.js", "newtab.js"))
         self.assertIn('id="custom-engine-form"', html)
         self.assertIn('id="custom-engine-name"', html)
         self.assertIn('id="custom-engine-template"', html)
@@ -420,7 +420,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         verifier = (ROOT / "scripts" / "verify-gecko-profile.py").read_text(encoding="utf-8")
         html = (ROOT / "gecko" / "newtab" / "newtab.html").read_text(encoding="utf-8")
         self.assertIn("class NewTabHTMLContract(HTMLParser)", verifier)
-        self.assertIn("html_contract.script_sources == [\"newtab.js\"]", verifier)
+        self.assertIn("html_contract.script_sources == [\"artwork.js\", \"newtab.js\"]", verifier)
         self.assertIn("html_contract.inline_scripts == 0", verifier)
         self.assertIn("https://example.com/search?q={searchTerms}", html)
         self.assertNotIn('"https://" not in newtab_html', verifier)

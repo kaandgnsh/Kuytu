@@ -30,7 +30,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         wordmark = self.read("gecko/branding/content/about-wordmark.svg")
         self.assertIn("MOZ_APP_DISPLAYNAME=Kuytu", configure)
         self.assertIn("MOZ_APP_REMOTINGNAME=kuytu", configure)
-        self.assertIn("StartupWMClass=kuytu", self.read("scripts/gecko-install.sh"))
+        self.assertIn("StartupWMClass=kuytu", self.read("packaging/kuytu.desktop"))
         for name in ("brand.ftl", "brand.properties"):
             brand = self.read(f"gecko/branding/locales/en-US/{name}")
             self.assertIn("Kuytu", brand)
@@ -66,6 +66,8 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn('profiles/default/chrome', installer)
         self.assertIn('profiles/strict/chrome', installer)
         self.assertIn('profiles/pentest/chrome', installer)
+        # Without this, sites get Turkish although the rest of the profile reports English.
+        self.assertIn('user_pref("intl.accept_languages", "en-US, en");', self.read("gecko/profile/strict.js"))
 
     def test_static_profile_validator_checks_runtime_staging_contract(self):
         validator = self.read("scripts/verify-gecko-profile.py")
@@ -134,11 +136,14 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("gecko-install.sh", build)
 
     def test_desktop_install_includes_each_profile_mode(self):
+        entry = self.read("packaging/kuytu.desktop")
+        self.assertIn("Actions=new-window;new-private-window;private-session;strict;pentest;\n", entry)
+        self.assertEqual(entry.count("[Desktop Action "), entry.count("\nName[tr]="))
+        for start in ("scripts/gecko-install.sh", "scripts/gecko-package.sh", "packaging/stage.sh"):
+            # One file for every way to install, so Kuytu stays one application in the menu.
+            self.assertIn("kuytu.desktop", self.read(start))
+            self.assertNotIn("[Desktop Entry]", self.read(start))
         desktop = self.read("scripts/gecko-install.sh")
-        self.assertIn("kuytu-strict.desktop", desktop)
-        self.assertIn("kuytu-pentest.desktop", desktop)
-        self.assertIn("kuytu-private.desktop", desktop)
-
         self.assertIn("runtime/scripts/gecko-run.sh", desktop)
         self.assertIn("runtime/gecko/profile", desktop)
         self.assertIn("$bin_dir/kuytu", desktop)

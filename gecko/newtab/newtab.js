@@ -8,6 +8,7 @@ const DEFAULT_SHORTCUTS = [
 ];
 const $ = (id) => document.getElementById(id);
 let shortcuts = [];
+let siteIcons = {};
 let artworkRequestId = 0;
 let artworkItems = [];
 let artworkIndex = -1;
@@ -16,36 +17,20 @@ let suggestionController = null;
 let suggestionItems = [];
 let suggestionActiveIndex = -1;
 let editingCustomEngineId = null;
-const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
-// Originals come from "upload", resized pictures from "thumb".
-const ARTWORK_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
 const DEFAULT_ARTWORK_ENABLED = true;
+// The page or its background script changes these on its own; they are not settings.
+const SELF_WRITTEN_KEYS = new Set(["kuytu_artwork_cache", "kuytu_artwork_cache_at", "kuytu_artwork_last_title", "kuytu_site_icons"]);
+// Shown until the first pictures are downloaded, and without an internet connection.
+const FIRST_ARTWORK = {
+  title: "File:0830Ha. Kuindzhi A.I. Oaks, 1900-1905.jpg",
+  imageUrl: browser.runtime.getURL("first-painting.jpg"),
+  license: "Public domain",
+  artist: "Arkhip Kuindzhi",
+  sourceUrl: "https://commons.wikimedia.org/wiki/File:0830Ha._Kuindzhi_A.I._Oaks,_1900-1905.jpg"
+};
 const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 21 * 1024 * 1024;
 const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
-// Hand-picked Commons categories, so the picture is random but the style is not:
-// classic European and American painting, and photographs the community rated.
-const ARTWORK_CATEGORIES = {
-  paintings: [
-    "Google Art Project works by Vincent van Gogh", "Google Art Project works by Claude Monet",
-    "Google Art Project works by John Constable", "Google Art Project works by Frederic Edwin Church",
-    "Google Art Project works by Pierre-Auguste Renoir",
-    "Google Art Project works by Caspar David Friedrich", "Google Art Project works by Claude Lorrain",
-    "Google Art Project works by Peder Severin Krøyer", "Google Art Project works by Camille Pissarro",
-    "Google Art Project works by Thomas Cole", "Google Art Project works by Albert Bierstadt",
-    "Google Art Project works by Alfred Sisley", "Google Art Project works by Ivan Aivazovsky",
-    "Google Art Project works by Johannes Vermeer", "Google Art Project works by Pieter Bruegel the Elder",
-    "Landscape paintings by Jean-Baptiste-Camille Corot", "Landscape paintings by Jacob van Ruisdael",
-    "Landscape paintings by Arkhip Kuindzhi", "Landscape paintings by Isaac Levitan",
-    "Landscape paintings by Sanford Robinson Gifford", "Landscape paintings by Albert Bierstadt",
-    "Landscape paintings by Ivan Shishkin", "Landscape paintings by Caspar David Friedrich",
-    "Landscape paintings by Alfred Sisley", "Landscape paintings by Pierre-Auguste Renoir"
-  ],
-  landscapes: ["Featured pictures of landscapes", "Featured pictures of mountains", "Featured pictures of lakes", "Featured pictures of sunsets"],
-  architecture: ["Featured pictures of buildings", "Featured pictures of architecture", "Quality images of castles", "Quality images of bridges"],
-  nature: ["Quality images of nature", "Quality images of waterfalls", "Quality images of forests", "Quality images of beaches"]
-};
-
 function safeUrl(value) {
   try {
     const url = new URL(value);
@@ -53,12 +38,6 @@ function safeUrl(value) {
   } catch {
     return null;
   }
-}
-
-function cleanMetadata(value) {
-  const holder = document.createElement("div");
-  holder.textContent = typeof value === "string" ? value.replace(/<[^>]*>/g, " ") : "";
-  return (holder.textContent || "").replace(/\s+/g, " ").trim().slice(0, 240);
 }
 
 function clearArtwork(statusText) {
@@ -76,147 +55,77 @@ function clearArtwork(statusText) {
   if (statusText) $("artwork-status").textContent = statusText;
 }
 
-function randomIndex(length) {
-  if (length < 2) return 0;
-  const value = new Uint32Array(1);
-  crypto.getRandomValues(value);
-  return value[0] % length;
-}
-
-function shuffled(items) {
-  const result = [...items];
-  for (let last = result.length - 1; last > 0; last -= 1) {
-    const other = randomIndex(last + 1);
-    [result[last], result[other]] = [result[other], result[last]];
-  }
-  return result;
-}
-
-async function commonsQuery(options) {
-  const params = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", ...options });
-  const response = await fetch(COMMONS_API + "?" + params.toString(), { method: "GET", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error("Wikimedia yanıt vermedi (" + response.status + ").");
-  return (await response.json()).query || {};
-}
-
-async function fetchFeaturedPaintings(lastTitle, category) {
-  // Three categories mix the painters; then 50 files, the most one request may describe.
-  const chosen = shuffled(ARTWORK_CATEGORIES[category] || ARTWORK_CATEGORIES.paintings).slice(0, 3);
-  const files = new Set();
-  // One after another: Wikimedia answers 429 to parallel requests.
-  for (const name of chosen) {
-    try {
-      const { categorymembers = [] } = await commonsQuery({ list: "categorymembers", cmtitle: "Category:" + name, cmtype: "file", cmprop: "title", cmlimit: "500" });
-      for (const { title } of categorymembers) if (!/\b(sketch(es)?|study|studies|drawing|detail|cropped)\b/i.test(title)) files.add(title);
-    } catch (error) {
-      if (!files.size) throw error;
-      break;
-    }
-  }
-  const titles = shuffled([...files]).slice(0, 50);
-  if (!titles.length) throw new Error("Görsel listesi boş geldi.");
-  const { pages = [] } = await commonsQuery({ titles: titles.join("|"), prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "2560" });
-  const candidates = pages.flatMap(page => {
-    const info = page.imageinfo && page.imageinfo[0];
-    if (!info || !Number.isInteger(info.width) || !Number.isInteger(info.height)) return [];
-    if (Math.max(info.width, info.height) < 1800 || Math.min(info.width, info.height) < 900) return [];
-    // Upright pictures lose most of their content on a wide window.
-    if (info.width < info.height * 1.2) return [];
-    if (!/^image\/(jpeg|png|webp)$/i.test(info.mime || "")) return [];
-    const license = cleanMetadata(info.extmetadata && info.extmetadata.LicenseShortName && info.extmetadata.LicenseShortName.value);
-    if (!/^(Public domain|CC0|CC BY(?:-SA)?(?:\s|$))/i.test(license)) return [];
-    const imageUrl = info.thumburl || info.url;
-    try { const parsed = new URL(imageUrl); if (parsed.protocol !== "https:" || !ARTWORK_HOSTS.has(parsed.hostname)) return []; } catch { return []; }
-    return [{ title: page.title, imageUrl, license, artist: cleanMetadata((info.extmetadata && (info.extmetadata.Artist || info.extmetadata.Credit) || {}).value || "Sanatçı bilgisi belirtilmemiş"), sourceUrl: "https://commons.wikimedia.org/wiki/" + encodeURIComponent(page.title.replace(/ /g, "_")) }];
-  });
-  if (!candidates.length) throw new Error("Lisansı ve çözünürlüğü uygun tablo bulunamadı.");
-  const alternatives = candidates.filter(item => item.title !== lastTitle);
-  // The API answers in its own order.
-  return shuffled(alternatives.length ? alternatives : candidates);
-}
-
-
-function renderArtwork(index) {
+async function renderArtwork(index) {
   if (!artworkItems.length) return;
   artworkIndex = (index + artworkItems.length) % artworkItems.length;
   const artwork = artworkItems[artworkIndex];
+  const current = () => artworkItems[artworkIndex] === artwork;
   const image = $("artwork-image");
+  if (image.dataset.picture === artwork.imageUrl && document.body.classList.contains("artwork-ready")) return;
+  const stored = await (await caches.open(PICTURE_STORE)).match(artwork.imageUrl);
+  const source = stored ? URL.createObjectURL(await stored.blob()) : artwork.imageUrl;
+  if (!current()) return;
   document.body.classList.remove("artwork-ready");
-  image.onload = () => { if (artworkItems[artworkIndex] === artwork) document.body.classList.add("artwork-ready"); };
-  image.onerror = () => { if (artworkItems[artworkIndex] === artwork) { document.body.classList.remove("has-artwork", "artwork-ready"); $("artwork-fullscreen").hidden = true; $("artwork-status").textContent = "Bu görsel yüklenemedi; diğer tabloya geçebilirsin."; } };
-  image.src = artwork.imageUrl;
+  image.onload = () => { if (stored) URL.revokeObjectURL(source); if (current()) document.body.classList.add("artwork-ready"); };
+  image.onerror = () => { if (current()) { document.body.classList.remove("has-artwork", "artwork-ready"); $("artwork-fullscreen").hidden = true; $("artwork-status").textContent = "Bu görsel yüklenemedi; diğer tabloya geçebilirsin."; } };
+  image.src = source;
+  image.dataset.picture = artwork.imageUrl;
   document.body.classList.add("has-artwork");
   $("artwork-fullscreen").hidden = false;
   const credit = $("artwork-credit");
-  if (artwork.isLocal) {
-    credit.removeAttribute("href");
-    credit.textContent = "Kişisel görsel · Bu cihazda saklanıyor";
-    credit.title = credit.textContent;
-    credit.hidden = false;
-  } else {
-    credit.href = artwork.sourceUrl;
-    credit.textContent = "Görselin Wiki sayfası · " + artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license;
-    credit.title = credit.textContent;
-    credit.hidden = false;
-  }
+  credit.href = artwork.sourceUrl;
+  credit.textContent = "Görselin Wiki sayfası · " + artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license;
+  credit.title = credit.textContent;
+  credit.hidden = false;
   $("artwork-status").textContent = "Açık. " + (artworkIndex + 1) + " / " + artworkItems.length + " · Kaynak ve lisans bilgisi bağlantıda.";
   $("artwork-prev").disabled = artworkItems.length < 2;
   $("artwork-next").disabled = artworkItems.length < 2;
-  void browser.storage.local.set({ kuytu_artwork_last_title: artwork.title });
 }
 
-// One random batch feeds many tabs: Wikimedia rejects a search for every new tab.
 // The first item is the current picture; it is dropped when a new one is due.
-async function nextArtworks(stored) {
+// Only a picture that is already on this computer may follow it, so a new tab never waits.
+function nextArtworks(stored, isReady) {
   const cache = Array.isArray(stored.kuytu_artwork_cache) ? stored.kuytu_artwork_cache : [];
   const refreshMs = { hourly: 3600000, daily: 86400000 }[stored.kuytu_artwork_refresh] || 0;
   if (cache.length && Date.now() - stored.kuytu_artwork_cache_at < refreshMs) return { items: cache, changed: false };
-  if (cache.length > 1) return { items: cache.slice(1), changed: true };
-  try {
-    return { items: await fetchFeaturedPaintings(stored.kuytu_artwork_last_title, stored.kuytu_artwork_category), changed: true };
-  } catch (error) {
-    if (cache.length) return { items: cache, changed: false };
-    throw error;
-  }
+  const next = cache.findIndex((item, index) => index > 0 && isReady(item));
+  if (next > 0) return { items: cache.slice(next), changed: true };
+  return { items: cache.length && isReady(cache[0]) ? cache : [], changed: false };
 }
 
-async function loadRandomArtwork() {
+/** Show the next picture at once; with `wait`, look for one that fits a changed setting first. */
+async function loadRandomArtwork({ wait = false, again = true } = {}) {
   const requestId = ++artworkRequestId;
-  $("artwork-status").textContent = "Yüksek çözünürlüklü tablo aranıyor…";
   try {
-    const stored = await browser.storage.local.get({
-      kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED,
-      kuytu_artwork_last_title: "",
-      kuytu_artwork_category: "paintings",
-      kuytu_artwork_refresh: "tab",
-      kuytu_artwork_cache: [],
-      kuytu_artwork_cache_at: 0,
-      kuytu_artwork_custom_image: ""
-    });
-    if (stored.kuytu_artwork_enabled !== true) return;
+    if (wait) {
+      $("artwork-status").textContent = "Yüksek çözünürlüklü tablo aranıyor…";
+      await browser.runtime.sendMessage("artwork-refill");
+    }
+    const [stored, isReady] = await Promise.all([browser.storage.local.get(ARTWORK_PREFS), readyPictures()]);
+    if (requestId !== artworkRequestId || stored.kuytu_artwork_enabled !== true) return;
     if (stored.kuytu_artwork_custom_image) {
       renderLocalArtwork(stored.kuytu_artwork_custom_image);
       return;
     }
-    const { items, changed } = await nextArtworks(stored);
-    const latest = await browser.storage.local.get({ kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED, kuytu_artwork_category: "paintings", kuytu_artwork_custom_image: "" });
-    if (requestId !== artworkRequestId || latest.kuytu_artwork_enabled === false || latest.kuytu_artwork_custom_image || latest.kuytu_artwork_category !== stored.kuytu_artwork_category) return;
-    artworkItems = items;
-    renderArtwork(0);
-    if (changed) await browser.storage.local.set({ kuytu_artwork_cache: items, kuytu_artwork_cache_at: Date.now() });
-  } catch (error) { if (requestId === artworkRequestId) clearArtwork("Tablo yüklenemedi; sade arka plan korunuyor. " + (error.message || String(error))); }
+    const { items, changed } = nextArtworks(stored, isReady);
+    artworkItems = items.length ? items : [FIRST_ARTWORK];
+    await renderArtwork(0);
+    if (changed) await browser.storage.local.set({ kuytu_artwork_cache: items, kuytu_artwork_cache_at: Date.now(), kuytu_artwork_last_title: items[0].title });
+    if (!wait) await browser.runtime.sendMessage("artwork-refill");
+    // The page that waits for the next new tab takes the first downloaded picture.
+    if (again && document.hidden && artworkItems[0] === FIRST_ARTWORK) await loadRandomArtwork({ again: false });
+  } catch (error) {
+    // A failed download leaves the picture on the screen as it is.
+    if (requestId !== artworkRequestId) return;
+    if (artworkItems.length) $("artwork-status").textContent = "Yeni tablo indirilemedi. " + (error.message || String(error));
+    else clearArtwork("Tablo yüklenemedi; sade arka plan korunuyor. " + (error.message || String(error)));
+  }
 }
 
 async function loadArtworkSettings() {
-  const stored = await browser.storage.local.get("kuytu_artwork_enabled");
-  const enabled = typeof stored.kuytu_artwork_enabled === "boolean" ? stored.kuytu_artwork_enabled : DEFAULT_ARTWORK_ENABLED;
+  const { kuytu_artwork_enabled: enabled } = await browser.storage.local.get({ kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED });
   $("artwork-enabled").checked = enabled;
-  if (stored.kuytu_artwork_enabled !== enabled) await browser.storage.local.set({ kuytu_artwork_enabled: enabled });
-  if (enabled) {
-    const stored = await browser.storage.local.get("kuytu_artwork_custom_image");
-    if (stored.kuytu_artwork_custom_image) renderLocalArtwork(stored.kuytu_artwork_custom_image);
-    else void loadRandomArtwork();
-  } else clearArtwork("Kapalı. Sade arka plan kullanılıyor.");
+  if (!enabled) clearArtwork("Kapalı. Sade arka plan kullanılıyor.");
 }
 
 async function setArtworkEnabled(enabled) {
@@ -255,6 +164,7 @@ function renderLocalArtwork(dataUrl) {
   image.onload = () => document.body.classList.add("artwork-ready");
   image.onerror = () => clearArtwork("Kişisel görsel açılamadı; Wikipedia görsellerine dönebilirsin.");
   image.src = dataUrl;
+  delete image.dataset.picture;
   document.body.classList.add("has-artwork");
   $("artwork-fullscreen").hidden = false;
   $("artwork-prev").disabled = true; $("artwork-next").disabled = true;
@@ -540,7 +450,14 @@ function renderShortcuts() {
     link.href = url;
     const icon = document.createElement("span");
     icon.className = "shortcut-icon";
-    icon.textContent = (item.mark || item.name.slice(0, 2)).slice(0, 2).toUpperCase();
+    const logo = siteIcons[url]?.image;
+    if (logo) {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.decoding = "sync";
+      image.src = logo;
+      icon.append(image);
+    } else icon.textContent = (item.mark || item.name.slice(0, 2)).slice(0, 2).toUpperCase();
     const label = document.createElement("span");
     label.className = "shortcut-label";
     label.textContent = item.name;
@@ -581,10 +498,11 @@ async function applyParts() {
   // Move the node, not only its picture, so Tab still follows what is on screen.
   const bottom = parts.position === "bottom";
   document.body.classList.toggle("search-bottom", bottom);
+  document.body.classList.toggle("search-middle", parts.position === "middle");
   document.body.classList.toggle("dim-artwork", parts.dim);
   if (bottom) $("footer").before($("search-section"));
   else $("topbar").after($("search-section"));
-  $("search-position").value = bottom ? "bottom" : "top";
+  $("search-position").value = parts.search ? parts.position : "off";
   document.querySelector(".shortcuts-section").hidden = !parts.shortcuts;
   $("bookmarks-section").hidden = !parts.bookmarks;
   for (const box of $("parts").querySelectorAll("input")) box.checked = parts[box.value];
@@ -629,16 +547,49 @@ async function renderBookmarks(path) {
   $("bookmarks-empty").hidden = cards.length > 0;
 }
 
+// The browser keeps the next new tab page ready out of sight (NewTabPagePreloading).
+// When it is opened it must not show settings, bookmarks or an hourly picture of the past.
+function stayCurrentUntilOpened() {
+  if (!document.hidden) return;
+  const renew = changes => {
+    if (Object.keys(changes).some(key => !SELF_WRITTEN_KEYS.has(key))) location.reload();
+  };
+  browser.storage.onChanged.addListener(renew);
+  document.addEventListener("visibilitychange", async () => {
+    browser.storage.onChanged.removeListener(renew);
+    await started;
+    void applyParts();
+    void populateSearchEngines();
+    const { kuytu_artwork_refresh: refresh } = await browser.storage.local.get({ kuytu_artwork_refresh: "tab" });
+    if (refresh !== "tab") void loadRandomArtwork();
+  }, { once: true });
+}
+
 async function init() {
-  const stored = await browser.storage.local.get("shortcuts");
+  stayCurrentUntilOpened();
+  // The picture comes first: everything else may follow it.
+  void loadRandomArtwork();
+  void loadArtworkSettings();
+  const stored = await browser.storage.local.get(["shortcuts", "kuytu_site_icons"]);
+  siteIcons = stored.kuytu_site_icons ?? {};
   shortcuts = Array.isArray(stored.shortcuts) ? stored.shortcuts : DEFAULT_SHORTCUTS;
   shortcuts = shortcuts.filter(item => item && typeof item.name === "string" && safeUrl(item.url)).slice(0, 12);
   if (!Array.isArray(stored.shortcuts)) await browser.storage.local.set({ shortcuts });
   renderShortcuts();
+  browser.storage.onChanged.addListener(({ kuytu_site_icons: icons }) => {
+    if (!icons) return;
+    siteIcons = icons.newValue ?? {};
+    renderShortcuts();
+  });
+  // A site that did not give its logo may have left one in the browser after a visit.
+  if (shortcuts.some(item => !siteIcons[safeUrl(item.url)]?.image)) browser.runtime.sendMessage("site-icons").catch(() => {});
   await applyParts();
   const saveParts = async () => {
     const parts = Object.fromEntries(Array.from($("parts").querySelectorAll("input"), box => [box.value, box.checked]));
-    await browser.storage.local.set({ kuytu_newtab_parts: { ...parts, position: $("search-position").value } });
+    const { kuytu_newtab_parts: saved } = await browser.storage.local.get({ kuytu_newtab_parts: {} });
+    // Without the search bar the shortcuts stay where they are.
+    const position = $("search-position").value;
+    await browser.storage.local.set({ kuytu_newtab_parts: { ...saved, ...parts, search: position !== "off", ...(position !== "off" && { position }) } });
     await applyParts();
   };
   $("parts").addEventListener("change", saveParts);
@@ -649,19 +600,16 @@ async function init() {
   $("artwork-refresh").value = ["tab", "hourly", "daily"].includes(artworkPrefs.kuytu_artwork_refresh) ? artworkPrefs.kuytu_artwork_refresh : "tab";
   $("artwork-category").addEventListener("change", async () => {
     await browser.storage.local.set({ kuytu_artwork_category: $("artwork-category").value, kuytu_artwork_cache: [], kuytu_artwork_cache_at: 0 });
-    const stored = await browser.storage.local.get("kuytu_artwork_custom_image");
-    if (stored.kuytu_artwork_custom_image && $("artwork-enabled").checked) renderLocalArtwork(stored.kuytu_artwork_custom_image);
-    else void loadRandomArtwork();
+    void loadRandomArtwork({ wait: true });
   });
   $("artwork-refresh").addEventListener("change", async () => {
-    await browser.storage.local.set({ kuytu_artwork_refresh: $("artwork-refresh").value, kuytu_artwork_cache: [], kuytu_artwork_cache_at: 0 });
+    await browser.storage.local.set({ kuytu_artwork_refresh: $("artwork-refresh").value, kuytu_artwork_cache_at: 0 });
     void loadRandomArtwork();
   });
   $("artwork-file").addEventListener("change", event => { void chooseLocalArtwork(event.target.files && event.target.files[0]); });
   $("artwork-reset").addEventListener("click", () => { void resetLocalArtwork(); });
-  $("artwork-prev").addEventListener("click", () => renderArtwork(artworkIndex - 1));
-  $("artwork-next").addEventListener("click", () => renderArtwork(artworkIndex + 1));
-  void loadArtworkSettings();
+  $("artwork-prev").addEventListener("click", () => { void renderArtwork(artworkIndex - 1); });
+  $("artwork-next").addEventListener("click", () => { void renderArtwork(artworkIndex + 1); });
   await populateSearchEngines();
   await renderCustomSearchEngines();
   $("custom-engine-cancel").addEventListener("click", cancelEditCustomSearchEngine);
@@ -705,7 +653,7 @@ async function init() {
     $("editor").hidden = !open;
     $("manage").setAttribute("aria-expanded", String(open));
     if (open) {
-      $("parts").querySelector("input").focus({ preventScroll: true });
+      $("search-position").focus({ preventScroll: true });
       $("editor").scrollIntoView({ block: "start" });
     }
   });
@@ -738,7 +686,7 @@ async function init() {
   $("query").focus({ preventScroll: true });
 }
 
-init().catch(error => {
+const started = init().catch(error => {
   console.error("Kuytu new tab initialization failed", error);
   $("page-title").classList.remove("sr-only");
   $("page-title").textContent = "Yeni sekme açılamadı. Sayfayı yenile.";

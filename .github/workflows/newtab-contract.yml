@@ -45,6 +45,8 @@ jobs:
       - name: Check JavaScript and Python syntax
         run: |
           node --check gecko/newtab/newtab.js
+          node --check gecko/newtab/artwork.js
+          node --check gecko/newtab/background.js
           python3 -m py_compile scripts/package-newtab.py tests/test_browser_feature_contract.py
 
       - name: Run browser feature contract tests
@@ -54,15 +56,14 @@ jobs:
         run: |
           python3 scripts/package-newtab.py
           python3 - <<'PY'
+          import runpy
           import zipfile
           from pathlib import Path
           package = Path("dist/kuytu-newtab.xpi")
           assert package.is_file() and package.stat().st_size > 0
           with zipfile.ZipFile(package) as archive:
               assert archive.testzip() is None
-              assert set(archive.namelist()) == {
-                  "manifest.json", "newtab.html", "newtab.css", "newtab.js"
-              }
+              assert set(archive.namelist()) == set(runpy.run_path("scripts/package-newtab.py")["FILES"])
               manifest = archive.read("manifest.json").decode("utf-8")
               assert '"unlimitedStorage"' in manifest
           PY

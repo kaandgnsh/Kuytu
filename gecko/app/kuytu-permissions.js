@@ -4,6 +4,8 @@
 
 "use strict";
 
+/* The site permissions section of about:kuytu. `turkish` and `text` come from kuytu-settings.js. */
+
 const { SitePermissions } = ChromeUtils.importESModule(
   "resource:///modules/SitePermissions.sys.mjs"
 );
@@ -14,9 +16,6 @@ const { ContextualIdentityService } = ChromeUtils.importESModule(
 const { PASTE_GUARD_PERMISSION } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-paste-guard.sys.mjs"
 );
-
-const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
-const text = (tr, en) => (turkish ? tr : en);
 
 const STATES = [
   [Ci.nsIPermissionManager.ALLOW_ACTION, text("İzin ver", "Allow")],
@@ -40,7 +39,7 @@ function userPermissions() {
 function siteName({ principal }) {
   const { userContextId } = principal;
   const container = userContextId ? ContextualIdentityService.getUserContextLabel(userContextId) : "";
-  return principal.siteOriginNoSuffix.replace(/^https:\/\//, "") + (container ? ` (${container})` : "");
+  return principal.originNoSuffix.replace(/^https:\/\//, "") + (container ? ` (${container})` : "");
 }
 
 function row(permission) {
@@ -80,15 +79,13 @@ function render() {
   document.getElementById("rows").replaceChildren(
     ...all.filter(item => siteName(item).toLowerCase().includes(query)).map(row)
   );
-  document.getElementById("table").hidden = !all.length;
-  document.getElementById("empty").hidden = !!all.length;
+  document.getElementById("filter").hidden = !all.length;
+  document.getElementById("permission-list").hidden = !all.length;
+  document.getElementById("permissions-empty").hidden = !!all.length;
 }
 
 window.addEventListener("load", () => {
   if (!turkish) {
-    document.documentElement.lang = "en";
-    document.title = "Site permissions";
-    document.querySelectorAll("[data-en]").forEach(node => { node.textContent = node.dataset.en; });
     document.getElementById("filter").placeholder = "Search sites";
     document.getElementById("filter").setAttribute("aria-label", "Search sites");
   }

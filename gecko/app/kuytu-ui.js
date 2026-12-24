@@ -114,20 +114,82 @@
     popup.insertBefore(item, document.getElementById("fullScreenItem"));
   };
 
-  const addWindowItem = (id, label, name) => {
+  // about:kuytu must be known before the session of the last time opens its tabs.
+  ChromeUtils.importESModule("chrome://browser/content/kuytu-settings.sys.mjs");
+
+  const openSettings = section => switchToTabHavingURI(`about:kuytu${section ? `#${section}` : ""}`, true, {
+    ignoreFragment: section ? "whenComparingAndReplace" : "whenComparing",
+    triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+  });
+
+  // "Settings" opens the Kuytu page. A caller that names a pane still gets the Firefox page.
+  const openFirefoxSettings = window.openPreferences;
+  window.openPreferences = (pane, args) => (pane || args ? openFirefoxSettings(pane, args) : openSettings());
+
+  const addSettingsKey = () => {
+    const key = document.createXULElement("key");
+    key.id = "kuytu-settings-key";
+    key.setAttribute("key", ",");
+    key.setAttribute("modifiers", "accel");
+    key.addEventListener("command", () => openSettings());
+    // Gecko reads the keys of a set when the set enters the document.
+    const keys = document.createXULElement("keyset");
+    keys.append(key);
+    document.documentElement.append(keys);
+    for (const item of [document.getElementById("menu_preferences"),
+      window.PanelMultiView.getViewNode(document, "appMenu-settings-button")]) {
+      item?.setAttribute("key", key.id);
+    }
+  };
+
+  const addSettingsItem = (id, label, section) => {
     const item = document.createXULElement("menuitem");
     item.id = id;
     item.setAttribute("label", label);
-    item.addEventListener("command", () => {
-      const open = Services.wm.getMostRecentWindow(`kuytu:${name}`);
-      if (open) {
-        open.focus();
-        return;
-      }
-      window.openDialog(`chrome://browser/content/kuytu-${name}.xhtml`, "_blank",
-        "chrome,dialog=no,resizable,centerscreen,width=760,height=560");
-    });
+    item.addEventListener("command", () => openSettings(section));
     document.getElementById("menu_ToolsPopup").append(item);
+  };
+
+  // The style sheet shows this number on a closed tab group.
+  const countGroupTabs = () => {
+    const update = ({ target }) => {
+      const group = target.group ?? target;
+      const label = group.querySelector?.(".tab-group-label-hover-highlight");
+      label?.setAttribute("kuytu-count", group.tabs.filter(tab => !tab.closing).length);
+    };
+    for (const type of ["TabGroupCreate", "TabGrouped", "TabUngrouped", "TabClose", "TabGroupCollapse"]) {
+      gBrowser.tabContainer.addEventListener(type, update);
+    }
+  };
+
+  // A page prepared before the new tab address changed must not be opened later.
+  const renewPreparedPage = () => {
+    const renew = () => {
+      NewTabPagePreloading.removePreloadedBrowser(window);
+      requestIdleCallback(() => NewTabPagePreloading.maybeCreatePreloadedBrowser(window));
+    };
+    Services.obs.addObserver(renew, "newtab-url-changed");
+    window.addEventListener("unload", () => Services.obs.removeObserver(renew, "newtab-url-changed"), { once: true });
+  };
+
+  // Chromium browsers open a private window with Ctrl+Shift+N. Firefox reopens a closed
+  // window with it, which Ctrl+Shift+T does as well. Ctrl+Shift+P keeps working.
+  const addPrivateWindowKey = () => {
+    if (!document.getElementById("key_privatebrowsing")) return;
+    document.getElementById("key_undoCloseWindow").remove();
+    const keyset = document.createXULElement("keyset");
+    const key = document.createXULElement("key");
+    key.id = "kuytu-key-private-window";
+    key.setAttribute("key", "N");
+    key.setAttribute("modifiers", "accel,shift");
+    key.setAttribute("command", "Tools:PrivateBrowsing");
+    keyset.append(key);
+    document.getElementById("mainKeyset").after(keyset);
+    // The main menu is still a template here.
+    const templates = [...document.querySelectorAll("template")].map(template => template.content).filter(Boolean);
+    for (const root of [document, ...templates]) {
+      for (const item of root.querySelectorAll('[key="key_privatebrowsing"]')) item.setAttribute("key", key.id);
+    }
   };
 
   // Each module starts once, whichever window opens first.
@@ -143,13 +205,32 @@
     window.addEventListener("unload", () => Services.prefs.removeObserver("privacy.exposeContentTitleInWindow", update), { once: true });
   };
 
+  // All modes share one taskbar icon, so the window title names the mode.
+  const nameMode = () => {
+    const mode = {
+      strict: turkish ? "Sıkı kip" : "Strict mode",
+      pentest: turkish ? "Pentest kipi" : "Pentest mode",
+    }[Services.env.get("KUYTU_MODE")];
+    if (!mode) return;
+    const title = gBrowser.getWindowTitleForBrowser;
+    gBrowser.getWindowTitleForBrowser = browser => `${title.call(gBrowser, browser)} — ${mode}`;
+    gBrowser.updateTitlebar();
+  };
+
+  Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-split-view.js", window);
+
   window.addEventListener("load", () => {
     applyDefaultLayout();
+    addPrivateWindowKey();
+    countGroupTabs();
+    renewPreparedPage();
     addVerticalTabsItem();
-    addWindowItem("kuytu-site-permissions", turkish ? "Site izinleri" : "Site permissions", "permissions");
-    addWindowItem("kuytu-protections", turkish ? "Korumalar" : "Protections", "protections");
+    addSettingsItem("kuytu-site-permissions", turkish ? "Site izinleri" : "Site permissions", "permissions");
+    addSettingsKey();
+    addSettingsItem("kuytu-protections", turkish ? "Korumalar" : "Protections", "protections");
     addMainMenuItems();
     watchTitlePrefs();
+    nameMode();
     startGuards().catch(error => console.error("Kuytu: a protection did not start.", error));
     confirmBuiltinAddons().catch(error => console.error("Kuytu: add-on defaults were not saved.", error));
   }, { once: true });

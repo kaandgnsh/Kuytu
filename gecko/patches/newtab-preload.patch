@@ -1,0 +1,21 @@
+diff --git a/browser/components/tabbrowser/NewTabPagePreloading.sys.mjs b/browser/components/tabbrowser/NewTabPagePreloading.sys.mjs
+index 9b4f3e249676..5f157d6bcbb1 100644
+--- a/browser/components/tabbrowser/NewTabPagePreloading.sys.mjs
++++ b/browser/components/tabbrowser/NewTabPagePreloading.sys.mjs
+@@ -36,7 +36,15 @@ export let NewTabPagePreloading = {
+     return (
+       this.prefEnabled &&
+       this.newTabEnabled &&
+-      !lazy.AboutNewTab.newTabURLOverridden
++      (!lazy.AboutNewTab.newTabURLOverridden || this.isKuytuPage)
++    );
++  },
++
++  // Kuytu: its own new tab page waits out of sight too, so the picture is there at once.
++  get isKuytuPage() {
++    let uri = Services.io.newURI(lazy.AboutNewTab.newTabURL);
++    return (
++      WebExtensionPolicy.getByURI(uri)?.id === "newtab@kuytu-browser.local"
+     );
+   },
+ 

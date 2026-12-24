@@ -36,9 +36,16 @@ done
 exit 0
 MOCK
 chmod 755 "$source/obj/dist/bin/firefox"
+# Kuytu 0.4 had one application per mode: its own files go, a file of the user stays.
+mkdir -p "$data/applications"
+printf 'Exec="%s/.local/bin/kuytu" --mode strict %%U\n' "$home" > "$data/applications/kuytu-strict.desktop"
+printf 'Exec=my-own-program\n' > "$data/applications/kuytu-pentest.desktop"
 PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" KUYTU_TEST_EXPECTED_SHA="$tmp/expected" bash "$repo_root/scripts/gecko-install.sh" "$source"
+[[ ! -e "$data/applications/kuytu-strict.desktop" && -e "$data/applications/kuytu-pentest.desktop" ]]
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-verify-install.sh"
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode normal https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode strict https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode pentest https://example.org
-echo "Gecko install, verifier, desktop launchers, and profile runtime checks passed."
+HOME="$home" XDG_DATA_HOME="$data" bash "$repo_root/scripts/gecko-uninstall.sh" >/dev/null
+[[ "$(ls "$data/applications" | grep '\.desktop$')" == kuytu-pentest.desktop ]]
+echo "Gecko install, verifier, desktop entry, uninstaller, and profile runtime checks passed."

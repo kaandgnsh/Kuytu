@@ -48,7 +48,7 @@ import proxy_addon  # noqa: E402
 import lab_images  # noqa: E402
 from scope import host_in_scope  # noqa: E402
 
-DAEMON_VERSION = "0.4.1"
+DAEMON_VERSION = "0.5.0"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
 SAFE_REPLY_BYTES = 920 * 1024
 
@@ -264,7 +264,9 @@ def _recv_exact(sock: socket.socket, size: int) -> bytes:
     return bytes(chunks)
 
 
-def socks5_probe(host: str, port: int, timeout: float = 0.6) -> bool:
+def socks5_probe(
+    host: str, port: int, timeout: float = 0.6, username: str = "kuytu-health", password: str = "probe"
+) -> bool:
     """Confirm a SOCKS5 greeting, including auth negotiation where offered.
 
     This does not send a CONNECT request or create an outbound destination
@@ -280,10 +282,8 @@ def socks5_probe(host: str, port: int, timeout: float = 0.6) -> bool:
             if version != 5 or method not in (0, 2):
                 return False
             if method == 2:
-                username = b"kuytu-health"
-                password = b"probe"
-                auth = b"\x01" + bytes([len(username)]) + username + bytes([len(password)]) + password
-                conn.sendall(auth)
+                name, secret = username.encode(), password.encode()
+                conn.sendall(b"\x01" + bytes([len(name)]) + name + bytes([len(secret)]) + secret)
                 auth_version, auth_status = _recv_exact(conn, 2)
                 if auth_version != 1 or auth_status != 0:
                     return False
@@ -477,8 +477,7 @@ class KuytuDaemon:
 
     def shutdown(self) -> None:
         self.stop_proxy()
-        if self.tor_proc is not None and self.tor_proc.poll() is None:
-            self.tor_proc.terminate()
+        self.tor_stop()
         for job_id in list(self.scan_procs.keys()):
             self._terminate_scan(job_id)
 
@@ -1579,6 +1578,51 @@ class KuytuDaemon:
             "tcp_reachable": tcp_reachable,
             "protocol": "SOCKS5" if socks5_ready else None,
             "service": svc_state,
+            **self._tor_progress(),
+        }
+
+    def _tor_progress(self) -> dict[str, Any]:
+        """Tell how far the Tor of this browser session is, and its last problem."""
+        progress: dict[str, Any] = {"bootstrap": None, "problem": None}
+        if self.tor_proc is None:
+            return progress
+        try:
+            log = (self.state_dir / "tor" / "tor.log").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return progress
+        if self.tor_proc.poll() is None:
+            steps = re.findall(r"Bootstrapped (\d+)%", log)
+            progress["bootstrap"] = int(steps[-1]) if steps else 0
+        problems = re.findall(r"\[(?:warn|err)\] (.+)", log)
+        if problems:
+            progress["problem"] = problems[-1][:200]
+        return progress
+
+    def tor_stop(self) -> dict[str, Any]:
+        """Stop the Tor that this daemon started; a Tor service is left alone."""
+        if self.tor_proc is not None and self.tor_proc.poll() is None:
+            self.tor_proc.terminate()
+            try:
+                # A client Tor ends at once; a stuck one must not hold the browser.
+                self.tor_proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.tor_proc.kill()
+                self.tor_proc.wait(timeout=3)
+        self.tor_proc = None
+        return {"stopped": True}
+
+    @staticmethod
+    def connection_probe(params: dict[str, Any]) -> dict[str, Any]:
+        """Tell whether a proxy answers. Nothing is sent through it."""
+        host = str(params.get("host", "")).strip("[]")
+        port = int(params.get("port", 0))
+        return {
+            "reachable": tcp_probe(host, port, timeout=4),
+            "socks5": params.get("type") == "socks" and socks5_probe(
+                host, port, timeout=4,
+                username=str(params.get("username") or "kuytu-health")[:255],
+                password=str(params.get("password") or "probe")[:255],
+            ),
         }
 
     def tor_start(self, port: int = 9050) -> dict[str, Any]:
@@ -1594,6 +1638,8 @@ class KuytuDaemon:
             # The system torrc may name another user or folder; Tor also rejects /dev/null.
             torrc = data_dir / "torrc"
             torrc.write_text("", encoding="utf-8")
+            # Tor appends to its log, and the progress is read from it.
+            (data_dir / "tor.log").unlink(missing_ok=True)
             self.tor_proc = subprocess.Popen(
                 [
                     shutil.which("tor") or "/usr/sbin/tor",
@@ -2384,6 +2430,10 @@ class KuytuDaemon:
                 )
             elif cmd == "tor_start":
                 data = self.tor_start(port=int(params.get("port", 9050)))
+            elif cmd == "tor_stop":
+                data = self.tor_stop()
+            elif cmd == "connection_probe":
+                data = self.connection_probe(params)
             elif cmd == "engagement_set":
                 data = self.set_engagement(params)
             elif cmd == "engagement_get":

@@ -662,7 +662,7 @@ def export_flows_har(db_path: Path, redact: bool = True, limit: int = 500, host_
     return {
         "log": {
             "version": "1.2",
-            "creator": {"name": "Kuytu", "version": "0.4.1"},
+            "creator": {"name": "Kuytu", "version": "0.5.0"},
             "entries": entries,
         }
     }
@@ -714,7 +714,7 @@ def export_flows_warc(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     count = 0
     with out_path.open("wb") as fh:
-        info_body = ("software: Kuytu 0.4.1\r\nformat: WARC File Format 1.1\r\n").encode("utf-8")
+        info_body = ("software: Kuytu 0.5.0\r\nformat: WARC File Format 1.1\r\n").encode("utf-8")
         write_record(fh, "warcinfo", None, "application/warc-fields", info_body, time.time())
         for row in rows:
             rec = dict(zip(cols, row))

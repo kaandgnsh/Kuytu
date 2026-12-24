@@ -64,9 +64,7 @@ async function render() {
   $('video-button').checked = stored.kuytu_video_button_enabled === true;
   $('sleep-tabs').checked = stored.kuytu_sleep_tabs_enabled;
   $('sleep-tabs').addEventListener('change', () => browser.storage.local.set({ kuytu_sleep_tabs_enabled: $('sleep-tabs').checked }));
-  $('private-tor').checked = Boolean((await send({ type: 'kuytu_get_state' })).state.torInPrivateDefault);
   $('video-button').addEventListener('change', () => browser.storage.local.set({ kuytu_video_button_enabled: $('video-button').checked }));
-  $('private-tor').addEventListener('change', () => send({ type: 'kuytu_set_private_tor', enabled: $('private-tor').checked }));
   $('disposable').addEventListener('click', () => send({ type: 'kuytu_container_disposable' }));
   $('add').addEventListener('submit', async (event) => {
     event.preventDefault();

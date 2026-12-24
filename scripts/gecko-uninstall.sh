@@ -6,8 +6,9 @@ bin_dir="$HOME/.local/bin"
 applications="$data_home/applications"
 icons="$data_home/icons/hicolor/scalable/apps"
 
+# The files of the single modes come from Kuytu 0.4 and older.
 for file in kuytu.desktop kuytu-strict.desktop kuytu-pentest.desktop kuytu-private.desktop; do
-  rm -f -- "$applications/$file"
+  if grep -qF "Exec=\"$bin_dir/kuytu\" " "$applications/$file" 2>/dev/null; then rm -f -- "$applications/$file"; fi
 done
 rm -f -- "$icons/kuytu.svg" "$bin_dir/kuytu"
 host="$HOME/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"

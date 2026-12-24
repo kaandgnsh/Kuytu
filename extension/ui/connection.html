@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuytu • Bağlantı</title><link rel="stylesheet" href="styles.css"><script defer src="../containers.js"></script><script defer src="../connection.js"></script><script defer src="connection.js"></script></head>
+<body class="settings"><main>
+<section class="card"><h1 data-tr="Bağlantı" data-en="Connection"></h1>
+<div class="segmented" role="group" data-label-tr="Hangi pencereler" data-label-en="Which windows"><button type="button" data-scope="private" data-tr="Gizli pencereler" data-en="Private windows"></button><button type="button" data-scope="normal" data-tr="Normal pencereler" data-en="Normal windows"></button></div>
+<div id="state" class="connection-state" role="status" aria-live="polite"><img id="state-icon" alt="" width="28" height="28"><div><b id="state-title"></b><small id="state-text"></small></div></div>
+<form id="form">
+<fieldset><legend data-tr="Nasıl bağlanılsın?" data-en="How to connect?"></legend>
+<label class="choice"><input type="radio" name="kind" value="tor"><span><b>Tor</b><small data-tr="Çalışan Tor kullanılır; yoksa Kuytu kendi Tor’unu başlatır, bağlantıyı kesince kapatır." data-en="Uses a running Tor. If there is none, Kuytu starts its own and stops it when you disconnect."></small></span></label>
+<label class="choice"><input type="radio" name="kind" value="proxy"><span><b data-tr="Kendi proxy’m" data-en="My own proxy"></b><small data-tr="SOCKS5 veya HTTP proxy" data-en="SOCKS5 or HTTP proxy"></small></span></label></fieldset>
+<div id="proxy" class="proxy-fields" hidden>
+<label id="known-row" hidden><span data-tr="Kayıtlı proxy’ler" data-en="Saved proxies"></span><select id="known"></select></label>
+<label><span data-tr="Tür" data-en="Type"></span><select id="type"><option value="socks">SOCKS5</option><option value="http">HTTP</option><option value="https">HTTPS</option></select></label>
+<label class="wide"><span data-tr="Adres" data-en="Address"></span><input id="host" type="text" placeholder="127.0.0.1" autocomplete="off" spellcheck="false"></label>
+<label><span data-tr="Bağlantı noktası" data-en="Port"></span><input id="port" type="number" min="1" max="65535" placeholder="1080"></label>
+<div id="login" class="login"><label><span data-tr="Kullanıcı adı (isteğe bağlı)" data-en="User name (optional)"></span><input id="username" type="text" autocomplete="off" spellcheck="false"></label>
+<label><span data-tr="Parola (isteğe bağlı)" data-en="Password (optional)"></span><input id="password" type="password" autocomplete="off"></label></div></div>
+<div class="connect-actions"><button id="connect" class="primary" type="submit" data-tr="Bağlan" data-en="Connect"></button><button id="disconnect" type="button" data-tr="Bağlantıyı kes" data-en="Disconnect"></button></div></form>
+<p id="message" class="status error" role="alert"></p>
+<div id="open-tabs" class="open-tabs" hidden><small id="open-tabs-note"></small><button id="reload" type="button" class="small" data-tr="Açık sekmeleri yenile" data-en="Reload open tabs"></button></div>
+<label class="switch" id="default-row"><span><b data-tr="Gizli pencereler hep bu bağlantıyla açılsın" data-en="Always open private windows with this connection"></b><small data-tr="Kapalıyken seçimin, son gizli pencere kapanınca unutulur." data-en="When this is off, your choice is forgotten when the last private window closes."></small></span><input id="default" type="checkbox"></label>
+<p id="normal-note" data-tr="Bağlantıyı kesene kadar açık kalır, tarayıcı yeniden başlasa da. Konteynerlerin kendi bağlantısı vardır." data-en="It stays on until you disconnect, also after a restart. Containers have their own connection."></p></section>
+<section class="card"><h2 data-tr="Çıkış adresi" data-en="Exit address"></h2>
+<p id="exit-note"></p><button id="exit" type="button" data-tr="Çıkış adresimi göster" data-en="Show my exit address"></button><p id="exit-result" class="status" role="status" aria-live="polite"></p></section>
+<nav class="connection-links"><button id="containers" type="button" class="link" data-tr="Konteynerler →" data-en="Containers →"></button><button id="controls" type="button" class="link" hidden data-tr="Kuytu denetimleri →" data-en="Kuytu controls →"></button></nav>
+</main></body></html>

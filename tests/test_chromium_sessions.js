@@ -35,7 +35,7 @@ function pickleString(value) {
 }
 function pickleString16(value) {
   const b = Buffer.from(value, "utf16le");
-  return Buffer.concat([i32(b.length), pad4(b)]);
+  return Buffer.concat([i32(value.length), pad4(b)]);
 }
 function pickle(payload) {
   return Buffer.concat([u32(payload.length), payload]);

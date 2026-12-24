@@ -224,17 +224,13 @@ export async function decryptLinuxChromiumSessionCommand(encryptedValue, aesKey)
 }
 
 export function chromiumSameSiteToGecko(value) {
-  // Chromium: 0=unspecified, 1=None, 2=Lax, 3=Strict.
-  // Gecko nsICookie: 0=None, 1=Lax, 2=Strict, 256=Unset.
-  switch (Number(value)) {
-    case 1: return 0;
-    case 2: return 1;
-    case 3: return 2;
-    default: return 256;
-  }
+  // The "samesite" column (DBCookieSameSite): -1=unspecified, 0=None, 1=Lax, 2=Strict.
+  // Gecko nsICookie uses the same numbers and 256 for unset.
+  const sameSite = Number(value);
+  return [0, 1, 2].includes(sameSite) ? sameSite : 256;
 }
 
-export function chromiumPartitionKeyToGecko(topFrameSiteKey, hasCrossSiteAncestor = false, getBaseDomain = host => host) {
+export function chromiumPartitionKeyToGecko(topFrameSiteKey, hasCrossSiteAncestor = false, getBaseDomain = host => host, cookieHost = "") {
   if (!topFrameSiteKey) return "";
   try {
     const site = new URL(topFrameSiteKey);
@@ -249,15 +245,22 @@ export function chromiumPartitionKeyToGecko(topFrameSiteKey, hasCrossSiteAncesto
     ) {
       return null;
     }
-    let baseDomain = site.hostname.toLowerCase().replace(/\.$/, "");
-    try {
-      baseDomain = getBaseDomain(baseDomain) || baseDomain;
-    } catch {
-      // IP literals and single-label hosts have no registrable eTLD+1.
-    }
+    const baseDomainOf = host => {
+      host = host.toLowerCase().replace(/^\.|\.$/g, "");
+      try {
+        return getBaseDomain(host) || host;
+      } catch {
+        // IP literals and single-label hosts have no registrable eTLD+1.
+        return host;
+      }
+    };
+    const baseDomain = baseDomainOf(site.hostname);
     if (!baseDomain || /[,()\s]/.test(baseDomain)) return null;
     const port = site.port ? `,${site.port}` : "";
-    return `(${site.protocol.slice(0, -1)},${baseDomain}${port}${hasCrossSiteAncestor ? ",f" : ""})`;
+    // Chromium sets the flag for every cross-site frame. Gecko marks only a frame of the
+    // top site itself that sits inside a page of another site.
+    const foreign = hasCrossSiteAncestor && baseDomainOf(cookieHost) === baseDomain;
+    return `(${site.protocol.slice(0, -1)},${baseDomain}${port}${foreign ? ",f" : ""})`;
   } catch {
     return null;
   }
@@ -265,6 +268,36 @@ export function chromiumPartitionKeyToGecko(topFrameSiteKey, hasCrossSiteAncesto
 
 function cookieSameSite(value) {
   return chromiumSameSiteToGecko(value);
+}
+
+/**
+ * Once a day Firefox deletes the cookies of sites on its tracker list, large social networks
+ * among them, when the site was never used in this profile. That would undo the import, so a
+ * site that is in the history counts as used, for the usual 45 days.
+ */
+async function markVisitedSitesAsUsed(hosts) {
+  const { PlacesUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/PlacesUtils.sys.mjs"
+  );
+  const siteOf = host => {
+    try {
+      return Services.eTLD.getBaseDomainFromHost(host.replace(/^\./, ""));
+    } catch {
+      return null; // An IP address or a single-label host is not on the list.
+    }
+  };
+  const db = await PlacesUtils.promiseDBConnection();
+  const rows = await db.execute("SELECT DISTINCT host FROM moz_origins");
+  const visited = new Set(rows.map(row => siteOf(row.getResultByName("host"))));
+  const until = Date.now() + Services.prefs.getIntPref("privacy.userInteraction.expiration", 3888000) * 1000;
+  const { ALLOW_ACTION, EXPIRE_TIME, UNKNOWN_ACTION } = Services.perms;
+  for (const site of new Set([...hosts].map(siteOf))) {
+    if (!site || !visited.has(site)) continue;
+    const principal = Services.scriptSecurityManager.createContentPrincipalFromOrigin(`https://${site}`);
+    if (Services.perms.testExactPermissionFromPrincipal(principal, "storageAccessAPI") === UNKNOWN_ACTION) {
+      Services.perms.addFromPrincipal(principal, "storageAccessAPI", ALLOW_ACTION, EXPIRE_TIME, until);
+    }
+  }
 }
 
 /**
@@ -287,11 +320,15 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
   let partitioned = 0;
   let partitionedImported = 0;
   let partitionedSkipped = 0;
+  let expired = 0;
+  const hosts = new Set();
 
   try {
     database = await Sqlite.openConnection({
       path: databasePath,
       readOnly: true,
+      // A running browser keeps its databases locked.
+      ignoreLockingMode: true,
       sharedMemoryCache: false,
     });
     const schema = await database.execute("PRAGMA table_info(cookies)");
@@ -329,7 +366,8 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
         ? chromiumPartitionKeyToGecko(
             topFrameSiteKey,
             Boolean(row.getResultByName("has_cross_site_ancestor")),
-            host => Services.eTLD.getBaseDomainFromHost(host)
+            host => Services.eTLD.getBaseDomainFromHost(host),
+            String(row.getResultByName("host_key"))
           )
         : "";
       if (isPartitioned) partitioned++;
@@ -358,8 +396,10 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
 
       const expiresUtc = row.getResultByName("expires_utc") || "0";
       const isSession = String(expiresUtc) === "0";
-      const expiry = isSession ? 0 : chromiumCookieExpiryToUnixMilliseconds(expiresUtc);
+      // Gecko drops a session cookie too when its expiry has passed.
+      const expiry = isSession ? Number.MAX_SAFE_INTEGER : chromiumCookieExpiryToUnixMilliseconds(expiresUtc);
       if (!isSession && expiry <= Date.now()) {
+        expired++;
         skip();
         continue;
       }
@@ -389,6 +429,7 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
           continue;
         }
         imported++;
+        hosts.add(host);
         if (isPartitioned) partitionedImported++;
       } catch {
         skip();
@@ -398,7 +439,8 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
     if (database) await database.close();
   }
 
-  return { imported, skipped, partitioned, partitionedImported, partitionedSkipped };
+  await markVisitedSitesAsUsed(hosts);
+  return { imported, skipped, expired, partitioned, partitionedImported, partitionedSkipped };
 }
 
 
@@ -420,6 +462,8 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
     database = await Sqlite.openConnection({
       path: databasePath,
       readOnly: true,
+      // A running browser keeps its databases locked.
+      ignoreLockingMode: true,
       sharedMemoryCache: false,
     });
     const schema = await database.execute("PRAGMA table_info(logins)");

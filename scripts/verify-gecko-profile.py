@@ -147,16 +147,17 @@ def main() -> int:
           "new-tab CSP blocks remote scripts and plugin objects")
     check("https://tr.wikipedia.org" in manifest.get("content_security_policy", ""),
           "Wikipedia suggestions are permitted by the declared CSP")
-    for name in ("newtab.html", "newtab.css", "newtab.js"):
+    for name in ("newtab.html", "newtab.css", "newtab.js", "artwork.js", "background.js", "site-icons.js", "site-icons-api.js",
+                 "site-icons-api.json", "github.svg", "first-painting.jpg"):
         check((extension_dir / name).is_file(), f"new-tab asset exists: {name}")
     newtab_css = (extension_dir / "newtab.css").read_text(encoding="utf-8")
     check(css_braces_are_balanced(newtab_css), "new-tab stylesheet has balanced blocks")
     newtab_html = (extension_dir / "newtab.html").read_text(encoding="utf-8")
     html_contract = NewTabHTMLContract()
     html_contract.feed(newtab_html)
-    check(html_contract.script_sources == ["newtab.js"]
+    check(html_contract.script_sources == ["artwork.js", "newtab.js"]
           and not html_contract.remote_scripts and html_contract.inline_scripts == 0,
-          "new-tab document loads only its local script without inline or remote script sources")
+          "new-tab document loads only its local scripts without inline or remote script sources")
     newtab_js = (extension_dir / "newtab.js").read_text(encoding="utf-8")
     check("browser.search.search" in newtab_js and "browser.storage.local" in newtab_js,
           "new-tab uses the active browser search engine and profile-local storage")

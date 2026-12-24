@@ -1,0 +1,32 @@
+diff --git a/toolkit/components/extensions/ProxyChannelFilter.sys.mjs b/toolkit/components/extensions/ProxyChannelFilter.sys.mjs
+--- a/toolkit/components/extensions/ProxyChannelFilter.sys.mjs
++++ b/toolkit/components/extensions/ProxyChannelFilter.sys.mjs
+@@ -383,7 +383,12 @@ export class ProxyChannelFilter {
+ 
+       let browserData = { tabId: -1, windowId: -1 };
+       if (XULElement.isInstance(wrapper.browserElement)) {
+-        browserData = lazy.tabTracker.getBrowserData(wrapper.browserElement);
++        try {
++          browserData = lazy.tabTracker.getBrowserData(wrapper.browserElement);
++        } catch (e) {
++          // Kuytu: a page can still send a beacon while its window closes. A
++          // closed window has no tab ID, but the add-on must see the request.
++        }
+       }
+ 
+       let { filter, extension } = this;
+@@ -430,6 +435,14 @@ export class ProxyChannelFilter {
+         );
+       }
+     } catch (e) {
++      // Kuytu: a request that its panel could not route must not go out directly.
++      if (this.extension.id === "kuytu@kuytu.local") {
++        proxyInfo = ProxyInfoData.createProxyInfoFromData(
++          this.extension.policy,
++          [{ type: "http", host: "127.0.0.1", port: 1 }, null],
++          null
++        );
++      }
+       // We need to normalize errors to dispatch them to the extension handler.  If
+       // we have not started up yet, we'll just log those to the console.
+       if (!this.context) {

@@ -7,10 +7,11 @@
   <title>Yeni Sekme — Kuytu</title>
   <link rel="search" type="application/opensearchdescription+xml" title="Wikipedia (Türkçe)" href="wikipedia-opensearch.xml">
   <link rel="stylesheet" href="newtab.css">
+  <script src="artwork.js" defer></script>
   <script src="newtab.js" defer></script>
 </head>
 <body>
-  <img id="artwork-image" class="artwork-backdrop" alt="" aria-hidden="true">
+  <img id="artwork-image" class="artwork-backdrop" alt="" aria-hidden="true" decoding="sync">
   <main class="shell">
     <header id="topbar" class="topbar">
       <button id="artwork-fullscreen" class="quiet-button" type="button" hidden>Tam ekran</button>
@@ -50,19 +51,20 @@
     <section id="editor" class="editor" hidden aria-labelledby="editor-title">
       <div class="appearance-settings">
         <h2>Yeni sekme görünümü</h2>
+        <div class="artwork-preferences">
+          <label>Arama çubuğu
+            <select id="search-position">
+              <option value="top">En üstte</option>
+              <option value="middle">Ortada</option>
+              <option value="bottom">En altta</option>
+              <option value="off">Gizle</option>
+            </select>
+          </label>
+        </div>
         <div id="parts" class="parts" role="group" aria-label="Görünüm seçenekleri">
-          <label><input type="checkbox" value="search"> Arama</label>
           <label><input type="checkbox" value="shortcuts"> Hızlı erişim</label>
           <label><input type="checkbox" value="bookmarks"> Yer imleri</label>
           <label><input type="checkbox" value="dim"> Arka plan görselini karart</label>
-        </div>
-        <div class="artwork-preferences">
-          <label>Arama çubuğunun yeri
-            <select id="search-position">
-              <option value="top">En üstte</option>
-              <option value="bottom">En altta</option>
-            </select>
-          </label>
         </div>
         <label class="appearance-toggle" for="artwork-enabled">
           <input id="artwork-enabled" type="checkbox">

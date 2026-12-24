@@ -32,3 +32,11 @@
     }
   }
 }
+
+/* The page that asks for a tab of the split view: neutral instead of violet. */
+@-moz-document url("about:opentabs") {
+  @media not (prefers-contrast) {
+    :root, body { background: light-dark(#ebebed, #161617) !important; }
+    .sticky-header { background: light-dark(#ebebed, #161617) !important; }
+  }
+}

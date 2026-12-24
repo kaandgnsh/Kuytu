@@ -77,37 +77,24 @@ install -m 755 "$repo_root/scripts/gecko-run.sh" "$runtime/scripts/gecko-run.sh"
 cat > "$bin_dir/kuytu" <<EOF
 #!/usr/bin/env bash
 export KUYTU_FIREFOX_BIN="$app_dir/firefox"
+export KUYTU_LAUNCHER="$bin_dir/kuytu"
 exec /bin/bash "$runtime/scripts/gecko-run.sh" "\$@"
 EOF
 chmod 755 "$bin_dir/kuytu"
 
-write_desktop() {
-  local file="$1" name="$2" args="$3" comment="$4"
-  cat > "$applications/$file" <<EOF
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=$name
-GenericName=Web Browser
-Comment=$comment
-Exec="$bin_dir/kuytu" $args %U
-Icon=kuytu
-Terminal=false
-Categories=Network;WebBrowser;
-MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
-StartupNotify=true
-StartupWMClass=kuytu
-EOF
-}
-
-write_desktop "kuytu.desktop" "Kuytu" "--mode normal" "Günlük gezinme profili"
-write_desktop "kuytu-strict.desktop" "Kuytu — Sıkı" "--mode strict" "Ayrı ve daha katı gizlilik profili"
-write_desktop "kuytu-pentest.desktop" "Kuytu — Pentest" "--mode pentest" "Yetkili güvenlik testleri için ayrı profil"
-write_desktop "kuytu-private.desktop" "Kuytu — Gizli" "--private" "Kapanınca geçici profili silinen gizli oturum"
+desktop="$(<"$repo_root/packaging/kuytu.desktop")"
+desktop="${desktop//@EXEC@/"\"$bin_dir/kuytu\""}"
+printf '%s\n' "${desktop//@ICON@/kuytu}" > "$applications/kuytu.desktop"
+# Up to 0.4, each mode was an application of its own. Remove only the files this installer wrote.
+for mode in strict pentest private; do
+  if grep -qF "Exec=\"$bin_dir/kuytu\" --" "$applications/kuytu-$mode.desktop" 2>/dev/null; then
+    rm -f -- "$applications/kuytu-$mode.desktop"
+  fi
+done
 
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$applications" || true
 fi
-printf 'Kuytu, Sıkı, Pentest ve Gizli başlatıcıları kuruldu.\n'
+printf 'Kuytu uygulama menüsüne eklendi; Sıkı, Pentest ve Gizli oturum simgenin sağ tık menüsünde.\n'
 printf 'Komut: %s/kuytu\n' "$bin_dir"
 printf 'Profiller: %s/kuytu/profiles/\n' "${XDG_CONFIG_HOME:-${HOME}/.config}"

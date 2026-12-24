@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kuytu</title><link rel="stylesheet" href="styles.css"><script defer src="popup.js"></script></head>
+<title>Kuytu</title><link rel="stylesheet" href="styles.css"><script defer src="../containers.js"></script><script defer src="../connection.js"></script><script defer src="popup.js"></script></head>
 <body class="popup"><header><div><b class="brand">Kuytu</b><small data-i18n="subtitle">Gizlilik ve yönlendirme merkezi</small></div><button id="lang" class="small">EN</button></header>
 <main>
+<section class="card"><div class="connection-state" id="connection"><img id="connection-icon" alt="" width="28" height="28"><div><b id="connection-title"></b><small id="connection-text"></small></div></div>
+<button id="connection-open" class="full" type="button" data-i18n="connectionOpen">Bağlan veya bağlantıyı kes</button></section>
 <section class="card" id="workspaces-card" hidden><h2 data-i18n="workspaces">Çalışma alanları</h2>
 <ul id="workspaces" class="workspaces"></ul>
 <form id="workspace-form" class="workspace-form"><input id="workspace-name" type="text" maxlength="48" required data-i18n-placeholder="workspaceName" placeholder="Yeni alan adı"><button class="primary" type="submit" data-i18n="workspaceAdd">Ekle</button></form>
