@@ -40,7 +40,9 @@ class UiControlTests(unittest.TestCase):
         pages = [*UI.glob("*.html"), ROOT / "gecko" / "newtab" / "newtab.html"]
         for page in pages:
             html = page.read_text(encoding="utf-8")
-            script = page.with_suffix(".js").read_text(encoding="utf-8")
+            script = "".join(
+                (page.parent / name).read_text(encoding="utf-8") for name in re.findall(r'<script\b[^>]*\bsrc="([^":]+)"', html)
+            )
             for tag in re.findall(r"<button\b[^>]*>", html):
                 name = re.search(r'\bid="([^"]+)"', tag)
                 if not name or 'type="submit"' in tag:

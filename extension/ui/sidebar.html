@@ -7,53 +7,129 @@
   <link rel="stylesheet" href="styles.css">
   <script defer src="tools_en.js"></script>
   <script defer src="findings_tr.js"></script>
+  <script defer src="decoder.js"></script>
+  <script defer src="site.js"></script>
   <script defer src="sidebar.js"></script>
 </head>
 <body class="workspace">
-  <header class="topbar">
-    <div>
-      <div class="brand">Kuytu</div>
-      <small data-i18n="subtitle">Yerel trafik ve güvenlik çalışma alanı</small>
-    </div>
-    <div class="header-actions">
-      <span id="daemon-state" class="connection" role="status" data-i18n="connecting">Bağlanıyor…</span>
-      <button id="lang" class="small" type="button" aria-label="Dil değiştir">EN</button>
-    </div>
-  </header>
-
   <nav class="toolbar" aria-label="Panel araçları">
-    <button id="tab-traffic" class="nav-button active" type="button" data-i18n="traffic">Trafik</button>
-    <button id="tab-findings" class="nav-button" type="button" data-i18n="findings">Bulgular</button>
-    <button id="tab-repeater" class="nav-button" type="button" data-i18n="repeater">Repeater</button>
-    <button id="tab-scanner" class="nav-button" type="button" data-i18n="scanCenter">Tarama</button>
+    <button id="tab-site" class="nav-button active" type="button" data-i18n="siteTab">Bu site</button>
+    <button id="tab-traffic" class="nav-button pentest-only" type="button" data-i18n="traffic">Trafik</button>
+    <button id="tab-findings" class="nav-button pentest-only" type="button" data-i18n="findings">Bulgular</button>
+    <button id="tab-repeater" class="nav-button pentest-only" type="button" data-i18n="repeater">Repeater</button>
+    <button id="tab-scanner" class="nav-button pentest-only" type="button" data-i18n="scanCenter">Tarama</button>
+    <button id="tab-decoder" class="nav-button" type="button" data-i18n="decoderTab">Çözücü</button>
     <button id="tab-tools" class="nav-button" type="button" data-i18n="toolsTab">Araçlar</button>
-    <button id="refresh" class="icon-button" type="button" data-i18n="refresh">Yenile</button>
   </nav>
-
-  <section class="panel setup" aria-labelledby="setup-title">
-    <h2 id="setup-title" data-i18n="setupTitle">Hazırlık</h2>
-    <p id="setup-mode" data-i18n="setupOther" hidden>Yakalama, Repeater ve tarama Pentest kipinde çalışır. Araçlar sekmesi her kipte çalışır.</p>
-    <ul id="setup-steps" class="setup-steps" hidden>
-      <li id="step-scope" data-i18n="stepScope">İzinli hedefler</li>
-      <li id="step-engagement" data-i18n="stepEngagement">Yetki kaydı</li>
-      <li id="step-capture" data-i18n="stepCapture">Trafik yakalama</li>
-      <li id="step-certificate" data-i18n="stepCertificate">HTTPS sertifikası</li>
-    </ul>
-    <div class="setup-actions">
-      <button id="open-pentest" class="primary" type="button" data-i18n="openPentest" hidden>Pentest kipini aç</button>
-      <button id="open-scope" class="secondary" type="button" data-i18n="openScope" hidden>Ayarla</button>
-      <button id="toggle-capture" class="primary" type="button" data-i18n="startCapture" hidden>Yakalamayı başlat</button>
-    </div>
-  </section>
-
-  <section class="stats">
-    <div><strong id="total">0</strong><small data-i18n="requests">İstek</small></div>
-    <div><strong id="blocked">0</strong><small data-i18n="blocked">Engel</small></div>
-    <div><strong id="finding-total">0</strong><small data-i18n="findings">Bulgu</small></div>
-  </section>
+  <p id="daemon-state" class="connection" role="status" hidden></p>
 
   <main>
-    <section id="traffic-pane">
+    <section id="site-pane">
+      <p id="site-empty" class="empty" data-i18n="siteNotWeb" hidden>Bu sekmede bir web sitesi yok. Bir site aç; inceleme kendiliğinden başlar.</p>
+      <div id="site-content" hidden>
+        <div class="section-head">
+          <div><h1 id="site-host"></h1><p id="site-summary"></p></div>
+          <button id="site-refresh" class="small secondary" type="button" data-i18n="siteRefresh">Yenile</button>
+        </div>
+        <div id="site-reload-row" class="panel" hidden>
+          <p data-i18n="siteReload">Bu sayfa, panel onu izlemeden açılmış. Bağlantı ve başlıkları görmek için sayfayı yenile.</p>
+          <button id="site-reload" class="secondary full" type="button" data-i18n="siteReloadButton">Sayfayı yenile</button>
+        </div>
+        <p id="site-note" class="scope-hint" role="status" hidden></p>
+        <section id="site-ready" class="panel" hidden>
+          <h2 data-i18n="readyTitle">Bu site test edilebilir</h2>
+          <div class="finding-actions">
+            <button id="ready-traffic" class="small primary" type="button" data-i18n="readyTraffic">Trafiğini gör</button>
+            <button id="ready-repeater" class="small secondary" type="button" data-i18n="readyRepeater">Repeater’da aç</button>
+            <button id="ready-scan" class="small secondary" type="button" data-i18n="readyScan">Tara</button>
+          </div>
+        </section>
+        <details id="prepare-box" class="panel site-section" hidden>
+          <summary data-i18n="prepareTitle">Bu siteyi test et</summary>
+          <form id="prepare">
+            <p id="prepare-hint" class="privacy-note"></p>
+            <label class="field-label" for="prepare-basis" data-i18n="prepareBasis">Yetkin nereden geliyor?</label>
+            <select id="prepare-basis">
+              <option value="own" data-i18n="basis_own">Site benim</option>
+              <option value="written" data-i18n="basis_written">Yazılı iznim var</option>
+              <option value="bounty" data-i18n="basis_bounty">Hata ödül programı</option>
+              <option value="practice" data-i18n="basis_practice">Alıştırma veya CTF</option>
+            </select>
+            <div id="prepare-who-row" hidden>
+              <label class="field-label" for="prepare-who" data-i18n="prepareWho">İzni veren kişi, kurum veya program</label>
+              <input id="prepare-who" type="text" maxlength="120" autocomplete="off">
+            </div>
+            <label class="access-role"><input id="prepare-confirm" type="checkbox"><span data-i18n="prepareConfirm">Bu siteyi test etme yetkim var.</span></label>
+            <button id="prepare-start" class="primary full" type="submit" data-i18n="prepareButton">Hazırla ve başla</button>
+            <p id="prepare-status" class="message" role="status" aria-live="polite"></p>
+          </form>
+        </details>
+        <section id="site-pentest" class="panel" hidden>
+          <p data-i18n="pentestIntro">Trafik yakalama, Repeater ve taramalar ayrı profilli Pentest kipinde çalışır.</p>
+          <button id="open-pentest" class="secondary full" type="button" data-i18n="pentestOpen">Bu sayfayı Pentest kipinde aç</button>
+        </section>
+        <div id="site-details">
+          <h2 class="site-title"><span data-i18n="siteProblems">Sorunlar ve öneriler</span><span id="site-problems-count" class="count"></span></h2>
+          <div id="site-problems" class="entry-list" aria-live="polite"></div>
+          <details class="panel site-section" open>
+            <summary><span data-i18n="siteTechnologies">Kullanılan yazılımlar</span><span id="site-technologies-count" class="count"></span></summary>
+            <div id="site-technologies" class="site-list"></div>
+          </details>
+          <details class="panel site-section">
+            <summary><span data-i18n="siteCalls">Sayfanın çağırdığı adresler</span><span id="site-calls-count" class="count"></span></summary>
+            <p id="site-calls-hint" class="privacy-note"></p>
+            <div id="site-calls" class="site-list"></div>
+          </details>
+          <details class="panel site-section">
+            <summary><span data-i18n="siteSource">Kaynaktaki ipuçları</span><span id="site-source-count" class="count"></span></summary>
+            <div id="site-source" class="site-list"></div>
+          </details>
+          <details class="panel site-section">
+            <summary><span data-i18n="siteCookies">Çerezler</span><span id="site-cookies-count" class="count"></span></summary>
+            <div id="site-cookies" class="site-list"></div>
+          </details>
+          <details class="panel site-section">
+            <summary><span data-i18n="siteHosts">Bağlandığı sunucular</span><span id="site-hosts-count" class="count"></span></summary>
+            <div id="site-hosts" class="site-list"></div>
+          </details>
+          <section class="panel">
+            <h2 data-i18n="siteLookup">Başka yerde ara</h2>
+            <p id="site-lookup-hint" class="privacy-note"></p>
+            <div id="site-lookup" class="finding-actions"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="decoder-pane" hidden>
+      <div class="section-head"><div>
+        <h1 data-i18n="decoderTitle">Çözücü</h1>
+        <p data-i18n="decoderHint">Metni yapıştır; Base64, hex, URL, JWT, HTML, Unicode, ikili ve sıkıştırılmış veriyi kendisi tanır. Metin bu bilgisayardan çıkmaz.</p>
+      </div></div>
+      <label class="field-label" for="decoder-input" data-i18n="decoderInput">Metin</label>
+      <textarea id="decoder-input" rows="5" maxlength="1048576" spellcheck="false"></textarea>
+      <h2 class="site-title" data-i18n="decoderResults">Çözülmüş hâli</h2>
+      <div id="decoder-results" class="entry-list" aria-live="polite"></div>
+      <details class="panel site-section">
+        <summary data-i18n="decoderEncode">Kodla ve özetini al</summary>
+        <div id="decoder-encoded" class="entry-list"></div>
+      </details>
+    </section>
+
+    <section id="traffic-pane" hidden>
+      <section class="panel setup" aria-labelledby="setup-title">
+        <h2 id="setup-title" data-i18n="setupTitle">Hazırlık</h2>
+        <ul id="setup-steps" class="setup-steps">
+          <li id="step-scope" data-i18n="stepScope">İzinli hedefler</li>
+          <li id="step-engagement" data-i18n="stepEngagement">Yetki kaydı</li>
+          <li id="step-capture" data-i18n="stepCapture">Trafik yakalama</li>
+          <li id="step-certificate" data-i18n="stepCertificate">HTTPS sertifikası</li>
+        </ul>
+        <div class="setup-actions">
+          <button id="open-scope" class="secondary" type="button" data-i18n="openScope">Ayarla</button>
+          <button id="toggle-capture" class="primary" type="button" data-i18n="startCapture">Yakalamayı başlat</button>
+        </div>
+      </section>
       <div class="section-head">
         <div>
           <h1 data-i18n="trafficTitle">Yakalanan HTTP trafiği</h1>
@@ -64,6 +140,11 @@
           <button id="export-warc" class="secondary" type="button" data-i18n="exportWarc">WARC indir</button>
         </div>
       </div>
+      <div class="traffic-filter">
+        <input id="traffic-search" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="trafficSearch" placeholder="Ara: adres, yöntem veya durum">
+        <label class="access-role"><input id="traffic-hide-static" type="checkbox" checked><span data-i18n="trafficHideStatic">Görsel, yazı tipi ve stil dosyalarını gizle</span></label>
+      </div>
+      <p id="traffic-count" class="privacy-note" role="status"></p>
       <div id="flows" class="entry-list" aria-live="polite">
         <p class="empty" data-i18n="loading">Yükleniyor…</p>
       </div>
@@ -73,6 +154,10 @@
         <div class="detail-heading">
           <div><h2 id="flow-title">HTTP isteği</h2><p id="flow-meta" class="muted"></p></div>
           <button id="close-detail" class="small" type="button" data-i18n="close">Kapat</button>
+        </div>
+        <div class="finding-actions">
+          <button id="flow-repeater" class="small primary" type="button" data-i18n="sendToRepeater">Repeater’a gönder</button>
+          <button id="flow-curl" class="small secondary" type="button" data-i18n="copyCurl">cURL olarak kopyala</button>
         </div>
         <div class="detail-grid">
           <div><h3 data-i18n="requestHeaders">İstek başlıkları</h3><pre id="request-headers"></pre></div>
@@ -176,8 +261,8 @@
           </select>
           <label class="field-label" for="repeater-url" data-i18n="targetUrl">Hedef URL</label>
           <input id="repeater-url" type="text" maxlength="8192" spellcheck="false" placeholder="https://authorized.example/api/health">
-          <label class="field-label" for="repeater-headers" data-i18n="requestHeadersJson">İstek başlıkları (JSON)</label>
-          <textarea id="repeater-headers" rows="4" spellcheck="false">{}</textarea>
+          <label class="field-label" for="repeater-headers" data-i18n="requestHeadersLines">İstek başlıkları (satır başına Ad: değer)</label>
+          <textarea id="repeater-headers" rows="4" spellcheck="false" placeholder="Accept: application/json"></textarea>
           <label class="field-label" for="repeater-request-body" data-i18n="requestBodyLabel">İstek gövdesi</label>
           <textarea id="repeater-request-body" rows="5" maxlength="262144" spellcheck="false" placeholder="JSON, form veya metin gövdesi"></textarea>
           <button id="send-repeater" class="primary full" type="button" data-i18n="sendRequest" disabled>İsteği gönder</button>
@@ -203,17 +288,21 @@
       <div class="panel scan-panel">
         <p id="tools-platform" class="scope-hint">Dağıtım algılanıyor…</p>
         <div id="tools-list" class="entry-list" aria-live="polite"></div>
-        <button id="tools-install-plan" class="secondary full" type="button">Seçili eksik araçlar için kurulum komutu oluştur</button>
-        <pre id="tools-install-command" hidden></pre>
-        <button id="tools-install-copy" class="secondary full" type="button" hidden>Kurulum komutunu kopyala</button>
+        <details id="tools-missing-group" class="site-section" hidden>
+          <summary id="tools-missing-title"></summary>
+          <div id="tools-missing" class="entry-list"></div>
+          <button id="tools-install-plan" class="secondary full" type="button">Seçili eksik araçlar için kurulum komutu oluştur</button>
+          <pre id="tools-install-command" hidden></pre>
+          <button id="tools-install-copy" class="secondary full" type="button" hidden>Kurulum komutunu kopyala</button>
+        </details>
       </div>
       <div class="panel scan-panel">
         <h2>Alıştırma hedefleri</h2>
         <p class="privacy-note">Bilerek açık bırakılmış uygulamalar; bu bilgisayarda, internete kapalı ağda çalışır. Yalnızca sen başlatınca çalışır, tarayıcı kapanınca durur.</p>
         <div id="lab-targets" class="entry-list" aria-live="polite"></div>
       </div>
-      <div class="panel scan-panel">
-        <h2>İzole Laboratuvar Ağı</h2>
+      <details class="panel site-section">
+        <summary>İzole Laboratuvar Ağı</summary>
         <p class="privacy-note">Alıştırma hedefleri bu ağda çalışır; ağın internete çıkışı yoktur (<code>--internal</code>). Kuytu etiketi taşımayan ağlara dokunmaz.</p>
         <p id="lab-network-status" class="scope-hint" role="status" aria-live="polite">Laboratuvar ağı durumu denetleniyor…</p>
         <button id="lab-network-refresh" class="secondary full" type="button">Durumu yenile</button>
@@ -226,18 +315,18 @@
           <p id="lab-environment-status" class="scope-hint" role="status" aria-live="polite">Henüz denetlenmedi.</p>
           <ul id="lab-environment-warnings" class="privacy-note" hidden></ul>
         </div>
-      </div>
-      <div class="panel scan-panel">
-        <h2>Kali / BlackArch SSH Bağlantısı</h2>
+      </details>
+      <details class="panel site-section">
+        <summary>Kali / BlackArch SSH Bağlantısı</summary>
         <p class="privacy-note">Yerel ~/.ssh/config içindeki host takma adını kullanır. Host anahtarı doğrulaması zorunludur; parola veya özel anahtar Kuytu'ya kaydedilmez. Bu işlem yalnızca dağıtım ve kurulu araç envanterini okur, araç çalıştırmaz.</p>
         <label class="field-label" for="security-ssh-alias">SSH host takma adı</label>
         <input id="security-ssh-alias" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="kali-lab">
         <button id="security-ssh-probe" class="secondary full" type="button">SSH ortamını denetle</button>
         <p id="security-ssh-result" class="privacy-note" role="status" aria-live="polite" hidden></p>
         <pre id="security-ssh-tools" hidden></pre>
-      </div>
-      <div class="panel scan-panel">
-        <h2>Araç Yardımcısı</h2>
+      </details>
+      <details class="panel site-section">
+        <summary>Araç Yardımcısı</summary>
         <p class="privacy-note">Araçlara özel kısa açıklama ve güvenli başlangıç örneği üretir. Komutlar yalnızca önizlenir; otomatik çalıştırma yoktur.</p>
         <label class="field-label" for="tool-assist-select">Araç</label>
         <select id="tool-assist-select">
@@ -261,9 +350,9 @@
         <pre id="tool-assist-command" hidden></pre>
         <button id="tool-assist-copy" class="secondary full" type="button" hidden>Komutu kopyala</button>
         <p id="tool-assist-warning" class="privacy-note" hidden></p>
-      </div>
-      <div class="panel scan-panel">
-        <h2>Hydra yardımcısı</h2>
+      </details>
+      <details class="panel site-section">
+        <summary>Hydra yardımcısı</summary>
         <p class="privacy-note">Yalnızca localhost / loopback laboratuvarları için komut önizlemesi üretir. Komut çalıştırılmaz; gerçek hesaplara veya harici hedeflere yönelik kullanım yoktur.</p>
         <label class="field-label" for="hydra-service">Protokol</label>
         <select id="hydra-service"><option value="ssh">SSH</option><option value="ftp">FTP</option><option value="http-get">HTTP GET</option><option value="http-post-form">HTTP POST form</option><option value="rdp">RDP</option><option value="smb">SMB</option></select>
@@ -272,10 +361,13 @@
         <button id="hydra-preview" class="secondary full" type="button">Komut önizlemesi oluştur</button>
         <pre id="hydra-command" hidden></pre>
         <button id="hydra-copy" class="secondary full" type="button" hidden>Komutu kopyala</button>
-      </div>
+      </details>
     </section>
     <p id="message" class="message" role="status" aria-live="polite"></p>
   </main>
-  <footer data-i18n="footer">Yerel çalışma alanı • Veriler bu cihazda tutulur</footer>
+  <footer>
+    <span data-i18n="footer">Veriler bu bilgisayarda kalır.</span>
+    <button id="lang" class="small" type="button" aria-label="Dil değiştir">EN</button>
+  </footer>
 </body>
 </html>

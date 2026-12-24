@@ -1238,7 +1238,9 @@ class KuytuDaemon:
 
     # ---- Capture DB queries ----
 
-    def list_flows(self, limit: int = 100, host: str | None = None, offset: int = 0) -> dict[str, Any]:
+    def list_flows(
+        self, limit: int = 100, host: str | None = None, offset: int = 0, search: str = "", hide_static: bool = False
+    ) -> dict[str, Any]:
         limit = max(1, min(int(limit), 500))
         offset = max(0, int(offset))
         columns = (
@@ -1246,20 +1248,29 @@ class KuytuDaemon:
             "status_code, content_type, req_body_len AS req_size, resp_body_len AS resp_size, "
             "tls_json, in_scope, blocked, block_reason, context, container"
         )
+        clauses: list[str] = []
+        values: list[Any] = []
+        if host:
+            clauses.append("(host = ? OR host LIKE ?)")
+            values += [host, f"%.{host}"]
+        for word in search.split():
+            # Each word must occur in the method, the status or the address.
+            clauses.append("instr(lower(method || ' ' || ifnull(status_code, '') || ' ' || host || path), lower(?))")
+            values.append(word)
+        if hide_static:
+            clauses.append(
+                "NOT (ifnull(content_type, '') LIKE 'image/%' OR ifnull(content_type, '') LIKE 'font/%'"
+                " OR ifnull(content_type, '') LIKE 'video/%' OR ifnull(content_type, '') LIKE 'audio/%'"
+                " OR ifnull(content_type, '') LIKE 'text/css%')"
+            )
+        where = "WHERE " + " AND ".join(clauses) if clauses else ""
         conn = sqlite3.connect(str(self.capture_db))
         conn.row_factory = sqlite3.Row
         try:
-            if host:
-                rows = conn.execute(
-                    f"SELECT {columns} FROM flows WHERE host = ? OR host LIKE ? ORDER BY ts DESC LIMIT ? OFFSET ?",
-                    (host, f"%.{host}", limit, offset),
-                ).fetchall()
-            else:
-                rows = conn.execute(
-                    f"SELECT {columns} FROM flows ORDER BY ts DESC LIMIT ? OFFSET ?",
-                    (limit, offset),
-                ).fetchall()
-            total = conn.execute("SELECT COUNT(*) FROM flows").fetchone()[0]
+            rows = conn.execute(
+                f"SELECT {columns} FROM flows {where} ORDER BY ts DESC LIMIT ? OFFSET ?", (*values, limit, offset)
+            ).fetchall()
+            total = conn.execute(f"SELECT COUNT(*) FROM flows {where}", values).fetchone()[0]
         finally:
             conn.close()
         flows = []
@@ -2688,13 +2699,36 @@ class KuytuDaemon:
                 "warning": "Loopback-only command preview for an isolated lab; Kuytu never executes Hydra."}
 
     @staticmethod
-    def open_pentest() -> dict[str, Any]:
-        """Start the browser with its separate pentest profile."""
+    def page_check(url: str, headers: Any) -> dict[str, Any]:
+        """Check the headers of a page that the browser already loaded. Sends and stores nothing."""
+        pairs = headers if isinstance(headers, list) else []
+        findings = proxy_addon.analyze_security_headers(
+            {str(pair[0]): str(pair[1]) for pair in pairs if isinstance(pair, list) and len(pair) == 2},
+            urllib.parse.urlsplit(url).scheme == "https",
+        )
+        return {"findings": [
+            {"rule_id": rule, "severity": severity, "title": title, "detail": detail}
+            for rule, severity, title, detail in findings
+        ]}
+
+    @staticmethod
+    def hash_text(text: str) -> dict[str, str]:
+        data = text.encode("utf-8")
+        return {
+            label: hashlib.new(name, data, usedforsecurity=False).hexdigest()
+            for label, name in (("MD5", "md5"), ("SHA-1", "sha1"), ("SHA-256", "sha256"), ("SHA-512", "sha512"))
+        }
+
+    @staticmethod
+    def open_pentest(url: str = "") -> dict[str, Any]:
+        """Start the browser with its separate pentest profile, on the given page if there is one."""
+        if url and urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+            raise ValueError("Only http and https pages can be opened")
         launcher = os.environ.get("KUYTU_LAUNCHER", "")
         if not os.access(launcher, os.X_OK):
             raise RuntimeError("Open the pentest mode from the context menu of the Kuytu icon")
         subprocess.Popen(
-            [launcher, "--mode", "pentest"],
+            [launcher, "--mode", "pentest", *([url] if url else [])],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             start_new_session=True,
         )
@@ -2714,7 +2748,11 @@ class KuytuDaemon:
                 data = {"pong": True, "version": DAEMON_VERSION, "pid": os.getpid(), "time_utc": utc_now_iso(),
                         "mode": os.environ.get("KUYTU_MODE"), "profile_dir": os.environ.get("KUYTU_PROFILE")}
             elif cmd == "open_pentest":
-                data = self.open_pentest()
+                data = self.open_pentest(str(params.get("url") or ""))
+            elif cmd == "page_check":
+                data = self.page_check(str(params.get("url") or ""), params.get("headers"))
+            elif cmd == "hash_text":
+                data = self.hash_text(str(params.get("text") or ""))
             elif cmd == "power_status":
                 data = read_linux_power_status()
             elif cmd == "status":
@@ -2781,6 +2819,8 @@ class KuytuDaemon:
                     limit=int(params.get("limit", 100)),
                     host=params.get("host"),
                     offset=int(params.get("offset", 0)),
+                    search=str(params.get("search") or ""),
+                    hide_static=bool(params.get("hide_static", False)),
                 )
             elif cmd == "capture_get":
                 data = self.get_flow(str(params["flow_id"]), redact=bool(params.get("redact", False)))

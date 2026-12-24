@@ -74,6 +74,8 @@
 - [x] Content script mesaj sınırı sıkılaştırıldı: web içeriği daemon komutlarına ve güvenlik modu değişikliklerine erişemez; Node regresyon testi CI'a eklendi.
 - [x] Scan Center hedef/kanıt dizinleri kullanıcıya özel 0700 izinle saklanıyor.
 - [x] Yakalanan isteği gönderen konteynerin kaydı ve rollerle yetki testi.
+- [x] Açık sayfanın denetimi (Bu site) ve Çözücü; her kipte, hazırlık gerektirmeden.
+- [x] Tek adımda test hazırlığı; trafikte arama, isteği Repeater'a gönderme ve cURL olarak kopyalama.
 - [x] Dağıtım algılama ve paket adları gerçek Kali konteynerinde ve gerçek BlackArch deposunda doğrulandı (BlackArch kurulu bir makinede değil).
 - [x] Kuytu'nun başlattığı araçlarda çalışmayan kurulumu nedeniyle gösterme; Wireshark, Burp Suite ve ZAP'ı panelden açma. Sistem servislerini (ör. Greenbone) Kuytu yönetmez.
 - [x] Docker üzerinde Kuytu etiketli, `--internal` internet çıkışı olmayan laboratuvar ağı oluşturma/durum/kaldırma; yalnızca boş ve doğrulanmış Kuytu ağı kaldırılır.
@@ -158,6 +160,8 @@
 **Sızıntı testi (2026-12-24):** ayrı bir ağ alanında, kendi DNS, HTTP, HTTPS, QUIC ve STUN sunucularıyla. Doğrudan bir sekmede ateşlenen istek türleri (Normal profilde 47, Sıkı profilde 51; alt kaynaklar, işçiler, WebSocket, WebRTC, ön bağlantı, kaydetme, sayfa bilgisi, kaynak görüntüleme) vekil sunuculu konteynerde, gizli pencerede ve geri yüklenen sekmede denendi: vekil sunucuyu atlayan istek yok. Test üç hata buldu ve düzeltildi: OCSP sorguları, tarayıcı kapanırken giden son istek, her açılışta yeniden inen eklentiler. Test bilinen istek türlerini kapsar; bilinmeyen bir yolun olmadığını kanıtlamaz.
 
 **Yapay zekâ paneli (2026-12-24):** altı gerçek servis aynı anda açık; uydurma iki serviste açılır pencereyle oturum açma, geçişte sayfanın yeniden yüklenmemesi, panel ve tarayıcı kapanıp açılınca oturumun kalması; Ollama'da gerçek bir modelle sohbet, sayfa özetleme, durdurma, seçili metni sorma ve gizli pencerede ayrı sohbet. Gerçek hesaplarla oturum açılmadı; LM Studio ve llama.cpp denenmedi.
+
+**Güvenlik paneli (2026-12-24):** yerel bir alıştırma sayfasında ve example.com'da; Normal kipte sayfa denetimi, Çözücü ve seçili metni sağ tıkla çözme, sayfayı Pentest kipinde açma; boş bir Pentest profilinde tek adımda hazırlık (HTTP ve HTTPS, yeniden başlatmadan), izinsiz sitenin engellenmesi ve panelin bunu söylemesi, trafikte arama, isteği Repeater'a gönderip yineleme, İngilizce metinler. Kütüphane listesi elle tutulur ve sekiz kütüphaneyle sınırlıdır.
 
 **Ölçümler (2026-12-24, aynı bilgisayar ve oturum, 7 açılışın ortancası):**
 

@@ -696,6 +696,11 @@ async function rebuildContextMenus() {
       title: english ? 'Translate with an online service' : 'Çevrimiçi servisle çevir',
       contexts: ['page', 'selection']
     });
+    browser.contextMenus.create({
+      id: 'kuytu-decode',
+      title: english ? 'Decode in the security panel' : 'Güvenlik panelinde çöz',
+      contexts: ['selection']
+    });
     for (const [id, contexts, tr, en] of [
       ['google-page', ['page'], 'Sayfa: Google Çeviri', 'Page: Google Translate'],
       ['google-text', ['selection'], 'Seçim: Google Çeviri', 'Selection: Google Translate'],
@@ -716,6 +721,8 @@ browser.storage.onChanged.addListener((changes, area) => {
 for (const event of ['onCreated', 'onUpdated', 'onRemoved']) {
   browser.tabGroups[event].addListener(() => { void installArchiveContextMenus(); });
 }
+const siteInfo = KuytuSiteInfo.listen(browser);
+let textToDecode = null;
 browser.contextMenus.onClicked.addListener((info, tab) => {
   if (String(info.menuItemId).startsWith(GROUP_MENU_PREFIX)) {
     void openLinkInTabGroup(String(info.menuItemId).slice(GROUP_MENU_PREFIX.length), info.linkUrl, tab)
@@ -736,6 +743,13 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
   if (String(info.menuItemId).startsWith(TRANSLATE_MENU_PREFIX)) {
     const url = translationUrl(String(info.menuItemId).slice(TRANSLATE_MENU_PREFIX.length), info);
     void createRoutedTab(tab, url).catch(report);
+    return;
+  }
+  if (info.menuItemId === 'kuytu-decode') {
+    // An open panel gets the text now, a new one asks for it when it has loaded.
+    textToDecode = { windowId: tab.windowId, text: info.selectionText };
+    void browser.sidebarAction.open().catch(report);
+    void browser.runtime.sendMessage({ type: 'kuytu_decode', ...textToDecode }).catch(() => {});
     return;
   }
   if (info.menuItemId === 'kuytu-disposable') {
@@ -895,6 +909,13 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return workspaceTabs.add(msg.windowId, msg.name);
     case 'kuytu_workspace_remove':
       return workspaceTabs.remove(msg.id);
+    case 'kuytu_site_info':
+      return Promise.resolve(siteInfo.get(msg.tabId));
+    case 'kuytu_take_decode': {
+      const text = textToDecode?.windowId === msg.windowId ? textToDecode.text : '';
+      textToDecode = null;
+      return Promise.resolve(text);
+    }
     case 'kuytu_get_state':
       return Promise.resolve({ state: routingState, stats: runtimeStats });
     case 'kuytu_set_energy_saver':

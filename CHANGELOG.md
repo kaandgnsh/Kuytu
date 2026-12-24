@@ -9,6 +9,10 @@
 - While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
 
 ### Added
+- Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
+- Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
+- Test this site prepares the pentest mode in one step: allowed target, permission record, HTTPS certificate and capture.
+- A captured request goes to the Repeater or to the clipboard as cURL with one click. The traffic has a search and hides images, fonts and styles.
 - AI panel: several services stay open and signed in side by side, and a click on an icon changes between them. Any other service can be added by its address.
 - A model on this computer (Ollama, LM Studio or llama.cpp) as one of these services. It can read the open page, and nothing leaves the computer.
 - Downloads that Prism runs are in the download panel of the browser with progress, speed and remaining time, and can be paused, continued and cancelled there. Prism must allow it once in its own settings.
@@ -25,6 +29,7 @@
 - `scripts/measure-performance.py` measures the start, the session restore and the memory use.
 
 ### Changed
+- The security panel shows only the tabs that work in the current mode. The Repeater takes headers as lines, and installed tools come before the missing ones.
 - The import finds Firefox profiles in `~/.config/mozilla/firefox` too, and offers the profile in use first.
 - A scan target can be a host name or an IP address without `http://`.
 - The connection button of a private window shows in words whether Tor is on.

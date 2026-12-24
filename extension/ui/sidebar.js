@@ -2,32 +2,32 @@
 
 const TEXT = {
   tr: {
-    setupTitle:'Hazırlık',setupOther:'Yakalama, Repeater ve tarama Pentest kipinde çalışır. Araçlar sekmesi her kipte çalışır.',openPentest:'Pentest kipini aç',
+    setupTitle:'Hazırlık',
     openPentestFailed:'Pentest kipi açılamadı. Kuytu simgesine sağ tıklayıp Pentest kipini seç.',stepScope:'İzinli hedefler',stepEngagement:'Yetki kaydı',stepCapture:'Trafik yakalama',stepCertificate:'HTTPS sertifikası',
     stepDone:'tamam',stepMissing:'eksik',captureOn:'açık',captureOff:'kapalı',openScope:'Ayarla',startCapture:'Yakalamayı başlat',stopCapture:'Yakalamayı durdur',captureFailed:'Yakalama değiştirilemedi: {error}',
     captureConsentDenied:'Site etkinliği ve içerik izni verilmedi; yakalama başlamadı.',
-    subtitle:'Yerel trafik ve güvenlik çalışma alanı',connecting:'Bağlanıyor…',connected:'Daemon bağlı',offline:'Daemon bağlantısı yok',
-    traffic:'Trafik',toolsTab:'Araçlar',findings:'Bulgular',refresh:'Yenile',requests:'İstek',blocked:'Engel',
+    offline:'Kuytu’nun yardımcı programı çalışmıyor; araçlar ve başlık denetimi kapalı.',
+    traffic:'Trafik',toolsTab:'Araçlar',findings:'Bulgular',refresh:'Yenile',
     trafficTitle:'Yakalanan HTTP trafiği',trafficHint:'Yalnızca Kuytu yakalama proxy’sinden geçen istekler listelenir.',
     exportHar:'HAR indir',exportWarc:'WARC indir',loading:'Yükleniyor…',loadMore:'Daha fazla yükle',
     requestHeaders:'İstek başlıkları',responseHeaders:'Yanıt başlıkları',requestBody:'İstek gövdesi',responseBody:'Yanıt gövdesi',
     redactionNote:'Detaylar hassas başlıklar ve bilinen token biçimleri maskelenerek istenir.',
     findingsTitle:'Pasif güvenlik bulguları',findingsHint:'Bulgular, yakalama proxy’sinin gözlemlediği yanıtlardan üretilir; manuel doğrulama gerekir.',
     exportSarif:'SARIF indir',exportFindingsMd:'Markdown indir',exportFindingsJson:'JSON indir',exportFindingsHtml:'HTML indir',findingsExportReady:'Bulgular raporu indirme listesine eklendi.',
-    close:'Kapat',footer:'Yerel çalışma alanı • Veriler bu cihazda tutulur',
-    emptyTraffic:'Henüz yakalanmış trafik yok.',emptyFindings:'Henüz pasif bulgu yok.',
+    close:'Kapat',footer:'Veriler bu bilgisayarda kalır.',
+    emptyTraffic:'Gösterilecek istek yok. Yakalama açıkken izinli hedefteki bir sayfayı aç.',emptyFindings:'Henüz pasif bulgu yok.',
     loadError:'Veriler yüklenemedi: {error}',exportReady:'HAR dosyası indirme listesine eklendi.',
     warcReady:'WARC dosyası indirme listesine eklendi.',warcTooLarge:'WARC çıktısı {size} bayt ve panel yanıt sınırını aşıyor. Daha dar bir host filtresiyle dışa aktar.',
     exportError:'Dışa aktarma başarısız: {error}',detailError:'İstek ayrıntısı alınamadı: {error}',
     noBody:'Gövde yok veya metin olarak gösterilemiyor.',noHeaders:'Başlık yok.',
     markConfirmed:'Doğrulandı',markFalsePositive:'Yanlış pozitif',markFixed:'Giderildi',
     statusSaved:'Bulgu durumu güncellendi.',flowMeta:'{method} • HTTP {status} • {duration} ms • {time}',
-    proxyRunning:'Proxy çalışıyor • {port}',proxyStopped:'Proxy durduruldu',flowCount:'{count} kayıt gösteriliyor',
+    flowCount:'{count} kayıt gösteriliyor',
     severityHigh:'Yüksek',severityMedium:'Orta',severityLow:'Düşük',severityInfo:'Bilgi',
     repeater:'Repeater',repeaterTitle:'HTTP Repeater',repeaterHint:'İstek yalnızca Pentest kapsam listendeki hedeflere gönderilir. Yanıt varsayılan olarak redakte edilir.',
-    method:'Yöntem',targetUrl:'Hedef URL',requestHeadersJson:'İstek başlıkları (JSON)',requestBodyLabel:'İstek gövdesi',sendRequest:'İsteği gönder',
+    method:'Yöntem',targetUrl:'Hedef URL',requestHeadersLines:'İstek başlıkları (satır başına Ad: değer)',requestBodyLabel:'İstek gövdesi',sendRequest:'İsteği gönder',
     scopeRequired:'Pentest modunu aç, kapsam denetimini etkinleştir ve en az bir izinli hedef ekle.',scopeReady:'Kapsam etkin. İstek yalnızca izin listesine ve engelleme kurallarına göre gönderilir.',
-    invalidHeaders:'İstek başlıkları geçerli bir JSON nesnesi olmalı.',sending:'İstek gönderiliyor…',repeaterResponse:'Yanıt',
+    invalidHeaders:'Her başlık kendi satırında “Ad: değer” biçiminde olmalı.',sending:'İstek gönderiliyor…',repeaterResponse:'Yanıt',
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bayt',repeaterError:'Repeater isteği başarısız: {error}',
     repeaterRedacted:'Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. Kapsam denetimi olmadan istek gönderilemez.',engagementRequired:'Geçerli tarih aralığı olan bir yetkilendirme kaydı oluştur. Yetki dönemi dışında Repeater kapalıdır.',
     noRepeaterBody:'Yanıt gövdesi yok veya redaksiyon nedeniyle gösterilmiyor.',
@@ -59,32 +59,32 @@ const TEXT = {
     accessDenied:'Erişim reddedildi',accessServerError:'Sunucu hatası; sonuç belirsiz',accessEmpty:'bu sitede oturumu yok',accessSimilar:'%{percent} benzer'
   },
   en: {
-    setupTitle:'Setup',setupOther:'Capture, Repeater and scans work in Pentest mode. The Tools tab works in every mode.',openPentest:'Open Pentest mode',
+    setupTitle:'Setup',
     openPentestFailed:'Pentest mode did not open. Right-click the Kuytu icon and choose Pentest mode.',stepScope:'Allowed targets',stepEngagement:'Permission record',stepCapture:'Traffic capture',stepCertificate:'HTTPS certificate',
     stepDone:'done',stepMissing:'missing',captureOn:'on',captureOff:'off',openScope:'Set up',startCapture:'Start capture',stopCapture:'Stop capture',captureFailed:'The capture could not be changed: {error}',
     captureConsentDenied:'The site activity and content permission was not given; the capture did not start.',
-    subtitle:'Local traffic and security workspace',connecting:'Connecting…',connected:'Daemon connected',offline:'Daemon unavailable',
-    traffic:'Traffic',toolsTab:'Tools',findings:'Findings',refresh:'Refresh',requests:'Requests',blocked:'Blocked',
+    offline:'The helper program of Kuytu is not running; the tools and the header check are off.',
+    traffic:'Traffic',toolsTab:'Tools',findings:'Findings',refresh:'Refresh',
     trafficTitle:'Captured HTTP traffic',trafficHint:'Only requests passing through the Kuytu capture proxy are listed.',
     exportHar:'Download HAR',exportWarc:'Download WARC',loading:'Loading…',loadMore:'Load more',
     requestHeaders:'Request headers',responseHeaders:'Response headers',requestBody:'Request body',responseBody:'Response body',
     redactionNote:'Details are requested with sensitive headers and known token formats redacted.',
     findingsTitle:'Passive security findings',findingsHint:'Findings are generated from responses observed by the capture proxy and require manual verification.',
     exportSarif:'Download SARIF',exportFindingsMd:'Download Markdown',exportFindingsJson:'Download JSON',exportFindingsHtml:'Download HTML',findingsExportReady:'Findings report was added to downloads.',
-    close:'Close',footer:'Local workspace • Data stays on this device',
-    emptyTraffic:'No traffic captured yet.',emptyFindings:'No passive findings yet.',
+    close:'Close',footer:'The data stays on this computer.',
+    emptyTraffic:'No request to show. Open a page of an allowed target while the capture is on.',emptyFindings:'No passive findings yet.',
     loadError:'Could not load data: {error}',exportReady:'HAR file was added to downloads.',
     warcReady:'WARC file was added to downloads.',warcTooLarge:'WARC output is {size} bytes and exceeds the panel response limit. Export with a narrower host filter.',
     exportError:'Export failed: {error}',detailError:'Could not load request details: {error}',
     noBody:'No body or not displayable as text.',noHeaders:'No headers.',
     markConfirmed:'Confirmed',markFalsePositive:'False positive',markFixed:'Fixed',
     statusSaved:'Finding status updated.',flowMeta:'{method} • HTTP {status} • {duration} ms • {time}',
-    proxyRunning:'Proxy running • {port}',proxyStopped:'Proxy stopped',flowCount:'Showing {count} records',
+    flowCount:'Showing {count} records',
     severityHigh:'High',severityMedium:'Medium',severityLow:'Low',severityInfo:'Info',
     repeater:'Repeater',repeaterTitle:'HTTP Repeater',repeaterHint:'Requests can only target hosts in the active Pentest scope. Responses are redacted by default.',
-    method:'Method',targetUrl:'Target URL',requestHeadersJson:'Request headers (JSON)',requestBodyLabel:'Request body',sendRequest:'Send request',
+    method:'Method',targetUrl:'Target URL',requestHeadersLines:'Request headers (one Name: value per line)',requestBodyLabel:'Request body',sendRequest:'Send request',
     scopeRequired:'Switch to Pentest, enable scope enforcement and add at least one allowed target.',scopeReady:'Scope is active. Requests are checked against allow and deny rules.',
-    invalidHeaders:'Request headers must be a valid JSON object.',sending:'Sending request…',repeaterResponse:'Response',
+    invalidHeaders:'Write each header on its own line as “Name: value”.',sending:'Sending request…',repeaterResponse:'Response',
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bytes',repeaterError:'Repeater request failed: {error}',
     repeaterRedacted:'Response headers and known secrets are redacted. Requests cannot be sent without scope enforcement.',engagementRequired:'Create an authorization record with a current date range. Repeater stays disabled outside the approved period.',
     noRepeaterBody:'No response body or it is hidden by redaction.',
@@ -128,7 +128,7 @@ let certificateReady = false;
 let lastEngagementStatus = { active: false, reason: 'No authorization record loaded' };
 
 function t(key, values = {}) {
-  return (TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+  return (TEXT[language][key] || SITE_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
 }
 function showMessage(message, error = false) {
   $('message').textContent = message || '';
@@ -164,6 +164,7 @@ function localise() {
   document.querySelectorAll('[data-i18n]').forEach((node) => {
     node.textContent = t(node.dataset.i18n);
   });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
   localiseTools();
   $('lang').textContent = language === 'tr' ? 'EN' : 'TR';
 }
@@ -191,19 +192,13 @@ function displayTime(timestamp) {
   const value = Number(timestamp);
   return Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleString() : '—';
 }
+const PANES = ['site', 'traffic', 'findings', 'repeater', 'scanner', 'decoder', 'tools'];
 function setPane(name) {
-  const traffic = name === 'traffic';
-  $('tools-pane').hidden = name !== 'tools';
-  $('tab-tools').classList.toggle('active', name === 'tools');
-  const findings = name === 'findings';
-  $('traffic-pane').hidden = !traffic;
-  $('findings-pane').hidden = !findings;
-  $('repeater-pane').hidden = name !== 'repeater';
-  $('scanner-pane').hidden = name !== 'scanner';
-  $('tab-traffic').classList.toggle('active', traffic);
-  $('tab-findings').classList.toggle('active', findings);
-  $('tab-repeater').classList.toggle('active', name === 'repeater');
-  $('tab-scanner').classList.toggle('active', name === 'scanner');
+  for (const pane of PANES) {
+    $(pane + '-pane').hidden = pane !== name;
+    $('tab-' + pane).classList.toggle('active', pane === name);
+    $('tab-' + pane).setAttribute('aria-pressed', String(pane === name));
+  }
 }
 function isScopeReady() {
   const guard = lastState.scopeGuard || {};
@@ -218,14 +213,14 @@ function updateSetup() {
     step.classList.toggle('done', done);
     step.dataset.state = t(name === 'capture' ? (done ? 'captureOn' : 'captureOff') : (done ? 'stepDone' : 'stepMissing'));
   }
-  $('setup-mode').hidden = $('open-pentest').hidden = pentest;
-  $('setup-steps').hidden = $('open-scope').hidden = $('toggle-capture').hidden = !pentest;
+  // These tabs would only be empty in the other modes.
+  for (const tab of document.querySelectorAll('.pentest-only')) tab.hidden = !pentest;
   $('toggle-capture').textContent = t(capturing ? 'stopCapture' : 'startCapture');
   $('toggle-capture').disabled = !capturing && !steps.scope;
 }
 async function openPentest() {
   try {
-    await daemon('open_pentest');
+    await daemon('open_pentest', { url: siteTab?.url || '' });
     showMessage('');
   } catch (error) {
     console.error(error);
@@ -291,25 +286,22 @@ function updateRepeaterAvailability() {
 async function refreshStatus() {
   const response = await send({ type: 'kuytu_get_state' });
   lastState = response.state || {};
-  const stats = response.stats || {};
-  $('total').textContent = String(stats.totalRequests || 0);
-  $('blocked').textContent = String(stats.blockedRequests || 0);
   try {
     const proxy = await daemon('proxy_status');
     capturing = Boolean(proxy.running);
     certificateReady = Boolean(proxy.ca_installed);
-    $('daemon-state').textContent = proxy.running
-      ? t('proxyRunning', { port: proxy.port || 18080 })
-      : t('connected');
+    $('daemon-state').hidden = true;
     lastEngagementStatus = await daemon('engagement_get');
   } catch (_error) {
     capturing = false;
     $('daemon-state').textContent = t('offline');
+    $('daemon-state').hidden = false;
     lastEngagementStatus = { active: false, reason: 'Native daemon unavailable' };
   }
   updateSetup();
   updateRepeaterAvailability();
   updateScanAvailability();
+  updateSiteTest();
 }
 
 let containers = new Map(); // cookieStoreId -> { name, colorCode }
@@ -350,7 +342,9 @@ async function loadTraffic(reset = false) {
   }
   try {
     await loadContainers();
-    const result = await daemon('capture_list', { limit: pageSize, offset });
+    const result = await daemon('capture_list', {
+      limit: pageSize, offset, search: $('traffic-search').value, hide_static: $('traffic-hide-static').checked
+    });
     const rows = Array.isArray(result.flows) ? result.flows : [];
     if (reset) $('flows').replaceChildren();
     rows.forEach((flow) => $('flows').appendChild(renderFlowRow(flow)));
@@ -358,7 +352,7 @@ async function loadTraffic(reset = false) {
     totalFlows = Number(result.total || 0);
     if (reset && rows.length === 0) $('flows').appendChild(make('p', 'empty', t('emptyTraffic')));
     $('load-more').hidden = offset >= totalFlows || rows.length < pageSize;
-    $('finding-total').textContent = String($('finding-list').dataset.total || 0);
+    $('traffic-count').textContent = totalFlows ? t('flowCount', { count: `${offset} / ${totalFlows}` }) : '';
   } catch (error) {
     $('flows').replaceChildren(make('p', 'empty error', t('loadError', { error: error.message || error })));
     $('load-more').hidden = true;
@@ -395,8 +389,6 @@ async function loadFindings() {
   try {
     const result = await daemon('findings_list', { limit: 200 });
     const rows = Array.isArray(result.findings) ? result.findings : [];
-    $('finding-total').textContent = String(result.total || rows.length);
-    $('finding-list').dataset.total = String(result.total || rows.length);
     $('finding-list').replaceChildren();
     if (rows.length === 0) $('finding-list').appendChild(make('p', 'empty', t('emptyFindings')));
     rows.forEach((row) => $('finding-list').appendChild(renderFinding(row)));
@@ -421,6 +413,42 @@ async function openFlow(flowId) {
     void showAccessTest(flow);
     $('flow-detail').hidden = false;
     $('flow-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (error) {
+    showMessage(t('detailError', { error: error.message || error }), true);
+  }
+}
+/** Fill the Repeater and show it. */
+function openRepeater({ method, url, headers = [], body = '' }) {
+  $('repeater-method').value = method;
+  $('repeater-url').value = url;
+  $('repeater-headers').value = headers.map(([name, value]) => name + ': ' + value).join('\n');
+  $('repeater-request-body').value = body;
+  $('repeater-result').hidden = true;
+  setPane('repeater');
+}
+/** The request as it was sent, with its session. The list and the details show it masked. */
+async function fullRequest() {
+  const flow = await daemon('capture_get', { flow_id: String(accessFlow.id), redact: false });
+  const type = flow.request_headers.find(([name]) => name.toLowerCase() === 'content-type')?.[1] || '';
+  const textual = !flow.req_body_len || /json|text|xml|x-www-form-urlencoded|graphql/i.test(type);
+  return {
+    // The connection sets these itself.
+    headers: flow.request_headers.filter(([name]) => !/^(host|content-length|connection|accept-encoding|proxy-.*|te)$/i.test(name) && !name.startsWith(':')),
+    method: flow.method, url: flow.url, body: textual ? flow.request_body_text : '', textual,
+  };
+}
+async function sendFlowToRepeater() {
+  try {
+    const request = await fullRequest();
+    openRepeater(request);
+    showMessage(request.textual ? '' : t('binaryBody'));
+  } catch (error) {
+    showMessage(t('detailError', { error: error.message || error }), true);
+  }
+}
+async function copyFlowAsCurl() {
+  try {
+    await copyText(curlCommand(await fullRequest()), t('curlCopied'));
   } catch (error) {
     showMessage(t('detailError', { error: error.message || error }), true);
   }
@@ -692,12 +720,8 @@ async function sendRepeater() {
   const url = $('repeater-url').value.trim();
   let headers;
   try {
-    headers = JSON.parse($('repeater-headers').value || '{}');
+    headers = parseHeaders($('repeater-headers').value);
   } catch (_error) {
-    showMessage(t('invalidHeaders'), true);
-    return;
-  }
-  if (!headers || typeof headers !== 'object' || Array.isArray(headers)) {
     showMessage(t('invalidHeaders'), true);
     return;
   }
@@ -904,22 +928,29 @@ async function refreshTools() {
       warning.setAttribute('role', 'alert');
       list.appendChild(warning);
     }
-    (result.tools || []).forEach((tool) => {
+    const rowOf = (tool) => {
       const row = make('label', 'tool-entry');
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.value = tool.id;
-      checkbox.disabled = tool.installed || !tool.package;
-      checkbox.className = 'tool-select';
-      row.append(checkbox, make('strong', 'entry-title', tool.id),
-        make('span', 'entry-meta', daemonText(tool.category)),
-        make('span', 'entry-meta', tool.version ? (tr('Paket ') + tool.version) : (tool.installed ? tr('Paket sürümü yok') : '')),
-        make('span', 'severity', tool.installed ? tr('Kurulu') : tool.package ? tr('Eksik') : tr('Paketi yok')));
+      if (!tool.installed) {
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = tool.id;
+        checkbox.disabled = !tool.package;
+        checkbox.className = 'tool-select';
+        row.append(checkbox);
+      }
+      row.append(make('strong', 'entry-title', tool.id),
+        make('span', 'entry-meta', [daemonText(tool.category), tool.version, !tool.installed && !tool.package && tr('Paketi yok')].filter(Boolean).join(' · ')));
       if (tool.window && tool.installed) {
         row.appendChild(labButton(tr('Aç'), 'secondary', () => daemon('tool_open', { tool: tool.id })));
       }
-      list.appendChild(row);
-    });
+      return row;
+    };
+    const tools = result.tools || [];
+    const missing = tools.filter((tool) => !tool.installed);
+    $('tools-missing').replaceChildren(...missing.map(rowOf));
+    $('tools-missing-title').textContent = t('missingTools', { count: missing.length });
+    $('tools-missing-group').hidden = !missing.length;
+    list.append(...tools.filter((tool) => tool.installed).map(rowOf));
   } catch (error) {
     $('tools-platform').textContent = t('loadError', { error: error.message || error });
   }
@@ -1044,7 +1075,7 @@ async function copyHydraCommand() {
 async function refreshAll() {
   showMessage('');
   await refreshStatus();
-  await Promise.all([loadTraffic(true), loadFindings(), refreshScans()]);
+  await Promise.all([refreshSite(), ...(lastState.mode === 'pentest' ? [loadTraffic(true), loadFindings(), refreshScans()] : [])]);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -1074,7 +1105,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (capturing && offset <= pageSize) await Promise.all([loadTraffic(true), loadFindings()]);
     }, 400);
   });
+  $('tab-site').addEventListener('click', () => { setPane('site'); void refreshSite(); });
+  $('tab-decoder').addEventListener('click', () => { setPane('decoder'); $('decoder-input').focus(); });
   $('tab-traffic').addEventListener('click', () => setPane('traffic'));
+  $('flow-repeater').addEventListener('click', sendFlowToRepeater);
+  $('flow-curl').addEventListener('click', copyFlowAsCurl);
+  let searching;
+  $('traffic-search').addEventListener('input', () => { clearTimeout(searching); searching = setTimeout(() => loadTraffic(true), 200); });
+  $('traffic-hide-static').addEventListener('change', () => loadTraffic(true));
   $('tab-findings').addEventListener('click', () => setPane('findings'));
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
   $('tab-scanner').addEventListener('click', () => { setPane('scanner'); void loadToolPolicies(); });
@@ -1097,7 +1135,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('hydra-copy').addEventListener('click', copyHydraCommand);
   $('refresh-scans').addEventListener('click', refreshScans);
   $('start-scan').addEventListener('click', startScan);
-  $('refresh').addEventListener('click', refreshAll);
   $('send-repeater').addEventListener('click', sendRepeater);
   $('load-more').addEventListener('click', () => loadTraffic(false));
   $('access-run').addEventListener('click', runAccessTest);
@@ -1108,5 +1145,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('export-findings-md').addEventListener('click', () => exportFindings('markdown'));
   $('export-findings-json').addEventListener('click', () => exportFindings('json'));
   $('export-findings-html').addEventListener('click', () => exportFindings('html'));
+  startSitePanes();
   await refreshAll();
 });

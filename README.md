@@ -74,9 +74,17 @@ Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapat
 
 ### Yerel Siber Güvenlik Araçları
 
-Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar; Ayarlar > Siber güvenlik ve ana menü de aynı yere götürür. Paneldeki **Hazırlık** kartı bir testten önce neyin eksik olduğunu gösterir: izinli hedefler, yetki kaydı, trafik yakalama ve HTTPS sertifikası. Yakalama, Repeater ve tarama yalnızca Pentest kipinde; araç listesi, laboratuvar ağı ve Araç Yardımcısı her kipte çalışır.
+Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar; Ayarlar > Siber güvenlik ve ana menü de aynı yere götürür. Panel açılır açılmaz çalışır; hazırlık istemez.
 
-![Pentest kipinde güvenlik paneli](docs/images/kuytu-guvenlik-paneli.png)
+**Bu site:** Açık sayfanın bağlantısını, sertifikasını, güvenlik başlıklarını, çerezlerini ve kullandığı yazılımları denetler; sorunları önem sırasıyla yazar. Sayfanın çağırdığı adresleri, bağlandığı sunucuları, formların gizli alanlarını ve kaynaktaki yorumları da listeler. Siteye ek istek göndermez, yalnızca tarayıcının zaten yüklediğini okur.
+
+![Açık sayfanın güvenlik denetimi](docs/images/kuytu-bu-site.png)
+
+**Çözücü:** Yapıştırdığın metnin Base64, hex, URL, JWT, HTML, Unicode, ikili veya sıkıştırılmış olduğunu kendisi anlar ve çözer; tersine kodlar ve özetini alır. Sayfada seçtiğin metni sağ tıkla > Kuytu > **Güvenlik panelinde çöz** ile de gönderebilirsin.
+
+**Tek adımda hazırlık:** Yakalama, Repeater ve tarama yalnızca Pentest kipinde çalışır. **Bu sayfayı Pentest kipinde aç**, sonra **Bu siteyi test et**: yetkinin nereden geldiğini seçip onaylarsın; Kuytu izinli hedefi ve yetki kaydını yazar, HTTPS sertifikasını kurar ve yakalamayı başlatır. Trafikte arama yapabilir, bir isteği tek tıkla Repeater'a gönderebilir veya cURL olarak kopyalayabilirsin.
+
+![Pentest kipinde yakalanan trafik](docs/images/kuytu-guvenlik-paneli.png)
 
 **Yetki testi:** Her rol için ayrı bir konteynerde oturum aç. Trafik listesi isteği hangi konteynerin gönderdiğini gösterir; bir isteği aç, rolleri seç ve dene. Kuytu isteği her rolle ve oturumsuz yineler, aynı yanıtı alan rolü bulgu olarak yazar. Yalnızca kapsam ve yetki kaydı içindeki hedeflerde çalışır.
 
@@ -313,7 +321,7 @@ Uygulama menüsünde tek bir **Kuytu** vardır. Simgesine sağ tıklayınca yeni
 | Pentest | Normal profilden ayrı, kalıcı profil |
 | Gizli | Geçici profil dizini; tarayıcı süreci kapandığında silinir |
 
-Gizli mod, ağ trafiğini anonimleştirmez; internet servis sağlayıcısından, ziyaret edilen sitelerden veya ağ yöneticisinden etkinliği gizlemez. Pentest profili trafiği kendiliğinden yakalamaz: önce izinli hedefleri ve tarihli yetki kaydını girer, sonra yakalamayı açarsın. Yakalama başlayana kadar siteler doğrudan açılır; yakalama açıkken proxy kapanırsa istekler engellenir. Repeater ve Scan Center kapsam dışındaki hedefleri reddeder. Yalnızca izinli testlerde kullan.
+Gizli mod, ağ trafiğini anonimleştirmez; internet servis sağlayıcısından, ziyaret edilen sitelerden veya ağ yöneticisinden etkinliği gizlemez. Pentest profili trafiği kendiliğinden yakalamaz: önce güvenlik panelinde siteyi test etme yetkini onaylarsın. Yakalama başlayana kadar siteler doğrudan açılır; yakalama açıkken proxy kapanırsa istekler engellenir. Repeater ve Scan Center kapsam dışındaki hedefleri reddeder. Yalnızca izinli testlerde kullan.
 
 ### Profillerin konumu ve yedeklenmesi
 

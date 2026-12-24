@@ -4,6 +4,7 @@
 
 import base64
 import datetime
+import hashlib
 import json
 import os
 import pathlib
@@ -911,6 +912,55 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         with patch.dict(os.environ, {"KUYTU_LAUNCHER": "/bin/true"}), patch("kuytu_daemon.subprocess.Popen") as start:
             self.assertEqual(self.daemon.open_pentest(), {"started": True})
         self.assertEqual(start.call_args.args[0], ["/bin/true", "--mode", "pentest"])
+        with patch.dict(os.environ, {"KUYTU_LAUNCHER": "/bin/true"}), patch("kuytu_daemon.subprocess.Popen") as start:
+            self.daemon.open_pentest("https://a.example/")
+            self.assertEqual(start.call_args.args[0][-1], "https://a.example/")
+            for url in ("--profile=/tmp/x", "file:///etc/passwd", "about:config"):
+                with self.subTest(url=url), self.assertRaises(ValueError):
+                    self.daemon.open_pentest(url)
+            start.assert_called_once()
+
+    def test_page_check_reports_headers_and_stores_nothing(self):
+        before = self.daemon.list_findings()["total"]
+        result = self.daemon.page_check("https://a.example/", [["Content-Security-Policy", "default-src 'self'"], "broken", ["X"]])
+        rules = {finding["rule_id"] for finding in result["findings"]}
+        self.assertIn("SC1-HEADER-STRICT-TRANSPORT-SECURITY", rules)
+        self.assertNotIn("SC1-HEADER-CONTENT-SECURITY-POLICY", rules)
+        self.assertNotIn("SC1-HEADER-STRICT-TRANSPORT-SECURITY",
+                         {finding["rule_id"] for finding in self.daemon.page_check("http://a.example/", None)["findings"]})
+        self.assertEqual(self.daemon.list_findings()["total"], before)
+
+    def test_hashes(self):
+        result = self.daemon.hash_text("ığ")
+        self.assertEqual(result["MD5"], hashlib.md5("ığ".encode()).hexdigest())
+        self.assertEqual({name: len(value) for name, value in result.items()}, {"MD5": 32, "SHA-1": 40, "SHA-256": 64, "SHA-512": 128})
+
+    def test_traffic_search(self):
+        self.daemon.clear_capture()
+        conn = sqlite3.connect(self.daemon.capture_db)
+        for number, (method, host, path, status, kind) in enumerate([
+            ("GET", "a.example", "/index", 200, "text/html"), ("POST", "a.example", "/Login", 302, None),
+            ("GET", "a.example", "/logo.png", 200, "image/png"), ("GET", "b.example", "/100%_x", 404, "text/css; charset=utf-8"),
+        ]):
+            conn.execute(
+                "INSERT INTO flows (id, ts, method, scheme, host, path, url, status_code, content_type, req_headers)"
+                " VALUES (?, ?, ?, 'https', ?, ?, ?, ?, ?, '[]')",
+                (f"search-{number}", number, method, host, path, f"https://{host}{path}", status, kind),
+            )
+        conn.commit()
+        conn.close()
+
+        def paths(**options):
+            result = self.daemon.list_flows(**options)
+            self.assertEqual(result["total"], len(result["flows"]))
+            return [flow["path"] for flow in result["flows"]]
+
+        self.assertEqual(paths(search="login"), ["/Login"])
+        self.assertEqual(paths(search="post a.example 302"), ["/Login"])
+        self.assertEqual(paths(search="100%_x"), ["/100%_x"])
+        self.assertEqual(paths(search="%"), ["/100%_x"])
+        self.assertEqual(paths(hide_static=True), ["/Login", "/index"])
+        self.assertEqual(paths(hide_static=True, host="b.example"), [])
 
     def test_repeater_requires_a_current_authorization_record(self):
         self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})

@@ -2,7 +2,40 @@
 
 ## Open the panel
 
-The bug button in the toolbar opens the security panel beside a page. The main menu and Settings > Cyber security lead to it as well. The setup card lists what is missing before a test: allowed targets, the permission record, the traffic capture and the HTTPS certificate. The certificate exists after the first capture; install it with **Set up** and restart the pentest mode. Capture, Repeater and scans work only in pentest mode. The tools tab works in every mode.
+The bug button in the toolbar opens the security panel beside a page. The main menu and Settings > Cyber security lead to it as well. The tabs **This site**, **Decoder** and **Tools** work in every mode. Traffic, Findings, Repeater and Scan appear only in the pentest mode.
+
+## This site
+
+The tab follows the open page and needs no preparation. It reads what the browser already loaded and sends nothing to the site:
+
+- the connection: TLS version, protocol, address, certificate issuer and the days that are left;
+- the security headers, with the same rules as the captured traffic;
+- cookies with names of a session that lack `HttpOnly`, `Secure` or `SameSite`;
+- libraries with a version that has a known weakness, or that is no longer supported. The list is short and is kept by hand in `extension/ui/site.js`. A version alone does not prove that the weakness can be used;
+- a password form or another form that goes to an unencrypted address, and outside scripts without an integrity check;
+- the software, the addresses that the page calls, the servers it connects to, comments, hidden form fields and the names in the browser storage. Values that a visitor typed and the values of the storage are not read.
+
+The record of a page stays in memory and goes when the tab closes. A page that was open before the browser add-on started has none; reload it. During a capture the certificate of the site is not visible, because the capture answers with its own.
+
+**Look it up elsewhere** opens crt.sh, Shodan, SSL Labs, the Wayback Machine, VirusTotal or urlscan.io in the container of the tab. These services learn the name of the site, so nothing opens without a click.
+
+## Decoder
+
+The decoder recognises Base64, Base64URL, hex, binary, URL, HTML and Unicode escapes, JSON Web Tokens, Unix times and ROT13, and unpacks gzip and deflate inside them. It names the likely type of a hash. It also encodes, and calculates MD5, SHA-1, SHA-256 and SHA-512. It does not check the signature of a token. The text stays on the computer.
+
+## Prepare a test
+
+**Open this page in pentest mode** starts the pentest profile with the page. There, **Test this site** asks where the permission comes from: your own site, a written permission, a bug bounty program or practice. After you confirm it, Kuytu does these steps:
+
+1. It adds the host to the allowed targets. The pentest mode blocks all other hosts.
+2. It writes the permission record. A new record is valid for seven days. A site that joins an active record takes over its end date.
+3. It starts the capture, installs its certificate in the pentest profile and reloads the page. No restart is needed.
+
+Settings > Cyber security changes the allowed targets and the record by hand.
+
+## Traffic
+
+The search finds words in the method, the status and the address; all words must match. Images, fonts, media and styles are hidden at first. **Send to Repeater** takes the request over as it was sent, with its session, while the list and the details mask it. **Copy as cURL** does the same for a terminal, so look at the command before you share it. A body that is not text is left out.
 
 ## Supported environments
 

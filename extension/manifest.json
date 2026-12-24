@@ -51,6 +51,7 @@
       "workspace_tabs.js",
       "containers.js",
       "connection.js",
+      "site_info.js",
       "background.js"
     ],
     "persistent": true
@@ -65,6 +66,7 @@
     "default_title": "Güvenlik paneli",
     "default_icon": "ui/kuytu-icon.svg",
     "default_panel": "ui/sidebar.html",
+    "browser_style": false,
     "open_at_install": false
   },
   "options_ui": {

@@ -112,9 +112,17 @@ Settings > Protections controls four more features:
 
 ![The clipboard check stops a command](docs/images/kuytu-yapistirma-korumasi.png)
 
-The bug button in the toolbar opens the **security panel** beside a page: captured traffic, findings, Repeater, scans, installed tools and an isolated lab network. Its setup card shows what is missing before a test. Capture, Repeater and scans need the pentest mode; the tools tab works in every mode.
+The bug button in the toolbar opens the **security panel** beside a page. It works at once, in every mode:
 
-![The security panel in pentest mode](docs/images/kuytu-guvenlik-paneli.png)
+- **This site** checks the connection, the certificate, the security headers, the cookies and the software of the open page, and lists the problems by severity. It also shows the addresses that the page calls, the servers it connects to, hidden form fields and comments in the source. It sends nothing to the site.
+- **Decoder** recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, and encodes and hashes. Right-click a selected text > Kuytu > **Decode in the security panel** sends it there.
+- **Tools** lists the installed security tools and has an isolated lab network.
+
+![The check of the open page](docs/images/kuytu-bu-site.png)
+
+Capture, Repeater and scans need the pentest mode. **Open this page in pentest mode**, then **Test this site**: say where your permission comes from and confirm it. Kuytu adds the target and the permission record, installs the HTTPS certificate and starts the capture. You can search the traffic, and send a request to the Repeater or copy it as cURL with one click.
+
+![Captured traffic in pentest mode](docs/images/kuytu-guvenlik-paneli.png)
 
 In the pentest profile, the **access test** repeats a captured request as other containers and without a session, and reports each role that gets the same answer. See [Security Tools](docs/SECURITY_TOOLS.md#access-test).
 
