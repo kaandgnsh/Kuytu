@@ -285,32 +285,23 @@ Bu bölüm uygulama sırası önerisidir; yeni ürün özelliği kararı değild
 
 Her aşama test, güvenlik incelemesi ve kullanıcı onayıyla tamamlanmalıdır.
 
-## 18. Mevcut depo durumu ve mimari uyumsuzluk
+## 18. Uygulama durumu
 
-2026-12-23 tarihinde incelenen depo:
-- `browser/main.py` ve mevcut README, çalışan kabuğu **PySide6 + QtWebEngine (Chromium)** olarak tanımlıyor.
-- `docs/standalone-browser-architecture.md` de QtWebEngine/Chromium mimarisini tarif ediyor.
-- Bu mevcut uygulama, bu belgede onaylanan **Firefox ESR + Gecko kaynak kodu fork'u** kararıyla çelişiyor.
-- Bu gereksinim belgesinin eklenmesi mevcut kodu Gecko'ya dönüştürmez.
-- İlk envanter ve geçiş planı [docs/GECKO_MIGRATION_PLAN.md](GECKO_MIGRATION_PLAN.md) içinde oluşturuldu. Mozilla'nın `esr153` dalı ve aday commit'i `gecko/UPSTREAM.candidate` dosyasında kaydedildi; bu henüz kalıcı sürüm kilidi değildir. Sonraki mühendislik adımı 153.9.0 release tag'iyle karşılaştırma, ayrı çalışma ağacında bootstrap ve temiz build smoke testidir.
-- Bu geçiş kararı uygulanıp test edilene kadar mevcut QtWebEngine uygulaması hedef mimariye uygun veya tamamlanmış Kuytu sürümü olarak tanıtılmamalıdır.
+Onaylanan mimariye geçildi: Kuytu, Firefox ESR 153.9.0 kaynağından derleniyor, kuruluyor ve paketleniyor. Geçişin kaydı [GECKO_MIGRATION_PLAN.md](GECKO_MIGRATION_PLAN.md), özelliklerin durumu ve nasıl denendikleri [ROADMAP.md](ROADMAP.md) içindedir. Eski QtWebEngine uygulaması (`browser/`) ve `docs/standalone-browser-architecture.md` tarihsel kayıttır.
 
-## 19. Açık kalan sorular
+## 19. İlk görüşmede açık kalan sorular
 
-Güncel upstream araştırması (23.12.2026): Mozilla'nın son ESR sürüm notlarında Firefox ESR 153.9.0 (08.12.2026) yer alıyor. Mozilla'nın resmi GitHub aynasında esr153 dalı ve 7449844e030b0ccc15f06f4e708043eb1eceb073 dal başı commit'i doğrulandı; [gecko/UPSTREAM.candidate](../gecko/UPSTREAM.candidate) içinde aday olarak kaydedildi. Bu, kalıcı base pin değildir; 153.9.0 release tag ilişkisi kaynak checkout'unda doğrulanmalı ve kesin kilit öncesi ayrıca onaylanmalıdır. Mozilla Linux build dokümanı 30 GB boş disk alanını asgari, 8 GB+ RAM'i önerilen seviye olarak belirtiyor. Tam derleme için daha fazla alan ve kontrollü paralellik gerekebilir. Kaynak: [ESR 153.9.0](https://www.firefox.com/en-US/firefox/153.9.0/releasenotes/), [Linux build guide](https://source.firefox.dev/docs/setup/linux_build.html).
-
-
-Aşağıdakiler bu görüşmede karara bağlanmadı; varsayım yapılmamalı:
-- Tam olarak hangi Firefox ESR ana sürümü ve ilk temel commit kullanılacak? 23.12.2026 itibarıyla ESR 153.9.0 güncel adaydır; bu henüz kullanıcı tarafından kalıcı taban olarak onaylanmadı.
-- Kuytu'nun kendi sürüm numarası/kanal adları ve yayın sıklığı.
-- Güncelleme imzalama anahtarı, dağıtım sunucusu ve geri alma tasarımı.
-- Arama motoru listesinde kullanıcı tarafından eklenen motorların yönetim/ithalat biçimi.
-- Sekme grubu oluşturulurken kaynak sekmenin başka bir grupta olması halinde taşıma davranışı.
-- Konteyner başına DNS/proxy için Gecko'da kullanılacak doğrulanmış teknik mimari.
-- Ultra Sıkı modun kesin filtre listeleri ve hangi uyumluluk istisnalarını varsayılan uygulayacağı.
-- Prism'in fork/entegrasyon yöntemi ve gerçek video indirme kapsamı.
-- Yerel çeviri modeli ve desteklenecek diller.
-- AUR, AppImage ve Flatpak için yayın/otomatik güncelleme ayrıntıları.
+| Soru | Sonuç |
+|---|---|
+| ESR sürümü ve ilk commit | 153.9.0 sürüm etiketi; kilit `gecko/UPSTREAM.lock` içinde. |
+| Sürüm numarası | 0.x; her sürüm [CHANGELOG.md](../CHANGELOG.md) içinde. |
+| Güncelleme imzası ve geri alma | İmzalı paket, seçilebilir davranış, geri alma: [UPDATES.md](UPDATES.md). Herkese açık sunucu yok; Kuytu yayımlanmıyor. |
+| Kullanıcının eklediği arama motorları | Yeni sekmeden eklenir, düzenlenir ve silinir. |
+| Konteyner başına proxy ve DNS | Proxy veya Tor seçilen konteyner adresleri proxy'de çözer. Doğrudan bağlanan konteynere özel DNS Gecko'da yoktur. |
+| Sıkı kipin filtreleri | uBlock Origin'in ek listeleri; kullanıcı ayarlardan değiştirir. |
+| Prism'in entegrasyonu | Sabitlenmiş resmî sürüm paketle gelir; ayrı bir fork tutulmaz: [PRISM_INTEGRATION.md](PRISM_INTEGRATION.md). |
+| Yerel çeviri | Firefox'un bu bilgisayarda çalışan çevirisi ve dilleri. |
+| Paketler | Arch, deb, AppImage ve Flatpak. |
 
 ---
 Bu belge ürün kararlarının kaydıdır. Kod, test veya sürüm durumu yalnızca gerçekten uygulandığında ve doğrulandığında güncellenmelidir.

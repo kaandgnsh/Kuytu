@@ -5,8 +5,8 @@
 ## Güncel ve yetkili belgeler
 
 1. [Ürün Kararları ve Gereksinimler](docs/PRODUCT_DECISIONS.md) — kullanıcının onayladığı ürün kapsamı, varsayılanlar ve teknik doğrulama koşulları.
-2. [Gecko Geçiş Planı](docs/GECKO_MIGRATION_PLAN.md) — Firefox ESR kaynak kodu fork'una geçiş envanteri ve aşamaları.
-3. [Aktif Geliştirme Planı](NEXT_ACTIONS.md) — sıradaki mühendislik işleri ve bloklayıcılar.
+2. [Gecko Geçiş Planı](docs/GECKO_MIGRATION_PLAN.md) — Firefox ESR kaynağına geçişin kaydı.
+3. [Açık işler](NEXT_ACTIONS.md) — bitmemiş ve denenmemiş olanlar.
 
 ## Mimari hüküm
 
