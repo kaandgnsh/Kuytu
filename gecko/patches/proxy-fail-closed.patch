@@ -1,7 +1,14 @@
 diff --git a/toolkit/components/extensions/ProxyChannelFilter.sys.mjs b/toolkit/components/extensions/ProxyChannelFilter.sys.mjs
 --- a/toolkit/components/extensions/ProxyChannelFilter.sys.mjs
 +++ b/toolkit/components/extensions/ProxyChannelFilter.sys.mjs
-@@ -383,7 +383,12 @@ export class ProxyChannelFilter {
+@@ -379,11 +379,19 @@ export class ProxyChannelFilter {
+   async applyFilter(channel, defaultProxyInfo, proxyFilter) {
+     let proxyInfo;
+     try {
++      if (this.closing) {
++        throw new ExtensionError("the browser is closing");
++      }
+       let wrapper = ChannelWrapper.get(channel);
  
        let browserData = { tabId: -1, windowId: -1 };
        if (XULElement.isInstance(wrapper.browserElement)) {
@@ -15,7 +22,7 @@ diff --git a/toolkit/components/extensions/ProxyChannelFilter.sys.mjs b/toolkit/
        }
  
        let { filter, extension } = this;
-@@ -430,6 +435,14 @@ export class ProxyChannelFilter {
+@@ -430,6 +438,14 @@ export class ProxyChannelFilter {
          );
        }
      } catch (e) {
@@ -30,3 +37,20 @@ diff --git a/toolkit/components/extensions/ProxyChannelFilter.sys.mjs b/toolkit/
        // We need to normalize errors to dispatch them to the extension handler.  If
        // we have not started up yet, we'll just log those to the console.
        if (!this.context) {
+@@ -456,6 +472,16 @@ export class ProxyChannelFilter {
+   }
+ 
+   destroy() {
++    // Kuytu: a page can still send a beacon while the browser closes. Nobody
++    // knows its route any more, so the filter stays and refuses it.
++    if (
++      this.extension.id === "kuytu@kuytu.local" &&
++      Services.startup.shuttingDown
++    ) {
++      this.closing = true;
++      this.context = null;
++      return;
++    }
+     lazy.ProxyService.unregisterChannelFilter(this);
+   }
+ }
