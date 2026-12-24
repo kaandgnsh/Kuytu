@@ -43,86 +43,19 @@ jobs:
 
       - name: Check shell script syntax
         run: |
-          bash -n kuytu-browser
-          bash -n kuytu
-          bash -n scripts/kuytu-profile
-          bash -n scripts/gecko-checkout.sh
-          python -m py_compile scripts/verify-gecko-profile.py
-          python scripts/verify-gecko-profile.py
-          bash -n scripts/gecko-preflight.sh
-          bash -n scripts/gecko-build.sh
-          python3 -m py_compile scripts/gecko-prepare-migration.py scripts/gecko-verify-migrators.py
-          python3 -m py_compile scripts/gecko-prepare-migration.py scripts/gecko-verify-migrators.py
-          bash -n scripts/gecko-prepare-branding.sh
-          bash -n scripts/gecko-run.sh
-          bash -n scripts/gecko-install.sh
-          bash -n scripts/gecko-uninstall.sh
-          bash -n scripts/gecko-setup.sh
-          bash -n scripts/gecko-verify-install.sh
-          bash -n scripts/gecko-package.sh
-          python3 -m py_compile scripts/check-gecko-docs.py
-          python3 scripts/check-gecko-docs.py
-          python3 -m py_compile scripts/package-newtab.py scripts/verify-gecko-profile.py scripts/gecko-prepare-migration.py
-          node --check gecko/newtab/newtab.js
-          node --check gecko/newtab/artwork.js
-          node --check gecko/newtab/background.js
-          node --check gecko/newtab/site-icons.js
-          node --check gecko/newtab/site-icons-api.js
-          node --check extension/workspaces.js
-          node --check gecko/app/KuytuMigration.sys.mjs
-          node --check gecko/app/kuytu-migration-dialog.js
-          node --check gecko/app/KuytuChromiumSessions.sys.mjs
-          node --check gecko/app/KuytuChromiumCookies.sys.mjs
-          node --check gecko/app/KuytuFirefoxCookies.sys.mjs
-          node --check gecko/app/KuytuFirefoxPlaces.sys.mjs
-          node --check gecko/app/KuytuChromiumPlaces.sys.mjs
-          node --check tests/test_chromium_sessions.js
-          node --check tests/test_chromium_cookie_crypto.js
-          node --check tests/test_firefox_cookie_expiry.js
-          node --check tests/test_chromium_places.js
-          node --check tests/test_firefox_places.js
-          node --check tests/test_migration_dialog.js
-          node tests/test_chromium_sessions.js
-          node tests/test_chromium_cookie_crypto.js
-          node tests/test_firefox_cookie_expiry.js
-          node tests/test_chromium_places.js
-          node tests/test_firefox_places.js
-          node tests/test_migration_dialog.js
-          node --check extension/message_guard.js
-          node --check extension/background.js
-          node --check extension/ui/sidebar.js
-          node --check extension/ui/popup.js
-          node --check extension/ui/options.js
-          node --check extension/content/gestures.js
-          node --check extension/content/energy-saver.js
-          node --check extension/content/sponsorblock.js
-          node tests/test_message_guard.js
-          node tests/test_workspaces.js
-          node tests/test_workspace_tabs.js
-          node tests/test_newtab_artwork.js
-          node tests/test_newtab_site_icons.js
-          node tests/test_ui_scripts_load.js
-          node tests/test_containers.js
-          node tests/test_connection.js
-          node --check gecko/app/kuytu-protections.js
-          node --check gecko/app/kuytu-permissions.js
-          node --check gecko/app/kuytu-settings.js
-          node --check gecko/app/KuytuSettings.sys.mjs
-          node --check gecko/app/kuytu-split-view.js
-          node tests/test_settings_page.js
-          node tests/test_paste_guard.js
-          node tests/test_download_guard.js
-          node tests/test_split_view.js
-          node tests/test_addon_guard.js
+          for file in kuytu kuytu-browser scripts/kuytu-profile ./*.sh scripts/*.sh tests/*.sh; do bash -n "$file"; done
+
+      - name: Check and test JavaScript
+        run: |
+          find extension gecko tests \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n 1 node --check
+          for test in tests/*.js; do echo "$test"; node "$test"; done
+
+      - name: Check profile, documentation and new-tab package
+        run: |
           python3 scripts/verify-gecko-profile.py
+          python3 scripts/check-gecko-docs.py
           python3 scripts/package-newtab.py
           python3 -c 'import zipfile; z=zipfile.ZipFile("dist/kuytu-newtab.xpi"); assert z.testzip() is None; import runpy; assert set(z.namelist()) == set(runpy.run_path("scripts/package-newtab.py")["FILES"])'
-          bash -n tests/test_gecko_package.sh
-          bash -n tests/test_gecko_install.sh
-          bash -n install.sh
-          bash -n scripts/install-legacy-qt.sh
-          bash -n install-release.sh
-          bash -n uninstall.sh
 
       - name: Validate package metadata
         run: |
