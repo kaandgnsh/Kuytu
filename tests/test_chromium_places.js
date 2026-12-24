@@ -158,3 +158,34 @@ import("../gecko/app/KuytuChromiumPlaces.sys.mjs").then(({ readChromiumPermissio
   ]);
   assert.deepEqual(readChromiumPermissions({}), []);
 }).catch(error => { console.error(error); process.exitCode = 1; });
+
+import("../gecko/app/KuytuChromiumPlaces.sys.mjs").then(({ readChromiumZoom, buildChromiumDownloads }) => {
+  const zoom = {
+    "a.test": { last_modified: "1", zoom_level: 1 },
+    "old.test": -3.8017840169239308,
+    localhost: { zoom_level: 2 },
+    settings: { zoom_level: 1 },
+    "broken.test": {},
+  };
+  assert.deepEqual(readChromiumZoom({ partition: { per_host_zoom_levels: { x: zoom, other: { "b.test": { zoom_level: 5 } } } } }), [
+    { host: "a.test", zoom: 1.2 },
+    { host: "old.test", zoom: 0.5 },
+    { host: "localhost", zoom: 1.44 },
+  ]);
+  assert.deepEqual(readChromiumZoom({}), []);
+
+  const stamp = seconds => (11644473600000000n + BigInt(seconds) * 1000000n).toString();
+  const row = values => ({ url: "https://a.test/f.zip", path: "/home/u/f.zip", start: stamp(1700000000), end: stamp(1700000009), state: 1, size: 5, ...values });
+  const downloads = buildChromiumDownloads([
+    row({ start: stamp(1700000100), path: "/home/u/f(1).zip", end: "0", state: 4, size: -1 }),
+    row({}),
+    row({ url: "https://b.test/", state: 2 }),
+    row({ url: "blob:https://a.test/1" }),
+    row({ url: "https://c.test/", path: "" }),
+    row({ url: "https://d.test/", start: "0" }),
+  ]);
+  assert.deepEqual(downloads.map(({ source, target, succeeded, error, endTime }) => [source.url, target.path, target.size, succeeded, error, endTime]), [
+    ["https://b.test/", "/home/u/f.zip", 5, false, null, 1700000009000],
+    ["https://a.test/f.zip", "/home/u/f(1).zip", 0, false, {}, 1700000100000],
+  ]);
+}).catch(error => { console.error(error); process.exitCode = 1; });

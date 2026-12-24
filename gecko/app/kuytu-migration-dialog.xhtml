@@ -16,17 +16,17 @@
     <script src="chrome://browser/content/kuytu-migration-dialog.js"/>
     <html:style>
       /* A long line would otherwise stretch the window past the screen. */
-      #kuytu-migration-body { width: 560px; padding: 16px; gap: 8px; }
+      #kuytu-migration-body { width: 640px; padding: 16px; gap: 8px; }
       #kuytu-migration-body description { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
       #kuytu-migration-heading { font-size: 1.15em; font-weight: 600; }
-      #kuytu-migration-options { gap: 12px; margin-block: 8px; }
+      #kuytu-migration-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin-block: 8px; }
       .kuytu-migration-option > description { margin-inline-start: 28px !important; }
       #kuytu-migration-profile, .kuytu-migration-option > description, #kuytu-migration-warning { opacity: .75; }
     </html:style>
     <vbox id="kuytu-migration-body" flex="1">
       <description id="kuytu-migration-heading"/>
       <description id="kuytu-migration-profile"/>
-      <description>Aktarılacak veri türlerini seç. Çerezler ve parolalar güvenlik nedeniyle varsayılan olarak kapalıdır.</description>
+      <description>Aktarılacak veri türlerini seç. Çerez, parola ve kart gibi hassas veriler varsayılan olarak kapalıdır.</description>
       <vbox id="kuytu-migration-options" flex="1"/>
       <description id="kuytu-migration-warning"/>
     </vbox>

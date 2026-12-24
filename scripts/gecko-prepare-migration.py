@@ -30,6 +30,7 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-chromium-sessions.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumSessions.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-chromium-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-firefox-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxCookies.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-firefox-logins.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxLogins.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-firefox-places.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxPlaces.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-chromium-places.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumPlaces.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-migration-dialog.xhtml"): ROOT / "gecko" / "app" / "kuytu-migration-dialog.xhtml",

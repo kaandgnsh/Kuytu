@@ -16,6 +16,7 @@ const {
 const {
   importLinuxChromiumCookies,
   importLinuxChromiumLogins,
+  importLinuxChromiumCards,
   getLinuxChromiumSafeStorageSecret,
   deriveLinuxCookieKey,
   decryptLinuxChromiumSessionCommand,
@@ -25,11 +26,16 @@ const {
 const { importFirefoxCookies } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-firefox-cookies.sys.mjs"
 );
+const { importFirefoxLogins, readFirefoxLogins } = ChromeUtils.importESModule(
+  "chrome://browser/content/kuytu-firefox-logins.sys.mjs"
+);
 const {
   importChromiumBookmarks,
+  importChromiumDownloads,
   importChromiumFormHistory,
   importChromiumHistory,
   importChromiumPermissions,
+  importChromiumZoom,
 } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-chromium-places.sys.mjs"
 );
@@ -497,6 +503,11 @@ function homeDirectoryPath() {
   return Services.dirsvc.get("Home", Ci.nsIFile).path;
 }
 
+function configDirectoryPath() {
+  const configured = Services.env.get("XDG_CONFIG_HOME");
+  return configured?.startsWith("/") ? configured : PathUtils.join(homeDirectoryPath(), ".config");
+}
+
 function parseFirefoxProfilesIni(contents, profilesRoot) {
   const profiles = [];
   let current = null;
@@ -542,6 +553,9 @@ function parseFirefoxProfilesIni(contents, profilesRoot) {
 async function discoverFirefoxProfiles() {
   const home = homeDirectoryPath();
   const roots = [
+    // Newer versions of Firefox start their profiles in the configuration folder.
+    PathUtils.join(configDirectoryPath(), "mozilla", "firefox"),
+    PathUtils.join(home, ".var", "app", "org.mozilla.firefox", "config", "mozilla", "firefox"),
     PathUtils.join(home, ".mozilla", "firefox"),
     PathUtils.join(home, ".var", "app", "org.mozilla.firefox", ".mozilla", "firefox"),
     PathUtils.join(home, "snap", "firefox", "common", ".mozilla", "firefox"),
@@ -579,7 +593,12 @@ async function discoverFirefoxProfiles() {
       }
     }
   }
-  return found.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
+  for (const profile of found) {
+    const stat = await IOUtils.stat(PathUtils.join(profile.path, "places.sqlite")).catch(() => null);
+    profile.lastUsed = Number(stat?.lastModified || 0);
+  }
+  // An old profile can keep the default mark: the one in use comes first.
+  return found.sort((a, b) => b.lastUsed - a.lastUsed);
 }
 
 async function chooseFirefoxProfile(profiles) {
@@ -591,8 +610,7 @@ async function chooseFirefoxProfile(profiles) {
   const labels = profiles.map(profile =>
     `${profile.name}${profile.isDefault ? " (varsayılan)" : ""} — ${profile.path}`
   );
-  const defaultIndex = profiles.findIndex(profile => profile.isDefault);
-  const selected = { value: defaultIndex >= 0 ? defaultIndex : 0 };
+  const selected = { value: 0 };
   if (!Services.prompt.select(window, "Firefox profili seç", "Aktarılacak Firefox profilini seç:", labels, selected)) {
     return null;
   }
@@ -638,6 +656,10 @@ async function importFirefoxProfileAutomatically() {
   const hasPlaces = await IOUtils.exists(placesPath);
   const hasCookies = await IOUtils.exists(cookiesPath);
   const hasSession = Boolean(sessionPath);
+  let logins = [];
+  if (await IOUtils.exists(PathUtils.join(profilePath, "key4.db"))) {
+    logins = await readFirefoxLogins(profilePath).catch(() => []);
+  }
   let parsedSessionPreview = null;
   let sessionPreview = "Oturum yedeği bulunamadı";
   if (sessionPath) {
@@ -651,7 +673,7 @@ async function importFirefoxProfileAutomatically() {
       sessionPreview = `${PathUtils.filename(sessionPath)} bulundu; önizleme okunamadı (${error.message})`;
     }
   }
-  if (!hasPlaces && !hasCookies && !hasSession) {
+  if (!hasPlaces && !hasCookies && !hasSession && !logins.length) {
     Services.prompt.alert(window, "Firefox profili boş", "Seçilen profilde aktarılabilir yer imi, geçmiş, çerez veya oturum verisi bulunamadı.");
     return;
   }
@@ -689,13 +711,13 @@ async function importFirefoxProfileAutomatically() {
   const selected = chooseMigrationDataTypes({
     title: "Firefox profilini aktar",
     profile: `Profil: ${profile.name}\n${profile.path}`,
-    warning: "Kaynak Firefox tamamen kapalı olmalı. Kaynak dosyalar salt okunur açılır. Çerezler oturum açma bilgisi taşıyabilir; varsayılan olarak seçili değildir. Firefox parolaları doğrudan çözülmez; parola CSV aktarımını ayrıca kullan.",
+    warning: "Kaynak Firefox tamamen kapalı olmalı. Kaynak dosyalar salt okunur açılır. Çerezler ve parolalar hassas veridir; varsayılan olarak seçili değildir. Firefox'ta ana parola varsa sorulur.",
     items: [
       { id: "bookmarks", label: "Yer imleri ve klasörler", detail: bookmarksPreview, available: hasPlaces, checked: true },
       { id: "history", label: "Gezinme geçmişi", detail: historyPreview, available: hasPlaces, checked: true },
       { id: "session", label: "Açık sekmeler ve sekme grupları", detail: sessionPreview, available: hasSession, checked: true },
       { id: "cookies", label: "Çerezler", detail: cookiesPreview, available: hasCookies, checked: false },
-      { id: "passwords", label: "Kayıtlı parolalar (CSV)", detail: "Firefox'tan dışa aktarılan CSV dosyasını seçmen istenecek", available: true, checked: false },
+      { id: "passwords", label: "Kayıtlı parolalar", detail: logins.length ? `${logins.length.toLocaleString()} parola` : "Kayıtlı parola bulunamadı", available: logins.length > 0, checked: false },
     ],
   });
   if (!selected) return;
@@ -748,10 +770,22 @@ async function importFirefoxProfileAutomatically() {
     }
   }
   if (selected.has("passwords")) {
-    const passwords = await importPasswordCSV();
-    if (passwords?.cancelled) report.push("Parola CSV aktarımı kullanıcı tarafından iptal edildi.");
-    else if (passwords?.error) report.push(`Parola CSV aktarımı başarısız: ${passwords.error}`);
-    else report.push(`Parola CSV: ${passwords?.processed || 0} kayıt işlendi.`);
+    try {
+      const passwords = await importFirefoxLogins(profilePath, wrong => {
+        const answer = { value: "" };
+        return Services.prompt.promptPassword(
+          window,
+          "Firefox ana parolası",
+          wrong ? "Parola yanlış. Firefox'un ana parolasını yeniden yaz:" : "Bu Firefox profili ana parolayla korunuyor. Ana parolayı yaz:",
+          answer
+        ) ? answer.value : null;
+      });
+      report.push(passwords.cancelled
+        ? "Parola aktarımı iptal edildi."
+        : `Parolalar: ${passwords.imported} aktarıldı, ${passwords.duplicates} zaten vardı, ${passwords.unsupported} siteye ait değil, ${passwords.failed} çözülemedi`);
+    } catch (error) {
+      report.push(`Parola aktarımı başarısız: ${error.message}`);
+    }
   }
   if (selected.has("session")) {
     try {
@@ -796,10 +830,7 @@ const CHROMIUM_AUTO_PROFILE_MENU_IDS = {
 
 function chromiumProfileRoots(browserKey) {
   const home = homeDirectoryPath();
-  const configuredXDG = Services.env.get("XDG_CONFIG_HOME");
-  const configHome = configuredXDG && configuredXDG.startsWith("/")
-    ? configuredXDG
-    : PathUtils.join(home, ".config");
+  const configHome = configDirectoryPath();
   const roots = {
     brave: [
       PathUtils.join(configHome, "BraveSoftware", "Brave-Origin"),
@@ -915,7 +946,10 @@ async function findChromiumData(profilePath) {
     cookies: await existing("Network", "Cookies") || await existing("Cookies"),
     passwords: await existing("Login Data"),
     forms: await existing("Web Data"),
+    cards: await existing("Web Data"),
     permissions: await existing("Preferences"),
+    zoom: await existing("Preferences"),
+    downloads: await existing("History"),
     session: sessionStats[0]?.path || null,
   };
 }
@@ -945,6 +979,18 @@ const CHROMIUM_IMPORTS = {
   forms: ["Form geçmişi", 512, async path => {
     const result = await importChromiumFormHistory(path);
     return `${result.imported} aktarıldı, ${result.skipped} zaten vardı`;
+  }],
+  cards: ["Kartlar", 512, async (path, browserKey) => {
+    const result = await importLinuxChromiumCards(path, browserKey);
+    return `${result.imported} aktarıldı, ${result.duplicates} zaten vardı, ${result.failed} aktarılamadı`;
+  }],
+  zoom: ["Site yakınlaştırmaları", 64, async path => {
+    const result = await importChromiumZoom(path);
+    return `${result.imported} aktarıldı, ${result.skipped} zaten vardı`;
+  }],
+  downloads: ["İndirme listesi", 1024, async path => {
+    const result = await importChromiumDownloads(path);
+    return `${result.imported} aktarıldı, ${result.skipped} atlandı (zaten var, yinelenen ya da web adresi değil)`;
   }],
   permissions: ["Site izinleri", 64, async path => {
     const result = await importChromiumPermissions(path);
@@ -1000,7 +1046,7 @@ async function importEverythingFromChromium(browserKey, browserLabel) {
   if (!Services.prompt.confirm(
     window,
     `${browserLabel} verilerinin hepsini aktar`,
-    `Profil: ${profile.path}\n\nYer imleri, geçmiş, çerezler, parolalar, form geçmişi, site izinleri ve açık sekmeler Kuytu'ya kopyalanacak. ${browserLabel} verileri değişmez.\n\nÇerezlerle birlikte açık oturumların da gelir; aynı çerez Kuytu'da varsa ${browserLabel} çerezi onun yerine geçer. Cüzdan kilitliyse masaüstü parolasını sorar. En güncel veriler için önce ${browserLabel} tarayıcısını kapat.\n\nDevam edilsin mi?`
+    `Profil: ${profile.path}\n\nYer imleri, geçmiş, indirme listesi, çerezler, parolalar, kartlar, form geçmişi, site izinleri, yakınlaştırmalar ve açık sekmeler Kuytu'ya kopyalanacak. Kartların güvenlik kodu (CVC) aktarılmaz. ${browserLabel} verileri değişmez.\n\nÇerezlerle birlikte açık oturumların da gelir; aynı çerez Kuytu'da varsa ${browserLabel} çerezi onun yerine geçer. Cüzdan kilitliyse masaüstü parolasını sorar. En güncel veriler için önce ${browserLabel} tarayıcısını kapat.\n\nDevam edilsin mi?`
   )) return;
   const report = await importChromiumData(
     browserKey,
@@ -1088,14 +1134,17 @@ async function importChromiumProfileAutomatically(browserKey, browserLabel) {
   const selected = chooseMigrationDataTypes({
     title: `${browserLabel} profilini aktar`,
     profile: `Profil: ${profile.name}\n${profile.path}`,
-    warning: "En güncel veriler için kaynak tarayıcıyı kapat. Kaynak veritabanları salt okunur açılır. Çerezler ve parolalar hassas veridir ve varsayılan olarak seçili değildir. Yalnızca Linux OS anahtarlığında bulunan desteklenen v11 kayıtları çözülebilir; v12/v20 kayıtları atlanır.",
+    warning: "En güncel veriler için kaynak tarayıcıyı kapat. Kaynak veritabanları salt okunur açılır. Çerezler, parolalar ve kartlar hassas veridir ve varsayılan olarak seçili değildir. Kartların güvenlik kodu (CVC) aktarılmaz. Yalnızca Linux OS anahtarlığında bulunan desteklenen v11 kayıtları çözülebilir; v12/v20 kayıtları atlanır.",
     items: [
       { id: "bookmarks", label: "Yer imleri ve klasörler", detail: bookmarksPreview, available: Boolean(bookmarksPath), checked: true },
       { id: "history", label: "Gezinme geçmişi", detail: historyPreview, available: Boolean(historyPath), checked: true },
       { id: "session", label: "Açık sekmeler ve sekme grupları", detail: "En yeni bulunan SNSS Session dosyası", available: Boolean(files.session), checked: true },
       { id: "forms", label: "Form geçmişi", detail: "Web formlarına yazılan değerler", available: Boolean(files.forms), checked: true },
       { id: "permissions", label: "Site izinleri", detail: "Bildirim, konum, kamera ve mikrofon seçimleri", available: Boolean(files.permissions), checked: true },
+      { id: "zoom", label: "Site yakınlaştırmaları", detail: "Her site için seçilen yakınlaştırma", available: Boolean(files.zoom), checked: true },
+      { id: "downloads", label: "İndirme listesi", detail: "Yalnızca liste; dosyalar yerinde kalır", available: Boolean(files.downloads), checked: true },
       { id: "cookies", label: "Çerezler", detail: cookiesPreview, available: Boolean(cookiePath), checked: false },
+      { id: "cards", label: "Kartlar", detail: "Ad, numara ve son kullanma tarihi", available: Boolean(files.cards), checked: false },
       { id: "passwords", label: "Kayıtlı parolalar", detail: passwordsPreview, available: Boolean(loginPath), checked: false },
     ],
   });

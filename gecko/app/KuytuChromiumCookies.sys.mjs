@@ -566,3 +566,61 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
 
   return { imported, skipped };
 }
+
+/**
+ * Import the payment cards of Web Data. The security code stays behind: Gecko has no place for it.
+ */
+export async function importLinuxChromiumCards(databasePath, browserKey) {
+  const { Sqlite } = ChromeUtils.importESModule(
+    "resource://gre/modules/Sqlite.sys.mjs"
+  );
+  const database = await Sqlite.openConnection({
+    path: databasePath,
+    readOnly: true,
+    // A running browser keeps its databases locked.
+    ignoreLockingMode: true,
+    sharedMemoryCache: false,
+  });
+  let rows;
+  try {
+    rows = await database.execute(
+      "SELECT name_on_card, expiration_month, expiration_year, card_number_encrypted FROM credit_cards"
+    );
+  } finally {
+    await database.close();
+  }
+  const result = { imported: 0, duplicates: 0, failed: 0 };
+  if (!rows.length) return result;
+
+  const aesKey = await deriveLinuxCookieKey(await getLinuxChromiumSafeStorageSecret(browserKey));
+  const { OSKeyStore } = ChromeUtils.importESModule("resource://gre/modules/OSKeyStore.sys.mjs");
+  if (!(await OSKeyStore.ensureLoggedIn()).authenticated) {
+    throw new Error("Kart numaralarını şifreleyecek masaüstü cüzdanı açılamadı.");
+  }
+  const { formAutofillStorage } = ChromeUtils.importESModule(
+    "resource://autofill/FormAutofillStorage.sys.mjs"
+  );
+  await formAutofillStorage.initialize();
+  const { creditCards } = formAutofillStorage;
+  for (const row of rows) {
+    const card = {
+      "cc-name": row.getResultByName("name_on_card") || "",
+      "cc-number": await decryptLinuxChromiumValue(row.getResultByName("card_number_encrypted"), aesKey),
+      "cc-exp-month": row.getResultByName("expiration_month"),
+      "cc-exp-year": row.getResultByName("expiration_year"),
+    };
+    try {
+      if (!card["cc-number"]) throw new Error("unreadable");
+      if (!(await creditCards.getDuplicateRecords(card).next()).done) {
+        result.duplicates++;
+        continue;
+      }
+      await creditCards.add(card);
+      result.imported++;
+    } catch {
+      // The error can contain the card, so only the number of failures is kept.
+      result.failed++;
+    }
+  }
+  return result;
+}

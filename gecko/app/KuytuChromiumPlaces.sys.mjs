@@ -463,3 +463,108 @@ export async function importChromiumPermissions(preferencesPath) {
   }
   return { imported, skipped: permissions.length - imported };
 }
+
+const ZOOM_PREFERENCE = "browser.content.full-zoom";
+
+/** Read the zoom of each site; Chromium stores it as a power of 1.2. */
+export function readChromiumZoom(preferences) {
+  // "x" is the normal storage of the profile; others belong to embedded applications.
+  const sites = preferences?.partition?.per_host_zoom_levels?.x || {};
+  return Object.entries(sites).flatMap(([host, entry]) => {
+    const level = typeof entry === "number" ? entry : entry?.zoom_level;
+    // A name without a dot, such as "settings", is a page of the browser itself.
+    const isSite = /^(localhost|[^\s/:@]+\.[^\s/:@]+|\[[0-9a-f:.]+\])$/i.test(host);
+    return isSite && Number.isFinite(level) ? [{ host, zoom: Math.round(1.2 ** level * 100) / 100 }] : [];
+  });
+}
+
+export async function importChromiumZoom(preferencesPath) {
+  const service = Cc["@mozilla.org/content-pref/service;1"].getService(Ci.nsIContentPrefService2);
+  const call = (method, ...args) => new Promise((resolve, reject) => {
+    let value;
+    service[method](...args, null, {
+      handleResult: preference => (value = preference.value),
+      handleError: code => reject(new Error(`Content preference error ${code}`)),
+      handleCompletion: () => resolve(value),
+    });
+  });
+  const lowest = Services.prefs.getIntPref("zoom.minPercent") / 100;
+  const highest = Services.prefs.getIntPref("zoom.maxPercent") / 100;
+  const sites = readChromiumZoom(await IOUtils.readJSON(preferencesPath));
+  let imported = 0;
+  for (const { host, zoom } of sites) {
+    const url = `https://${host}/`;
+    // A choice made in Kuytu stays.
+    if (await call("getByDomainAndName", url, ZOOM_PREFERENCE) !== undefined) continue;
+    await call("set", url, ZOOM_PREFERENCE, Math.min(highest, Math.max(lowest, zoom)));
+    imported++;
+  }
+  return { imported, skipped: sites.length - imported };
+}
+
+/** Keep the latest download of each address, because Gecko shows one for each address. */
+export function buildChromiumDownloads(rows) {
+  const downloads = new Map();
+  for (const { url, path, start, end, state, size } of rows) {
+    const startTime = chromiumTimestampToDate(start);
+    if (!/^https?:\/\//i.test(url) || !path?.startsWith("/") || !startTime || !URL.canParse(url)) continue;
+    const address = new URL(url).href;
+    if (downloads.get(address)?.startTime >= startTime) continue;
+    downloads.set(address, {
+      source: { url: address },
+      target: { path, size: Math.max(0, Number(size) || 0) },
+      startTime,
+      endTime: (chromiumTimestampToDate(end) || startTime).getTime(),
+      stopped: true,
+      succeeded: state === 1,
+      // 2 is cancelled by the user; everything else did not finish.
+      error: state === 1 || state === 2 ? null : {},
+    });
+  }
+  return [...downloads.values()].sort((a, b) => a.startTime - b.startTime);
+}
+
+/** Import the list of downloads. The files stay where they are. */
+export async function importChromiumDownloads(historyPath) {
+  const { Sqlite } = ChromeUtils.importESModule(
+    "resource://gre/modules/Sqlite.sys.mjs"
+  );
+  const { DownloadHistory } = ChromeUtils.importESModule(
+    "resource://gre/modules/DownloadHistory.sys.mjs"
+  );
+  const { PlacesUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/PlacesUtils.sys.mjs"
+  );
+  const database = await Sqlite.openConnection({
+    path: historyPath,
+    readOnly: true,
+    ignoreLockingMode: true,
+    sharedMemoryCache: false,
+  });
+  let rows;
+  try {
+    rows = await database.execute(
+      `SELECT chain.url, downloads.target_path AS path, downloads.state, downloads.total_bytes AS size,
+              CAST(downloads.start_time AS TEXT) AS start, CAST(downloads.end_time AS TEXT) AS end
+         FROM downloads
+         JOIN downloads_url_chains AS chain ON chain.id = downloads.id AND chain.chain_index = 0`
+    );
+  } finally {
+    await database.close();
+  }
+  const fields = ["url", "path", "state", "size", "start", "end"];
+  const downloads = buildChromiumDownloads(
+    rows.map(row => Object.fromEntries(fields.map(field => [field, row.getResultByName(field)])))
+  );
+  const annotation = "downloads/destinationFileURI";
+  const pages = (await PlacesUtils.history.fetchAnnotatedPages([annotation])).get(annotation) || [];
+  const known = new Set(pages.map(page => page.uri.href));
+  let imported = 0;
+  for (const download of downloads) {
+    if (known.has(download.source.url) || !PlacesUtils.history.canAddURI(Services.io.newURI(download.source.url))) continue;
+    await DownloadHistory.addDownloadToHistory(download);
+    await DownloadHistory.updateMetaData(download);
+    imported++;
+  }
+  return { imported, skipped: rows.length - imported };
+}
