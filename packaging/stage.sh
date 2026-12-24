@@ -16,14 +16,18 @@ install -d "$strict"
 for item in "$dest"/lib/kuytu/app/* "$dest"/lib/kuytu/app/.[!.]*; do
   [[ ! -e "$item" ]] || ln -s "../app/${item##*/}" "$strict/${item##*/}"
 done
-rm -f "$strict/firefox" "$strict/distribution"
-cp "$dest/lib/kuytu/app/firefox" "$strict/firefox"
+rm -f "$strict"/{firefox,kuytu,distribution}
+cp "$dest"/lib/kuytu/app/{firefox,kuytu} "$strict/"
 install -D -m 644 "$bundle/runtime/gecko/distribution/policies-strict.json" "$strict/distribution/policies.json"
 install -m 755 "$bundle/launcher.sh" "$dest/lib/kuytu/kuytu"
 # The package manager updates this copy; the built-in updater must not.
 rm -f "$dest/lib/kuytu/runtime/scripts/kuytu_update.py"
 ln -sf ../lib/kuytu/kuytu "$dest/bin/kuytu"
 install -D -m 644 "$bundle/kuytu.svg" "$dest/share/icons/hicolor/scalable/apps/$app_id.svg"
+for png in "$bundle/icons"/*.png; do
+  size="$(basename "$png" .png)"
+  install -D -m 644 "$png" "$dest/share/icons/hicolor/${size}x$size/apps/$app_id.png"
+done
 install -D -m 644 "$bundle/LICENSE-Kuytu" "$dest/share/licenses/kuytu/LICENSE"
 daemon="$prefix/lib/kuytu/runtime/daemon/kuytu_daemon.py"
 sed "s#@KUYTU_DAEMON_PATH@#$daemon#" "$bundle/runtime/daemon/org.kuytu.daemon.json" \

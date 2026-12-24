@@ -31,6 +31,8 @@ icons="$data_home/icons/hicolor/scalable/apps"
 mkdir -p "$bin_dir" "$runtime/scripts" "$runtime/gecko/profile" "$runtime/gecko/distribution" "$app_dir" "$applications" "$icons"
 # Links would break as soon as the build tree changes, so copy what they point to.
 cp -rL --preserve=mode,timestamps "$dist_bin/." "$app_dir/"
+# gecko-run.sh starts this name; a link must be a hard one, or the desktop still sees "firefox".
+ln -f "$app_dir/firefox" "$app_dir/kuytu"
 printf '%s\n' "$expected" > "$app_dir/.kuytu-upstream-commit"
 install -D -m 644 "$repo_root/gecko/distribution/policies.json" "$app_dir/distribution/policies.json"
 
@@ -59,6 +61,12 @@ for profile in default strict pentest; do
   done
 done
 install -m 644 "$repo_root/icon/kuytu.svg" "$icons/kuytu.svg"
+# The thin lines of the full logo vanish in a panel or menu, so small sizes have their own drawing.
+# KDE scales a PNG of another size before it uses the SVG, so the large sizes are needed too.
+for png in "$repo_root/icon/png"/*.png; do
+  size="$(basename "$png" .png)"
+  install -D -m 644 "$png" "$data_home/icons/hicolor/${size}x$size/apps/kuytu.png"
+done
 # The panel reads battery, Tor and security-tool state through this local helper.
 mkdir -p "$runtime/daemon"
 install -m 644 "$repo_root"/daemon/*.py "$repo_root"/daemon/*.json "$repo_root/scripts/render_native_host.py" "$runtime/daemon/"

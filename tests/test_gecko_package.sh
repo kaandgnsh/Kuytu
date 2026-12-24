@@ -17,11 +17,12 @@ mkdir -p "$runtime/scripts"
 cp "$repo_root/scripts/gecko-run.sh" "$runtime/scripts/"
 mkdir -p "$runtime/daemon"
 cp "$repo_root/daemon/org.kuytu.daemon.json" "$runtime/daemon/"
-cp "$repo_root/icon/kuytu.svg" "$tmp/kuytu.svg"
 printf '%s\n' "$(awk -F': ' '/^release_commit: / {print $2; exit}' "$repo_root/gecko/UPSTREAM.lock")" > "$app/.kuytu-upstream-commit"
 cat > "$app/firefox" <<'MOCK'
 #!/usr/bin/env bash
 if [[ "$1" == "--version" ]]; then echo "Kuytu mock ESR"; exit 0; fi
+[[ "${0##*/}" == kuytu ]] || { echo "Plasma would show the icon of ${0##*/}" >&2; exit 12; }
+echo "$0"
 profile=""
 previous=""
 for arg in "$@"; do
@@ -47,7 +48,7 @@ printf '/* user customization */\n' > "$config/kuytu/profiles/default/chrome/use
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$bundle/install.sh"
 grep -q 'user customization' "$config/kuytu/profiles/default/chrome/userChrome.css"
 grep -q 'privacy.resistFingerprinting", true' "$config/kuytu/profiles/strict/user.js"
-[[ -x "$data/kuytu/app/firefox" && -f "$data/kuytu/runtime/gecko/UPSTREAM.lock" && -f "$data/icons/hicolor/scalable/apps/kuytu.svg" ]]
+[[ -x "$data/kuytu/app/firefox" && -f "$data/kuytu/runtime/gecko/UPSTREAM.lock" && -f "$data/icons/hicolor/scalable/apps/kuytu.svg" && -f "$data/icons/hicolor/22x22/apps/kuytu.png" ]]
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode normal https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode strict https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode pentest https://example.org
@@ -59,9 +60,15 @@ HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/sc
 bash "$bundle/stage.sh" "$bundle" "$tmp/pkg" /usr io.example.Kuytu
 grep -qx 'Exec=kuytu --mode strict' "$tmp/pkg/usr/share/applications/io.example.Kuytu.desktop"
 grep -qx 'Icon=io.example.Kuytu' "$tmp/pkg/usr/share/applications/io.example.Kuytu.desktop"
+[[ -f "$tmp/pkg/usr/share/icons/hicolor/22x22/apps/io.example.Kuytu.png" ]]
+# The strict mode of a read-only package starts its own copy, under the same name.
+root="$tmp/pkg/usr/lib/kuytu"
+chmod a-w "$root/app"
+strict="$(HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$tmp/pkg/usr/bin/kuytu" --mode strict)"
+chmod u+w "$root/app"
+[[ "$strict" == "$(readlink -f "$root")/app-strict/kuytu" && ! -L "$strict" ]]
 cat > "$tmp/pkg/usr/lib/kuytu/runtime/scripts/gecko-run.sh" <<< 'echo "$KUYTU_LAUNCHER"'
 launcher="$tmp/pkg/usr/bin/kuytu"
-root="$tmp/pkg/usr/lib/kuytu"
 [[ "$(APPDIR=/other APPIMAGE=/other.AppImage bash "$launcher")" == "$(readlink -f "$root")/kuytu" ]]
 [[ "$(APPDIR="$tmp/pkg" APPIMAGE=/home/me/Kuytu.AppImage bash "$launcher")" == /home/me/Kuytu.AppImage ]]
 echo "Gecko release archive, checksum, installer, desktop entry, system layout, and profile launch checks passed."

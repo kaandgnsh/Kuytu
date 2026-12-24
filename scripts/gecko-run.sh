@@ -75,13 +75,17 @@ else
   }
 fi
 
+# Plasma finds the icon of a window by the file name of its program before it looks at the
+# window itself: "firefox" would show the icon of Firefox.
+[[ ! -x "$(dirname "$binary")/kuytu" ]] || binary="$(dirname "$binary")/kuytu"
+
 distribution_dir="$(dirname "$binary")/distribution"
 # The strict profile also turns on more uBlock Origin filter lists.
 policies="$repo_root/gecko/distribution/policies.json"
 [[ "$mode" != strict ]] || policies="$repo_root/gecko/distribution/policies-strict.json"
 # A read-only package brings a second application folder with the strict policies.
-if [[ "$mode" == strict && ! -w "$(dirname "$binary")" && -x "$(dirname "$binary")-strict/firefox" ]]; then
-  binary="$(dirname "$binary")-strict/firefox"
+if [[ "$mode" == strict && ! -w "$(dirname "$binary")" && -x "$(dirname "$binary")-strict/${binary##*/}" ]]; then
+  binary="$(dirname "$binary")-strict/${binary##*/}"
   distribution_dir="$(dirname "$binary")/distribution"
 fi
 if ! cmp -s "$policies" "$distribution_dir/policies.json"; then

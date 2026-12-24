@@ -25,7 +25,7 @@ runtime_commit="$(awk -F': ' '/^release_commit: / {print $2; exit}' "$runtime/ge
 for required in gecko/distribution/policies.json gecko/profile/user.js gecko/profile/strict.js gecko/profile/pentest.js gecko/profile/chrome/userChrome.css gecko/profile/chrome/userContent.css scripts/gecko-run.sh; do
   [[ -f "$runtime/$required" ]] || { echo "Required runtime file missing: $required" >&2; exit 1; }
 done
-[[ -f "$repo_root/icon/kuytu.svg" && -f "$repo_root/LICENSE" ]] || { echo "Kuytu icon or license missing." >&2; exit 1; }
+[[ -f "$repo_root/icon/kuytu.svg" && -d "$repo_root/icon/png" && -f "$repo_root/LICENSE" ]] || { echo "Kuytu icon or license missing." >&2; exit 1; }
 
 mkdir -p "$output_dir"
 output_dir="$(cd "$output_dir" && pwd -P)"
@@ -34,10 +34,12 @@ trap 'rm -rf -- "$stage"' EXIT
 bundle="Kuytu-Linux-x86_64-$version-ESR-$esr"
 mkdir -p "$stage/$bundle"
 cp -a "$app" "$stage/$bundle/app"
+ln -f "$stage/$bundle/app/firefox" "$stage/$bundle/app/kuytu"
 cp -a "$runtime" "$stage/$bundle/runtime"
 [[ "${KUYTU_BUNDLE_PRISM:-1}" == 0 ]] || bash "$repo_root/scripts/gecko-prepare-prism.sh" "$stage/$bundle/runtime/prism"
 cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"
 cp "$repo_root/icon/kuytu.svg" "$stage/$bundle/kuytu.svg"
+cp -r "$repo_root/icon/png" "$stage/$bundle/icons"
 cp "$repo_root/packaging/stage.sh" "$repo_root/packaging/launcher.sh" "$repo_root/packaging/kuytu.desktop" "$stage/$bundle/"
 cat > "$stage/$bundle/INSTALL.md" <<'EOF'
 # Kuytu Linux user install bundle
@@ -109,6 +111,10 @@ for profile in default strict pentest; do
   done
 done
 install -m 644 "$root/kuytu.svg" "$icons/kuytu.svg"
+for png in "$root/icons"/*.png; do
+  size="$(basename "$png" .png)"
+  install -D -m 644 "$png" "$data_home/icons/hicolor/${size}x$size/apps/kuytu.png"
+done
 cat > "$bin_dir/kuytu" <<EOF
 #!/usr/bin/env bash
 export KUYTU_FIREFOX_BIN="$data_home/kuytu/app/firefox"
