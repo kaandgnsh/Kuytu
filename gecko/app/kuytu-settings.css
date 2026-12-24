@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* The same colors as the window (userChrome.css) and the new tab page. */
+/* Inter.ttc of the font package draws every weight as Regular in Firefox; the variable font works. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#f5f5f6, #161617);
@@ -13,7 +14,7 @@
   --text: light-dark(#1c1c1e, #ededef);
   --muted: light-dark(#5c5c63, #a6a6ad);
   --danger: light-dark(#b3261e, #ff9a92);
-  font: 14px/1.45 Inter, system-ui, sans-serif;
+  font: 14px/1.45 "Inter Variable", Inter, system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   scroll-padding-top: 24px;

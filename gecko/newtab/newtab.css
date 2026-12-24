@@ -1,4 +1,5 @@
 /* AccentColor is the desktop accent, so the page follows the system theme. */
+/* Inter.ttc of the font package draws every weight as Regular in Firefox; the variable font works. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#f5f5f6, #161617);
@@ -11,7 +12,7 @@
   --accent-fg: AccentColorText;
   --danger: light-dark(#b3261e, #ff9a92);
   --glass: none;
-  font: 14px/1.5 Inter, system-ui, sans-serif;
+  font: 14px/1.5 "Inter Variable", Inter, system-ui, sans-serif;
 }
 /* Over a picture the page is always dark glass, whatever the system theme is. */
 body.has-artwork {
