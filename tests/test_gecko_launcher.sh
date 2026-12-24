@@ -47,6 +47,7 @@ cmp -s "$repo_root/gecko/distribution/policies.json" "$data_home/kuytu/app/distr
 normal_profile="$config_home/kuytu/profiles/default"
 grep -q -- '--profile' "$tmp/args"
 grep -q "$normal_profile" "$tmp/args"
+[[ "$(stat -c %a "$normal_profile")" == 700 ]] || { echo "other accounts can read the profile" >&2; exit 1; }
 grep -q 'https://example.org' "$tmp/args"
 [[ -f "$normal_profile/user.js" ]]
 

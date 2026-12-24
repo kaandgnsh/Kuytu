@@ -25,6 +25,7 @@
 - Sites asked for their language in the strict profile in Turkish although it reports English.
 - Chromium import: open tabs of newer versions, the SameSite value of cookies and entries of trackers without a page.
 - The compact layout was reset at each start.
+- Other accounts of the computer could read the profile folder when the home folder was open to them.
 
 ## 0.4.1 — Turkish findings (not stable)
 

@@ -131,6 +131,8 @@ else
 fi
 
 mkdir -p "$profile_dir/chrome"
+# Cookies and passwords are for this account only.
+chmod 700 "$profile_dir"
 # Updates replace these files only while the user has not edited them: the last
 # shipped copy is kept beside the profile files for that comparison.
 for file in user.js chrome/userChrome.css chrome/userContent.css; do
