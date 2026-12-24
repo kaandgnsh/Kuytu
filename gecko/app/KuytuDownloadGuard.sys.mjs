@@ -9,6 +9,7 @@
  * also the clicks on its video button and its menu. */
 
 import { NativeApp } from "resource://gre/modules/NativeMessaging.sys.mjs";
+import { KuytuPrism } from "chrome://browser/content/kuytu-prism.sys.mjs";
 
 const PRISM_HOST = "dev.prism.host";
 const TOPICS = ["http-on-examine-response", "http-on-examine-cached-response", "http-on-examine-merged-response"];
@@ -80,6 +81,17 @@ function comesFromProtectedTab(urls) {
   return false;
 }
 
+/** Once Prism accepts a message, the browser shows what Prism downloads. */
+function showInBrowser(app, { id, type }) {
+  const answered = (_event, reply) => {
+    if (reply?.id !== id) return;
+    app.off("message", answered);
+    const isNew = !["hello", "status", "open"].includes(type);
+    if (reply.ok) KuytuPrism.follow(app.context, { isNew }).catch(console.error);
+  };
+  app.on("message", answered);
+}
+
 export const KuytuDownloadGuard = {
   /** Several windows call this; the module runs once. */
   start() {
@@ -98,6 +110,7 @@ export const KuytuDownloadGuard = {
           Services.tm.dispatchToMainThread(() => this.emit("message", { id: JSON.parse(text).id, ok: false, error }));
           return;
         }
+        showInBrowser(this, JSON.parse(text));
       }
       send.call(this, holder);
     };

@@ -1,0 +1,191 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The AI services of the side panel and the connection to a model on this computer. Ollama,
+ * LM Studio and llama.cpp all answer the same two requests: /v1/models and
+ * /v1/chat/completions. */
+
+import { GenAI } from "resource:///modules/GenAI.sys.mjs";
+import { clearTimeout, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
+
+const SITES_PREF = "kuytu.ai.sites";
+const ADDRESS_PREF = "kuytu.ai.localAddress";
+const MODEL_PREF = "kuytu.ai.localModel";
+// Ollama, LM Studio, llama.cpp.
+const USUAL_ADDRESSES = ["http://127.0.0.1:11434", "http://127.0.0.1:1234", "http://127.0.0.1:8080"];
+// The oldest messages do not fit into the memory of a small model.
+const MAX_HISTORY = 24000;
+const MAX_PAGE = 9000;
+
+/** Turn what the user typed into the address of a service. Throws when it is none. */
+export function siteAddress(typed) {
+  const text = typed.trim();
+  const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+  if (!["http:", "https:"].includes(url.protocol) || !/[.:]|^localhost$/.test(url.hostname) || url.username) throw new TypeError("not a web address");
+  return url.href;
+}
+
+/** Yield the data of a stream of server-sent events. */
+export async function* readEvents(chunks) {
+  const decoder = new TextDecoder();
+  let rest = "";
+  for await (const chunk of chunks) {
+    const lines = (rest + decoder.decode(chunk, { stream: true })).split(/\r?\n/);
+    rest = lines.pop();
+    for (const line of lines) {
+      if (line === "data: [DONE]") return;
+      if (line.startsWith("data:")) yield JSON.parse(line.slice(5));
+    }
+  }
+}
+
+/** Keep the newest messages that fit, and always the last one. */
+export function newestMessages(messages, limit = MAX_HISTORY) {
+  let size = 0;
+  const first = messages.findLastIndex(({ content }) => (size += content.length) > limit);
+  return messages.slice(Math.min(first + 1, messages.length - 1));
+}
+
+async function* bytesOf(response) {
+  const reader = response.body.getReader();
+  try {
+    for (let part; !(part = await reader.read()).done;) yield part.value;
+  } finally {
+    // Stops the model when the reader leaves early.
+    reader.cancel().catch(() => {});
+  }
+}
+
+/** The services that the user added. */
+function ownSites() {
+  try {
+    return JSON.parse(Services.prefs.getStringPref(SITES_PREF, "[]")).filter(url => URL.canParse(url));
+  } catch {
+    return [];
+  }
+}
+
+function register(url) {
+  GenAI.chatProviders.set(url, {
+    id: "kuytu-own", kuytu: true, hidden: true, maxLength: 8000,
+    iconUrl: `page-icon:${url}`,
+    name: new URL(url).hostname.replace(/^www\./, ""),
+  });
+}
+
+export const KuytuAI = {
+  /** Stands for the model on this computer where the engine expects an address. */
+  LOCAL: "about:kuytu-local",
+  /** The conversation with the local model lives until the browser closes. */
+  conversation: [],
+  /** The last page of each service, so that a conversation is there again. */
+  lastPages: new Map(),
+
+  /** Tell the engine about the services it does not know. Its menus then show their names. */
+  start() {
+    const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
+    GenAI.chatProviders.set(this.LOCAL, {
+      id: "kuytu-local", kuytu: true, hidden: true, maxLength: 12000,
+      iconUrl: "chrome://browser/skin/device-desktop.svg",
+      name: turkish ? "Yerel model" : "Local model",
+    });
+    for (const url of ownSites()) register(url);
+  },
+
+  /** All services in the order of the panel: [address, { name, iconUrl, own }]. */
+  get services() {
+    const own = ownSites();
+    return [...GenAI.chatProviders].filter(([, service]) => service.kuytu || !service.hidden)
+      .map(([url, { name, iconUrl }]) => [url, { name, iconUrl, own: own.includes(url) }]);
+  },
+
+  add(typed) {
+    const url = siteAddress(typed);
+    if (!GenAI.chatProviders.has(url)) {
+      Services.prefs.setStringPref(SITES_PREF, JSON.stringify([...ownSites(), url]));
+      register(url);
+    }
+    return url;
+  },
+
+  remove(url) {
+    Services.prefs.setStringPref(SITES_PREF, JSON.stringify(ownSites().filter(site => site !== url)));
+    GenAI.chatProviders.delete(url);
+    this.lastPages.delete(url);
+  },
+
+  get address() {
+    return Services.prefs.getStringPref(ADDRESS_PREF, "");
+  },
+
+  /** An empty address searches the usual ones. */
+  set address(typed) {
+    Services.prefs.setStringPref(ADDRESS_PREF, typed.trim() && new URL(/:\/\//.test(typed) ? typed.trim() : `http://${typed.trim()}`).origin);
+  },
+
+  get model() {
+    return Services.prefs.getStringPref(MODEL_PREF, "");
+  },
+
+  set model(name) {
+    Services.prefs.setStringPref(MODEL_PREF, name);
+  },
+
+  /** Find the program that runs the models: { address, models }. Null when none answers. */
+  async findModels() {
+    for (const address of this.address ? [this.address] : USUAL_ADDRESSES) {
+      // AbortSignal.timeout() works only in a window.
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), 2500);
+      try {
+        const response = await fetch(`${address}/v1/models`, { credentials: "omit", signal: stop.signal });
+        const { data } = await response.json();
+        // A model for search indexes cannot chat.
+        const models = data.map(({ id }) => id).filter(id => !/embed/i.test(id));
+        if (models.length) return { address, models };
+      } catch {
+        // Nothing listens here, or it is another program.
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  },
+
+  /** Send the messages and yield the answer in parts: { text } or { thinking: true }. */
+  async* chat({ address, model, messages, signal }) {
+    const response = await fetch(`${address}/v1/chat/completions`, {
+      method: "POST", credentials: "omit", signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, stream: true, messages: newestMessages(messages) }),
+    });
+    if (!response.ok) {
+      const text = await response.text();
+      let reason = text;
+      try {
+        const { error } = JSON.parse(text);
+        reason = error?.message ?? error;
+      } catch {}
+      throw new Error(String(reason || response.status).slice(0, 300));
+    }
+    for await (const event of readEvents(bytesOf(response))) {
+      if (event.error) throw new Error(String(event.error.message ?? event.error).slice(0, 300));
+      const delta = event.choices?.[0]?.delta ?? {};
+      if (delta.content) yield { text: delta.content };
+      else if (delta.reasoning || delta.reasoning_content) yield { thinking: true };
+    }
+  },
+
+  /** Return the title and the text of an open page, or null when it has none. */
+  async readPage(browser) {
+    try {
+      const actor = browser.browsingContext.currentWindowGlobal.getActor("PageExtractor");
+      const { text } = await actor.getText({ sufficientLength: MAX_PAGE }) ?? {};
+      return text?.trim() ? { title: browser.contentTitle, text: text.slice(0, MAX_PAGE) } : null;
+    } catch (error) {
+      console.error("Kuytu: the page has no readable text.", error);
+      return null;
+    }
+  },
+};

@@ -43,6 +43,9 @@
         <label class="row"><span><b data-en="Vertical tabs">Dikey sekmeler</b>
           <small data-en="Shows the tabs in a list on the side.">Sekmeleri yanda liste olarak gösterir.</small></span>
           <input id="vertical-tabs" type="checkbox" role="switch"></label>
+        <label class="row"><span><b data-en="Side bar on the right">Yan panel sağda</b>
+          <small data-en="Moves the vertical tabs and the side panels to the right edge.">Dikey sekmeleri ve yan panelleri sağ kenara alır.</small></span>
+          <input id="sidebar-right" type="checkbox" role="switch"></label>
         <label class="row"><span><b data-en="Compact window">Sıkışık görünüm</b>
           <small data-en="Makes the tab bar and the toolbar lower, so the page gets more room.">Sekme ve araç çubuğunu alçaltır, sayfaya daha çok yer kalır.</small></span>
           <input id="compact" type="checkbox" role="switch"></label>
@@ -166,6 +169,11 @@
         <label class="row"><span><b data-en="Download with Prism">Prism ile indir</b>
           <small data-en="When off, the browser downloads every file itself. To skip Prism once, hold Alt and click the link.">Kapalıyken her dosyayı tarayıcı indirir. Tek seferlik atlamak için bağlantıya Alt tuşuyla tıkla.</small></span>
           <input id="prism-downloads" type="checkbox" role="switch"></label>
+        <div class="row">
+          <div><b data-en="Prism downloads in the browser">Prism indirmeleri tarayıcıda</b>
+            <small id="prism-shown" role="status"></small></div>
+          <button id="prism-check" data-en="Check">Denetle</button>
+        </div>
       </div>
       <p id="downloads-note" data-en="Downloads of Tor, proxy and container tabs always stay in the browser, because Prism would fetch them over your plain connection.">Tor, vekil sunucu ve konteyner sekmelerindeki indirmeler her zaman tarayıcıda kalır; çünkü Prism onları senin açık bağlantınla indirirdi.</p>
     </section>

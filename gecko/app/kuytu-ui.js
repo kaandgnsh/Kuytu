@@ -259,11 +259,20 @@
     }
   };
 
-  // Each module starts once, whichever window opens first.
+  // The guards start once, whichever window opens first.
   const startGuards = async () => {
     ChromeUtils.importESModule("chrome://browser/content/kuytu-paste-guard.sys.mjs").KuytuPasteGuard.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-download-guard.sys.mjs").KuytuDownloadGuard.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-ai.sys.mjs").KuytuAI.start();
     await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
+  };
+
+  // A download that was started in Prism itself appears when the user opens the panel.
+  const refreshPrismDownloads = () => {
+    document.addEventListener("popupshowing", event => {
+      if (event.target.id !== "downloadsPanel") return;
+      ChromeUtils.importESModule("chrome://browser/content/kuytu-prism.sys.mjs").KuytuPrism.watch();
+    });
   };
 
   // The engine reads these when the title changes the next time; show the choice at once.
@@ -299,6 +308,7 @@
     addSettingsItem("kuytu-protections", turkish ? "Korumalar" : "Protections", "protections");
     addMainMenuItems();
     watchTitlePrefs();
+    refreshPrismDownloads();
     nameMode();
     addSecurityPanel().catch(error => console.error("Kuytu: the security panel did not open.", error));
     startGuards().catch(error => console.error("Kuytu: a protection did not start.", error));

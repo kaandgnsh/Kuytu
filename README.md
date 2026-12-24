@@ -38,14 +38,19 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 ![Gizli pencerede Tor bağlantısı](docs/images/kuytu-gizli-baglanti.png)
 
+![Yan panelde açık sayfayı özetleyen yerel model](docs/images/kuytu-yapay-zeka.png)
+
+![Prism'in indirmesi tarayıcının indirme panelinde](docs/images/kuytu-prism-indirme.png)
+
 ### Gecko sürümünde olanlar
 
 - **Yeni sekme:** Wikimedia Commons'tan rastgele tablo, manzara, mimari veya doğa görseli, sekme açılmadan hazırlanır; tam ekran görsel; üstte, ortada, altta ya da gizli arama çubuğu; sitelerin kendi logolarıyla kısayollar; isteğe bağlı görsel yer imleri. Ayrıntı: [Yeni Sekme](docs/NEW_TAB.md).
-- **Görünüm:** Vurgu rengi masaüstünden gelir; açık ve koyu tema; Türkçe ve İngilizce menüler; isteğe bağlı dikey sekmeler (ana menü).
+- **Görünüm:** Vurgu rengi masaüstünden gelir; açık ve koyu tema; Türkçe ve İngilizce menüler; isteğe bağlı dikey sekmeler (ana menü); yan panel solda ya da sağda.
 - **Çalışma alanları:** Sekmeleri ayrı alanlarda tutar, geçişte gizler ve oturumla geri yükler. Ayrıntı: [Çalışma Alanları](docs/WORKSPACES.md).
 - **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner.
 - **Bağlantı:** Araç çubuğundaki düğme (gizli pencerede “Tor kapalı” / “Tor açık” yazar) Tor'a veya kendi proxy'ne bağlar, bağlantıyı keser, durumu ve isteğe bağlı olarak çıkış adresini gösterir. Gizli pencerelerin ve normal pencerelerin bağlantısı ayrıdır; bir sekme veya konteyner de Tor kullanabilir. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve bağlantı kesilince durdurur. Bağlantı koparsa sayfa açılmaz, doğrudan bağlantıya geçilmez. İstersen gizli pencereler hep Tor ile açılır.
 - **Ayarlar:** Ana menü > Ayarlar veya Ctrl+, görünümü, ana ekranı, korumaları, site izinlerini, bağlantıyı, kipleri ve veri aktarımını tek sayfada toplar.
+- **Yapay zekâ paneli:** Claude, ChatGPT, Copilot, Gemini, Le Chat ve adresini yazdığın her servis yan panelde aynı anda açık ve oturumlu kalır; simgeye basmak aralarında geçer. Bu bilgisayardaki model (Ollama, LM Studio, llama.cpp) de aynı panelde sohbet eder ve açık sayfayı okur; hiçbir şey internete gitmez.
 - **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; aradaki çizgiler fareyle ve klavyeyle taşınır.
 - **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı. Bir sekmeyi yarı yarıya ötekinin üstüne getirip bekletmek ya da sağ tık > Sekmeyi yeni gruba ekle grup kurar; etikete çift tıklamak adını ve rengini değiştirir.
 - **Fare hareketleri:** Paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma.
@@ -59,7 +64,7 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı profil HTTPS-Only kullanır ve uBlock Origin'de daha çok filtre listesi açar.
 - **Gizlilik:** Mozilla telemetrisi, deneyleri, çökme bildirimi ve güncelleyicisi yoktur. Çerez bildirimleri, site izin veriyorsa reddedilir.
 - **Veri aktarımı:** Ayarlar > Veri aktarımı; Firefox ve Chromium tabanlı tarayıcılardan yer imi, geçmiş, çerez, parola ve açık sekmeler. “Brave'den her şeyi aktar” hepsini, sekme grupları ve form kayıtlarıyla birlikte tek adımda alır. Kartlar (güvenlik kodu hariç), site yakınlaştırmaları ve indirme listesi de gelir. Firefox parolaları doğrudan profilden okunur; ana parola varsa sorulur.
-- **İndirmeler:** Prism indirme yöneticisi paketle gelir. Prism çalışmazsa indirme tarayıcıda kalır; Tor, vekil sunucu ve konteyner sekmelerindeki indirmeler ise gerçek IP adresin görünmesin diye her zaman tarayıcıda kalır.
+- **İndirmeler:** Prism indirme yöneticisi paketle gelir. Prism çalışmazsa indirme tarayıcıda kalır; Tor, vekil sunucu ve konteyner sekmelerindeki indirmeler ise gerçek IP adresin görünmesin diye her zaman tarayıcıda kalır. Prism'in süren indirmeleri tarayıcının indirme panelinde görünür; oradan duraklatılır, sürdürülür ve iptal edilir. Bunun için Prism'de Ayarlar > MCP & CLI iznini bir kez aç.
 - **Güncellemeler:** İmzalı; davranışı seçilebilir ve geri alınabilir. Ayrıntı: [Güncelleme ve Paketler](docs/UPDATES.md).
 - İlk kurulumda AMO üzerinden kurulacak eklentiler: **uBlock Origin**, **SponsorBlock**, **Gesturefy**, **Web Archives**, **Rein: Remove YouTube Suggestions**, **Prism Download Manager**.
 

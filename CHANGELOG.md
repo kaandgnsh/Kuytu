@@ -5,8 +5,14 @@
 ### Security
 - Prism fetched the downloads of Tor, proxy and container tabs over the plain connection, so the site saw the real IP address. These downloads now stay in the browser. This covers automatic downloads, the video button and the Prism menu.
 - A page in a Tor or proxy tab could find the real IP address with WebRTC in a blank frame. Such a frame now follows the connection of its page.
+- The online certificate check (OCSP) told the issuer of a certificate which site was open, unencrypted and outside the proxy of the tab. It is off; the revocation lists on this computer answer instead.
+- While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
 
 ### Added
+- AI panel: several services stay open and signed in side by side, and a click on an icon changes between them. Any other service can be added by its address.
+- A model on this computer (Ollama, LM Studio or llama.cpp) as one of these services. It can read the open page, and nothing leaves the computer.
+- Downloads that Prism runs are in the download panel of the browser with progress, speed and remaining time, and can be paused, continued and cancelled there. Prism must allow it once in its own settings.
+- The side panel and the vertical tabs can be on the right (Settings > Appearance).
 - Settings page: HTTPS-only mode, the oldest allowed TLS version, the certificate manager, the filter lists of uBlock Origin, and a switch between Prism and the browser for downloads.
 - The Scan tab runs the installed Nmap, WhatWeb, Nikto, SSLScan and Subfinder against allowed targets: fixed arguments, a queue, a stop button, limits for time and output, and the output in the panel. An installation that does not work is named with its error.
 - The Scan tab can run Nmap, WhatWeb, Nikto, SSLScan and Subfinder on a computer from the SSH configuration. The checks, the arguments and the limits are the same, and the tool ends with the job.
@@ -24,6 +30,8 @@
 - The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
+- Three of the add-ons were downloaded again at every start.
+- Bold text in the settings, the panels and the new tab was drawn thin when the font came from the Inter package.
 - On Arch and BlackArch one selected tool without a package (Greenbone) stopped the installation command for all others. Such a tool can no longer be selected.
 - The authorization form asked for an allow rule when only the switch of the scope guard was off, and some errors appeared in English in the Turkish interface.
 - Plasma showed the icon of Firefox for Kuytu in the task bar when Firefox was installed too. The program file is now also called `kuytu`, and small sizes of the icon have their own drawing.

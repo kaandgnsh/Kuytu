@@ -1,0 +1,65 @@
+diff --git a/browser/components/sidebar/browser-sidebar.js b/browser/components/sidebar/browser-sidebar.js
+--- a/browser/components/sidebar/browser-sidebar.js
++++ b/browser/components/sidebar/browser-sidebar.js
+@@ -191,7 +191,8 @@ var SidebarController = {
+       {
+         name: "aichat",
+         elementId: "sidebar-switcher-genai-chat",
+-        url: "chrome://browser/content/genai/chat.html",
++        // Kuytu: its own panel keeps several services open.
++        url: "chrome://browser/content/kuytu-ai.html",
+         keyId: "viewGenaiChatSidebarKb",
+         menuId: "menu_genaiChatSidebar",
+         menuL10nId: "menu-view-genai-chat",
+diff --git a/browser/components/sidebar/sidebar-permissions.mjs b/browser/components/sidebar/sidebar-permissions.mjs
+--- a/browser/components/sidebar/sidebar-permissions.mjs
++++ b/browser/components/sidebar/sidebar-permissions.mjs
+@@ -106,14 +106,6 @@ export class SidebarPermissions {
+     if (!this.#initialized) {
+       this.#bindObservers();
+ 
+-      // Also listen to custom event as a hint, but verify with actual DOM check
+-      // this allows chat.js or other tools to trigger changes
+-      this.#onSidebarBrowserChanged = this.onContentBrowserChanged.bind(this);
+-      win.addEventListener(
+-        "sidebarbrowserchanged",
+-        this.#onSidebarBrowserChanged
+-      );
+-
+       win.addEventListener("unload", () => this.#uninit(), {
+         once: true,
+       });
+@@ -121,6 +113,15 @@ export class SidebarPermissions {
+       this.#initialized = true;
+     }
+ 
++    // Kuytu: closing the sidebar removes this listener, so every opening adds it.
++    if (!this.#onSidebarBrowserChanged) {
++      this.#onSidebarBrowserChanged = this.onContentBrowserChanged.bind(this);
++      win.addEventListener(
++        "sidebarbrowserchanged",
++        this.#onSidebarBrowserChanged
++      );
++    }
++
+     // Ensure SidebarPopupNotifications exists (may need to recreate after sidebar close/reopen)
+     if (!win.SidebarPopupNotifications) {
+       this.#setupSidebarPopupNotifications();
+@@ -147,7 +148,7 @@ export class SidebarPermissions {
+     }
+ 
+     this.#contentBrowser =
+-      this.#browser.contentDocument.querySelector("browser");
++      this.#browser.contentDocument.querySelector("browser:not([hidden])");
+     this.#sidebarPermissionUI.setContentBrowser(this.#contentBrowser);
+ 
+     this.#setupPermissionStateListener();
+@@ -572,7 +573,7 @@ export class SidebarPermissions {
+ 
+     // Get the new provider browser
+     this.#contentBrowser =
+-      this.#browser?.contentDocument?.querySelector("browser");
++      this.#browser?.contentDocument?.querySelector("browser:not([hidden])");
+     this.#sidebarPermissionUI.setContentBrowser(this.#contentBrowser);
+ 
+     if (this.#contentBrowser) {

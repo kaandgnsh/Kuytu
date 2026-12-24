@@ -155,6 +155,10 @@
 
 **0.6.0 ile denenenler (2026-12-24):** ekransız gerçek bir KWin/Wayland oturumunda alıştırma hedefinin indirilmesi, başlatılması ve hedef olarak eklenmesi, bu hedefte Nmap, Nikto ve Nuclei, kuyruk, durdurma ve işlem kaydı; panelden Wireshark. Gerçek Tor ile gizli pencere, normal pencere ve tek sekme (check.torproject.org onayladı), her gizli pencerenin Tor ile açılması. WebRTC: vekil sunucu sekmesindeki boş çerçeve düzeltmeden önce doğrudan paket gönderiyordu, şimdi göndermiyor; doğrudan bağlantıda WebRTC çalışıyor. H264 ve VP9'un GPU'da çözülmesi. Tor sekmelerindeki site adları bilgisayarda çözülmedi (DNS kaydı ile ölçüldü). DRM (Widevine) izin verilince kuruluyor ve oturum açıyor; korumalı bir film oynatılmadı. Uydurma profillerden parola aktarımı (Firefox 162'nin AES kayıtları, ESR 153'ün 3DES kayıtları, doğru, yanlış ve vazgeçilen ana parola, yineleme), uydurma bir Brave profilinden kart, yakınlaştırma ve indirme listesi. Bir konteynerdeki SSH sunucusunda Nmap: çıktı, durdurma, tarayıcının kapanması, bilinmeyen anahtar, kurulu olmayan araç ve kapsam dışı hedef.
 
+**Sızıntı testi (2026-12-24):** ayrı bir ağ alanında, kendi DNS, HTTP, HTTPS, QUIC ve STUN sunucularıyla. Doğrudan bir sekmede ateşlenen istek türleri (Normal profilde 47, Sıkı profilde 51; alt kaynaklar, işçiler, WebSocket, WebRTC, ön bağlantı, kaydetme, sayfa bilgisi, kaynak görüntüleme) vekil sunuculu konteynerde, gizli pencerede ve geri yüklenen sekmede denendi: vekil sunucuyu atlayan istek yok. Test üç hata buldu ve düzeltildi: OCSP sorguları, tarayıcı kapanırken giden son istek, her açılışta yeniden inen eklentiler. Test bilinen istek türlerini kapsar; bilinmeyen bir yolun olmadığını kanıtlamaz.
+
+**Yapay zekâ paneli (2026-12-24):** altı gerçek servis aynı anda açık; uydurma iki serviste açılır pencereyle oturum açma, geçişte sayfanın yeniden yüklenmemesi, panel ve tarayıcı kapanıp açılınca oturumun kalması; Ollama'da gerçek bir modelle sohbet, sayfa özetleme, durdurma, seçili metni sorma ve gizli pencerede ayrı sohbet. Gerçek hesaplarla oturum açılmadı; LM Studio ve llama.cpp denenmedi.
+
 **Ölçümler (2026-12-24, aynı bilgisayar ve oturum, 7 açılışın ortancası):**
 
 | | İlk görüntü | 20 sekmeli oturum | Bellek |
@@ -166,4 +170,4 @@ Firefox boş profille ölçüldü. Farkın nedeni motor değil, paketle gelen ek
 
 **Paketler (0.6.0, 2026-12-24):** Arch, deb, AppImage ve Flatpak üretildi. deb, temiz Debian ve Kali konteynerlerinde kuruldu, sayfa açtı ve kalıntısız kaldırıldı; aynı deneme Ubuntu 24.04 ve 22.04'te de geçti. Arch paketi (dosyaları açılarak) ve Flatpak internetten sayfa açtı. AppImage yalnız yerel bir sayfayla denendi: deneme makinesindeki güvenlik duvarı dış ağa izin vermedi. Bu denemeler ekransız kipte yapıldı.
 
-**Denenmeyenler:** gerçek Kali/BlackArch makineleri, Firefox'un gerçek profilinden aktarım, kapsamlı gizlilik sızıntısı testleri. Bağımsız güvenlik denetimi yoktur.
+**Denenmeyenler:** gerçek Kali/BlackArch makineleri, Firefox'un gerçek profilinden aktarım. Bağımsız güvenlik denetimi yoktur.

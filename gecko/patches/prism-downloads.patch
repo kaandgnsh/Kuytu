@@ -1,0 +1,58 @@
+diff --git a/toolkit/components/downloads/DownloadIntegration.sys.mjs b/toolkit/components/downloads/DownloadIntegration.sys.mjs
+--- a/toolkit/components/downloads/DownloadIntegration.sys.mjs
++++ b/toolkit/components/downloads/DownloadIntegration.sys.mjs
+@@ -1217,7 +1217,8 @@ var DownloadObserver = {
+       : this._publicInProgressDownloads;
+     let downloadsView = {
+       onDownloadAdded: aDownload => {
+-        if (!aDownload.stopped) {
++        // Kuytu: Prism goes on with its downloads when the browser closes.
++        if (!aDownload.stopped && !aDownload.saver.runsElsewhere) {
+           downloadsSet.add(aDownload);
+           if (this._hasInProgressDownloads) {
+             this._acquireDownloadWakeLock();
+@@ -1225,6 +1226,9 @@ var DownloadObserver = {
+         }
+       },
+       onDownloadChanged: aDownload => {
++        if (aDownload.saver.runsElsewhere) {
++          return;
++        }
+         if (aDownload.canceled) {
+           let deferred =
+             this._contentAnalysisInProgressDownloads.get(aDownload);
+diff --git a/toolkit/components/extensions/parent/ext-downloads.js b/toolkit/components/extensions/parent/ext-downloads.js
+--- a/toolkit/components/extensions/parent/ext-downloads.js
++++ b/toolkit/components/extensions/parent/ext-downloads.js
+@@ -352,6 +352,10 @@ const DownloadMap = new (class extends EventEmitter {
+ 
+         list.addView({
+           onDownloadAdded: download => {
++            // Kuytu: the add-on of Prism would send its own download to Prism again.
++            if (download.saver.runsElsewhere) {
++              return;
++            }
+             const item = this.newFromDownload(download, null);
+             this.emit("create", item);
+             item._storePrechange();
+@@ -365,6 +369,9 @@ const DownloadMap = new (class extends EventEmitter {
+             }
+           },
+           onDownloadChanged: download => {
++            if (download.saver.runsElsewhere) {
++              return;
++            }
+             const item = this.byDownload.get(download);
+             if (item) {
+               this.emit("change", item);
+@@ -380,7 +387,9 @@ const DownloadMap = new (class extends EventEmitter {
+         const downloads = await list.getAll();
+ 
+         for (let download of downloads) {
+-          this.newFromDownload(download, null);
++          if (!download.saver.runsElsewhere) {
++            this.newFromDownload(download, null);
++          }
+         }
+ 
+         return list;

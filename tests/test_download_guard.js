@@ -4,7 +4,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const source = fs.readFileSync(path.join(__dirname, "../gecko/app/KuytuDownloadGuard.sys.mjs"), "utf8")
-  .replace(/^import .*$/m, "const NativeApp = class { send(holder) { this.sent.push(holder); } };\nexport { NativeApp };");
+  .replace(/^import .*$/gm, "")
+  .concat(`
+    const NativeApp = class { send(holder) { this.sent.push(holder); } on(_type, f) { this.listeners.add(f); } off(_type, f) { this.listeners.delete(f); } };
+    const followed = [];
+    const KuytuPrism = { follow: async (context, { isNew }) => { followed.push([context, isNew]); } };
+    export { NativeApp, followed };`);
 
 (async () => {
   const observers = {};
@@ -22,7 +27,7 @@ const source = fs.readFileSync(path.join(__dirname, "../gecko/app/KuytuDownloadG
     },
     BrowsingContext: { get: id => (id ? { browserId: id } : null) },
   });
-  const { KuytuDownloadGuard, NativeApp, RouteMemory, messageUrls } =
+  const { KuytuDownloadGuard, NativeApp, RouteMemory, messageUrls, followed } =
     await import("data:text/javascript," + encodeURIComponent(source));
   KuytuDownloadGuard.start();
   KuytuDownloadGuard.start();
@@ -37,10 +42,18 @@ const source = fs.readFileSync(path.join(__dirname, "../gecko/app/KuytuDownloadG
   };
   const openTab = (url, browserId, userContextId = 0) => ({ userContextId, linkedBrowser: { browserId, currentURI: { spec: url } } });
   const send = (message, name = "dev.prism.host") => {
-    const app = Object.assign(new NativeApp(), { name, sent: [], replies: [], emit(_type, reply) { this.replies.push(reply); } });
+    const app = Object.assign(new NativeApp(), { name, context: "context", listeners: new Set(), sent: [], replies: [], emit(_type, reply) { this.replies.push(reply); } });
     app.send({ deserialize: () => new TextEncoder().encode(JSON.stringify(message)).buffer });
     assert.equal(app.sent.length + app.replies.length, 1);
     if (app.replies.length) assert.deepEqual([app.replies[0].id, app.replies[0].ok], [message.id, false]);
+    // Only an accepted message makes the browser look at the downloads of Prism.
+    followed.length = 0;
+    for (const reply of [{ id: "other", ok: true }, { id: message.id, ok: message.type !== "refused" }]) {
+      [...app.listeners].forEach(listener => listener("message", reply));
+    }
+    assert.equal(app.listeners.size, 0);
+    const shown = app.sent.length === 1 && name === "dev.prism.host" && message.type !== "refused";
+    assert.deepEqual(followed, shown ? [["context", message.type !== "hello"]] : []);
     return app.sent.length === 1;
   };
   const download = (url, pageUrl) => ({ id: "a-1", type: "download", url, pageUrl });
@@ -49,6 +62,7 @@ const source = fs.readFileSync(path.join(__dirname, "../gecko/app/KuytuDownloadG
   load("https://plain.example/file.zip");
   assert.equal(send(download("https://plain.example/file.zip", "https://plain.example/")), true);
   assert.equal(send({ id: "a-2", type: "hello" }), true);
+  assert.equal(send({ id: "a-7", type: "refused" }), true);
 
   // A proxy, Tor or a container keeps the file in the browser.
   load("https://proxy.example/file.zip", { proxy: "http" });

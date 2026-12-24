@@ -13,6 +13,8 @@ const { NewTabSettings, PrismSettings } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-settings.sys.mjs"
 );
 
+const { KuytuPrism } = ChromeUtils.importESModule("chrome://browser/content/kuytu-prism.sys.mjs");
+
 const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
 const text = (tr, en) => (turkish ? tr : en);
 const byId = id => document.getElementById(id);
@@ -43,6 +45,10 @@ function bindAppearance() {
     () => Services.prefs.getBoolPref("sidebar.verticalTabs", false),
     () => browserWindow().document.getElementById("kuytu-vertical-tabs").doCommand(),
     watchPref("sidebar.verticalTabs"));
+  bindBox(byId("sidebar-right"),
+    () => !Services.prefs.getBoolPref("sidebar.position_start", true),
+    on => Services.prefs.setBoolPref("sidebar.position_start", !on),
+    watchPref("sidebar.position_start"));
   bindBox(byId("compact"),
     () => Services.prefs.getIntPref("browser.uidensity", 0) === 1,
     on => Services.prefs.setIntPref("browser.uidensity", on ? 1 : 0),
@@ -150,7 +156,23 @@ function bindConnection() {
 // The add-on reads the same record: `paused` is the pause button of its own panel.
 const PRISM_STATE = "prism.state";
 
+async function showPrismPermission() {
+  const allowed = await KuytuPrism.check().catch(() => null);
+  byId("prism-shown").textContent = allowed
+    ? text("Açık. Süren indirmeler tarayıcının indirme panelinde görünür; oradan duraklatabilir, sürdürebilir ve iptal edebilirsin.",
+      "On. The running downloads are in the download panel of the browser, where you can pause, resume and cancel them.")
+    : allowed === false
+      ? text("Kapalı. Prism'de Ayarlar › MCP & CLI bölümündeki izni aç. Bu izin, bilgisayarındaki diğer programların da Prism'i yönetmesine olanak verir.",
+        "Off. Turn on the permission in Prism under Settings › MCP & CLI. It also lets other programs on your computer control Prism.")
+      : text("Prism açık değil. Prism'i aç, sonra yeniden denetle.", "Prism is not open. Open Prism, then check again.");
+}
+
 async function bindDownloads() {
+  byId("prism-check").addEventListener("click", showPrismPermission);
+  // The page of the last session loads before Prism answers its add-on.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) showPrismPermission(); });
+  window.addEventListener("hashchange", showPrismPermission);
+  showPrismPermission();
   const box = byId("prism-downloads");
   const read = async () => (await PrismSettings.get({ [PRISM_STATE]: {} }))[PRISM_STATE];
   const show = async () => { box.checked = !(await read()).paused; };

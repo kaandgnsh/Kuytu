@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: page-icon:; object-src 'none'">
+  <title>Yapay zekâ</title>
+  <!-- The engine puts its permission icons into #permissions-indicator and styles them here. -->
+  <link rel="stylesheet" href="chrome://global/skin/in-content/common.css">
+  <link rel="stylesheet" href="chrome://browser/content/sidebar/sidebar.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-ai.css">
+  <script src="chrome://browser/content/kuytu-ai.js" defer></script>
+</head>
+<body>
+  <header>
+    <div id="services" role="tablist" aria-label="Yapay zekâlar" data-en-label="AI services"></div>
+    <button id="manage" class="icon" title="Ekle veya kaldır" data-en-title="Add or remove"><img src="chrome://global/skin/icons/plus.svg" alt=""></button>
+    <div id="permissions-indicator"></div>
+    <button id="reload" class="icon" title="Yeniden yükle" data-en-title="Reload"><img src="chrome://global/skin/icons/reload.svg" alt=""></button>
+    <button id="close" class="icon" title="Kapat" data-en-title="Close"><img src="chrome://global/skin/icons/close.svg" alt=""></button>
+  </header>
+
+  <main id="views">
+    <section id="start" hidden>
+      <h1 data-en="AI services">Yapay zekâlar</h1>
+      <p data-en="Sign in to as many as you like. Each one stays open while you use the others.">İstediğin kadarında oturum aç. Birini kullanırken diğerleri açık kalır.</p>
+      <ul id="service-list"></ul>
+      <form id="add">
+        <label for="add-address" data-en="Add another one by its address">Adresiyle başka birini ekle</label>
+        <div class="line"><input id="add-address" type="text" placeholder="chat.deepseek.com" spellcheck="false" autocomplete="off"><button data-en="Add">Ekle</button></div>
+      </form>
+      <form id="local-address-form">
+        <label for="local-address" data-en="Address of the local model">Yerel modelin adresi</label>
+        <div class="line"><input id="local-address" type="text" placeholder="127.0.0.1:11434" spellcheck="false" autocomplete="off"><button data-en="Save">Kaydet</button></div>
+        <small data-en="Leave it empty to find Ollama, LM Studio or llama.cpp on this computer.">Boş bırakırsan bu bilgisayardaki Ollama, LM Studio veya llama.cpp bulunur.</small>
+      </form>
+      <p id="start-status" role="status"></p>
+    </section>
+
+    <section id="local" hidden>
+      <div class="line" id="local-bar">
+        <select id="model" aria-label="Model"></select>
+        <button id="new-chat" data-en="New chat">Yeni sohbet</button>
+      </div>
+      <div id="log" role="log" tabindex="0" aria-label="Sohbet" data-en-label="Conversation"></div>
+      <form id="ask">
+        <textarea id="question" rows="3" placeholder="Bir şey sor" data-en-placeholder="Ask something" aria-label="Soru" data-en-label="Question"></textarea>
+        <div class="line">
+          <label><input id="with-page" type="checkbox"> <span data-en="Send the open page too">Açık sayfayı da gönder</span></label>
+          <button id="send" class="primary" data-en="Send">Gönder</button>
+          <button id="stop" type="button" data-en="Stop" hidden>Durdur</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer><button id="summarize" data-en="Summarize this page">Bu sayfayı özetle</button></footer>
+</body>
+</html>

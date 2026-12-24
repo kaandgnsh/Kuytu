@@ -91,11 +91,19 @@ The workflow verifies the pinned commit, compiles Gecko, verifies the installati
 
 ## Feature and security status
 
-Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary Private session, Kuytu branding and a Gecko-based browser shell. The features were tried in the real browser; the [roadmap](docs/ROADMAP.md) lists what was and was not tested. Broad privacy-leak tests are still open, and there was no independent security audit.
+Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary Private session, Kuytu branding and a Gecko-based browser shell. The features were tried in the real browser; the [roadmap](docs/ROADMAP.md) lists what was and was not tested. There was no independent security audit.
 
 Kuytu ships workspaces, per-container proxy or Tor routes, disposable containers, its own settings page, a split view with up to four tabs, single-file page saving, the bundled Prism download manager, signed updates with rollback, import from Firefox and Chromium-based browsers, a one-step import from Brave, and a connection panel that routes a tab, a container or all private windows through Tor or a proxy.
 
-Tools > Protections controls four more features:
+The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat and any service you add by address open and signed in at the same time. A model on this computer (Ollama, LM Studio, llama.cpp) chats in the same panel and can read the open page; nothing leaves the computer. The side bar can be on the left or on the right.
+
+![A local model summarizes the open page](docs/images/kuytu-yapay-zeka.png)
+
+Downloads that Prism runs appear in the download panel of the browser, where you can pause, continue and cancel them. Allow it once in Prism under Settings > MCP & CLI.
+
+![A Prism download in the panel of the browser](docs/images/kuytu-prism-indirme.png)
+
+Settings > Protections controls four more features:
 
 - **Clipboard check.** A page that puts a harmful command on the clipboard is stopped, and Kuytu asks you. The text never leaves the computer.
 - **Add-on update check.** An update waits when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.
