@@ -32,25 +32,33 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 ![Kuytu yeni sekme](docs/images/kuytu-yeni-sekme.png)
 
+![Dört sekmeli ayrık görünüm ve sekme grupları](docs/images/kuytu-bolunmus-ekran.png)
+
+![Ayarlar sayfası](docs/images/kuytu-ayarlar.png)
+
+![Gizli pencerede Tor bağlantısı](docs/images/kuytu-gizli-baglanti.png)
+
 ### Gecko sürümünde olanlar
 
-- **Yeni sekme:** Wikimedia Commons'tan rastgele tablo, manzara, mimari veya doğa görseli; tam ekran görsel; üstte ya da altta arama çubuğu; hızlı erişim; isteğe bağlı görsel yer imleri. Her bölüm ayrı ayrı kapatılabilir. Ayrıntı: [Yeni Sekme](docs/NEW_TAB.md).
+- **Yeni sekme:** Wikimedia Commons'tan rastgele tablo, manzara, mimari veya doğa görseli, sekme açılmadan hazırlanır; tam ekran görsel; üstte, ortada, altta ya da gizli arama çubuğu; sitelerin kendi logolarıyla kısayollar; isteğe bağlı görsel yer imleri. Ayrıntı: [Yeni Sekme](docs/NEW_TAB.md).
 - **Görünüm:** Vurgu rengi masaüstünden gelir; açık ve koyu tema; Türkçe ve İngilizce menüler; isteğe bağlı dikey sekmeler (ana menü).
 - **Çalışma alanları:** Sekmeleri ayrı alanlarda tutar, geçişte gizler ve oturumla geri yükler. Ayrıntı: [Çalışma Alanları](docs/WORKSPACES.md).
 - **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner.
-- **Tor:** Bir sekmeyi, bir konteyneri veya bütün gizli pencereleri Tor üzerinden açar. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve kapanırken durdurur; Tor'a ulaşamazsa sayfa açılmaz.
-- **Site izinleri:** Ana menü > Site izinleri, bütün kayıtlı izinleri gösterir, değiştirir ve kaldırır.
-- **Fare hareketleri ve bölünmüş ekran:** Hareketler paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma. Bölünmüş ekran dört panele kadar destekler.
+- **Bağlantı:** Araç çubuğundaki düğme Tor'a veya kendi proxy'ne bağlar, bağlantıyı keser, durumu ve isteğe bağlı olarak çıkış adresini gösterir. Gizli pencerelerin ve normal pencerelerin bağlantısı ayrıdır; bir sekme veya konteyner de Tor kullanabilir. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve bağlantı kesilince durdurur. Bağlantı koparsa sayfa açılmaz, doğrudan bağlantıya geçilmez.
+- **Ayarlar:** Ana menü > Ayarlar veya Ctrl+, görünümü, ana ekranı, korumaları, site izinlerini, bağlantıyı, kipleri ve veri aktarımını tek sayfada toplar.
+- **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; aradaki çizgiler fareyle ve klavyeyle taşınır.
+- **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı.
+- **Fare hareketleri:** Paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma.
 - **Yapıştırma koruması:** Bir sayfa panoya zararlı bir komut koymak isterse kopyalama durur ve Kuytu nedenini söyleyip sorar. Elle kopyalama, betikler ve çerçeveler denetlenir; metin bilgisayardan çıkmaz.
 - **Eklenti bekçisi:** Eklentinin sahibi değişmişse ya da eklenti Firefox'un sormadan verdiği güçlü bir yetki istiyorsa güncelleme bekletilir, eski sürüm çalışır.
 - **Sekme notları:** Sekmeye sağ tık > Not ekle.
 - **Genel pencere başlığı:** Gizli pencerelerde ve Sıkı profilde başlıkta sayfa adı yazmaz; Normal profilde açılabilir.
-- **Korumalar penceresi:** Ana menü > Korumalar, bu dört özelliği açıp kapatır ve bekletilen eklenti güncellemelerini gösterir.
+- **Korumalar:** Ayarlar > Korumalar, bu dört özelliği açıp kapatır ve bekletilen eklenti güncellemelerini gösterir.
 - **Güç tasarrufu:** Pilde veya düşük şarjda sayfa hareketlerini azaltır; bir saat bakılmayan sekmeleri uyutur.
 - **Sağ tık menüsü:** Sekme grubunda aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
 - **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı profil HTTPS-Only kullanır ve uBlock Origin'de daha çok filtre listesi açar.
 - **Gizlilik:** Mozilla telemetrisi, deneyleri, çökme bildirimi ve güncelleyicisi yoktur. Çerez bildirimleri, site izin veriyorsa reddedilir.
-- **Veri aktarımı:** Ana menü > Başka tarayıcıdan veri aktar; Firefox ve Chromium tabanlı tarayıcılardan yer imi, geçmiş, çerez, parola ve açık sekmeler. Firefox parolaları CSV dosyasıyla aktarılır.
+- **Veri aktarımı:** Ayarlar > Veri aktarımı; Firefox ve Chromium tabanlı tarayıcılardan yer imi, geçmiş, çerez, parola ve açık sekmeler. “Brave'den her şeyi aktar” hepsini, sekme grupları ve form kayıtlarıyla birlikte tek adımda alır. Firefox parolaları CSV dosyasıyla aktarılır.
 - **İndirmeler:** Prism indirme yöneticisi paketle gelir. Prism çalışmazsa indirme tarayıcıda kalır.
 - **Güncellemeler:** İmzalı; davranışı seçilebilir ve geri alınabilir. Ayrıntı: [Güncelleme ve Paketler](docs/UPDATES.md).
 - İlk kurulumda AMO üzerinden kurulacak eklentiler: **uBlock Origin**, **SponsorBlock**, **Gesturefy**, **Web Archives**, **Rein: Remove YouTube Suggestions**, **Prism Download Manager**.
@@ -252,6 +260,8 @@ Kaynak ve derleme dizinini, kurulumun başarılı olduğunu doğrulamadan silme.
 
 ### Başlatma seçenekleri
 
+Uygulama menüsünde tek bir **Kuytu** vardır. Simgesine sağ tıklayınca yeni pencere, yeni gizli pencere, gizli oturum, sıkı kip ve pentest kipi açılır. Tarayıcı zaten açıksa yeni pencere ve adresler ona gider.
+
 ```bash
 # Günlük kullanım
 ~/.local/bin/kuytu
@@ -264,6 +274,10 @@ Kaynak ve derleme dizinini, kurulumun başarılı olduğunu doğrulamadan silme.
 
 # Geçici gizli oturum
 ~/.local/bin/kuytu --private
+
+# Açık olan tarayıcıda yeni pencere / yeni gizli pencere
+~/.local/bin/kuytu --new-window
+~/.local/bin/kuytu --private-window
 
 # Bir adres aç
 ~/.local/bin/kuytu https://example.com
@@ -279,7 +293,7 @@ Kaynak ve derleme dizinini, kurulumun başarılı olduğunu doğrulamadan silme.
 | Pentest | Normal profilden ayrı, kalıcı profil |
 | Gizli | Geçici profil dizini; tarayıcı süreci kapandığında silinir |
 
-Gizli mod, ağ trafiğini anonimleştirmez; internet servis sağlayıcısından, ziyaret edilen sitelerden veya ağ yöneticisinden etkinliği gizlemez. Pentest profili trafiği kendiliğinden yakalamaz: önce izinli hedefleri ve tarihli yetki kaydını girer, sonra yakalamayı açarsın. Repeater ve Scan Center kapsam dışındaki hedefleri reddeder. Yalnızca izinli testlerde kullan.
+Gizli mod, ağ trafiğini anonimleştirmez; internet servis sağlayıcısından, ziyaret edilen sitelerden veya ağ yöneticisinden etkinliği gizlemez. Pentest profili trafiği kendiliğinden yakalamaz: önce izinli hedefleri ve tarihli yetki kaydını girer, sonra yakalamayı açarsın. Yakalama başlayana kadar siteler doğrudan açılır; yakalama açıkken proxy kapanırsa istekler engellenir. Repeater ve Scan Center kapsam dışındaki hedefleri reddeder. Yalnızca izinli testlerde kullan.
 
 ### Profillerin konumu ve yedeklenmesi
 
@@ -295,7 +309,7 @@ Kurulumdan sonra doğrulamayı istediğin zaman tekrar çalıştırabilirsin:
 bash scripts/gecko-verify-install.sh
 ```
 
-Bu kontrol uygulama dosyasını, kilitli upstream commit bilgisini, profil yapılandırmalarını ve masaüstü başlatıcılarını denetler. Tarayıcıda gerçek web sitesi açıldığını, eklentilerin çalıştığını veya gizlilik sızıntısı olmadığını kanıtlamaz.
+Bu kontrol uygulama dosyasını, kilitli upstream commit bilgisini, profil yapılandırmalarını ve uygulama menüsündeki girdiyi denetler. Tarayıcıda gerçek web sitesi açıldığını, eklentilerin çalıştığını veya gizlilik sızıntısı olmadığını kanıtlamaz.
 
 ### Taşınabilir kullanıcı kurulum arşivi üretme
 
@@ -335,7 +349,7 @@ Depo dizininden:
 bash uninstall.sh
 ```
 
-Bu işlem Kuytu uygulama/runtime dosyalarını ve masaüstü başlatıcılarını kaldırır. **Kullanıcı profillerini, indirmeleri ve Firefox kaynak/derleme dizinini silmez.** Profilleri ayrıca silmek istersen önce yedek al, sonra `~/.config/kuytu/profiles/` dizinini kendin kaldır.
+Bu işlem Kuytu uygulama/runtime dosyalarını ve uygulama menüsündeki girdiyi kaldırır. **Kullanıcı profillerini, indirmeleri ve Firefox kaynak/derleme dizinini silmez.** Profilleri ayrıca silmek istersen önce yedek al, sonra `~/.config/kuytu/profiles/` dizinini kendin kaldır.
 
 ## Sorun giderme
 

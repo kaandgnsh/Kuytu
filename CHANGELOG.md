@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.5.0 — One application, own settings (not stable)
+
+### Added
+- Settings page (`about:kuytu`, Ctrl+,) for appearance, the new tab, protections, site permissions, the connection, modes and import. It replaces the separate windows for protections and site permissions.
+- Connection panel for private and normal windows: connect through Tor or your own proxy, disconnect, see the live state and check the exit address on request.
+- Split view with up to four tabs. Another tab joins an open split view from the menu, with Alt+click or by dragging; the dividers can be moved with the mouse and the keyboard.
+- "Import everything from Brave": bookmarks, history, cookies, passwords, form entries, site permissions and open tabs with their groups.
+- Shortcuts on the new tab page show the logo of the site. Logos are kept in the profile.
+- The search bar of the new tab page can also be in the middle or hidden.
+- Tab groups have a filled label, a coloured line below their tabs and a count when they are collapsed.
+- Ctrl+Shift+N opens a private window, as in other browsers.
+
+### Changed
+- One application in the menu instead of four. The modes are in the context menu of its icon and on the settings page, and the window title names the mode.
+- The picture of a new tab is prepared before the tab opens, so it is there at once. The first start shows a painting too.
+- Paintings are shown without museum rooms, frames and visitors.
+- uBlock Origin also works in private windows.
+- The tab list button has a frame like the sign of a private window.
+
+### Fixed
+- No site opened in pentest mode until the capture was started.
+- Requests on a chosen connection never fall back to a direct one, including those that a page sends while the last private window closes.
+- Sites asked for their language in the strict profile in Turkish although it reports English.
+- Chromium import: open tabs of newer versions, the SameSite value of cookies and entries of trackers without a page.
+- The compact layout was reset at each start.
+
 ## 0.4.1 — Turkish findings (not stable)
 
 ### Changed

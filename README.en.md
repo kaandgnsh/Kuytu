@@ -93,7 +93,7 @@ The workflow verifies the pinned commit, compiles Gecko, verifies the installati
 
 Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary Private session, Kuytu branding and a Gecko-based browser shell. The features were tried in the real browser; the [roadmap](docs/ROADMAP.md) lists what was and was not tested. GPU video decoding, DRM and broad privacy-leak tests are still open, and there was no independent security audit.
 
-Kuytu ships workspaces, per-container proxy or Tor routes, disposable containers, a site permission page, single-file page saving, the bundled Prism download manager, signed updates with rollback, import from Firefox and Chromium-based browsers, and Tor for a tab, a container or all private windows.
+Kuytu ships workspaces, per-container proxy or Tor routes, disposable containers, its own settings page, a split view with up to four tabs, single-file page saving, the bundled Prism download manager, signed updates with rollback, import from Firefox and Chromium-based browsers, a one-step import from Brave, and a connection panel that routes a tab, a container or all private windows through Tor or a proxy.
 
 Tools > Protections controls four more features:
 

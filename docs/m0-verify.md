@@ -125,7 +125,9 @@ With the authorized test host on the allowlist:
 
 ## 5. Fail-closed and exit behavior
 
-- [ ] Stop the proxy while Pentest mode is active. Requests must fail rather than silently fall back to Direct.
+- [ ] Before the capture starts, sites open directly in Pentest mode.
+- [ ] Start the capture, then end the proxy process. Requests must fail rather than silently fall back to Direct.
+- [ ] Press Stop in the panel. Sites open directly again.
 - [ ] Switch from Pentest to Normal. The capture proxy must stop.
 - [ ] Check the listening socket again; port 18080 should be closed.
 - [ ] Restart LibreWolf and confirm Normal mode remains the selected mode.

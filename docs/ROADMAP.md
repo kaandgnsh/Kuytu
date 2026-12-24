@@ -26,7 +26,7 @@
 - [x] Firefox'tan ayrı Kuytu marka varlıkları ve Gecko branding overlay'i.
 - [x] Ayrı Kuytu profil/cache yolu ve normal, sıkı, pentest profilleri.
 - [x] Gizli oturum için geçici profil başlatıcısı.
-- [x] Dört masaüstü başlatıcısı ve bağımsız `kuytu` komutu.
+- [x] Uygulama menüsünde tek Kuytu (kipler sağ tık menüsünde) ve bağımsız `kuytu` komutu.
 - [x] İşletim sistemi temasını izleyen temel userChrome görünümü.
 - [x] Araç çubuğu/sekme hover ve seçili durumları, klavye odak halkası ve azaltılmış hareket tercihi için tema iyileştirmeleri.
 - [x] Yeni sekmeleri arka planda açma, Ctrl+Tab'de son kullanılan sekme sırası ve kapatma uyarıları varsayılanları.
@@ -146,6 +146,8 @@
 
 **0.4.0 ile denenenler (2026-12-23):** yapıştırma koruması (elle kopyalama, `copy` olayı, `writeText`, `write`, aynı kökenli ve kum havuzlu çerçeve, izin hatırlama, kapatma), eklenti bekçisi (yerel deneme eklentisiyle sahip değişimi, sessiz yetki, onaylama, kaldırma), yetki testi (yerel sunucuda iki rolle HTTP ve HTTPS, gzip, veri değiştiren istek), sekme notu ve pencere başlığı. Eklenti bekçisi, gerçekten el değiştirmiş bir Mozilla eklentisiyle denenmedi.
 
-**Paketler:** 0.3.0 ile denendi, 0.4.x paketleri henüz üretilmedi. Kullanıcı kurulumu, Arch paketi ve Flatpak normal ve sıkı kipte açıldı. AppImage açılıyor ve yerel hizmete bağlanıyor; dış ağ bağlantısı, deneme makinesindeki güvenlik duvarı yüzünden denenemedi.
+**0.5.0 ile denenenler (2026-12-24):** dört sekmeli ayrık görünüm (ekleme, çıkarma, sürükleme, çizgiler, yeniden açılış), sekme gruplarının iki temada kontrastı (en az 5,1:1), yeni sekme görselinin hazır gelmesi, site logoları, ayarlar sayfası, Ctrl+Shift+N, gizli pencerede HTTP, SOCKS5 ve gerçek Tor bağlantısı (kopunca doğrudan bağlantıya geçilmediği sayaçlı proxy ile ölçüldü), beş açılış biçiminde YouTube videosu ve gerçek bir Brave profilinden aktarım. Denemeler Xvfb üzerinde yapıldı; KDE Wayland oturumunda denenmedi.
 
-**Denenmeyenler:** gerçek Kali/BlackArch makineleri, gerçek tarayıcı profillerinden aktarım, GPU ile video çözme, DRM ve kapsamlı gizlilik sızıntısı testleri. Bağımsız güvenlik denetimi yoktur.
+**Paketler:** 0.3.0 ile denendi, 0.4.x ve 0.5.x paketleri henüz üretilmedi. Kullanıcı kurulumu, Arch paketi ve Flatpak normal ve sıkı kipte açıldı. AppImage açılıyor ve yerel hizmete bağlanıyor; dış ağ bağlantısı, deneme makinesindeki güvenlik duvarı yüzünden denenemedi.
+
+**Denenmeyenler:** gerçek Kali/BlackArch makineleri, Firefox'un gerçek profilinden aktarım, GPU ile video çözme, DRM ve kapsamlı gizlilik sızıntısı testleri. Bağımsız güvenlik denetimi yoktur.

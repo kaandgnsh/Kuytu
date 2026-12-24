@@ -4,7 +4,9 @@ Kuytu'nun yerel yeni sekme arayüzü `gecko/newtab/` altında bir Firefox WebExt
 
 ## Özellikler
 
-- Arama çubuğu en üstte veya en altta (Düzenle > Yeni sekme görünümü).
+- Arama çubuğu en üstte, ortada, en altta veya gizli (Düzenle > Yeni sekme görünümü ya da Kuytu Ayarları > Ana ekran).
+- Kısayollar sitenin kendi logosunu gösterir. Logo bir kez bulunur ve profilde saklanır; yeni sekme bunun için ağa çıkmaz.
+- Sonraki dört görsel önceden indirilir ve yeni sekme sayfası arka planda hazırlanır; görsel sekmeyle birlikte görünür. İlk açılışta ve ağ yokken paketteki tablo gösterilir.
 - Arama, hızlı erişim ve yer imleri ayrı ayrı gösterilip gizlenebilir. Görsel yer imleri varsayılan olarak kapalıdır.
 - Arka plan görseli olduğu gibi gösterilir; karartma isteğe bağlıdır ve varsayılan olarak kapalıdır.
 - **Tam ekran** düğmesi yalnızca görseli gösterir; ok tuşları görseli değiştirir.
@@ -35,7 +37,7 @@ XPI çıktısı `dist/kuytu-newtab.xpi` olur. Ana CI başarılı olduğunda ve b
 
 ## Görsel arka plan ve lisans
 
-Görseller Wikimedia Commons'taki elle seçilmiş kategorilerden rastgele gelir: tablolar Monet, Van Gogh, Ayvazovski, Friedrich, Corot ve Bierstadt gibi klasik ressamlardan; fotoğraflar topluluğun “öne çıkan” ve “kaliteli” seçkilerinden. Taslak, çizim ve kesitler alınmaz. Yalnızca yatay, en az 1800×900 piksel olan, JPEG/PNG/WebP ve lisans alanı Public domain, CC0, CC BY veya CC BY-SA olan görseller gösterilir. Alt kısımdaki “Görselin Wiki sayfası” bağlantısı doğrudan ilgili Wikimedia Commons dosya sayfasını açar. Otomatik filtre hukuki lisans incelemesinin yerine geçmez; dosya sayfasındaki lisans ve atıf bilgisi esas alınmalıdır.
+Görseller Wikimedia Commons'taki elle seçilmiş kategorilerden rastgele gelir: tablolar Monet, Van Gogh, Ayvazovski, Friedrich, Corot ve Bierstadt gibi klasik ressamlardan; fotoğraflar topluluğun “öne çıkan” ve “kaliteli” seçkilerinden. Taslak, çizim ve kesitler alınmaz. Yalnızca yatay, en az 1800×900 piksel olan, JPEG/PNG/WebP ve lisans alanı Public domain, CC0, CC BY veya CC BY-SA olan görseller gösterilir. Tablolar kategorisinde yalnızca Public domain ve CC0 alınır: başka bir lisans, eserin kendisini değil müze salonunu gösteren bir fotoğraf anlamına gelir. Alt kısımdaki “Görselin Wiki sayfası” bağlantısı doğrudan ilgili Wikimedia Commons dosya sayfasını açar. Otomatik filtre hukuki lisans incelemesinin yerine geçmez; dosya sayfasındaki lisans ve atıf bilgisi esas alınmalıdır.
 
 Arka plan varsayılan olarak açıktır; Düzenle > Yeni sekme görünümü bölümünden kapatılabilir. Görsel istekleri kimlik bilgisi ve referrer göndermeden yapılır. Ayar ve son gösterilen eser başlığı profilin yerel depolamasında tutulur.
 
