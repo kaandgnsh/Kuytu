@@ -262,6 +262,7 @@
   // Each module starts once, whichever window opens first.
   const startGuards = async () => {
     ChromeUtils.importESModule("chrome://browser/content/kuytu-paste-guard.sys.mjs").KuytuPasteGuard.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-download-guard.sys.mjs").KuytuDownloadGuard.start();
     await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
   };
 

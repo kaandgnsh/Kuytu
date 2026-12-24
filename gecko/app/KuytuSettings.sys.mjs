@@ -3,13 +3,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Registers about:kuytu, the settings page of Kuytu, and the toolbar button of the security
- * panel. Reads and writes the settings that the new tab add-on keeps in its own storage. */
+ * panel. Reads and writes the settings that the new tab and Prism add-ons keep in their own
+ * storage. */
 
 import { CustomizableUI } from "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs";
 import { ExtensionStorageIDB } from "resource://gre/modules/ExtensionStorageIDB.sys.mjs";
 
 const PAGE = "chrome://browser/content/kuytu-settings.html";
-const NEW_TAB_ADDON = "newtab@kuytu-browser.local";
 
 class AboutKuytu {
   QueryInterface = ChromeUtils.generateQI(["nsIAboutModule"]);
@@ -46,36 +46,39 @@ CustomizableUI.createWidget({
   onCommand: event => event.target.ownerDocument.getElementById("kuytu-security-panel").doCommand(),
 });
 
-// The same way in as the storage inspector of the developer tools.
-async function withNewTabStorage(use) {
-  const extension = WebExtensionPolicy.getByID(NEW_TAB_ADDON)?.extension;
-  if (!extension) throw new Error("The new tab add-on is not running.");
-  const { storagePrincipal } = await ExtensionStorageIDB.selectBackend({ extension });
-  const storage = await ExtensionStorageIDB.open(
-    storagePrincipal.deserialize ? storagePrincipal.deserialize(globalThis, true) : storagePrincipal
-  );
-  try {
-    return await use(storage);
-  } finally {
-    storage.close();
-  }
+/** Return access to the settings that an add-on keeps in its own storage. */
+function addonStorage(id) {
+  // The same way in as the storage inspector of the developer tools.
+  const use = async action => {
+    const extension = WebExtensionPolicy.getByID(id)?.extension;
+    if (!extension) throw new Error(`The add-on ${id} is not running.`);
+    const { storagePrincipal } = await ExtensionStorageIDB.selectBackend({ extension });
+    const storage = await ExtensionStorageIDB.open(
+      storagePrincipal.deserialize ? storagePrincipal.deserialize(globalThis, true) : storagePrincipal
+    );
+    try {
+      return await action(storage);
+    } finally {
+      storage.close();
+    }
+  };
+  return {
+    /** Return the stored values; `defaults` names the keys, as in browser.storage.local. */
+    get: defaults => use(storage => storage.get(defaults)),
+
+    /** Store the values and tell the running add-on. */
+    async set(values) {
+      const changes = await use(storage => storage.set(values));
+      if (changes) ExtensionStorageIDB.notifyListeners(id, changes);
+    },
+
+    /** Run `listener` after each change until the returned function is called. */
+    watch(listener) {
+      ExtensionStorageIDB.addOnChangedListener(id, listener);
+      return () => ExtensionStorageIDB.removeOnChangedListener(id, listener);
+    },
+  };
 }
 
-export const NewTabSettings = {
-  /** Return the stored values; `defaults` names the keys, as in browser.storage.local. */
-  get(defaults) {
-    return withNewTabStorage(storage => storage.get(defaults));
-  },
-
-  /** Store the values and tell the open new tab pages. */
-  async set(values) {
-    const changes = await withNewTabStorage(storage => storage.set(values));
-    if (changes) ExtensionStorageIDB.notifyListeners(NEW_TAB_ADDON, changes);
-  },
-
-  /** Run `listener` after each change until the returned function is called. */
-  watch(listener) {
-    ExtensionStorageIDB.addOnChangedListener(NEW_TAB_ADDON, listener);
-    return () => ExtensionStorageIDB.removeOnChangedListener(NEW_TAB_ADDON, listener);
-  },
-};
+export const NewTabSettings = addonStorage("newtab@kuytu-browser.local");
+export const PrismSettings = addonStorage("prism@prismdl.site");

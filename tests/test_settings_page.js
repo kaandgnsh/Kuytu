@@ -24,7 +24,7 @@ for (const section of all(read('app/kuytu-ui.js'), /addSettingsItem\(.*"([a-z]+)
 
 // Every Turkish text has an English one.
 const body = html.slice(html.indexOf('<body>')).replace(/<!--.*?-->/gs, '');
-const same = new Set(['Normal', 'Pentest', 'Site', 'Kuytu']);
+const same = new Set(['Normal', 'Pentest', 'Site', 'Kuytu', 'TLS 1.2', 'TLS 1.3']);
 for (const [, tag, content] of body.matchAll(/<([^>]*)>([^<]*[^<\s][^<]*)/g)) {
   assert.ok(tag.includes('data-en="') || same.has(content.trim()), `no English text: ${content.trim()}`);
 }

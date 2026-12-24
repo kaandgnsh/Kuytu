@@ -26,6 +26,7 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-protections.js"): ROOT / "gecko" / "app" / "kuytu-protections.js",
     pathlib.Path("browser/base/content/kuytu-paste-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPasteGuard.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-addon-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAddonGuard.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-download-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuDownloadGuard.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-chromium-sessions.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumSessions.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-chromium-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-firefox-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxCookies.sys.mjs",

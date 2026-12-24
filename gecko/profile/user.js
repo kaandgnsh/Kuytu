@@ -47,3 +47,7 @@ user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 
 // Open the context menu on button release, so a right-button gesture does not leave it open.
 user_pref("ui.context_menus.after_mouseup", true);
+
+// Alt+click saves a link with the browser. Firefox ignores such a click by default, so the
+// Alt key of the Prism add-on ("let the browser download this") had no effect.
+user_pref("browser.altClickSave", true);

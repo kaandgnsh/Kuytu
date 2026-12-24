@@ -111,6 +111,7 @@ jobs:
           node --check gecko/app/kuytu-split-view.js
           node tests/test_settings_page.js
           node tests/test_paste_guard.js
+          node tests/test_download_guard.js
           node tests/test_split_view.js
           node tests/test_addon_guard.js
           python3 scripts/verify-gecko-profile.py

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 — in development (not stable)
+
+### Security
+- Prism fetched the downloads of Tor, proxy and container tabs over the plain connection, so the site saw the real IP address. These downloads now stay in the browser. This covers automatic downloads, the video button and the Prism menu.
+
+### Added
+- Settings page: HTTPS-only mode, the oldest allowed TLS version, the certificate manager, the filter lists of uBlock Origin, and a switch between Prism and the browser for downloads.
+
+### Fixed
+- Plasma showed the icon of Firefox for Kuytu in the task bar when Firefox was installed too. The program file is now also called `kuytu`, and small sizes of the icon have their own drawing.
+- Alt+click on a link did nothing, although Prism promises that it leaves the download to the browser. It now saves the file with the browser.
+- In strict mode the switch for page names in window titles looked changeable, but every start set it back.
+
 ## 0.5.1 — Security tools in sight, named groups (not stable)
 
 ### Added

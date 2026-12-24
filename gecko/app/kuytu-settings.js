@@ -9,7 +9,7 @@
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs"
 );
-const { NewTabSettings } = ChromeUtils.importESModule(
+const { NewTabSettings, PrismSettings } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-settings.sys.mjs"
 );
 
@@ -121,6 +121,61 @@ async function bindHome() {
   }
 }
 
+const HTTPS_ONLY = "dom.security.https_only_mode";
+const TLS_MIN = "security.tls.version.min";
+
+function bindConnection() {
+  const https = byId("https-only");
+  const privateOnly = `${HTTPS_ONLY}_pbm`;
+  const showHttps = () => {
+    https.value = Services.prefs.getBoolPref(HTTPS_ONLY) ? "all" : Services.prefs.getBoolPref(privateOnly) ? "private" : "off";
+  };
+  // The profile of the strict mode turns it on again at every start.
+  https.disabled = Services.env.get("KUYTU_MODE") === "strict";
+  https.addEventListener("change", () => {
+    Services.prefs.setBoolPref(HTTPS_ONLY, https.value === "all");
+    Services.prefs.setBoolPref(privateOnly, https.value !== "off");
+  });
+  const tls = byId("tls-min");
+  const showTls = () => { tls.value = Services.prefs.getIntPref(TLS_MIN); };
+  tls.addEventListener("change", () => Services.prefs.setIntPref(TLS_MIN, Number(tls.value)));
+  for (const [pref, show] of [[HTTPS_ONLY, showHttps], [privateOnly, showHttps], [TLS_MIN, showTls]]) {
+    window.addEventListener("unload", watchPref(pref)(show), { once: true });
+    show();
+  }
+  byId("open-certificates").addEventListener("click", () =>
+    browserWindow().openDialog("chrome://pippki/content/certManager.xhtml", "", "chrome,centerscreen,resizable,dialog=no,width=820,height=560"));
+}
+
+// The add-on reads the same record: `paused` is the pause button of its own panel.
+const PRISM_STATE = "prism.state";
+
+async function bindDownloads() {
+  const box = byId("prism-downloads");
+  const read = async () => (await PrismSettings.get({ [PRISM_STATE]: {} }))[PRISM_STATE];
+  const show = async () => { box.checked = !(await read()).paused; };
+  const failed = error => {
+    console.error(error);
+    box.checked = false;
+    box.disabled = true;
+    byId("downloads-note").textContent = text("Prism eklentisi kapalı ya da kurulu değil. Dosyaları tarayıcı indirir.",
+      "The Prism add-on is off or not installed. The browser downloads the files.");
+  };
+  box.addEventListener("change", async () => {
+    try {
+      await PrismSettings.set({ [PRISM_STATE]: { ...await read(), paused: !box.checked } });
+    } catch (error) {
+      failed(error);
+    }
+  });
+  try {
+    await show();
+    window.addEventListener("unload", PrismSettings.watch(() => show().catch(failed)), { once: true });
+  } catch (error) {
+    failed(error);
+  }
+}
+
 function bindModes() {
   const launcher = Services.env.get("KUYTU_LAUNCHER");
   const temporary = /\/kuytu-private\.[^/]+$/.test(Services.env.get("KUYTU_PROFILE"));
@@ -162,13 +217,15 @@ function bindActions() {
   byId("all-settings").addEventListener("click", () =>
     openTab("about:preferences", Services.scriptSecurityManager.getSystemPrincipal()));
   const kuytu = WebExtensionPolicy.getByID("kuytu@kuytu.local")?.extension;
-  for (const [id, page] of [
-    ["open-connection", "ui/connection.html"],
-    ["open-security", "ui/sidebar.html"],
-    ["open-scope", "ui/options.html#pentest-settings"],
+  const blocker = WebExtensionPolicy.getByID("uBlock0@raymondhill.net")?.extension;
+  for (const [id, page, extension] of [
+    ["open-connection", "ui/connection.html", kuytu],
+    ["open-security", "ui/sidebar.html", kuytu],
+    ["open-scope", "ui/options.html#pentest-settings", kuytu],
+    ["open-filters", "dashboard.html#3p-filters.html", blocker],
   ]) {
-    byId(id).disabled = !kuytu;
-    byId(id).addEventListener("click", () => openTab(kuytu.baseURI.resolve(page), kuytu.principal));
+    byId(id).disabled = !extension;
+    byId(id).addEventListener("click", () => openTab(extension.baseURI.resolve(page), extension.principal));
   }
   // The targets belong to the pentest profile.
   const pentest = Services.env.get("KUYTU_MODE") === "pentest";
@@ -199,6 +256,8 @@ function markSection() {
 
 bindAppearance();
 bindHome();
+bindConnection();
+bindDownloads();
 bindModes();
 bindActions();
 document.addEventListener("scroll", markSection, { passive: true });

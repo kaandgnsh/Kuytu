@@ -22,6 +22,7 @@
     <a href="#protections" data-en="Protections">Korumalar</a>
     <a href="#permissions" data-en="Site permissions">Site izinleri</a>
     <a href="#connection" data-en="Connection">Bağlantı</a>
+    <a href="#downloads" data-en="Downloads">İndirmeler</a>
     <a href="#security" data-en="Cyber security">Siber güvenlik</a>
     <a href="#modes" data-en="Modes">Kipler</a>
     <a href="#data" data-en="Import">Veri aktarımı</a>
@@ -102,6 +103,11 @@
         <label class="row"><span><b data-en="Tab notes">Sekme notları</b>
           <small data-en="Right-click a tab to add a note to its page. Notes stay in this profile.">Sekmeye sağ tıklayıp sayfasına not ekle. Notlar bu profilde kalır.</small></span>
           <input type="checkbox" role="switch" data-pref="browser.tabs.notes.enabled"></label>
+        <div class="row">
+          <div><b data-en="Ad and tracker lists">Reklam ve izleyici listeleri</b>
+            <small data-en="Choose, update and add the filter lists of uBlock Origin.">uBlock Origin’in filtre listelerini seç, güncelle ve yenisini ekle.</small></div>
+          <button id="open-filters" data-en="Open">Aç</button>
+        </div>
       </div>
       <h3 data-en="Held add-on updates">Bekletilen eklenti güncellemeleri</h3>
       <div class="group">
@@ -133,7 +139,35 @@
             <small data-en="Choose the route of your traffic, connect and disconnect.">Trafiğinin hangi yoldan çıkacağını seç, bağlan ve bağlantıyı kes.</small></div>
           <button id="open-connection" data-en="Open">Aç</button>
         </div>
+        <label class="row"><span><b data-en="HTTPS only">Yalnızca HTTPS</b>
+          <small data-en="Asks before a page opens without encryption. Strict mode always does this.">Şifresiz açılacak sayfadan önce sana sorar. Sıkı kip bunu her zaman yapar.</small></span>
+          <select id="https-only">
+            <option value="all" data-en="In all windows">Bütün pencerelerde</option>
+            <option value="private" data-en="In private windows">Gizli pencerelerde</option>
+            <option value="off" data-en="Off">Kapalı</option>
+          </select></label>
+        <label class="row"><span><b data-en="Oldest TLS version">En eski TLS sürümü</b>
+          <small data-en="TLS encrypts HTTPS pages. With 1.3, older sites do not open.">TLS, HTTPS sayfalarını şifreler. 1.3 seçilirse eski siteler açılmaz.</small></span>
+          <select id="tls-min">
+            <option value="3">TLS 1.2</option>
+            <option value="4">TLS 1.3</option>
+          </select></label>
+        <div class="row">
+          <div><b data-en="Certificates">Sertifikalar</b>
+            <small data-en="View, import and remove the certificates that this profile trusts.">Bu profilin güvendiği sertifikaları gör, içe aktar ve kaldır.</small></div>
+          <button id="open-certificates" data-en="Open">Aç</button>
+        </div>
       </div>
+    </section>
+
+    <section id="downloads" aria-labelledby="downloads-title">
+      <h2 id="downloads-title" data-en="Downloads">İndirmeler</h2>
+      <div class="group">
+        <label class="row"><span><b data-en="Download with Prism">Prism ile indir</b>
+          <small data-en="When off, the browser downloads every file itself. To skip Prism once, hold Alt and click the link.">Kapalıyken her dosyayı tarayıcı indirir. Tek seferlik atlamak için bağlantıya Alt tuşuyla tıkla.</small></span>
+          <input id="prism-downloads" type="checkbox" role="switch"></label>
+      </div>
+      <p id="downloads-note" data-en="Downloads of Tor, proxy and container tabs always stay in the browser, because Prism would fetch them over your plain connection.">Tor, vekil sunucu ve konteyner sekmelerindeki indirmeler her zaman tarayıcıda kalır; çünkü Prism onları senin açık bağlantınla indirirdi.</p>
     </section>
 
     <section id="security" aria-labelledby="security-title">

@@ -26,7 +26,8 @@ Giriş yapmış sitelerde indirme devamlılığı için eklenti URL, sayfa adres
 
 - Kuytu/Prism native host yalnızca yerel, doğrulanmış uygulama köprüsü olarak kullanılmalı.
 - URL, Referer ve çerezler loglanmamalı; hata raporlarına eklenmemeli.
-- Özel pencerelerde ve konteyner kimliklerinde aktarım davranışı ayrıca test edilmeli.
+- Prism indirmeyi kendi programıyla yapar; sekmenin Tor/vekil sunucu bağlantısını ve konteynerini bilmez. Bu yüzden `gecko/app/KuytuDownloadGuard.sys.mjs`, böyle bir sekmeden gelen her devri (otomatik indirme, video düğmesi, sağ tık menüsü) durdurur ve dosya tarayıcıda, sekmenin kendi bağlantısıyla iner.
+- Prism gizli pencerelerde çalışmaz.
 - `blob:` / `data:` indirmelerinin her zaman devralınacağı varsayılmamalı.
 - DRM korumalı medya veya erişim izni olmayan kaynaklar için indirme garantisi verilmemeli.
 
@@ -34,7 +35,7 @@ Giriş yapmış sitelerde indirme devamlılığı için eklenti URL, sayfa adres
 
 Kuytu, Prism'i değiştirmeden dağıtır; ayrı bir fork yoktur. Böylece resmi AMO eklentisinin kimlik denetimi çalışır ve Prism güncellemeleri tek satırla alınır. `scripts/gecko-prepare-prism.sh` sabitlenmiş resmi Linux paketini SHA-256 ile doğrular, `prism`, `prism-native-host`, `LICENSE` ve `THIRD_PARTY.md` dosyalarını kopyalar. Sistemde Prism kuruluysa o kullanılır. Kaldırma betiği yalnızca kendi native host kaydını siler; Prism verisine ve indirilen dosyalara dokunmaz.
 
-ESR 153.9.0 üzerinde denenenler: indirme devri (Prism penceresi açıldı, tarayıcı indirmesi iptal edildi) ve Prism yanıt vermediğinde indirmenin tarayıcıda tamamlanması. Alt ile atlama, çerez aktarımı, özel pencere, HLS/DASH ve yt-dlp akışları denenmedi.
+ESR 153.9.0 üzerinde denenenler: indirme devri (Prism penceresi açıldı, tarayıcı indirmesi iptal edildi) ve Prism yanıt vermediğinde indirmenin tarayıcıda tamamlanması. 2026-12-24'te sahte bir Prism programı ve sayaçlı bir vekil sunucuyla denenenler: devir ve çerez aktarımı, Alt ile atlama, konteyner ve vekil sunucu sekmelerinde indirmenin tarayıcıda kalması, hiçbir dosyanın iki kez inmemesi ve ayarlardan Prism'i kapatma. HLS/DASH ve yt-dlp akışları denenmedi.
 
 ## Kaynak inceleme notları
 

@@ -53,9 +53,10 @@
 - [x] Yapıştırma koruması: sayfanın panoya koyduğu komut motor içinde, yazılmadan önce denetlenir.
 - [x] Eklenti bekçisi: sahibi değişen veya sessizce güçlü yetki isteyen güncelleme bekletilir.
 - [x] Sayfa adını göstermeyen pencere başlığı; gizli pencerelerde ve Sıkı profilde varsayılan.
-- [ ] HTTPS-Only, sertifika ve TLS ayar ekranı/testleri.
+- [x] HTTPS-Only, sertifika ve TLS ayar ekranı.
+- [x] Tor, vekil sunucu ve konteyner sekmelerindeki indirmelerin Prism'e gerçek bağlantıyla devredilmesini önleme.
 - [x] Otomatik çerez reddi ve site istisnaları.
-- [ ] Reklam/izleyici filtre listesi yönetimi ve uyumluluk testleri.
+- [x] Reklam/izleyici filtre listesi yönetimi (ayarlardan uBlock Origin listeleri).
 
 ### 2A. Yerel siber güvenlik araçları (Kali / BlackArch)
 
@@ -112,8 +113,8 @@
 - [x] Prism'in resmi sürümü SHA-256 ile sabitlendi ve değiştirilmeden dağıtılıyor; ayrı fork tutulmuyor.
 - [x] `prism` ve `prism-native-host` Kuytu paketine dahil.
 - [x] Native host'u Kuytu kurulumuna dahil et; tarayıcı manifestini kullanıcı düzeyinde kaydet ve kaldırma davranışını ekle.
-- [ ] Gecko ESR üzerinde indirme devri, fail-open, Alt bypass, çerez aktarımı ve çift indirme regresyon testleri.
-- [ ] Prism indirmelerini varsayılan yöneticiye aktar; ayarlardan tarayıcı indirmesine geri dönme seçeneği.
+- [x] Gecko ESR üzerinde indirme devri, fail-open, Alt bypass, çerez aktarımı ve çift indirme denemeleri.
+- [x] İndirmeler varsayılan olarak Prism'e gider; ayarlardan tarayıcı indirmesine dönülebilir.
 - [x] Video üzerinde isteğe bağlı indirme kontrolü; yalnızca desteklenen kaynaklarda.
 
 ### 5. Performans ve güç yönetimi
