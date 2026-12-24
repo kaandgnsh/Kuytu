@@ -26,6 +26,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('login').hidden = $('type').value !== 'socks';
     // Nothing to do while the same connection is up or on its way.
     $('connect').disabled = kind() === 'tor' && status.route.kind === 'tor' && status.phase !== 'failed';
+    $('connect').textContent = status.phase === 'failed' ? say('Yeniden bağlan', 'Connect again')
+      : (kind() === 'tor' ? say('Tor’a bağlan', 'Connect to Tor') : say('Bağlan', 'Connect'));
   };
   const fill = (proxy) => {
     for (const key of ['type', 'host', 'port', 'username', 'password']) $(key).value = proxy?.[key] ?? (key === 'type' ? 'socks' : '');
@@ -48,7 +50,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('state-text').textContent = text;
     $('disconnect').disabled = phase === 'off';
     showFields();
-    $('connect').textContent = phase === 'failed' ? say('Yeniden bağlan', 'Connect again') : say('Bağlan', 'Connect');
     for (const button of document.querySelectorAll('[data-scope]')) button.setAttribute('aria-pressed', String(button.dataset.scope === scope));
     $('default-row').hidden = scope !== 'private';
     $('default').checked = status.privateDefault.kind !== 'direct' && (phase === 'off' || sameRoute(status.privateDefault, status.route));

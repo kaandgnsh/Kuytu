@@ -19,7 +19,7 @@
 - [x] Temiz ESR kaynağında `./mach build` başarılı.
 - [x] Derlenmiş Kuytu `./mach run` / geçici profil açılış testi başarılı.
 - [x] Gerçek binary ile kurulum, açılış ve kaldırma doğrulandı.
-- [ ] Kaynak arşivi/etiket bütünlüğü ve lisans bildirim akışı release sürecine bağlandı.
+- [x] Kaynak etiketi bütünlüğü ve lisans bildirimi (`NOTICE.md`) paketleme betiğine bağlandı.
 
 ### 1. Kuytu kimliği ve temel tarayıcı
 
@@ -55,6 +55,7 @@
 - [x] Sayfa adını göstermeyen pencere başlığı; gizli pencerelerde ve Sıkı profilde varsayılan.
 - [x] HTTPS-Only, sertifika ve TLS ayar ekranı.
 - [x] Tor, vekil sunucu ve konteyner sekmelerindeki indirmelerin Prism'e gerçek bağlantıyla devredilmesini önleme.
+- [x] WebRTC'nin Tor ve vekil sunucu sekmelerinde gerçek adresi göstermesini önleme (boş çerçeveler dahil).
 - [x] Otomatik çerez reddi ve site istisnaları.
 - [x] Reklam/izleyici filtre listesi yönetimi (ayarlardan uBlock Origin listeleri).
 
@@ -125,7 +126,7 @@
 - [x] Kullanılmayan sekmeleri uyutma ve bellek boşaltma.
 - [x] GPU/video hızlandırma tanılama ekranı. `about:support` ile.
 - [x] Sekme/site bazında ağ ve kaynak tüketimi görünümü. `about:processes` (Görev Yöneticisi) ile.
-- [ ] Başlangıç ve oturum geri yükleme performans ölçümleri.
+- [x] Başlangıç ve oturum geri yükleme performans ölçümleri (`scripts/measure-performance.py`).
 
 ### 6. Güncelleme, paketleme ve yayın
 
@@ -139,7 +140,7 @@
 - [x] Arch paketi ve AUR dosyaları. Kuytu herkese açık yayımlanmayacağı için AUR'a yüklenmeyecek.
 - [x] AppImage.
 - [x] Flatpak.
-- [ ] Yaygın Linux dağıtımları.
+- [ ] Yaygın Linux dağıtımları: Debian/Ubuntu/Kali için deb biçimi yazıldı; RPM yok, Fedora ve openSUSE AppImage veya Flatpak kullanır.
 - [ ] Daha sonraki aşama: Windows ve macOS.
 
 ## Şu anki gerçek durum
@@ -152,6 +153,17 @@
 
 **0.5.1 ile denenenler (2026-12-24):** ekransız gerçek bir KWin/Wayland oturumunda gerçek fare ve klavye olaylarıyla; sekmeyi sürükleyerek gruplama, önce renk sonra ad verme, etikete çift tıklama, sekme menüsünden yeniden adlandırma, grup adları ve renkleriyle Chromium oturumu aktarma ve adsız kalan grupları yeniden aktarımla onarma; güvenlik panelini düğmeden, ana menüden, ayarlardan ve Pentest kipinin ilk açılışında açma; hedef, yetki kaydı, sertifika, HTTP ve HTTPS yakalama, bulgular, Repeater ve yerel sunucuya karşı baştan sona bir hızlı tarama.
 
+**0.6.0 ile denenenler (2026-12-24):** ekransız gerçek bir KWin/Wayland oturumunda alıştırma hedefinin indirilmesi, başlatılması ve hedef olarak eklenmesi, bu hedefte Nmap, Nikto ve Nuclei, kuyruk, durdurma ve işlem kaydı; panelden Wireshark. Gerçek Tor ile gizli pencere, normal pencere ve tek sekme (check.torproject.org onayladı), her gizli pencerenin Tor ile açılması. WebRTC: vekil sunucu sekmesindeki boş çerçeve düzeltmeden önce doğrudan paket gönderiyordu, şimdi göndermiyor; doğrudan bağlantıda WebRTC çalışıyor. H264 ve VP9'un GPU'da çözülmesi. DRM (Widevine) izin verilince kuruluyor ve oturum açıyor; korumalı bir film oynatılmadı.
+
+**Ölçümler (2026-12-24, aynı bilgisayar ve oturum, 7 açılışın ortancası):**
+
+| | İlk görüntü | 20 sekmeli oturum | Bellek |
+|---|---|---|---|
+| Kuytu 0.6.0 | 2,0 s | 1,9 s | 713 MB |
+| Dağıtımın Firefox 162 paketi | 1,4 s | 1,4 s | 427 MB |
+
+Kuytu paketle gelen eklentileri de yükler ve PGO ile derlenmez. Firefox boş profille ölçüldü.
+
 **Paketler:** 0.3.0 ile denendi, 0.4.x ve 0.5.x paketleri henüz üretilmedi. Kullanıcı kurulumu, Arch paketi ve Flatpak normal ve sıkı kipte açıldı. AppImage açılıyor ve yerel hizmete bağlanıyor; dış ağ bağlantısı, deneme makinesindeki güvenlik duvarı yüzünden denenemedi.
 
-**Denenmeyenler:** gerçek Kali/BlackArch makineleri, Firefox'un gerçek profilinden aktarım, GPU ile video çözme, DRM ve kapsamlı gizlilik sızıntısı testleri. Bağımsız güvenlik denetimi yoktur.
+**Denenmeyenler:** gerçek Kali/BlackArch makineleri, Firefox'un gerçek profilinden aktarım, kapsamlı gizlilik sızıntısı testleri. Bağımsız güvenlik denetimi yoktur.

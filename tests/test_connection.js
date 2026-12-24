@@ -8,12 +8,16 @@ const state = defaultRoutingState();
 let windows = [{ id: 1, incognito: false }];
 const daemon = { reachable: true, socks5: true, tor: true, bootstrap: [10, 100], installed: true, calls: [] };
 const popups = {};
+const titles = {};
 const browser = {
   storage: { local: { get: async (defaults) => defaults } },
   runtime: { sendMessage: async () => { throw new Error('no page is open'); } },
   windows: { getAll: async () => [...windows] },
   browserAction: Object.fromEntries(['setTitle', 'setBadgeText', 'setBadgeTextColor', 'setBadgeBackgroundColor', 'setIcon', 'setPopup']
-    .map((name) => [name, async (details) => { if (name === 'setPopup') popups[details.windowId] = details.popup; }])),
+    .map((name) => [name, async (details) => {
+      if (name === 'setPopup') popups[details.windowId] = details.popup;
+      if (name === 'setTitle') titles[details.windowId] = details.title;
+    }])),
 };
 const callDaemon = async (cmd, params) => {
   daemon.calls.push(cmd);
@@ -36,9 +40,12 @@ const proxy = { type: 'http', host: '127.0.0.1', port: 3128 };
   assert.equal(await open(), true);
   assert.equal(route().proxy.type, 'direct');
   assert.equal(popups[1], undefined);
+  await connection.paint();
+  assert.equal(titles[2], 'Tor kapalı', 'the button of a private window names Tor');
 
   assert.equal((await connect('private', { kind: 'proxy', proxy })).ok, true);
   assert.equal(popups[2], 'ui/connection.html#panel');
+  assert.equal(titles[2], 'Proxy açık');
   assert.equal(connection.get('private').phase, 'connected');
   assert.deepEqual(route().proxy, proxy);
   assert.equal(decideRoute({ ...page, cookieStoreId: 'firefox-default', incognito: false }, state).proxy.type, 'direct');

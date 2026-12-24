@@ -66,7 +66,7 @@ jobs:
 
       - name: Check syntax
         run: |
-          python3 -m py_compile daemon/kuytu_daemon.py daemon/scope.py daemon/lab_images.py tests/test_security_tools.py tests/test_scope_contract.py tests/test_prism_integration.py scripts/verify-prism-integration.py
+          python3 -m py_compile daemon/kuytu_daemon.py daemon/scope.py daemon/lab_images.py daemon/tool_jobs.py tests/test_security_tools.py tests/test_scope_contract.py tests/test_prism_integration.py scripts/verify-prism-integration.py
           node --check extension/message_guard.js
           node --check extension/background.js
           node --check extension/ui/sidebar.js

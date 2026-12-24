@@ -55,7 +55,7 @@
 - [x] Docker host için salt okunur güvenlik ön kontrolü ve panelde uyarı gösterimi; yapılandırma değiştirmez, sandbox garantisi vermez.
 - [x] Kuytu laboratuvarı için uzak Docker context'lerini reddetme ve komutları doğrulanmış yerel context'e sabitleme.
 - [x] Docker ön kontrolü için hosta dokunmayan mock regresyon testleri eklendi; testler henüz çalıştırılmadı.
-- [x] OCI imaj kataloğu için salt-okunur durum API'si ve katı çevrimdışı doğrulayıcı; katalog doğrulanmış digest/provenance olmadığı için bilerek boş, pull/run kapalı.
+- [x] OCI imaj kataloğu için salt-okunur durum API'si ve katı çevrimdışı doğrulayıcı; 0.6.0'dan beri katalogda kökeni incelenmiş OWASP Juice Shop vardır.
 - [ ] Gerçek Kali/BlackArch imajları için bağımsız digest ve yayıncı kökeni kanıtı doğrula; ardından onaylı kayıt ekle.
 - [ ] Kali/BlackArch laboratuvar konteynerleri için yaşam döngüsü, kaynak sınırları ve süreç/log yönetimi.
 - [x] Container laboratuvarı için uygulanması zorunlu güvenlik sözleşmesi yazıldı: değişmez imaj kimliği, açık indirme onayı, host erişimi sınırı, kaynak/log kotaları, lifecycle ve mevcut Scope/engagement kapıları (`docs/LAB_SECURITY_MODEL.md`).

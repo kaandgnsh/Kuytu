@@ -1,0 +1,20 @@
+diff --git a/dom/media/webrtc/jsapi/PeerConnectionImpl.cpp b/dom/media/webrtc/jsapi/PeerConnectionImpl.cpp
+index 32530d68ab3d..25465c82f276 100644
+--- a/dom/media/webrtc/jsapi/PeerConnectionImpl.cpp
++++ b/dom/media/webrtc/jsapi/PeerConnectionImpl.cpp
+@@ -4237,8 +4237,14 @@ bool PeerConnectionImpl::ShouldForceProxy() const {
+   // Let's just see if the document was loaded via a proxy.
+ 
+   nsCOMPtr<nsIHttpChannelInternal> httpChannelInternal = GetChannel();
++  // Kuytu: a blank frame was not loaded from the network, so its page answers
++  // for it. Otherwise the page could find the real address through the frame.
++  for (Document* doc = mWindow ? mWindow->GetExtantDoc() : nullptr;
++       !httpChannelInternal && doc; doc = doc->GetInProcessParentDocument()) {
++    httpChannelInternal = do_QueryInterface(doc->GetChannel());
++  }
+   if (!httpChannelInternal) {
+-    return false;
++    return true;
+   }
+ 
+   bool proxyUsed = false;

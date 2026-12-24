@@ -61,6 +61,15 @@
     return { badge: '!', title: say('Bağlantı kurulamadı', 'Not connected'), text: `${text}${detail ? ` (${detail})` : ''} ${closed}` };
   }
 
+  /* The words on the toolbar button of a private window. */
+  function buttonLabel({ route, phase, percent }, english) {
+    const say = (tr, en) => (english ? en : tr);
+    if (phase === 'failed') return say('Bağlantı yok', 'Not connected');
+    const name = route.kind === 'proxy' ? 'Proxy' : 'Tor';
+    if (phase === 'connecting') return Number.isInteger(percent) ? `${name} ${english ? `${percent}%` : `%${percent}`}` : `${name}…`;
+    return phase === 'connected' ? say(`${name} açık`, `${name} is on`) : say('Tor kapalı', 'Tor is off');
+  }
+
   /* `state` returns the live routing state and `save` stores it. `refreshTor` finds or
    * starts Tor and tells whether its SOCKS port answers. */
   function create({ browser, state, save, refreshTor, stopTor, callDaemon, wait = (ms) => new Promise((done) => setTimeout(done, ms)) }) {
@@ -82,11 +91,12 @@
         const status = get(incognito ? 'private' : 'normal');
         const { badge, title } = describe(status, english);
         const bar = browser.browserAction;
-        const name = incognito ? (english ? 'Private window connection' : 'Gizli pencere bağlantısı') : (english ? 'Kuytu controls' : 'Kuytu denetimleri');
+        const name = english ? 'Kuytu controls' : 'Kuytu denetimleri';
         // A window can close at any moment.
         await Promise.all([
-          bar.setTitle({ windowId, title: `${name}: ${title}` }),
-          bar.setBadgeText({ windowId, text: badge }),
+          // In a private window the button shows its title, so it needs no badge.
+          bar.setTitle({ windowId, title: incognito ? buttonLabel(status, english) : `${name}: ${title}` }),
+          bar.setBadgeText({ windowId, text: incognito ? '' : badge }),
           bar.setBadgeTextColor({ windowId, color: '#ffffff' }),
           bar.setBadgeBackgroundColor({ windowId, color: status.phase === 'failed' ? '#b3261e' : '#55555c' }),
           incognito && bar.setPopup({ windowId, popup: 'ui/connection.html#panel' }),

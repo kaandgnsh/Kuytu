@@ -4,6 +4,7 @@
 
 ### Security
 - Prism fetched the downloads of Tor, proxy and container tabs over the plain connection, so the site saw the real IP address. These downloads now stay in the browser. This covers automatic downloads, the video button and the Prism menu.
+- A page in a Tor or proxy tab could find the real IP address with WebRTC in a blank frame. Such a frame now follows the connection of its page.
 
 ### Added
 - Settings page: HTTPS-only mode, the oldest allowed TLS version, the certificate manager, the filter lists of uBlock Origin, and a switch between Prism and the browser for downloads.
@@ -11,7 +12,11 @@
 - Practice target: OWASP Juice Shop runs in an isolated Docker network without internet access, with one click to open it or to add it as a target.
 - Activity log of all active tests, readable only by the user.
 - Installed Wireshark, Burp Suite and ZAP open from the panel.
+- Debian package (`gecko-package-linux.sh deb`), and a notice with the sources and licenses in every package. Packaging stops when the source does not match Mozilla's release tag.
 - `scripts/measure-performance.py` measures the start, the session restore and the memory use.
+
+### Changed
+- The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
 - Plasma showed the icon of Firefox for Kuytu in the task bar when Firefox was installed too. The program file is now also called `kuytu`, and small sizes of the icon have their own drawing.
