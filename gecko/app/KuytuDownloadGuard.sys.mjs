@@ -57,18 +57,25 @@ export class RouteMemory {
 }
 
 const memory = new RouteMemory();
+// The connection alone: a container can use the plain connection too.
+const proxied = new RouteMemory();
+// Names that lead to this computer or to the network at home.
+const privateHosts = new Set();
 
 function recordChannel(subject) {
   const channel = subject.QueryInterface(Ci.nsIHttpChannel);
   const { loadInfo } = channel;
   const proxy = channel instanceof Ci.nsIProxiedChannel ? channel.proxyInfo : null;
-  memory.record({
+  const isProxied = !!proxy && proxy.type !== "direct";
+  const request = {
     url: channel.URI.spec,
     // The id of the tab stays the same when a page moves to another process.
     tab: BrowsingContext.get(loadInfo.targetBrowsingContextID)?.browserId,
     topLevel: loadInfo.externalContentPolicyType === Ci.nsIContentPolicy.TYPE_DOCUMENT,
-    isProtected: loadInfo.originAttributes.userContextId !== 0 || (!!proxy && proxy.type !== "direct"),
-  });
+  };
+  memory.record({ ...request, isProtected: loadInfo.originAttributes.userContextId !== 0 || isProxied });
+  proxied.record({ ...request, isProtected: isProxied });
+  if (!isProxied && [Ci.nsILoadInfo.Local, Ci.nsILoadInfo.Private].includes(loadInfo.ipAddressSpace)) privateHosts.add(channel.URI.host);
 }
 
 function comesFromProtectedTab(urls) {
@@ -93,6 +100,12 @@ function showInBrowser(app, { id, type }) {
 }
 
 export const KuytuDownloadGuard = {
+  /** Whether the page of a tab, or a part of it, came through Tor or a proxy. */
+  isProxied: ({ browserId, currentURI }) => proxied.isProtectedTab(browserId) || proxied.isProtectedUrl(withoutFragment(currentURI.spec)),
+
+  /** Whether a site answered from this computer or the local network. */
+  isPrivateHost: host => privateHosts.has(host),
+
   /** Several windows call this; the module runs once. */
   start() {
     if (this.started) return;

@@ -295,6 +295,7 @@
   };
 
   Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-split-view.js", window);
+  Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-reading-ui.js", window);
 
   window.addEventListener("load", () => {
     applyDefaultLayout();

@@ -9,9 +9,11 @@
 import { CustomizableUI } from "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs";
 import { ExtensionStorageIDB } from "resource://gre/modules/ExtensionStorageIDB.sys.mjs";
 
-const PAGE = "chrome://browser/content/kuytu-settings.html";
+class AboutPage {
+  constructor(address) {
+    this.address = address;
+  }
 
-class AboutKuytu {
   QueryInterface = ChromeUtils.generateQI(["nsIAboutModule"]);
 
   // Without URI_SAFE_FOR_UNTRUSTED_CONTENT no web page can open or frame it.
@@ -20,7 +22,7 @@ class AboutKuytu {
   }
 
   getChromeURI() {
-    return Services.io.newURI(PAGE);
+    return Services.io.newURI(this.address);
   }
 
   newChannel(uri, loadInfo) {
@@ -30,12 +32,15 @@ class AboutKuytu {
   }
 }
 
-Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(
-  Components.ID("{8d5f0f2c-6a1b-4a53-9f0e-2b7a4c1d9e36}"),
-  "Kuytu settings page",
-  "@mozilla.org/network/protocol/about;1?what=kuytu",
-  { createInstance: iid => new AboutKuytu().QueryInterface(iid) }
-);
+/** Show the document at `address` as about:`name`. */
+export function registerPage(name, id, address) {
+  Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(
+    Components.ID(id), `Kuytu page ${name}`, `@mozilla.org/network/protocol/about;1?what=${name}`,
+    { createInstance: iid => new AboutPage(address).QueryInterface(iid) }
+  );
+}
+
+registerPage("kuytu", "{8d5f0f2c-6a1b-4a53-9f0e-2b7a4c1d9e36}", "chrome://browser/content/kuytu-settings.html");
 
 const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
 CustomizableUI.createWidget({
@@ -82,3 +87,4 @@ function addonStorage(id) {
 
 export const NewTabSettings = addonStorage("newtab@kuytu-browser.local");
 export const PrismSettings = addonStorage("prism@prismdl.site");
+export const RoutingSettings = addonStorage("kuytu@kuytu.local");
