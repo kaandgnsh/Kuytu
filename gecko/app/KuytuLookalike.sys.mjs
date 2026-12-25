@@ -71,7 +71,7 @@ export function isTypo(typed, name) {
   let start = 0;
   while (start < name.length && typed[start] === name[start]) start++;
   // Few fakes change the first letter, and many real names differ only there or at the end.
-  if (!start) return false;
+  if (!start || typed === name) return false;
   const rest = (word, count) => word.slice(start + count);
   // Numbers and hyphens differ between honest sites: site-1 and site-2, justeat and just-eat.
   if (!/[a-z]/.test(name[start] ?? typed[start])) return false;
