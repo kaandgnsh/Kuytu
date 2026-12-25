@@ -159,13 +159,16 @@ class PackageTests(unittest.TestCase):
     def test_one_bad_name_does_not_stop_the_plan(self):
         self.arch("nmap")
         with mock.patch.object(packages, "_ask", return_value=ARCH_INFO) as ask:
-            plan = packages.plan("arch", ["greenbone", "rustscan", "no-such-tool", "naabu", "nmap", *HOSTILE], blackarch=False)
-        self.assertEqual(ask.call_args.args, ("pacman", "-Si", "--", "rustscan", "no-such-tool", "naabu"))
+            plan = packages.plan("arch", ["greenbone", "rustscan", "no-such-tool", "nmap", *HOSTILE])
+        self.assertEqual(ask.call_args.args, ("pacman", "-Si", "--", "rustscan", "no-such-tool"))
         self.assertEqual(plan["command"], ["sudo", "pacman", "-S", "--needed", "--", "rustscan"])
         self.assertEqual(plan["installed"], ["nmap"])
         reasons = {entry["name"]: entry["reason"] for entry in plan["left_out"]}
-        self.assertEqual((reasons["greenbone"], reasons["no-such-tool"], reasons["naabu"]), ("elsewhere", "unknown", "repository"))
+        self.assertEqual((reasons["greenbone"], reasons["no-such-tool"]), ("elsewhere", "unknown"))
         self.assertEqual([entry["reason"] for entry in plan["left_out"]].count("name"), len(HOSTILE))
+        with mock.patch.object(packages, "_ask", return_value=ARCH_INFO):
+            plan = packages.plan("arch", ["rustscan", "naabu"], blackarch=False)
+        self.assertEqual((plan["packages"], plan["left_out"]), (["rustscan"], [{"name": "naabu", "reason": "repository"}]))
 
     def test_only_a_tool_without_a_package_is_missing(self):
         plan = packages.plan("arch", ["greenbone"])

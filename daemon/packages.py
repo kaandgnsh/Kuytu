@@ -204,7 +204,7 @@ def search(family: str, word: Any) -> dict[str, Any]:
     lower = word.lower()
     # The same package can be in two repositories; the first one is installed.
     unique = list({row["name"]: row for row in reversed(rows)}.values())
-    unique.sort(key=lambda row: (row["name"] != lower, not row["name"].startswith(lower), lower not in row["name"], row["name"]))
+    unique.sort(key=lambda row: (row["name"] != lower, not row["name"].startswith(lower), lower not in row["name"], lower not in row["text"].lower(), row["name"]))
     shown = unique[:MAX_RESULTS]
     if family == "debian" and shown:
         about = _policy([row["name"] for row in shown])
@@ -261,10 +261,9 @@ def plan(family: str, requested: Any, blackarch: bool | None = None) -> dict[str
     already = [name for name in names if name in there]
     wanted = [name for name in names if name not in there]
     available = _available(family, wanted)
-    known = {package for programs in KNOWN.values() for program, packages in programs.items() for package in (packages or (program,))}
     for name in wanted:
         if name not in available:
-            left_out.append({"name": name, "reason": "repository" if name in known and blackarch is False else "unknown"})
+            left_out.append({"name": name, "reason": "repository" if blackarch is False else "unknown"})
     packages = sorted(name for name in wanted if name in available)
     start = ["sudo", "pacman", "-S", "--needed", "--"] if family == "arch" else ["sudo", "apt", "install", "--"]
     return {"packages": packages, "command": [*start, *packages] if packages else None, "installed": already, "left_out": left_out,
