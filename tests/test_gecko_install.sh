@@ -20,7 +20,17 @@ if [[ "$1" == "-C" && "$3" == "rev-parse" && "$4" == "HEAD" ]]; then
 fi
 exec /usr/bin/git "$@"
 MOCKGIT
-chmod 755 "$shim/git"
+# The timer: the real services of the user must stay out of this test.
+cat > "$shim/systemctl" <<'MOCKSYSTEMCTL'
+#!/usr/bin/env bash
+echo "$*" >> "$KUYTU_TEST_SYSTEMCTL"
+MOCKSYSTEMCTL
+cat > "$shim/getent" <<'MOCKGETENT'
+#!/usr/bin/env bash
+echo "test:x:1000:1000::$KUYTU_TEST_LOGIN_HOME:/bin/bash"
+MOCKGETENT
+chmod 755 "$shim/git" "$shim/systemctl" "$shim/getent"
+export KUYTU_TEST_SYSTEMCTL="$tmp/systemctl" KUYTU_TEST_LOGIN_HOME="$home"
 printf '%s\n' "$expected" > "$tmp/expected"
 cat > "$source/obj/dist/bin/firefox" <<'MOCK'
 #!/usr/bin/env bash
@@ -42,6 +52,12 @@ mkdir -p "$data/applications"
 printf 'Exec="%s/.local/bin/kuytu" --mode strict %%U\n' "$home" > "$data/applications/kuytu-strict.desktop"
 printf 'Exec=my-own-program\n' > "$data/applications/kuytu-pentest.desktop"
 PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" KUYTU_TEST_EXPECTED_SHA="$tmp/expected" bash "$repo_root/scripts/gecko-install.sh" "$source"
+grep -qF "python3 \"$data/kuytu/runtime/scripts/check-upstream.py\" --daily" "$config/systemd/user/kuytu-upstream.service"
+grep -q 'enable --now kuytu-upstream.timer' "$tmp/systemctl"
+printf '{"FIREFOX_ESR": "999.1.0esr"}' > "$tmp/versions.json"
+code=0
+XDG_CONFIG_HOME="$config" python3 "$data/kuytu/runtime/scripts/check-upstream.py" --data "$tmp/versions.json" >/dev/null || code=$?
+[[ "$code" == 3 ]] && grep -q '999.1.0' "$config/kuytu/upstream.json"
 [[ "$data/kuytu/app/kuytu" -ef "$data/kuytu/app/firefox" ]]
 [[ "$(ls "$data"/icons/hicolor/{16x16,22x22,24x24,32x32,48x48,64x64,128x128,256x256}/apps/kuytu.png | wc -l)" == 8 ]]
 [[ ! -e "$data/applications/kuytu-strict.desktop" && -e "$data/applications/kuytu-pentest.desktop" ]]
@@ -49,7 +65,13 @@ HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/sc
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode normal https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode strict https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode pentest https://example.org
-HOME="$home" XDG_DATA_HOME="$data" bash "$repo_root/scripts/gecko-uninstall.sh" >/dev/null
+PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-uninstall.sh" >/dev/null
+grep -q 'disable --now kuytu-upstream.timer' "$tmp/systemctl"
+[[ -z "$(ls "$config/systemd/user")" ]]
+# Another home folder never reaches the services.
+rm -f "$tmp/systemctl"
+PATH="$shim:$PATH" KUYTU_TEST_LOGIN_HOME="$tmp/other" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-uninstall.sh" >/dev/null
+[[ ! -e "$tmp/systemctl" ]]
 [[ "$(ls "$data/applications" | grep '\.desktop$')" == kuytu-pentest.desktop ]]
 [[ -z "$(find "$data/icons" -name 'kuytu*')" ]]
 echo "Gecko install, verifier, desktop entry, uninstaller, and profile runtime checks passed."

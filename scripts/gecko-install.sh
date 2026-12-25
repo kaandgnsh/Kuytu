@@ -40,6 +40,7 @@ install -m 644 "$repo_root/gecko/UPSTREAM.lock" "$runtime/gecko/UPSTREAM.lock"
 install -m 644 "$repo_root/gecko/VERSION" "$runtime/gecko/VERSION"
 install -D -m 644 "$repo_root/gecko/update/allowed_signers" "$runtime/gecko/update/allowed_signers"
 install -m 644 "$repo_root/scripts/kuytu_update.py" "$runtime/scripts/kuytu_update.py"
+install -m 755 "$repo_root/scripts/check-upstream.py" "$runtime/scripts/check-upstream.py"
 install -m 644 "$repo_root"/gecko/distribution/policies*.json "$runtime/gecko/distribution/"
 cp -a "$repo_root/gecko/profile/." "$runtime/gecko/profile/"
 mkdir -p "$config_home/kuytu/profiles/default/chrome" "$config_home/kuytu/profiles/strict/chrome" "$config_home/kuytu/profiles/pentest/chrome"
@@ -99,6 +100,18 @@ for mode in strict pentest private; do
     rm -f -- "$applications/kuytu-$mode.desktop"
   fi
 done
+
+# Asks Mozilla once a day whether the engine has a new version. about:kuytu-durum turns it off.
+units="$config_home/systemd/user"
+mkdir -p "$units"
+service="$(<"$repo_root/packaging/kuytu-upstream.service")"
+printf '%s\n' "${service//@SCRIPT@/"$runtime/scripts/check-upstream.py"}" > "$units/kuytu-upstream.service"
+install -m 644 "$repo_root/packaging/kuytu-upstream.timer" "$units/kuytu-upstream.timer"
+# A test with another home folder must not reach the services of the user.
+if [[ "$HOME" == "$(getent passwd "$(id -u)" | cut -d: -f6)" ]] && command -v systemctl >/dev/null 2>&1; then
+  { systemctl --user daemon-reload && systemctl --user enable --now kuytu-upstream.timer; } ||
+    echo 'Günlük sürüm denetimi başlatılamadı.' >&2
+fi
 
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$applications" || true
