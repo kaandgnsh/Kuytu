@@ -99,6 +99,14 @@ The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat
 
 ![A local model summarizes the open page](docs/images/kuytu-yapay-zeka.png)
 
+**Ask about selected text:** right click > explain, translate or summarize. The menu names the service that gets the text; with the local model it stays on this computer. Text of a tab that uses Tor or a proxy is not sent to an outside service.
+
+**Memory** is off by default. When you turn it on, Kuytu keeps the text of pages that you read for at least 30 seconds, encrypted on this computer, and finds them with questions like “the Docker article I read last week” (Ctrl+Shift+F or `about:kuytu-hafiza`). The search knows Turkish word endings and needs no model. With an embedding model in Ollama it also searches by meaning, and the local model can answer from the pages with its sources. Models run completely on the graphics card or not at all, and not while a game or the battery mode is on. Private, Tor, proxy and temporary tabs, the strict and pentest modes, pages with a password or card field, the local network and the sites on the list (banks, mail, health, messengers) are never kept. Clearing the history clears these pages too.
+
+![The memory finds pages that were read](docs/images/kuytu-hafiza.png)
+
+**Read later** (Ctrl+Shift+L, or the menu of the page or tab) saves an article with its reading time and opens it without a connection. **Feeds:** a symbol in the address bar shows that a page has an RSS or Atom feed. The side bar lists the news as plain text, without pictures or scripts, and looks for more once an hour or as often as you choose.
+
 Downloads that Prism runs appear in the download panel of the browser, where you can pause, continue and cancel them. Allow it once in Prism under Settings > MCP & CLI.
 
 ![A Prism download in the panel of the browser](docs/images/kuytu-prism-indirme.png)

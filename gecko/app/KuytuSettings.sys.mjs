@@ -89,3 +89,4 @@ function addonStorage(id) {
 export const NewTabSettings = addonStorage("newtab@kuytu-browser.local");
 export const PrismSettings = addonStorage("prism@prismdl.site");
 export const FilterSettings = addonStorage("uBlock0@raymondhill.net");
+export const RoutingSettings = addonStorage("kuytu@kuytu.local");

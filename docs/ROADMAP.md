@@ -127,6 +127,15 @@
 - [x] İndirmeler varsayılan olarak Prism'e gider; ayarlardan tarayıcı indirmesine dönülebilir.
 - [x] Video üzerinde isteğe bağlı indirme kontrolü; yalnızca desteklenen kaynaklarda.
 
+### 4A. Okuma ve hafıza
+
+- [x] Okunan sayfaların isteğe bağlı, şifreli hafızası; Türkçe ekleri tanıyan arama, saklanmayacaklar listesi, süre ve boyut sınırı.
+- [x] Ollama'daki gömme modeliyle anlamına göre arama ve yerel modelin kaynaklı yanıtı; yalnız tamamen ekran kartında.
+- [x] Seçili metni açıklama, çevirme ve özetleme; yerel modelle ya da adı menüde yazan servisle.
+- [x] Çevrimdışı açılan “Sonra oku” listesi.
+- [x] RSS ve Atom akışları: yalnız metin, sessiz yenileme.
+- Firefox'un anlamsal geçmiş araması kullanılmadı (karar: 2026-12-25): modeli Türkçe bilmez, işlemcide çalışır, yalnız başlıkları arar ve dizini şifresizdir.
+
 ### 5. Performans ve güç yönetimi
 
 - [x] Pil/priz durumuna göre otomatik güç profili.
