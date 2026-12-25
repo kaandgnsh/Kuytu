@@ -45,6 +45,7 @@
 
 ### Fixed
 - “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
+- The label of a tab group stayed in the tab bar when its tabs were in another workspace.
 - Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.
 - The Open button of Wireshark, Burp Suite and ZAP in the panel worked only once.
 - The import from Edge and Opera asked for a password in the keyring under a name that these browsers do not use on Linux.

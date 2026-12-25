@@ -71,6 +71,7 @@ const settle = () => new Promise(resolve => { setImmediate(resolve); });
     setTimeout(run) { this.timers.push(run); },
     addEventListener(type, listener) { listeners[type] = listener; },
     PrivateBrowsingUtils: { isWindowPrivate: () => false },
+    windowUtils: { AUTHOR_SHEET: 2, loadSheetUsingURIString() {} },
     FirefoxViewHandler: { tab: null },
     gTabsPanel: { init() { this._initialized = true; this.hiddenTabsPopup ??= { filterFn: tab => tab.hidden }; this.hiddenAudioTabsPopup ??= { filterFn: tab => tab.hidden && tab.sound }; } },
     gBrowser: {

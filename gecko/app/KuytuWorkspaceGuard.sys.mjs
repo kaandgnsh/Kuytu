@@ -19,6 +19,8 @@ const WINDOW_KEY = `extension:${ADDON}:kuytu_active_workspace`;
 const GENERAL = "main";
 // A copy that can be read before the first window shows a tab. It holds no password data.
 const PREF = "kuytu.workspaces.options";
+// The browser keeps the label of a group in the tab bar when all its tabs are hidden.
+const GROUP_STYLE = "data:text/css,tab-group:not(:has(.tabbrowser-tab:not([hidden]))) { display: none !important; }";
 // Pages of the browser itself; they need no container.
 const INTERNAL = /^(?!about:(?:blank|newtab|home)$)(?:about|chrome|resource|moz-extension|javascript|data):/i;
 
@@ -183,6 +185,7 @@ export const KuytuWorkspaceGuard = {
   attachTabs(window) {
     const { gBrowser, gTabsPanel, FirefoxViewHandler } = window;
     if (window.PrivateBrowsingUtils.isWindowPrivate(window)) return;
+    window.windowUtils.loadSheetUsingURIString(GROUP_STYLE, window.windowUtils.AUTHOR_SHEET);
     const { addTab, getAllTabGroups, getAllDuplicateTabsToClose } = gBrowser;
     gBrowser.addTab = function (uri, params = {}) {
       const userContextId = containerFor(window, uri, params);
