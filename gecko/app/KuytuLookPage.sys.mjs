@@ -66,20 +66,29 @@ function follow(window) {
 
   function darkDeclarations(pairs, selector, important = false) {
     let out = "";
+    // The background of an icon that is cut out with a mask is the color of the icon.
+    const isIcon = pairs.some(([name, value]) => /^mask(-image)?$/.test(name) && value.includes("url("));
     for (const [name, value, strong] of pairs) {
-      const one = name.startsWith("--") ? colors.custom(name, value) : LONGHAND.test(name) && colors.longhand(name, value, selector);
+      const one = isIcon && /^background(-color)?$/.test(name) && colors.isColor(value) ? `background-color:${colors.shade("text", value)}` : name.startsWith("--") ? colors.custom(name, value) : LONGHAND.test(name) && colors.longhand(name, value, selector);
       for (const dark of one ? [one] : colors.shorthand(name, value)) out += `${dark}${strong || important ? " !important" : ""};`;
     }
     return out;
   }
 
-  const readStyle = (style, base) => {
-    const text = style.cssText;
+  const readStyle = (style, base, text = style.cssText) => {
     if (!COLORFUL.test(text)) return [];
     // A constructed sheet has no address of its own.
     return declarationPairs(base && text.includes("url(")
       ? text.replace(/url\("((?!data:)[^"]+)"\)/g, (all, url) => `url("${URL.parse(url, base)?.href ?? url}")`) : text);
   };
+
+  /* What the text of a rule does not hold must be measured on an element of the page. "lost": a shorthand
+   * with a variable loses its value when a later line sets one part of it. "mask": the color of an icon
+   * that is cut out with a mask can be in another rule. */
+  const questionOf = (text) => /background-(color|image): *(;|$)/.test(text) ? "lost"
+    : /\bmask(-image)?: *(;|$|[^;]*(url|var)\()/.test(text) && !/background(-color)?: *[^; ]/.test(text) ? "mask" : "";
+  const SELECTORS = /(?:[^,()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))+/g;
+  const PSEUDO = /::?(before|after)\s*$/;
 
   /* What a rule of the page says. It is read once, because each look at a rule from here is slow. */
   const known = new WeakMap();
@@ -96,7 +105,11 @@ function follow(window) {
       node.frames = [...cssRules].map(({ keyText, style }) => ({ keyText, text: style.cssText, pairs: readStyle(style, base) }));
       return node;
     }
-    if (rule.style) node.pairs = readStyle(rule.style, base);
+    if (rule.style) {
+      const text = rule.style.cssText;
+      node.pairs = readStyle(rule.style, base, text);
+      node.question = questionOf(text);
+    }
     if (cssRules?.length) node.children = [...cssRules].map((child) => read(child, base));
     // Declarations after a nested rule have no selector and no brackets of their own.
     if (selector === undefined && cssRules) node.head = type === 4 ? `@media ${rule.media.mediaText}` : rule.cssText.split("{", 1)[0];
@@ -173,8 +186,10 @@ function follow(window) {
       this.seen = new Set();
       this.rules = [];
       this.pictures = [];
+      this.questions = [];
+      this.measured = newSheet();
       this.inlineCount = 0;
-      ours.add(this.inline).add(this.attributes);
+      ours.add(this.inline).add(this.attributes).add(this.measured);
       this.added = [node];
       for (const element of node.querySelectorAll("*")) if (element.openOrClosedShadowRoot) hosts.add(element);
       this.observer = new window.MutationObserver((records) => {
@@ -232,6 +247,7 @@ function follow(window) {
       for (const [sheet, parts, media, key] of work) {
         let text = "";
         for (const { nodes, conditions } of parts) {
+          for (const node of nodes) this.ask(node);
           const inner = nodes.map(darkText).join("");
           if (inner) text += `${conditions.map((condition) => `${condition}{`).join("")}${inner}${"}".repeat(conditions.length)}`;
         }
@@ -244,8 +260,71 @@ function follow(window) {
         this.mirrors.set(sheet, { key, mirror });
       }
       const next = [...pageAdopted, ...(this.node === document ? [baseSheet] : []), this.attributes, this.inline,
-        ...wanted.map((sheet) => this.mirrors.get(sheet).mirror), ...(this.node === document ? [ownSheet] : [])];
+        ...wanted.map((sheet) => this.mirrors.get(sheet).mirror), this.measured, ...(this.node === document ? [ownSheet] : [])];
       if (next.length !== adopted.length || next.some((sheet, i) => sheet !== adopted[i])) this.node.adoptedStyleSheets = next;
+    }
+
+    ask(node) {
+      if (node.question && node.selector && !this.seen.has(node)) {
+        this.seen.add(node);
+        for (const one of node.selector.match(SELECTORS) ?? []) {
+          const pseudo = one.match(PSEUDO)?.[1];
+          const base = one.replace(PSEUDO, (all, name, at) => (/(^|[\s>+~])$/.test(one.slice(0, at)) ? "*" : ""));
+          this.questions.push({ kind: node.question, selector: one.trim(), base, pseudo: pseudo && `::${pseudo}`, wait: 250, next: 0 });
+        }
+      }
+      // A nested rule has a selector that is valid only inside its parent.
+      if (!node.selector) node.children?.forEach((child) => this.ask(child));
+    }
+
+    /* The dark declaration that the elements of a rule need, or null if there is no such element yet. */
+    answer({ kind, base, pseudo }) {
+      let found;
+      try {
+        found = this.node.querySelectorAll(base);
+      } catch (error) {
+        return "";
+      }
+      const votes = new Map();
+      for (let i = 0; i < Math.min(found.length, 12); i++) {
+        const style = window.getComputedStyle(found[i], pseudo);
+        const color = style.backgroundColor;
+        const image = style.backgroundImage;
+        const rgb = parse(color);
+        let dark = "";
+        if (kind === "mask") {
+          if (rgb?.[3] && style.maskImage.includes("url(")) dark = `background-color:${colors.shade("text", color)}`;
+        } else {
+          if (rgb?.[3] > 0.5) dark = colors.longhand("background-color", color);
+          if (image.includes("gradient(")) dark += `;${colors.longhand("background-image", image)}`;
+        }
+        votes.set(dark, (votes.get(dark) ?? 0) + 1);
+      }
+      if (!found.length) return null;
+      // A stronger rule sets the color of a special icon. Different backgrounds come from a variable of each element.
+      if (kind === "lost") return votes.size === 1 ? [...votes.keys()][0] : "";
+      return [...votes].sort((a, b) => b[1] - a[1])[0][0];
+    }
+
+    /* shortcut: an element that enters the page more than 16 seconds after its rule is not measured; watch added nodes per rule if menus need it. */
+    updateMeasured() {
+      const now = ChromeUtils.now();
+      this.questions = this.questions.filter((question) => {
+        if (question.next > now) return true;
+        const dark = this.answer(question);
+        if (dark === null) {
+          question.next = now + question.wait;
+          question.wait *= 2;
+          return question.wait <= 16000;
+        }
+        this.addOnce(this.measured, question.selector, dark);
+        return false;
+      });
+      if (!this.questions.length || this.timer) return;
+      this.timer = window.setTimeout(() => {
+        this.timer = 0;
+        schedule();
+      }, Math.max(50, Math.min(...this.questions.map(({ next }) => next)) - now));
     }
 
     /* Each selector names a tag outside :where(). Without one, the engine computes the style of the whole page again. */
@@ -266,6 +345,7 @@ function follow(window) {
         if (start.nodeType === 1) this.updateElement(start);
         for (const element of start.querySelectorAll("[style], [bgcolor], font[color], body[text], svg, img")) this.updateElement(element);
       }
+      this.updateMeasured();
       // Reading pictures takes time, so a few of them per frame.
       for (const end = ChromeUtils.now() + 5; this.pictures.length && ChromeUtils.now() < end;) checkPicture(this, this.pictures.shift());
       if (this.pictures.length) schedule();

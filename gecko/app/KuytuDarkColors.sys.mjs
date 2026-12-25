@@ -90,6 +90,32 @@ export function create({ parse, variables = new Set(), accent = null }) {
     return result;
   }
 
+  /* A drawing of one dark color inside the style sheet is an icon for a white page. */
+  function drawing(url) {
+    const [, head, body] = url.match(/^url\("(data:image\/svg\+xml[^,]*,)([\s\S]{1,20000})"\)$/i) ?? [];
+    if (!head) return url;
+    const packed = /;base64/i.test(head);
+    let svg;
+    try {
+      svg = packed ? atob(body) : decodeURIComponent(body.replace(/\\(["'\\])/g, "$1"));
+    } catch (error) {
+      return url;
+    }
+    const [root] = svg.match(/<svg\b[^>]*>/i) ?? [];
+    if (!root || /<(image|style|linearGradient|radialGradient|filter)\b/i.test(svg)) return url;
+    const PAINT = /\b(fill|stroke)(\s*=\s*["']\s*|\s*:\s*)(#[\da-f]+|[a-z]+(?:\([^)]*\))?)/gi;
+    const NOTHING = /^(none|transparent|inherit|url\(.*)$/i;
+    const rgb = (color) => (/^currentcolor$/i.test(color) ? [0, 0, 0, 1] : parse(color.toLowerCase()));
+    const used = [...svg.matchAll(PAINT)].map(([, , , color]) => color).filter((color) => !NOTHING.test(color)).map(rgb);
+    // Without a color it is black.
+    const [color = [0, 0, 0, 1]] = used;
+    if (used.some((other) => String(other) !== String(color)) || !color || toOklab(color.slice(0, 3))[0] > 0.6) return url;
+    const light = shade("text", `rgb(${color.slice(0, 3).join(", ")})`);
+    svg = svg.replace(PAINT, (all, name, between, value) => (NOTHING.test(value) ? all : `${name}${between}${light}`));
+    if (!/\bfill\s*[=:]/i.test(root)) svg = svg.replace(/<svg\b/i, `$& fill="${light}"`);
+    return `url("${head}${packed ? btoa(svg) : encodeURIComponent(svg)}")`;
+  }
+
   /* Change each color inside a longer value, such as a gradient or a shadow. */
   function shadeAll(kind, value) {
     let out = "";
@@ -99,6 +125,7 @@ export function create({ parse, variables = new Set(), accent = null }) {
       const inner = part.match(/^([\w-]*)\(([\s\S]*)\)$/);
       let next = part;
       if (isColor(part)) next = shade(kind, part);
+      else if (part.startsWith("url(")) next = drawing(part);
       else if (inner && !/^(url|calc|var|image-set|element)$/i.test(inner[1])) next = `${inner[1]}(${shadeAll(kind, inner[2])})`;
       out += value.slice(at, start) + next;
       at = start + part.length;

@@ -62,6 +62,19 @@ assert.equal(dark.custom('--paper', '#ffffff'), '');
 assert.match(dark.custom('--shade', '0 0 2px var(--ink)'), /^--shade:0 0 2px oklab\(from var\(--ink\)/);
 assert.deepEqual(parts('1px solid rgb(from var(--x) r g b / .5)'), ['1px', 'solid', 'rgb(from var(--x) r g b / .5)']);
 
+// An icon of one dark color inside the style sheet becomes light; other drawings stay as they are.
+const svg = (body) => `url("data:image/svg+xml,${body}")`;
+const icon = (value) => decodeURIComponent(dark.longhand('background-image', value));
+const lightBlack = dark.shade('text', '#000000');
+assert.equal(icon(svg(`<svg fill='%23000000'><path d='M1 (2)'/></svg>`)), `background-image:${svg(`<svg fill='${lightBlack}'><path d='M1 (2)'/></svg>`)}`);
+assert.equal(icon(svg('<svg viewBox=\\"0 0 9 9\\"><path/></svg>')), `background-image:${svg(`<svg fill="${lightBlack}" viewBox="0 0 9 9"><path/></svg>`)}`);
+assert.ok(icon(svg(`<svg fill='none' stroke='currentColor'/>`)).includes(`fill='none' stroke='${lightBlack}'`));
+const packed = dark.longhand('background-image', `url("data:image/svg+xml;base64,${btoa('<svg fill="#222222"/>')}")`);
+assert.equal(atob(packed.match(/base64,([^"]+)/)[1]), `<svg fill="${dark.shade('text', '#222222')}"/>`);
+for (const same of [`<svg fill='%23ffffff'/>`, `<svg fill='%23000000'><path fill='%233366cc'/></svg>`, `<svg><style>a{}</style></svg>`, '%zz']) {
+  assert.equal(dark.longhand('background-image', svg(same)), `background-image:${svg(same)}`);
+}
+
 // The accent color of the desktop gives dark areas a weak tint and leaves the text alone.
 const tinted = create({ parse, accent: [255, 0, 0] });
 const [red, green] = parse(tinted.shade('back', '#ffffff'));

@@ -23,6 +23,7 @@ async function load(mode) {
       prefs: {
         addObserver() {}, getStringPref: (name, value) => prefs[name] ?? value, setStringPref: (name, value) => { prefs[name] = value; },
         setIntPref: (name, value) => { prefs[name] = value; }, clearUserPref: (name) => { delete prefs[name]; },
+        getDefaultBranch: () => ({ setBoolPref: (name, value) => { prefs[name] ??= value; } }),
       },
       wm: { getEnumerator: () => [] },
     },
@@ -35,6 +36,7 @@ const tab = (host, isPrivate = false) => ({ isPrivate, currentURI: { host, schem
 (async () => {
   const { KuytuLook, file, prefs, shared } = await load('normal');
   assert.equal(KuytuLook.mode, 'system');
+  assert.ok(!('kuytu.ui.translucent' in prefs));
   KuytuLook.mode = 'always';
   assert.equal(prefs['layout.css.prefers-color-scheme.content-override'], 0, 'pages with a dark theme show it');
   KuytuLook.mode = 'off';
@@ -58,6 +60,7 @@ const tab = (host, isPrivate = false) => ({ isPrivate, currentURI: { host, schem
 
   const strict = await load('strict');
   assert.equal(strict.KuytuLook.mode, 'off', 'dark pages change what a page can measure');
+  assert.equal(strict.prefs['kuytu.ui.translucent'], false);
   strict.KuytuLook.change(tab('a.example'), { speed: 2 });
   assert.equal(strict.file.saves, 0);
   assert.equal(strict.shared.value.accent, null);
