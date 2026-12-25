@@ -56,7 +56,7 @@
 - [x] HTTPS-Only, sertifika ve TLS ayar ekranı.
 - [x] Tor, vekil sunucu ve konteyner sekmelerindeki indirmelerin Prism'e gerçek bağlantıyla devredilmesini önleme.
 - [x] WebRTC'nin Tor ve vekil sunucu sekmelerinde gerçek adresi göstermesini önleme (boş çerçeveler dahil).
-- [x] Tor'u engelleyen ağlar için köprüler: Snowflake, obfs4 ve kullanıcının kendi satırları. Kuytu bunun için kendi Tor'unu başlatır. Gerçek bir köprüyle henüz denenmedi: `lyrebird` ve `snowflake-client` geliştirme bilgisayarında kurulu değil.
+- [x] Tor'u engelleyen ağlar için köprüler: Snowflake, obfs4 ve kullanıcının kendi satırları. Kuytu bunun için kendi Tor'unu başlatır. obfs4 ve Snowflake gerçek bir köprüyle henüz denenmedi: `lyrebird` ve `snowflake-client` geliştirme bilgisayarında kurulu değil.
 - [x] Otomatik çerez reddi ve site istisnaları.
 - [x] Reklam/izleyici filtre listesi yönetimi (ayarlardan uBlock Origin listeleri).
 
@@ -169,6 +169,8 @@
 **Güvenlik paneli (2026-12-24):** yerel bir alıştırma sayfasında ve example.com'da; Normal kipte sayfa denetimi, Çözücü ve seçili metni sağ tıkla çözme, sayfayı Pentest kipinde açma; boş bir Pentest profilinde tek adımda hazırlık (HTTP ve HTTPS, yeniden başlatmadan), izinsiz sitenin engellenmesi ve panelin bunu söylemesi, trafikte arama, isteği Repeater'a gönderip yineleme, İngilizce metinler. RetireJS listesiyle sayfa nesnesinden ve betik adresinden sürüm bulma (jQuery, Lodash, Swiper, Axios); yakalanan 20 isteğin kaydetme penceresinden HAR ve WARC olarak yazılması ve pencereden vazgeçme; panelden Burp Suite.
 
 **Tarama araçları (2026-12-24):** Nmap, WhatWeb, Nikto, SSLScan ve Subfinder panelden çalıştırıldı ve bitti: bu bilgisayarda BlackArch deposunun paketleriyle, resmî Kali konteynerinde SSH üzerinden. Hedefler yerel deneme sunucularıydı; Subfinder ayrılmış example.com adıyla denendi.
+
+**Konteynerler, çalışma alanları ve köprüler (2026-12-25):** ekransız bir KWin/Wayland oturumunda, uydurma sitelerle ve sunucu kaydıyla. Site kuralı: yazılan adres, bağlantı, yeni sekmede açılan bağlantı, yönlendirme, betikle geçiş, yer imi ve sayfa menüsü; her birinde siteye tek istek, yalnız kendi konteynerinden. Form (POST) ve gizli pencere yerinde kaldı. İndirme klasörü: doğrudan kaydetme, her seferinde sorma, sayfayı ve bağlantıyı kaydetme, silinmiş klasör. İzin: bir konteynerde verilen izin ötekinde geçmedi, eski izin konteynersiz sekmede kaldı. Alan: yeni sekme ve başka programdan gelen bağlantı alanın konteynerinde açıldı; vekil sunucu kapalıyken siteye istek gitmedi. Kilit: yanlış parola, zorla seçme, süre dolunca ve yeniden açılışta kilitlenme, sekme listeleri. Köprü: gerçek bir Tor düğümü düz köprü olarak kullanıldı ve check.torproject.org Tor'u onayladı; ölü köprüyle siteye istek gitmedi. Dosya seçme penceresinin yerine bir deneme parçası kullanıldı; video düğmesinin klasörü yalnız birim testinden geçti.
 
 **Ölçümler (2026-12-24, aynı bilgisayar ve oturum, 7 açılışın ortancası):**
 

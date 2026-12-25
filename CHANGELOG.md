@@ -13,7 +13,7 @@
 - A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.
 - A workspace can carry a container and with it a connection. New tabs and links from other programs open there. If the connection is down, the page does not open.
 - A workspace can be locked with a password. Its tabs are unloaded and leave the tab bar, the tab lists, Ctrl+Tab and the suggestions of open tabs. It locks after a chosen idle time and at every start. The lock hides tabs from people at this screen; it does not encrypt the profile.
-- Tor bridges for networks that block Tor: Snowflake, obfs4 or own bridge lines. Kuytu then starts its own Tor and never falls back to one without a bridge. Not tested against a real bridge yet.
+- Tor bridges for networks that block Tor: Snowflake, obfs4 or own bridge lines. Kuytu then starts its own Tor and never falls back to one without a bridge. Tested with a plain bridge; obfs4 and Snowflake are not tested against a real bridge yet.
 - Workspaces can be renamed.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.

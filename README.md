@@ -42,6 +42,8 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 ![Prism'in indirmesi tarayıcının indirme panelinde](docs/images/kuytu-prism-indirme.png)
 
+![Kilitli bir çalışma alanı ve kendi konteyneri olan bir alan](docs/images/kuytu-calisma-alanlari.png)
+
 ### Gecko sürümünde olanlar
 
 - **Yeni sekme:** Wikimedia Commons'tan rastgele tablo, manzara, mimari veya doğa görseli, sekme açılmadan hazırlanır; tam ekran görsel; üstte, ortada, altta ya da gizli arama çubuğu; sitelerin kendi logolarıyla kısayollar; isteğe bağlı görsel yer imleri. Ayrıntı: [Yeni Sekme](docs/NEW_TAB.md).

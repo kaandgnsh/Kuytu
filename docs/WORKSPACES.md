@@ -45,3 +45,11 @@ Kilitli bir alanın sekmeleri gizlenir ve bellekten çıkar. Sekme çubuğunda, 
 - Renk, sabitleme ve sıralama çekirdekte vardır, arayüzde yoktur.
 - Tek kullanımlık konteynerin sekmeleri, konteyner silindiği için oturumdan sonra geri gelmez; bir alana ya da site kuralına bağlanamazlar.
 
+## Denenenler
+
+2026-12-25, ESR 153.9.0, ekransız bir KWin/Wayland oturumu, uydurma siteler. Ayrıntı: [Yol haritası](ROADMAP.md), “Şu anki gerçek durum”.
+
+- Yeni sekmenin ve başka programdan gelen bağlantının alanın konteynerinde açılması; kapalı vekil sunucuda siteye istek gitmemesi.
+- Yanlış ve doğru parola, elle kilitleme, süre dolunca kilitlenme, kilitli alan öndeyken kapatılan tarayıcının “Genel” alanla açılması.
+- Kilitliyken sekme çubuğu, grup adı, Ctrl+Tab, gizli sekme listesi ve adres çubuğunun açık sekme kaydı; kilitli bir sekmeyi zorla seçme.
+- Denenmeyen: birden çok pencere, ekran okuyucu. Klavyeyle sekme çubuğunda gezerken görünmeyen grup etiketi boş bir durak bırakır; adı görünmez.
