@@ -8,6 +8,8 @@
   --panel-text-color: light-dark(#1c1c1e, #ededef) !important;
   --panel-border-color: light-dark(#d5d5d9, #3a3a3e) !important;
   --panel-separator-color: light-dark(#e3e3e6, #38383c) !important;
+  /* Also the color of the shortcuts. */
+  --text-color-disabled: light-dark(#6b6b72, #98989f) !important;
   --panel-border-radius: 12px !important;
   --panel-padding-block: 5px !important;
   --menuitem-border-radius: 7px !important;

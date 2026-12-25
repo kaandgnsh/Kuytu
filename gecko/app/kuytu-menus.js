@@ -231,8 +231,8 @@
       ];
     },
     // On the empty bookmark bar these two are what one looks for.
-    placesContext: () => (byId("placesContext_open:newtab").hidden && byId("placesContext_openBookmarkContainer:tabs").hidden
-      ? [] : ["placesContext_new:bookmark", "placesContext_new:folder"]),
+    placesContext: () => (["placesContext_deleteBookmark", "placesContext_deleteFolder"].some(id => !byId(id).hidden)
+      ? ["placesContext_new:bookmark", "placesContext_new:folder"] : []),
   };
 
   const open = new Map();
@@ -246,7 +246,8 @@
     const lifted = menu.id === "contentAreaContextMenu" ? byId(LINK_GROUP) : null;
     const home = lifted?.parentNode;
     if (lifted) dressGroups(lifted);
-    const nodes = [...children, more, ...(lifted && home !== menu ? [lifted] : [])];
+    // The menu of the bookmarks also holds a script.
+    const nodes = [...children.filter(node => node.localName !== "script"), more, ...(lifted && home !== menu ? [lifted] : [])];
     const { first, more: rest, gone } = plan(nodes, layout, demoted[menu.id]?.());
     // A class and not "hidden": Firefox shows some of them again while the menu is open.
     for (const node of gone) node.classList.add("kuytu-gone");

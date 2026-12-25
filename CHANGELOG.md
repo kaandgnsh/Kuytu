@@ -10,7 +10,7 @@
 - Firefox sent the address and the name of each downloaded program to Google, although its check of dangerous sites and files cannot work without a Google key. This check is off, and the Firefox settings no longer claim a protection that is missing.
 
 ### Added
-- Own context menus for pages, links, pictures, videos, text, tabs, the empty tab bar and bookmarks: short, in a fixed order, with the rest under More. Entries of Mozilla services are gone, entries of add-ons stay. A switch in Settings > Appearance brings the full menus of Firefox back at once.
+- Own context menus for pages, links, pictures, videos, text, tabs, the empty tab bar and bookmarks: short, in a fixed order, with the rest under More. Entries of Mozilla services and the Share menu of Firefox are gone, entries of add-ons stay. A switch in Settings > Appearance brings the full menus of Firefox back at once.
 - Open tabs become a group or a split view: a panel lists the tabs of the window and the workspace, from the menu of a tab, the menu of the empty tab bar and the list of all tabs. Links and bookmarks open directly in a group.
 - Always open a site in its container, from the page menu or the container settings. The request is cancelled before it leaves, and the page opens in a tab of the container. Forms, private windows and disposable containers are left alone. A tab with Tor or a proxy only moves to a container with the same connection.
 - A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.

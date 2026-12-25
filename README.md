@@ -34,6 +34,10 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 ![Dört sekmeli ayrık görünüm ve sekme grupları](docs/images/kuytu-bolunmus-ekran.png)
 
+![Bağlantının kısa sağ tık menüsü ve “Grupta aç”](docs/images/kuytu-sag-tik.png)
+
+![Açık sekmelerden grup oluşturan panel](docs/images/kuytu-acik-sekmelerden-grup.png)
+
 ![Ayarlar sayfası](docs/images/kuytu-ayarlar.png)
 
 ![Gizli pencerede Tor bağlantısı](docs/images/kuytu-gizli-baglanti.png)
