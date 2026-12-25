@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const { createStore } = require('../extension/workspaces.js');
 const { create, idleTabs } = require('../extension/workspace_tabs.js');
+const { fakeBrowser } = require('./helpers/workspace_browser.js');
 
 const idle = { id: 1, status: 'complete', url: 'https://example.org/', lastAccessed: 0 };
 const HOUR = 60 * 60 * 1000;
@@ -9,47 +10,6 @@ assert.deepEqual(idleTabs([idle], HOUR + 1), [1]);
 assert.deepEqual(idleTabs([idle], HOUR), []);
 for (const change of [{ active: true }, { pinned: true }, { audible: true }, { discarded: true }, { status: 'loading' }, { url: 'about:config' }]) {
   assert.deepEqual(idleTabs([{ ...idle, ...change }], HOUR + 1), []);
-}
-
-function fakeBrowser() {
-  const tabs = [];
-  const tabValues = new Map();
-  const windowValues = new Map();
-  let nextId = 1;
-  let clock = 1;
-  const find = (id) => tabs.find((tab) => tab.id === id);
-  const activate = (tab) => {
-    tabs.filter((other) => other.windowId === tab.windowId).forEach((other) => { other.active = other === tab; });
-    tab.hidden = false;
-    tab.lastAccessed = clock++;
-  };
-  return {
-    tabs: {
-      query: async ({ windowId }) => tabs.filter((tab) => tab.windowId === windowId).map((tab) => ({ ...tab })),
-      get: async (id) => ({ ...find(id) }),
-      create: async ({ windowId = 1, pinned = false }) => {
-        const tab = { id: nextId++, windowId, pinned, hidden: false, incognito: windowId === 9 };
-        tabs.push(tab);
-        activate(tab);
-        return { ...tab };
-      },
-      update: async (id) => activate(find(id)),
-      show: async (ids) => ids.forEach((id) => { find(id).hidden = false; }),
-      hide: async (ids) => ids.forEach((id) => { if (!find(id).active && !find(id).pinned) find(id).hidden = true; }),
-    },
-    windows: {
-      get: async (id) => ({ id, type: 'normal', incognito: id === 9 }),
-      getAll: async () => [{ id: 1, incognito: false }, { id: 9, incognito: true }],
-    },
-    sessions: {
-      getTabValue: async (id, key) => tabValues.get(id + key),
-      setTabValue: async (id, key, value) => { tabValues.set(id + key, value); },
-      getWindowValue: async (id, key) => windowValues.get(id + key),
-      setWindowValue: async (id, key, value) => { windowValues.set(id + key, value); },
-    },
-    visible: () => tabs.filter((tab) => tab.windowId === 1 && !tab.hidden).map((tab) => tab.id),
-    active: () => tabs.find((tab) => tab.windowId === 1 && tab.active).id,
-  };
 }
 
 (async () => {

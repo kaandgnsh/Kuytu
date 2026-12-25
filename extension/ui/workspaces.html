@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuytu • Çalışma alanları</title><link rel="stylesheet" href="styles.css"><script defer src="route-fields.js"></script><script defer src="workspaces.js"></script></head>
+<body class="settings"><main>
+<section class="card"><h1 data-tr="Çalışma alanları" data-en="Workspaces"></h1>
+<p data-tr="Alan bir konteyner ve bağlantı taşıyabilir: orada açtığın yeni sekmeler ve başka programlardan gelen bağlantılar o konteynerde açılır. Bağlantı çalışmıyorsa sayfa açılmaz, doğrudan bağlantıya geçilmez." data-en="A workspace can carry a container and a connection: new tabs in it, and links from other programs, open in that container. If the connection is down the page does not open; it never falls back to a direct one."></p>
+<p data-tr="Kilit, sekmeleri bu ekranın başındaki kişilerden gizler; diskteki profili şifrelemez. Bilgisayarındaki dosyaları okuyabilen biri sekmeleri yine görebilir. Geçmiş, yer imleri, son kapatılan ve sabit sekmeler gizlenmez." data-en="The lock hides tabs from people at this screen. It does not encrypt the profile on the disk: someone who can read your files can still find the tabs. History, bookmarks, recently closed tabs and pinned tabs are not hidden."></p>
+<form id="add" class="workspace-form"><input id="name" type="text" maxlength="48" required aria-labelledby="add-button"><button id="add-button" class="primary" type="submit" data-tr="Alan ekle" data-en="Add workspace"></button></form>
+<p id="status" class="status" role="status" aria-live="polite"></p></section>
+<ul id="workspaces" class="workspace-options"></ul>
+</main></body></html>
