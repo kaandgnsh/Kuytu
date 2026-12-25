@@ -1,0 +1,34 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* about:kuytu-durum and about:kuytu-yedek, on top of kuytu-settings.css. */
+body.page { display: block; max-width: 728px; margin-inline: auto; }
+.page h1 { padding: 0; }
+.page header { display: flex; align-items: center; gap: 16px; }
+.page header h1 { flex: 1; margin: 0; }
+.page header + p { margin-top: 8px; }
+.page :is(input[type="password"], input[type="text"]) {
+  width: 240px; min-height: 32px; padding: 4px 10px; border: 1px solid var(--control); border-radius: 8px;
+  background: var(--bg); color: var(--text); font: inherit;
+}
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.row > .actions { flex: none; }
+button.primary { border-color: AccentColor; background: AccentColor; color: AccentColorText; }
+button.primary:hover:not(:disabled) { background: color-mix(in srgb, AccentColor 88%, var(--text)); }
+.note { margin: 12px 0 0; color: var(--text); overflow-wrap: anywhere; }
+.note:empty { display: none; }
+.note.bad, .bad { color: var(--danger); }
+ul.group { margin: 0; padding: 0; list-style: none; }
+details summary { cursor: pointer; border-radius: 4px; }
+details ul { max-height: 220px; margin: 6px 0 0; padding-inline-start: 20px; overflow: auto; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
+/* The state never depends on the colour alone: each one has its own sign and word. */
+.state { display: flex; flex: none; align-items: center; gap: 6px; width: 132px; font-weight: 500; }
+.row > .state:first-child { flex: none; }
+.row > .state + div { flex: 1; min-width: 0; }
+.state::before { content: "–"; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+.state.ok { color: light-dark(#1b6e3c, #7bd69b); }
+.state.ok::before { content: "✓"; background: light-dark(#1b6e3c, #7bd69b); color: var(--surface); }
+.state.bad::before { content: "!"; background: var(--danger); color: var(--surface); }
+.state.busy::before { content: "…"; }

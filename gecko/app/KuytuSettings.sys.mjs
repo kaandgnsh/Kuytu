@@ -2,16 +2,24 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* Registers about:kuytu, the settings page of Kuytu, and the toolbar button of the security
- * panel. Reads and writes the settings that the new tab and Prism add-ons keep in their own
- * storage. */
+/* Registers the pages of Kuytu (about:kuytu, about:kuytu-durum, about:kuytu-yedek) and the
+ * toolbar button of the security panel. Reads and writes the settings that the new tab and Prism
+ * add-ons keep in their own storage. */
 
 import { CustomizableUI } from "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs";
 import { ExtensionStorageIDB } from "resource://gre/modules/ExtensionStorageIDB.sys.mjs";
 
-const PAGE = "chrome://browser/content/kuytu-settings.html";
+const PAGES = [
+  ["kuytu", "{8d5f0f2c-6a1b-4a53-9f0e-2b7a4c1d9e36}", "kuytu-settings.html"],
+  ["kuytu-durum", "{3c1e6b1a-0d5e-4c0b-8a43-5e0f7d2b9a11}", "kuytu-status.html"],
+  ["kuytu-yedek", "{b7a90f54-2f0c-4f1d-9c36-71c8e5d4a022}", "kuytu-backup.html"],
+];
 
 class AboutKuytu {
+  constructor(file) {
+    this.address = `chrome://browser/content/${file}`;
+  }
+
   QueryInterface = ChromeUtils.generateQI(["nsIAboutModule"]);
 
   // Without URI_SAFE_FOR_UNTRUSTED_CONTENT no web page can open or frame it.
@@ -20,7 +28,7 @@ class AboutKuytu {
   }
 
   getChromeURI() {
-    return Services.io.newURI(PAGE);
+    return Services.io.newURI(this.address);
   }
 
   newChannel(uri, loadInfo) {
@@ -30,12 +38,14 @@ class AboutKuytu {
   }
 }
 
-Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(
-  Components.ID("{8d5f0f2c-6a1b-4a53-9f0e-2b7a4c1d9e36}"),
-  "Kuytu settings page",
-  "@mozilla.org/network/protocol/about;1?what=kuytu",
-  { createInstance: iid => new AboutKuytu().QueryInterface(iid) }
-);
+for (const [what, id, file] of PAGES) {
+  Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(
+    Components.ID(id),
+    `Kuytu page ${what}`,
+    `@mozilla.org/network/protocol/about;1?what=${what}`,
+    { createInstance: iid => new AboutKuytu(file).QueryInterface(iid) }
+  );
+}
 
 const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
 CustomizableUI.createWidget({

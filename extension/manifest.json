@@ -51,6 +51,8 @@
       "workspace_tabs.js",
       "containers.js",
       "connection.js",
+      "data_transfer.js",
+      "leak_test.js",
       "site_info.js",
       "background.js"
     ],

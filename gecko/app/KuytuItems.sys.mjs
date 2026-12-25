@@ -1,0 +1,220 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Reads the settings, the workspaces, the containers and the bookmarks of this profile as a
+ * flat map of items, and writes changes back. KuytuMerge.sys.mjs describes the items. */
+
+import { PlacesUtils } from "resource://gre/modules/PlacesUtils.sys.mjs";
+import { askAddon } from "chrome://browser/content/kuytu-addon.sys.mjs";
+import { NewTabSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
+import { ROOTS, kindOf, lostParents } from "chrome://browser/content/kuytu-merge.sys.mjs";
+
+const { bookmarks: Bookmarks } = PlacesUtils;
+
+// The engine marks the preferences that are a choice of the user and mean the same on every
+// computer. Left out: what belongs to one profile, and marks that a tour was shown.
+const SHARED = "services.sync.prefs.sync.";
+const NOT_SHARED = /feature-tour|upgradeDialog|nimbus|shield|activeThemeID|personal_cert|disable_button|mode_ever|newtabpage/;
+const OWN_PREFS = [
+  "browser.ctrlTab.recentlyUsedOrder", "browser.tabs.notes.enabled", "browser.tabs.warnOnCloseOtherTabs",
+  "browser.uidensity", "browser.urlbar.trimURLs", "cookiebanners.service.mode", "cookiebanners.service.mode.privateBrowsing",
+  "intl.locale.requested", "kuytu.addonGuard.enabled", "kuytu.ai.localAddress", "kuytu.ai.localModel", "kuytu.ai.sites",
+  "kuytu.keys.enabled", "kuytu.keys.excluded", "kuytu.pasteGuard.enabled", "kuytu.siteSearch.enabled", "kuytu.upstream.notice",
+  "privacy.exposeContentTitleInWindow", "privacy.fingerprintingProtection", "security.tls.version.min",
+  "sidebar.position_start", "sidebar.verticalTabs",
+];
+const NEWTAB_KEYS = [
+  "shortcuts", "customSearchEngines", "kuytu_search_engine_selected", "kuytu_newtab_parts",
+  "kuytu_artwork_enabled", "kuytu_artwork_category", "kuytu_artwork_refresh",
+];
+const TYPES = { bookmark: Bookmarks.TYPE_BOOKMARK, folder: Bookmarks.TYPE_FOLDER, separator: Bookmarks.TYPE_SEPARATOR };
+
+function prefNames() {
+  const marks = Services.prefs.getBranch(SHARED);
+  return new Set([
+    ...marks.getChildList("").filter(name => marks.getBoolPref(name, false) && !NOT_SHARED.test(name)),
+    ...OWN_PREFS,
+  ]);
+}
+
+function readPref(name) {
+  const { prefs } = Services;
+  return {
+    [prefs.PREF_BOOL]: () => prefs.getBoolPref(name),
+    [prefs.PREF_INT]: () => prefs.getIntPref(name),
+    [prefs.PREF_STRING]: () => prefs.getStringPref(name),
+  }[prefs.getPrefType(name)]();
+}
+
+function writePref(name, value) {
+  if (value === null) Services.prefs.clearUserPref(name);
+  else if (typeof value === "boolean") Services.prefs.setBoolPref(name, value);
+  else if (Number.isInteger(value)) Services.prefs.setIntPref(name, value);
+  else if (typeof value === "string") Services.prefs.setStringPref(name, value);
+  else throw new TypeError(`${name} has no usable value`);
+}
+
+function readFolder(node, items) {
+  const children = node.children ?? [];
+  if (children.length) items[`order:${node.guid}`] = children.map(({ guid }) => guid);
+  for (const child of children) {
+    const type = Object.keys(TYPES).find(key => TYPES[key] === child.typeCode);
+    items[`bookmark:${child.guid}`] = {
+      type, parent: node.guid, title: child.title ?? "", added: Math.floor(child.dateAdded / 1000),
+      ...(type === "bookmark" && { url: child.uri }),
+      ...(child.keyword && { keyword: child.keyword }),
+      ...(child.tags && { tags: child.tags.split(",").sort() }),
+    };
+    if (type === "folder") readFolder(child, items);
+  }
+}
+
+/** Return { values, knows }: all items of this profile, and whether this version of Kuytu
+ * understands an id. Throws when a part cannot be read: a missing part is not a deleted one.
+ * `logins` keeps the user name and the password of proxies. */
+export async function readItems({ logins = false } = {}) {
+  const names = prefNames();
+  const values = {};
+  for (const name of names) {
+    if (Services.prefs.prefHasUserValue(name)) values[`pref:${name}`] = readPref(name);
+  }
+  const addon = await askAddon({ type: "kuytu_data_read" });
+  for (const [key, value] of Object.entries(addon.settings)) values[`addon:${key}`] = value;
+  for (const { id, name, color } of addon.workspaces) values[`workspace:${id}`] = { name, color };
+  for (const { id, route, ...looks } of addon.containers) {
+    const { username, password, ...proxy } = route.proxy ?? {};
+    values[`container:${id}`] = { ...looks, route: route.proxy && !logins ? { ...route, proxy } : route };
+  }
+  for (const [key, value] of Object.entries(await NewTabSettings.get(NEWTAB_KEYS))) values[`newtab:${key}`] = value;
+  const tree = await PlacesUtils.promiseBookmarksTree(Bookmarks.rootGuid);
+  for (const root of tree.children) if (ROOTS.includes(root.guid)) readFolder(root, values);
+
+  const knows = id => {
+    const kind = kindOf(id);
+    const name = id.slice(kind.length + 1);
+    if (kind === "pref") return names.has(name);
+    if (kind === "addon") return addon.known.includes(name);
+    if (kind === "newtab") return NEWTAB_KEYS.includes(name);
+    return ["workspace", "container", "bookmark", "order"].includes(kind);
+  };
+  return { values, knows };
+}
+
+function bookmarkInfo(guid, { type, title, url, added, keyword, tags }) {
+  return {
+    guid, type: TYPES[type],
+    ...(type !== "separator" && { title }),
+    ...(type === "bookmark" && { url }),
+    ...(keyword && { keyword }), ...(tags?.length && { tags }),
+    // A clock that is ahead would make the date invalid here.
+    ...(added > 0 && added <= Date.now() && { dateAdded: new Date(added) }),
+  };
+}
+
+/** Bring the bookmarks to the values of `changes`. `all` is the complete state after it. */
+async function writeBookmarks(changes, before, all, failed) {
+  const ids = Object.keys(changes).filter(id => kindOf(id) === "bookmark");
+  const homeless = lostParents(all);
+  const parentOf = id => homeless[id] ?? all[id].parent;
+  const wanted = new Set([...ids.filter(id => changes[id]), ...Object.keys(homeless)]);
+
+  // New items go in as whole branches: thousands of single ones would take minutes.
+  const fresh = [...wanted].filter(id => !before[id]);
+  const nodes = new Map(fresh.map(id => [id, bookmarkInfo(id.slice(9), all[id])]));
+  const branches = new Map();
+  for (const id of fresh) {
+    const parent = parentOf(id);
+    const folder = nodes.get(`bookmark:${parent}`);
+    if (folder) (folder.children ??= []).push(nodes.get(id));
+    else branches.set(parent, [...(branches.get(parent) ?? []), nodes.get(id)]);
+  }
+  for (const [guid, children] of branches) {
+    try {
+      await Bookmarks.insertTree({ guid, children }, { fixupOrSkipInvalidEntries: true });
+    } catch (error) {
+      console.error("Kuytu: bookmarks were not added.", error);
+    }
+  }
+
+  for (const id of wanted) {
+    if (!before[id]) continue;
+    const { title, url, keyword, tags = [], type } = all[id];
+    const guid = id.slice(9);
+    const old = before[id];
+    try {
+      const change = {
+        ...(title !== old.title && type !== "separator" && { title }),
+        ...(url !== old.url && { url }),
+        ...(parentOf(id) !== old.parent && { parentGuid: parentOf(id), index: Bookmarks.DEFAULT_INDEX }),
+      };
+      if (Object.keys(change).length) await Bookmarks.update({ guid, ...change });
+      if (type !== "bookmark") continue;
+      if (keyword !== old.keyword) {
+        if (old.keyword) await PlacesUtils.keywords.remove(old.keyword);
+        if (keyword) await PlacesUtils.keywords.insert({ keyword, url });
+      }
+      if (String(tags) !== String(old.tags ?? [])) {
+        const uri = Services.io.newURI(url);
+        PlacesUtils.tagging.untagURI(uri, null);
+        if (tags.length) PlacesUtils.tagging.tagURI(uri, tags);
+      }
+    } catch (error) {
+      console.error("Kuytu: a bookmark was not changed.", error);
+      failed.add(id);
+    }
+  }
+
+  // Inner items first, so that a folder is empty when its turn comes.
+  const depth = id => (before[id] ? 1 + depth(`bookmark:${before[id].parent}`) : 0);
+  for (const id of ids.filter(key => changes[key] === null && before[key]).sort((a, b) => depth(b) - depth(a))) {
+    await Bookmarks.remove(id.slice(9), { preventRemovalOfNonEmptyFolders: true }).catch(error => {
+      console.error("Kuytu: a bookmark was not deleted.", error);
+      failed.add(id);
+    });
+  }
+  for (const id of Object.keys(changes).filter(key => kindOf(key) === "order" && changes[key])) {
+    const guid = id.slice(6);
+    // The folder itself can be gone. The order is not worth an error.
+    if (ROOTS.includes(guid) || all[`bookmark:${guid}`]) await Bookmarks.reorder(guid, changes[id]).catch(() => {});
+  }
+}
+
+/** Write `changes` ({ id: value }, null deletes). `before` is what readItems() returned.
+ * Returns { failed: Set of ids, names: { id: id that the browser gave } }. */
+export async function writeItems(changes, before) {
+  const failed = new Set();
+  const names = {};
+  const forAddon = [];
+  for (const [id, value] of Object.entries(changes)) {
+    const kind = kindOf(id);
+    const name = id.slice(kind.length + 1);
+    try {
+      if (kind === "pref") writePref(name, value);
+      // An empty value makes the page use its default.
+      else if (kind === "newtab") await NewTabSettings.set({ [name]: value });
+      else if (kind === "addon") forAddon.push({ id, change: { kind: "setting", id: name, value } });
+      else if (kind === "workspace" || kind === "container") forAddon.push({ id, change: { kind, id: name, value } });
+    } catch (error) {
+      console.error(`Kuytu: ${id} was not written.`, error);
+      failed.add(id);
+    }
+  }
+  if (forAddon.length) {
+    const written = await askAddon({ type: "kuytu_data_write", changes: forAddon.map(({ change }) => change) });
+    written.forEach((name, index) => {
+      const { id, change } = forAddon[index];
+      if (name === null) failed.add(id);
+      else if (name !== change.id) names[id] = `${change.kind}:${name}`;
+    });
+  }
+  const all = { ...before, ...changes };
+  for (const id of Object.keys(all)) if (all[id] === null) delete all[id];
+  await writeBookmarks(changes, before, all, failed);
+  // An address that this version refuses is left out silently. It must not count as deleted.
+  const added = Object.keys(changes).filter(id => kindOf(id) === "bookmark" && changes[id] && !before[id]);
+  for (const id of added) {
+    if (!await Bookmarks.fetch(id.slice(9))) failed.add(id);
+  }
+  return { failed, names };
+}
