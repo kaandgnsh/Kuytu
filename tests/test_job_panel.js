@@ -137,13 +137,13 @@ function world({ url = 'https://shop.example/a?b=1', after = url, enabled = true
     assert.deepEqual(tools.takeNote(7), { windowId: 7, room: false, url: 'https://shop.example/l', text: '' });
     assert.equal(tools.takeNote(7), null, 'a note is shown once');
   }
-  for (const [route, mode, options, calls] of [['direct', 'normal', {}, 1], ['tor', 'normal', {}, 0], ['proxy', 'pentest', {}, 0], ['direct', 'strict', {}, 0], ['direct', 'normal', { proxyType: 'manual' }, 0], ['direct', 'normal', { enabled: false }, 0]]) {
+  for (const [route, options, calls] of [['direct', {}, 1], ['tor', {}, 0], ['proxy', {}, 0], ['direct', { proxyType: 'manual' }, 0], ['direct', { enabled: false }, 0]]) {
     const { tools, seen, store } = world({ ...options, reply: () => ({ on: false }) });
-    await tools.watch({ route: { kind: route } }, mode);
+    await tools.watch({ route: { kind: route } });
     assert.equal(seen.calls.length, 0, 'nothing before the user turned it on');
     store[WATCH_KEY] = true;
-    await tools.watch({ route: { kind: route } }, mode);
-    assert.equal(seen.calls.length, calls, `${route} ${mode} ${JSON.stringify(options)}`);
+    await tools.watch({ route: { kind: route } });
+    assert.equal(seen.calls.length, calls, `${route} ${JSON.stringify(options)}`);
     if (calls) assert.equal(store[WATCH_KEY], false, 'no job is watched any more');
   }
   console.log('job panel tests passed');

@@ -18,7 +18,7 @@
   // What a workspace holds only on this computer. Its open tabs are a part of their own.
   const LOCAL_FIELDS = ['id', 'tabs', 'selectedTabIndex', 'createdAt', 'lastUsedAt'];
 
-  const SETTINGS = ['kuytu_ui_lang', 'kuytu_sleep_tabs_enabled', 'kuytu_plasma_enabled'];
+  const SETTINGS = ['kuytu_ui_lang', 'kuytu_sleep_tabs_enabled'];
 
   /* A file without logins leaves the login that this computer has for the same proxy. */
   function keepLogin(route, old) {

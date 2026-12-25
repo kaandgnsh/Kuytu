@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "gecko/distribution/policies.json"
-      - "gecko/profile/user.js"
+      - "gecko/branding/pref/kuytu.js"
       - "scripts/verify-prism-integration.py"
       - "tests/test_prism_integration.py"
       - "docs/PRISM_INTEGRATION.md"
@@ -13,7 +13,7 @@ on:
   pull_request:
     paths:
       - "gecko/distribution/policies.json"
-      - "gecko/profile/user.js"
+      - "gecko/branding/pref/kuytu.js"
       - "scripts/verify-prism-integration.py"
       - "tests/test_prism_integration.py"
       - "docs/PRISM_INTEGRATION.md"

@@ -90,7 +90,7 @@
     };
     pageMenu.addEventListener("popupshowing", event => {
       if (event.target !== pageMenu) return;
-      pageItem.hidden = savePage.hidden || !pageAddress(gBrowser.selectedBrowser);
+      pageItem.hidden = !KuytuReading.isOn("later") || savePage.hidden || !pageAddress(gBrowser.selectedBrowser);
       if (!pageItem.hidden) setDisabled(pageItem, [gBrowser.selectedBrowser]).catch(console.error);
     });
 
@@ -99,7 +99,9 @@
     document.getElementById("context_bookmarkTab").after(tabItem);
     const tabMenu = document.getElementById("tabContextMenu");
     tabMenu.addEventListener("popupshowing", event => {
-      if (event.target === tabMenu && TabContextMenu.contextTab) setDisabled(tabItem, chosen().map(({ linkedBrowser }) => linkedBrowser)).catch(console.error);
+      if (event.target !== tabMenu) return;
+      tabItem.hidden = !KuytuReading.isOn("later");
+      if (!tabItem.hidden && TabContextMenu.contextTab) setDisabled(tabItem, chosen().map(({ linkedBrowser }) => linkedBrowser)).catch(console.error);
     });
 
     const anchor = window.PanelMultiView.getViewNode(document, "appMenu-translate-button");
@@ -113,7 +115,7 @@
     const action = lazy.PageActions.actionForID("kuytu-feeds");
     const browser = win.gBrowser?.selectedBrowser;
     if (!action || !browser) return;
-    const visible = lazy.KuytuFeeds.offeredBy(browser).length > 0 && await canKeep(browser);
+    const visible = KuytuReading.isOn("feeds") && lazy.KuytuFeeds.offeredBy(browser).length > 0 && await canKeep(browser);
     if (browser === win.gBrowser?.selectedBrowser) action.setDisabled(!visible, win);
   };
 
@@ -137,6 +139,10 @@
     addSidebar();
     addMenus();
     KuytuReading.start();
+    KuytuReading.onSwitch(window, () => {
+      document.getElementById("kuytu-key-read-later").toggleAttribute("disabled", !KuytuReading.isOn("later"));
+      if (lazy.PageActions.actionForID("kuytu-feeds")) showFeedSymbol(window).catch(console.error);
+    });
     const ready = subject => {
       if (subject !== window) return;
       Services.obs.removeObserver(ready, "browser-delayed-startup-finished");

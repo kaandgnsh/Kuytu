@@ -41,19 +41,15 @@ install -m 644 "$repo_root/gecko/VERSION" "$runtime/gecko/VERSION"
 install -D -m 644 "$repo_root/gecko/update/allowed_signers" "$runtime/gecko/update/allowed_signers"
 install -m 644 "$repo_root/scripts/kuytu_update.py" "$runtime/scripts/kuytu_update.py"
 install -m 755 "$repo_root/scripts/check-upstream.py" "$runtime/scripts/check-upstream.py"
-install -m 644 "$repo_root"/gecko/distribution/policies*.json "$runtime/gecko/distribution/"
+install -m 644 "$repo_root/scripts/kuytu_profile_move.py" "$runtime/scripts/kuytu_profile_move.py"
+install -m 644 "$repo_root/gecko/distribution/policies.json" "$runtime/gecko/distribution/"
+# Up to 0.6 each mode had files of its own.
+rm -f "$runtime"/gecko/profile/{user,strict,pentest}.js "$runtime/gecko/distribution/policies-strict.json"
 cp -a "$repo_root/gecko/profile/." "$runtime/gecko/profile/"
 mkdir -p "$config_home/kuytu/profiles/default/chrome" "$config_home/kuytu/profiles/strict/chrome" "$config_home/kuytu/profiles/pentest/chrome"
 for profile in default strict pentest; do
   target="$config_home/kuytu/profiles/$profile"
-  if [[ ! -e "$target/user.js" ]]; then
-    install -m 644 "$repo_root/gecko/profile/user.js" "$target/user.js"
-    if [[ "$profile" != default ]]; then
-      cat "$repo_root/gecko/profile/$profile.js" >> "$target/user.js"
-    fi
-    # gecko-run.sh compares this copy to see whether the user edited the file.
-    install -D -m 644 "$target/user.js" "$target/.kuytu-shipped/user.js"
-  fi
+  # gecko-run.sh compares the copies in .kuytu-shipped to see whether the user edited a file.
   for css in chrome/userChrome.css chrome/userContent.css; do
     if [[ ! -e "$target/$css" ]]; then
       install -D -m 644 "$repo_root/gecko/profile/$css" "$target/$css"

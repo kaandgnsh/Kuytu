@@ -293,7 +293,6 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-sync.sys.mjs").KuytuSync.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-upstream.sys.mjs").KuytuUpstream.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-lookalike.sys.mjs").KuytuLookalike.start();
-    ChromeUtils.importESModule("chrome://browser/content/kuytu-phishing-list.sys.mjs").KuytuPhishingList.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-leak-check.sys.mjs").KuytuLeakCheck.start();
     await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
   };
@@ -333,11 +332,15 @@
   // Before the session comes back: a locked workspace must not appear even for a moment.
   const { KuytuWorkspaceGuard } = ChromeUtils.importESModule("chrome://browser/content/kuytu-workspace-guard.sys.mjs");
   KuytuWorkspaceGuard.attach(window);
+  // Before the first page loads, for a new profile.
+  ChromeUtils.importESModule("chrome://browser/content/kuytu-features.sys.mjs").KuytuFeatures.start();
 
   window.addEventListener("load", () => {
     ChromeUtils.importESModule("chrome://browser/content/kuytu-look.sys.mjs").KuytuLook.watch(window);
     KuytuWorkspaceGuard.attachTabs(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-container-folders.sys.mjs").KuytuContainerFolders.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-cleaner.sys.mjs").KuytuCookieCleaner.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-banners.sys.mjs").KuytuCookieBanners.attach(window);
     applyDefaultLayout();
     addPrivateWindowKey();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-panic.sys.mjs").KuytuPanic.addKey(window);

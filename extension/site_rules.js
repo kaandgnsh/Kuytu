@@ -39,8 +39,8 @@
 
   /* `routingReady` resolves when the routes are known. `sameRoute(details, cookieStoreId)` tells
    * whether a move would keep the connection of the tab, `isDisposable` names containers that
-   * take no rule, `notify(tr, en)` shows a message. */
-  function create({ browser, routingReady, sameRoute, isDisposable, notify, now = Date.now }) {
+   * take no rule, `notify(tr, en)` shows a message, `isOn()` is the switch of the user. */
+  function create({ browser, routingReady, sameRoute, isDisposable, notify, isOn = () => true, now = Date.now }) {
     let rules = {};
     const visited = new Set(); // Tabs that have a page in their history.
     const moves = new Map(); // tabId -> { count, at }
@@ -57,7 +57,7 @@
      * A tab with Tor or a proxy never gives its address away to another connection. */
     function targetFor(details) {
       const target = rules[match(details.url, rules)];
-      if (!target || details.incognito || target === details.cookieStoreId || isDisposable(details.cookieStoreId)) return null;
+      if (!isOn() || !target || details.incognito || target === details.cookieStoreId || isDisposable(details.cookieStoreId)) return null;
       return sameRoute(details, target) ? target : null;
     }
 

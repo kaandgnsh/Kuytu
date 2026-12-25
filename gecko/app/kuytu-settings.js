@@ -4,7 +4,7 @@
 
 "use strict";
 
-/* about:kuytu. kuytu-protections.js, kuytu-permissions.js and kuytu-app-list.js fill their own sections. */
+/* about:kuytu. kuytu-protections.js, kuytu-permissions.js, kuytu-features.js and kuytu-app-list.js fill their own sections. */
 
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs"
@@ -161,8 +161,6 @@ function bindConnection() {
   const showHttps = () => {
     https.value = Services.prefs.getBoolPref(HTTPS_ONLY) ? "all" : Services.prefs.getBoolPref(privateOnly) ? "private" : "off";
   };
-  // The profile of the strict mode turns it on again at every start.
-  https.disabled = Services.env.get("KUYTU_MODE") === "strict";
   https.addEventListener("change", () => {
     Services.prefs.setBoolPref(HTTPS_ONLY, https.value === "all");
     Services.prefs.setBoolPref(privateOnly, https.value !== "off");
@@ -223,67 +221,12 @@ async function bindDownloads() {
   }
 }
 
-function bindModes() {
-  const launcher = Services.env.get("KUYTU_LAUNCHER");
-  const temporary = /\/kuytu-private\.[^/]+$/.test(Services.env.get("KUYTU_PROFILE"));
-  const current = temporary ? "private" : Services.env.get("KUYTU_MODE");
-  for (const row of byId("modes").querySelectorAll("[data-mode]")) {
-    const { mode } = row.dataset;
-    const button = row.querySelector("button");
-    row.querySelector(".current").hidden = mode !== current;
-    button.hidden = !launcher || (mode === current && mode !== "private");
-    button.setAttribute("aria-label", `${button.textContent}: ${row.querySelector("b").textContent}`);
-    button.addEventListener("click", () => {
-      const failed = () => {
-        byId("modes-status").textContent = text("Bu kip açılamadı. Uygulama menüsünden Kuytu'yu başlatıp yeniden dene.",
-          "This mode did not open. Start Kuytu from the application menu and try again.");
-      };
-      byId("modes-status").textContent = "";
-      const args = mode === "private" ? ["--private"] : ["--mode", mode];
-      try {
-        const program = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-        program.initWithPath(launcher);
-        const process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
-        process.init(program);
-        const start = Date.now();
-        // The program runs until the browser of that mode closes, so only an early end is a failure.
-        process.runwAsync(args, args.length, (_subject, topic) => {
-          if (topic === "process-failed" || (process.exitValue && Date.now() - start < 10000)) failed();
-        });
-      } catch (error) {
-        console.error(error);
-        failed();
-      }
-    });
-  }
-}
-
-const PLASMA = "kuytu_plasma_enabled";
-
 /** Tabs in KRunner and pages to the phone. extension/plasma.js does the work. */
-async function bindPlasma() {
-  const box = byId("plasma");
-  const note = byId("plasma-status");
-  const show = async () => { box.checked = (await PanelSettings.get({ [PLASMA]: false }))[PLASMA]; };
-  const failed = error => {
-    console.error(error);
-    box.disabled = true;
-    note.textContent = text("Bu ayara ulaşılamadı. Kuytu eklentisinin açık olduğunu denetle.", "This setting is not available. Check that the Kuytu add-on is on.");
-  };
-  box.addEventListener("change", () => PanelSettings.set({ [PLASMA]: box.checked }).catch(failed));
-  if (Services.env.get("KUYTU_MODE") === "strict") {
-    box.disabled = true;
-    note.textContent = text("Sıkı kip sekmelerini başka programlara hiç bildirmez.", "Strict mode never tells other programs about your tabs.");
-  } else if (!await IOUtils.exists("/usr/bin/plasma-browser-integration-host")) {
-    box.disabled = true;
-    note.textContent = text("Bunun için plasma-browser-integration paketini kur, sonra Kuytu'yu yeniden başlat.", "Install the package plasma-browser-integration, then restart Kuytu.");
-  }
-  try {
-    await show();
-    window.addEventListener("unload", PanelSettings.watch(() => show().catch(failed)), { once: true });
-  } catch (error) {
-    failed(error);
-  }
+function bindPlasma() {
+  const { FEATURES, KuytuFeatures } = ChromeUtils.importESModule("chrome://browser/content/kuytu-features.sys.mjs");
+  const obstacle = KuytuFeatures.obstacle(FEATURES.find(({ id }) => id === "plasma"));
+  byId("plasma").disabled = Boolean(obstacle);
+  if (obstacle) byId("plasma-status").textContent = text(...obstacle);
 }
 
 async function bindAddons() {
@@ -319,11 +262,14 @@ function bindActions() {
     byId(id).disabled = !extension;
     byId(id).addEventListener("click", () => openTab(extension.baseURI.resolve(page), extension.principal));
   }
-  // The targets belong to the pentest profile.
-  const pentest = Services.env.get("KUYTU_MODE") === "pentest";
-  byId("security-scope").hidden = !pentest;
-  byId("security-mode").hidden = pentest;
-  byId("open-pentest").addEventListener("click", () => byId("modes").querySelector('[data-mode="pentest"] button').click());
+  const showScope = () => {
+    const tools = Services.prefs.getBoolPref("kuytu.tools.enabled");
+    byId("security-scope").hidden = !tools;
+    byId("security-mode").hidden = tools;
+  };
+  window.addEventListener("unload", watchPref("kuytu.tools.enabled")(showScope), { once: true });
+  showScope();
+  byId("open-pentest").addEventListener("click", () => byId("modes").querySelector('[data-mode="pentest"] .open').click());
   byId("import-data").addEventListener("click", () =>
     browserWindow().document.getElementById("kuytu-import-browser-data").doCommand());
   byId("kuytu-version").textContent = kuytu?.version ?? "";
@@ -352,7 +298,6 @@ bindLook();
 bindHome();
 bindConnection();
 bindDownloads();
-bindModes();
 bindPlasma();
 bindAddons();
 bindActions();

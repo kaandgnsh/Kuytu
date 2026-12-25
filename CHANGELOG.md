@@ -16,10 +16,10 @@
 - Notice of a new Firefox ESR: a user timer looks once a day, and the status page can turn it off. `scripts/update-engine.py` brings the engine to a new point release and restores everything when a patch, the build or a check fails.
 - Keyboard navigation with link hints and scroll keys. Off by default, with a list of sites to leave out.
 - Search inside common sites from the address bar: type the name and press Tab.
-- Dark pages: a page without a dark theme of its own turns dark when the desktop is dark. Pictures, videos, maps and canvases stay as they are. It can be switched off per site and as a whole, and is off in the Strict profile.
+- Dark pages: a page without a dark theme of its own turns dark when the desktop is dark. Pictures, videos, maps and canvases stay as they are. It can be switched off per site and as a whole, and is off in the preset of the Strict mode.
 - Look of this site: font, text size, own CSS rules and video speed (0.25x to 4x), remembered per site. Choices in a private window are never written to the disk.
-- The tab bar and the toolbar are frosted glass: the desktop behind them shows through, blurred by the window manager. One switch in Settings > Appearance turns it off. They stay opaque in private windows, in the Strict profile until it is switched on there, and when the desktop asks for less transparency.
-- KRunner finds the open tabs, and the context menu sends a page or a link to a phone over KDE Connect. One switch in Settings > Desktop, off by default. Private, Tor and proxy tabs and the Strict profile never report anything.
+- The tab bar and the toolbar are frosted glass: the desktop behind them shows through, blurred by the window manager. One switch in Settings > Appearance turns it off. They stay opaque in private windows, and when the desktop asks for less transparency.
+- KRunner finds the open tabs, and the context menu sends a page or a link to a phone over KDE Connect. One switch in Settings > Desktop, off by default. Private, Tor and proxy tabs never report anything.
 - Search box in the settings page. It finds a setting by its Turkish or English text.
 - Client jobs are the start of the security panel: one record for client, targets, dates and permission, a folder that reads the result files of eleven tools, one list without duplicates, evidence with `Alt+Shift+K`, a work log, a report for the client in Turkish or English and a follow-up report with the changes. `kuytu is` does the same from the terminal.
 - Install tools: search in the package databases, one command for the selection, and the installation in the terminal of the user. The panel lists all security tools of the computer by category. The old command field gave no answer when only a tool without a package was missing.
@@ -28,6 +28,8 @@
 - One switch in Settings > Cyber security hides the security feature.
 - Own context menus for pages, links, pictures, videos, text, tabs, the empty tab bar and bookmarks: short, in a fixed order, with the rest under More. Entries of Mozilla services and the Share menu of Firefox are gone, entries of add-ons stay. A switch in Settings > Appearance brings the full menus of Firefox back at once.
 - Open tabs become a group or a split view: a panel lists the tabs of the window and the workspace, from the menu of a tab, the menu of the empty tab bar and the list of all tabs. Links and bookmarks open directly in a group.
+- Settings > Features: a switch with one plain sentence for every feature, in every mode. Normal, Strict and Pentest are presets of these switches: Kuytu shows what a preset changes before it applies it, and each switch can be changed alone afterwards. A mode still opens as a separate window with its own history.
+- Cookies: rejecting cookie banners is now visible, in the settings and in the panel behind the shield, and the cookie lists of uBlock Origin hide the banners, also those that cannot be rejected. New switches block third-party cookies and delete the cookies of a site when it closes, with exceptions.
 - Always open a site in its container, from the page menu or the container settings. The request is cancelled before it leaves, and the page opens in a tab of the container. Forms, private windows and disposable containers are left alone. A tab with Tor or a proxy only moves to a container with the same connection.
 - A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.
 - A workspace can carry a container and with it a connection. New tabs and links from other programs open there. If the connection is down, the page does not open.
@@ -42,7 +44,7 @@
 - Read later with saved copies that open without a connection, and feeds (RSS, Atom) in the same panel.
 - Selected text can be translated, summarised or explained by the chosen AI service or by the local model. From a tab with Tor or a proxy nothing goes to an outside service.
 - Every process of Kuytu has the name "Kuytu" in task managers.
-- Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows, the strict and pentest profile, and the Flatpak.
+- Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows and the Flatpak.
 - Share a link as a QR code from the address bar, page, link and tab context menus, or the main menu, with the full link to copy directly below it and buttons to copy or save the QR image. Generated locally without network requests, strips URL credentials, works in private windows, and can be switched off live in Settings > Appearance (`kuytu.share.enabled`).
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
@@ -67,6 +69,7 @@
 
 ### Changed
 - Mouse gestures and SponsorBlock were there twice. Only the add-ons Gesturefy and SponsorBlock are left, because they can do more; Settings > Add-ons opens their settings. A profile that used the own version keeps its gestures and its categories: they move to the add-on. Two own gestures have no command there: the four-pane page and the archive, which stay in the context menu.
+- Kuytu no longer sets preferences at every start, so every choice stays. The defaults are part of the browser, and existing profiles are moved once without losing a value. Search suggestions are off by default, but no longer locked.
 - A site permission counts only in the container where it was given. The permissions from before stay for tabs without a container; inside a container the site asks again.
 - The security panel shows only the tabs that work in the current mode. The Repeater takes headers as lines, and installed tools come before the missing ones.
 - The import finds Firefox profiles in `~/.config/mozilla/firefox` too, and offers the profile in use first.
@@ -75,6 +78,7 @@
 
 ### Fixed
 - An open security panel answered the messages of other pages of the add-on, so a second panel or the connection page could say that the helper program was not running.
+- Ctrl+Tab goes to the last used tab in new profiles. The setting for it had a name that Firefox does not know. Existing profiles keep the order from left to right; a switch changes it.
 - “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
 - On a site with a service worker, a tab with Tor loaded the page itself over the direct connection. Requests of service workers, shared workers and content scripts of add-ons now use the Tor of the tab that they work for.
 - A link opened in a new tab or window from a tab with Tor used the direct connection. The new tab now uses Tor as well, and its first request waits until this is known. The choice also stays with the tab after a restart; before, it could move to another tab.

@@ -5,15 +5,12 @@
 "use strict";
 
 /* The protections section of about:kuytu. `text`, `byId` and `browserWindow` come from
- * kuytu-settings.js. */
+ * kuytu-settings.js, `FEATURES` and `KuytuFeatures` from kuytu-features.js. */
 
 const { KuytuAddonGuard } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-addon-guard.sys.mjs"
 );
 const { PrivateBrowsingUtils } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
-const { KuytuPhishingList } = ChromeUtils.importESModule(
-  "chrome://browser/content/kuytu-phishing-list.sys.mjs"
-);
 const { KuytuLeakCheck } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-leak-check.sys.mjs"
 );
@@ -26,8 +23,8 @@ function bindSwitch(box) {
   box.addEventListener("change", () => Services.prefs.setBoolPref(pref, box.checked !== Boolean(inverted)));
   Services.prefs.addObserver(pref, show);
   window.addEventListener("unload", () => Services.prefs.removeObserver(pref, show), { once: true });
-  // A policy can lock the value, and the profile of the strict mode sets the title again at every start.
-  box.disabled = Services.prefs.prefIsLocked(pref) || (Boolean(inverted) && Services.env.get("KUYTU_MODE") === "strict");
+  // A policy can lock the value.
+  box.disabled ||= Services.prefs.prefIsLocked(pref);
   show();
 }
 
@@ -70,18 +67,19 @@ function renderHeld() {
 
 async function bindPhishingList() {
   const box = byId("phishing-list");
+  const feature = FEATURES.find(({ id }) => id === "list-phishing");
   const show = async () => {
-    const on = await KuytuPhishingList.isOn();
-    box.checked = on;
-    // The policy of the strict mode chooses the lists again at every start.
-    box.disabled = on === null || Services.env.get("KUYTU_MODE") === "strict";
-    if (on === null) byId("phishing-state").textContent = text("uBlock Origin çalışmıyor, bu yüzden bu koruma yok.", "uBlock Origin is not running, so this protection is missing.");
+    box.checked = (await KuytuFeatures.states())[feature.id] === "on";
+    const obstacle = KuytuFeatures.obstacle(feature);
+    box.disabled = Boolean(obstacle);
+    if (obstacle) byId("phishing-state").textContent = text(...obstacle);
   };
   box.addEventListener("change", async () => {
     box.disabled = true;
-    await KuytuPhishingList.set(box.checked).catch(console.error);
+    await KuytuFeatures.set({ [feature.id]: box.checked ? "on" : "off" }).catch(console.error);
     await show();
   });
+  window.addEventListener("unload", KuytuFeatures.watch(() => show().catch(console.error)), { once: true });
   await show();
 }
 

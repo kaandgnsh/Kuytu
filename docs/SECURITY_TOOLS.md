@@ -2,9 +2,9 @@
 
 ## Open the panel
 
-The bug button in the toolbar opens the security panel beside a page. The main menu and Settings > Cyber security lead to it as well. It starts with the client job. **This site** and **Decoder** stand beside it; **More tools** holds the rest. Traffic, Findings, Repeater and Scan appear only in the pentest mode.
+The bug button in the toolbar opens the security panel beside a page. The main menu and Settings > Cyber security lead to it as well. It starts with the client job. **This site** and **Decoder** stand beside it; **More tools** holds the rest. Traffic, Findings, Repeater and Scan appear while the switch “Traffic, Repeater and scans” under Settings > Features is on; the pentest mode starts with it.
 
-The switch in Settings > Cyber security (`kuytu.security.enabled`) hides the toolbar button, the menu items, the shortcut and the panel. Jobs and results stay.
+The switch in Settings > Cyber security (`kuytu.security.enabled`) hides the toolbar button, the menu items, the shortcut and the panel. Jobs and results stay. The test tools rest too while the panel is hidden.
 
 ## Client jobs
 

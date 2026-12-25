@@ -299,6 +299,7 @@ Onaylanan mimariye geçildi: Kuytu, Firefox ESR 153.9.0 kaynağından derleniyor
 | Kullanıcının eklediği arama motorları | Yeni sekmeden eklenir, düzenlenir ve silinir. |
 | Konteyner başına proxy ve DNS | Proxy veya Tor seçilen konteyner adresleri proxy'de çözer. Doğrudan bağlanan konteynere özel DNS Gecko'da yoktur. |
 | Sıkı kipin filtreleri | uBlock Origin'in ek listeleri; kullanıcı ayarlardan değiştirir. |
+| Kipler ve özellikler (2026-12-25) | Her özellik her kipte açılıp kapanır. Kip yalnızca hazır ayardır; seçim kullanıcınındır ve kalır. |
 | Prism'in entegrasyonu | Sabitlenmiş resmî sürüm paketle gelir; ayrı bir fork tutulmaz: [PRISM_INTEGRATION.md](PRISM_INTEGRATION.md). |
 | Yerel çeviri | Firefox'un bu bilgisayarda çalışan çevirisi ve dilleri. |
 | Paketler | Arch, deb, AppImage ve Flatpak. |

@@ -26,7 +26,6 @@
         }
       ]
     },
-    "SearchSuggestEnabled": false,
     "WebsiteFilter": {
       "Block": ["*://lawrencehook.com/rein/welcome*"]
     },

@@ -19,6 +19,7 @@ const WINDOW_KEY = `extension:${ADDON}:kuytu_active_workspace`;
 const GENERAL = "main";
 // A copy that can be read before the first window shows a tab. It holds no password data.
 const PREF = "kuytu.workspaces.options";
+const LOCKS_PREF = "kuytu.workspaces.locks";
 // The browser keeps the label of a group in the tab bar when all its tabs are hidden.
 const GROUP_STYLE = "data:text/css,tab-group:not(:has(.tabbrowser-tab:not([hidden]))) { display: none !important; }";
 // Pages of the browser itself; they need no container.
@@ -47,8 +48,9 @@ export function summary(stored) {
   }]));
 }
 
+const needsPassword = id => Object.hasOwn(options, id) && options[id].lock && !unlocked.has(id);
 /** Whether the workspace with this id is locked. */
-export const isLockedId = id => Object.hasOwn(options, id) && options[id].lock && !unlocked.has(id);
+export const isLockedId = id => needsPassword(id) && Services.prefs.getBoolPref(LOCKS_PREF, true);
 
 /** Whether the workspace of this tab is locked. A pinned tab belongs to every workspace. */
 export function isLocked(tab) {
@@ -147,6 +149,8 @@ function apply(window) {
 }
 
 export const KuytuWorkspaceGuard = {
+  isAnyLocked: () => Object.keys(options).some(isLockedId),
+
   /** Runs once, before the first window gets its tabs. */
   start(window) {
     if (this.started) return;
@@ -157,6 +161,17 @@ export const KuytuWorkspaceGuard = {
     SessionStartup.onceInitialized.then(() => {
       if (SessionStartup.state?.windows) clearState(SessionStartup.state, isLockedId, mustLeave);
     }).catch(console.error);
+    let locksOn = Services.prefs.getBoolPref(LOCKS_PREF, true);
+    Services.prefs.addObserver(LOCKS_PREF, () => {
+      const on = Services.prefs.getBoolPref(LOCKS_PREF, true);
+      // The switch must not open a workspace without its password.
+      if (locksOn && !on && Object.keys(options).some(needsPassword)) {
+        Services.prefs.setBoolPref(LOCKS_PREF, true);
+        return;
+      }
+      locksOn = on;
+      for (const window of Services.wm.getEnumerator("navigator:browser")) apply(window);
+    });
     ExtensionStorageIDB.addOnChangedListener(ADDON, changes => {
       if (changes[OPTIONS_KEY]) {
         options = summary(unpack(changes[OPTIONS_KEY].newValue));

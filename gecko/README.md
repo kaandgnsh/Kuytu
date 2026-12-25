@@ -46,7 +46,7 @@ Lisanslar: uBlock Origin GPL-3.0-only; SponsorBlock LGPL-3.0-only. Eklentiler ke
 
 ## Arama motorları
 
-`gecko/distribution/policies.json` Firefox'un yerel arama motoru altyapısına Google'ı varsayılan olarak tanımlar; DuckDuckGo'nun AI'sız HTML aramasını, Brave Search ve Startpage'i ekler. Arama önerileri kapalıdır. Kullanıcı adres çubuğundaki yerleşik arama motoru seçiminden tek arama için farklı motor kullanabilir; arama motoru kurma engellenmez.
+`gecko/distribution/policies.json` Firefox'un yerel arama motoru altyapısına Google'ı varsayılan olarak tanımlar; DuckDuckGo'nun AI'sız HTML aramasını, Brave Search ve Startpage'i ekler. Arama önerileri varsayılan olarak kapalıdır (`gecko/branding/pref/kuytu.js`); kullanıcı açabilir. Kullanıcı adres çubuğundaki yerleşik arama motoru seçiminden tek arama için farklı motor kullanabilir; arama motoru kurma engellenmez.
 
 ## Kuytu markalama ve profil
 
@@ -58,7 +58,7 @@ PNG ikonlarını üretmek için CachyOS'ta `librsvg` gerekir:
 sudo pacman -S librsvg
 ```
 
-`gecko/profile/user.js` ve `chrome/userChrome.css` ilk çalıştırmada Firefox'tan ayrı `~/.config/kuytu/profiles/` altındaki profile kopyalanır. Normal, Sıkı ve Pentest profilleri birbirinden ayrıdır. Sıkı profil ilk oluşturulduğunda `strict.js` ek ayarları da `user.js` dosyasına eklenir. Gizli oturum geçici dizinde açılır ve tarayıcı kapandığında silinir. Var olan profil dosyalarının üzerine yazılmaz. Normal profilde DNT/GPC, arama önerilerini kapatma, yerel sekme grupları/konteyner sekmeleri ve Kuytu'nun grafit/yeşil arayüzü işletim sisteminin açık/koyu temasını takip eder. Sıkı profil RFP, daha katı çerez bölümlendirmesi ve WebRTC/IP yüzeyi azaltma ayarları kullanır; LibreWolf'tan daha sıkı olduğu henüz doğrulanmış değildir. Pentest profili yalnızca ayrı profil sağlar, otomatik proxy veya trafik yönlendirme yapmaz.
+Varsayılan ayarlar `gecko/branding/pref/kuytu.js` içindedir ve tarayıcıyla derlenir. `gecko/profile/chrome` altındaki CSS dosyaları ilk çalıştırmada Firefox'tan ayrı `~/.config/kuytu/profiles/` altındaki profile kopyalanır. Normal, Sıkı ve Pentest profilleri birbirinden ayrıdır. Özelliklerin ve kiplerin tek listesi `gecko/app/KuytuFeatures.sys.mjs` dosyasıdır: kip, yeni profile hazır ayarını bir kez verir, sonra seçim kullanıcınındır. 0.6 ve öncesinin `user.js` dosyasını `scripts/kuytu_profile_move.py` bir kez, hiçbir değeri kaybetmeden taşır; eski dosya `.kuytu-shipped/user-before-0.7.js` adıyla kalır. Gizli oturum geçici dizinde açılır ve tarayıcı kapandığında silinir. Kullanıcının değiştirdiği CSS dosyalarının üzerine yazılmaz. Normal profilde DNT/GPC, arama önerilerini kapatma, yerel sekme grupları/konteyner sekmeleri ve Kuytu'nun grafit/yeşil arayüzü işletim sisteminin açık/koyu temasını takip eder. Sıkı kip RFP, HTTPS-Only ve WebRTC/IP yüzeyi azaltma ayarlarıyla başlar; LibreWolf'tan daha sıkı olduğu henüz doğrulanmış değildir. Pentest kipi güvenlik araçlarını açar, otomatik proxy veya trafik yönlendirme yapmaz.
 
 ## Motor yamaları
 

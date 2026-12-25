@@ -50,6 +50,7 @@
 - [x] Konteyner başına proxy/DNS ayrımı ve sızıntı testleri.
 - [x] Site bazlı kalıcı/geçici/tek kullanımlık izin merkezi.
 - [x] Standart/sıkı/özel parmak izi koruma ayarları. Normal profilde FPP, Sıkı profilde RFP.
+- [x] Her özellik için her kipte bir anahtar; kipler yalnızca hazır ayardır (Ayarlar > Özellikler). Çerez pencerelerini reddetme, kalanını gizleme, üçüncü taraf çerezleri ve site kapanınca silme de buradadır.
 - [x] Yapıştırma koruması: sayfanın panoya koyduğu komut motor içinde, yazılmadan önce denetlenir.
 - [x] Eklenti bekçisi: sahibi değişen veya sessizce güçlü yetki isteyen güncelleme bekletilir.
 - [x] Anahtarsız oltalama listesi, benzer ad uyarısı, sızan parola denetimi ve acil kapatma.
@@ -121,9 +122,9 @@
 - [x] Klasik/görsel yer imi görünümleri.
 - [x] Sekme notları (Firefox'un hazır özelliği, Kuytu'da açık).
 - [x] Klavyeyle gezinme (bağlantı harfleri ve kaydırma tuşları) ve adres çubuğundan site içinde arama.
-- [x] Koyu teması olmayan sayfaları karartma: renkler CSS kurallarından hesaplanır, sayfaya süzgeç konmaz; site site ve tümden kapatılır, Sıkı profilde kapalıdır.
+- [x] Koyu teması olmayan sayfaları karartma: renkler CSS kurallarından hesaplanır, sayfaya süzgeç konmaz; site site ve tümden kapatılır, Sıkı kipin hazır ayarında kapalıdır.
 - [x] Siteye özel yazı tipi, yazı boyutu, CSS kuralları ve video hızı.
-- [x] Cam üst çubuk; açık gelir, tek anahtarla kapanır. Gizli pencerede ve masaüstü daha az saydamlık isterse opaktır, Sıkı profilde kapalı başlar.
+- [x] Cam üst çubuk; açık gelir, tek anahtarla kapanır. Gizli pencerede ve masaüstü daha az saydamlık isterse opaktır, Sıkı kipin hazır ayarında kapalıdır.
 - [x] KRunner'da sekme arama ve KDE Connect ile sayfa gönderme (`plasma-browser-integration` programıyla, varsayılan kapalı).
 - [x] Ayarlar sayfasında iki dilde arama.
 - [x] Fare hareketleri ve SponsorBlock'un ikinci kopyası kaldırıldı; eski ayarlar eklentilere taşınır.

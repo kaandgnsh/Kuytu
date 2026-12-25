@@ -9,7 +9,6 @@
 const { KuytuApps } = ChromeUtils.importESModule("chrome://browser/content/kuytu-apps.sys.mjs");
 
 const OBSTACLES = {
-  mode: text("Siteler yalnızca normal kipte uygulama olarak kurulur.", "Sites are installed as apps only in normal mode."),
   temporary: text("Bu pencere kapanınca silinecek geçici bir profil kullanıyor. Siteler yalnızca kalıcı profilde uygulama olarak kurulur.",
     "This window uses a temporary profile that is deleted when it closes. Sites are installed as apps only in a lasting profile."),
   flatpak: text("Flatpak sürümü uygulama menüsüne giriş ekleyemiyor. Siteleri uygulama olarak kurmak için Kuytu’nun Arch, deb veya AppImage paketini kullan.",

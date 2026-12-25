@@ -5,9 +5,9 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const read = name => fs.readFileSync(path.join(__dirname, "../gecko/app", name), "utf8");
-const child = read("kuytu-phishing-list-child.js");
+const child = read("kuytu-filter-lists-child.js");
 const LIST = "curben-phishing";
-const PREF = "kuytu.phishingList.added";
+const PREF = "kuytu.filterLists.waiting";
 
 /** uBlock Origin with the selection of a user, as far as the script uses it. */
 function fakeBlocker(selected) {
@@ -48,60 +48,76 @@ function fakeExtension(blocker) {
   };
 }
 
-const source = read("KuytuPhishingList.sys.mjs").replace(/^import .*$/gm, "")
+const source = read("KuytuFilterLists.sys.mjs").replace(/^import .*$/gm, "")
   .concat("\nconst { ExtensionParent, FilterSettings } = globalThis.fakes;\n");
 let loads = 0;
+const pause = () => new Promise(resolve => setTimeout(resolve, 20));
 
 /** One start of the browser. */
-async function start(blocker, prefs, mode = "normal") {
+async function start(blocker, prefs) {
   const extension = blocker && fakeExtension(blocker);
   const ready = [];
   Object.assign(globalThis, {
-    Services: {
-      env: { get: () => mode },
-      prefs: { getBoolPref: (name, standard) => prefs[name] ?? standard, setBoolPref: (name, value) => { prefs[name] = value; } },
-    },
+    Services: { prefs: {
+      getStringPref: (name, standard) => prefs[name] ?? standard,
+      setStringPref: (name, value) => { prefs[name] = value; },
+      clearUserPref: name => { delete prefs[name]; },
+    } },
     WebExtensionPolicy: { getByID: () => (extension ? { extension } : null) },
     fakes: {
       ExtensionParent: { apiManager: { on: (_event, listener) => ready.push(listener) } },
       FilterSettings: { get: async () => ({ selectedFilterLists: blocker.selectedFilterLists }) },
     },
   });
-  const { KuytuPhishingList } = await import(`data:text/javascript,${encodeURIComponent(source)}//${loads++}`);
-  KuytuPhishingList.start();
-  await new Promise(resolve => setTimeout(resolve, 20));
-  return { KuytuPhishingList, ready };
+  const { KuytuFilterLists } = await import(`data:text/javascript,${encodeURIComponent(source)}//${loads++}`);
+  KuytuFilterLists.start();
+  await pause();
+  return { lists: KuytuFilterLists, ready };
 }
 
 (async () => {
-  // The lists of the user stay, in their order, and the new one joins them once.
+  // The lists of the user stay, in their order. One load for a choice of several lists.
+  const mine = ["user-filters", "easylist", "https://lists.example/mine.txt"];
   const prefs = {};
-  const blocker = fakeBlocker(["user-filters", "easylist", "https://lists.example/mine.txt"]);
-  const { KuytuPhishingList } = await start(blocker, prefs);
-  assert.deepEqual(blocker.selectedFilterLists, ["user-filters", "easylist", "https://lists.example/mine.txt", LIST]);
+  const blocker = fakeBlocker(mine);
+  const { lists } = await start(blocker, prefs);
+  assert.equal(blocker.loads, 0, "nothing to do");
+  await lists.select({ [LIST]: true, "TUR-0": true });
+  assert.deepEqual(blocker.selectedFilterLists, [...mine, LIST, "TUR-0"]);
   assert.equal(blocker.loads, 1);
-  assert.equal(prefs[PREF], true);
-  assert.equal(await KuytuPhishingList.isOn(), true);
+  assert.deepEqual(prefs, {}, "nothing waits");
+  await lists.select({ [LIST]: true });
+  assert.equal(blocker.loads, 1, "it is on already");
 
-  // A list that is turned off stays off after the next start, wherever it was turned off.
-  await KuytuPhishingList.set(false);
-  assert.equal(await KuytuPhishingList.isOn(), false);
+  // A list that is turned off stays off after the next start.
+  await lists.select({ [LIST]: false, "TUR-0": false });
+  assert.equal((await lists.selected()).has(LIST), false);
   await start(blocker, prefs);
-  assert.deepEqual(blocker.selectedFilterLists, ["user-filters", "easylist", "https://lists.example/mine.txt"]);
+  assert.deepEqual(blocker.selectedFilterLists, mine);
 
-  // A blocker without this list: nothing is noted, so the next start tries again.
+  // Two quick clicks: the last one counts, and the switch shows it at once.
+  const first = lists.select({ [LIST]: true });
+  const second = lists.select({ [LIST]: false });
+  assert.equal((await lists.selected()).has(LIST), false);
+  await Promise.all([first, second]);
+  assert.deepEqual([blocker.selectedFilterLists, prefs], [mine, {}]);
+
+  // A blocker without this list: the others change, and the next start tries again.
   const old = {};
   const without = fakeBlocker(["easylist"]);
+  const { [LIST]: list } = without.availableFilterLists;
   delete without.availableFilterLists[LIST];
-  const { error } = console;
-  console.error = () => {};
+  const { lists: lacking } = await start(without, old);
+  await assert.rejects(lacking.select({ [LIST]: true, "TUR-0": true }), /curben-phishing/);
+  assert.deepEqual(without.selectedFilterLists, ["easylist", "TUR-0"]);
+  assert.equal((await lacking.selected()).has(LIST), false, "a choice that failed is not shown as on");
+  assert.deepEqual(JSON.parse(old[PREF]), { [LIST]: true, "TUR-0": true });
+  without.availableFilterLists[LIST] = list;
   await start(without, old);
-  console.error = error;
-  assert.deepEqual(without.selectedFilterLists, ["easylist"]);
-  assert.equal(old[PREF], undefined);
+  assert.deepEqual([without.selectedFilterLists, old], [["easylist", "TUR-0", LIST], {}]);
 
   // The page of the blocker loads before its start script has run.
-  const early = {};
+  const early = { [PREF]: JSON.stringify({ [LIST]: true }) };
   const starting = fakeBlocker(["easylist"]);
   const { availableFilterLists } = starting;
   Object.assign(starting, { isReadyPromise: undefined, availableFilterLists: {} });
@@ -112,34 +128,23 @@ async function start(blocker, prefs, mode = "normal") {
     }, 3));
   }, 5);
   await start(starting, early);
-  assert.deepEqual(starting.selectedFilterLists, ["easylist", LIST]);
-  assert.equal(early[PREF], true);
+  assert.deepEqual([starting.selectedFilterLists, early], [["easylist", LIST], {}]);
 
   // The first start of a profile: the blocker arrives later. Other add-ons do not count.
   const late = {};
-  const { KuytuPhishingList: empty, ready } = await start(null, late);
-  assert.equal(await empty.isOn(), null);
+  const { lists: empty, ready } = await start(null, late);
+  await empty.select({ [LIST]: true });
+  assert.deepEqual([empty.running, await empty.selected()], [false, null]);
   const arrived = fakeBlocker(["easylist"]);
-  await ready[0]("ready", { ...fakeExtension(arrived), id: "other@example" });
+  const extension = fakeExtension(arrived);
+  WebExtensionPolicy.getByID = () => ({ extension });
+  ready[0]("ready", { ...extension, id: "other@example" });
+  await pause();
   assert.deepEqual(arrived.selectedFilterLists, ["easylist"]);
-  await ready[0]("ready", fakeExtension(arrived));
-  assert.deepEqual(arrived.selectedFilterLists, ["easylist", LIST]);
-
-  for (const mode of ["strict", "pentest"]) {
-    const kept = fakeBlocker(["easylist"]);
-    await start(kept, {}, mode);
-    assert.deepEqual(kept.selectedFilterLists, ["easylist"], mode);
-  }
-
-  // A choice in the settings counts as well, so the list never comes back by itself.
-  const chosen = {};
-  const byHand = fakeBlocker(["easylist"]);
-  const { KuytuPhishingList: settings } = await start(byHand, chosen, "pentest");
-  await settings.set(true);
-  await settings.set(false);
-  await start(byHand, chosen);
-  assert.deepEqual(byHand.selectedFilterLists, ["easylist"]);
-  console.log("phishing list tests passed");
+  ready[0]("ready", extension);
+  await pause();
+  assert.deepEqual([arrived.selectedFilterLists, late], [["easylist", LIST], {}]);
+  console.log("filter list tests passed");
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

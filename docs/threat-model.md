@@ -34,9 +34,9 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 | Secrets exposed on disk | The capture database is **not encrypted**. It stays in the private state directory (mode 0700) of the current user. Treat it as sensitive, and use disk encryption if the device can be lost. Imported passwords go to the Firefox password store; a Primary Password protects them only if the user sets one. |
 | A page tricks the user into pasting a command | The engine reports every clipboard write of a page before it happens. Text that matches a known attack pattern is dropped, and the user sees the reason and the full text. The default answer keeps the clipboard unchanged. New or unusual commands can pass. |
 | An add-on is sold or taken over | An update waits if the owner account changed or if it asks for a powerful permission without a Firefox prompt. New code from the same account with the same permissions is not detected. |
-| Other programs read page names from window titles | Private windows and the strict profile show only the browser name. |
-| Desktop programs read private tabs | The link to Plasma is off by default. It asks the routing for each tab: private, Tor and proxy tabs, other schemes than http(s) and the strict profile are never told, and nothing is sent before KRunner asks or the user picks a phone. |
-| A site measures the changed look | Dark pages are off in the strict profile. In private windows the accent color of the desktop does not tint the page, and choices for a site stay in memory. In the normal profile a site can measure that its page was darkened. |
+| Other programs read page names from window titles | Private windows and the strict mode show only the browser name; a switch does it everywhere. |
+| Desktop programs read private tabs | The link to Plasma is off by default. It asks the routing for each tab: private, Tor and proxy tabs, and other schemes than http(s) are never told, and nothing is sent before KRunner asks or the user picks a phone. |
+| A site measures the changed look | Dark pages are a switch, off in the preset of the strict mode; while they are on, a site can measure that its page was darkened. The accent color of the desktop does not tint the page in private windows and while the strong fingerprinting protection is on. Choices for a site stay in memory in private windows and while their switch is off. |
 | The access test acts as the wrong user | The session headers of the original request are removed before the headers of the chosen container are added. A test proves that no role carries the session of another. |
 | Stale/rogue daemon left running | The daemon exits automatically on stdin EOF when the browser closes, and terminates the `mitmdump` and `tor` processes it spawned. |
 
@@ -61,10 +61,10 @@ Passive findings are summary data, not raw forensic traffic. Before a finding is
 
 ## Reading memory, saved articles and feeds
 
-- The memory is off until the user turns it on and works only in the normal profile. It never stores private windows, Tor, proxy and temporary tabs, pages with a password or payment field in any frame, this computer, the local network or sites on the block list. When a check gives no answer, the page is not stored.
+- The memory is off until the user turns it on, in every mode, and never works in the temporary private profile. It never stores private windows, Tor, proxy and temporary tabs, pages with a password or payment field in any frame, this computer, the local network or sites on the block list. When a check gives no answer, the page is not stored.
 - Each page is one AES-256-GCM file with a random start value; its name is an HMAC of the address and part of the seal. The keys are wrapped with the secret that the engine keeps in the system keyring. Without a keyring the memory stays off. The folder still shows how many pages exist, their size and when they were read.
 - A program that runs as the same user while the keyring is open can get the key, as it can for saved passwords.
 - The text of pages, feeds and answers is untrusted. The panel shows it as text only. A model gets it between two random lines, named as data, without any tool. This lowers the risk of instructions hidden in a page, but a model can still repeat what such a page says; links open only when the user clicks.
 - The memory talks only to Ollama on `127.0.0.1:11434`. A model that is not completely on the graphics card is unloaded and not used.
-- Feeds are read by a small scanner without entity expansion, with limits for size, time and entries. Requests carry no cookies and no referrer and use the connection of the profile. The strict and pentest profiles ask only after a click.
+- Feeds are read by a small scanner without entity expansion, with limits for size, time and entries. Requests carry no cookies and no referrer and use the connection of the profile. In the strict and pentest mode they start switched off.
 - Saved articles and the list of feeds are not encrypted, like bookmarks.

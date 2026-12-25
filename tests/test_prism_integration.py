@@ -23,7 +23,7 @@ class PrismIntegrationContractTests(unittest.TestCase):
         self.assertEqual(addon["installation_mode"], "normal_installed")
 
     def test_signature_verification_is_not_disabled(self) -> None:
-        profile = (ROOT / "gecko/profile/user.js").read_text(encoding="utf-8")
+        profile = (ROOT / "gecko/branding/pref/kuytu.js").read_text(encoding="utf-8")
         self.assertNotIn("xpinstall.signatures.required", profile)
 
 

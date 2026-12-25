@@ -6,6 +6,12 @@
 
 const NATIVE_HOST_NAME = 'org.kuytu.daemon';
 const STORAGE_KEY = 'kuytu_routing_state_v1';
+// The switches of about:kuytu. The browser window (KuytuFeatures.sys.mjs) owns them and writes the
+// first key; this add-on asks for a change with the second.
+const FEATURES_KEY = 'kuytu_features';
+const WANTED_KEY = 'kuytu_features_wanted';
+const NO_BRIDGES = { mode: 'off', lines: '' };
+let features = { tools: false, capture: true, siteRules: true, locks: true, bridges: true };
 
 const workspaceOptions = KuytuWorkspaceOptions.create({ storage: browser.storage.local });
 const workspaceStore = KuytuWorkspaces.createStore(browser.storage.local);
@@ -16,6 +22,7 @@ let routingState = KuytuRouting.defaultRoutingState();
 const containers = KuytuContainers.create(browser, () => routingState, () => saveRoutingState());
 const connection = KuytuConnection.create({
   browser, state: () => routingState, save: () => saveRoutingState(), refreshTor: () => refreshTorHealth(true), stopTor, callDaemon,
+  bridgesOn: () => features.bridges,
 });
 const jobs = KuytuJobs.create({ browser, callDaemon, setScope });
 let nativePort = null;
@@ -104,7 +111,7 @@ tabRoutes.listen();
 
 const isDisposable = (cookieStoreId) => Object.hasOwn(routingState.disposableContainers, cookieStoreId);
 const siteRules = KuytuSiteRules.create({
-  browser, routingReady, isDisposable, notify: showMessage,
+  browser, routingReady, isDisposable, notify: showMessage, isOn: () => features.siteRules,
   sameRoute: (details, cookieStoreId) => KuytuRouting.keepsRoute(details, cookieStoreId, routingState),
 });
 siteRules.listen();
@@ -144,10 +151,52 @@ async function loadRoutingState() {
       // The numbers belong to tabs of the last session. KuytuTabRoutes reads the choices again.
       routingState.tabTorOverrides = {};
     }
+    // Up to Kuytu 0.6 the mode was a choice of this add-on.
+    const { [FEATURES_KEY]: chosen = { tools: routingState.mode === 'pentest' } } = await browser.storage.local.get(FEATURES_KEY);
+    useFeatures(chosen);
   } catch (_e) {
     // Keep fail-closed defaults
   }
 }
+
+function useFeatures(chosen) {
+  features = { ...features, ...chosen };
+  routingState.mode = features.tools ? 'pentest' : 'normal';
+  routingState.pentestProxy = { ...routingState.pentestProxy, enabled: features.capture };
+}
+
+/* Who saves a rule, a lock or a bridge wants to use it. */
+async function switchOn(key) {
+  if (features[key]) return;
+  features = { ...features, [key]: true };
+  await browser.storage.local.set({ [WANTED_KEY]: { [key]: true } });
+}
+
+async function applyFeatures(chosen) {
+  const before = features;
+  useFeatures(chosen);
+  await saveRoutingState();
+  if (before.bridges !== features.bridges && routingState.torBridges.mode !== 'off') void connection.restartTor();
+  if (workspaceOptions.areLocksOn() !== features.locks) {
+    await workspaceOptions.load();
+    await workspaceTabs.hideLocked();
+  }
+  if (!nativePort) return;
+  if (before.tools && !features.tools) {
+    try { await callDaemon('proxy_state_set', { operating_mode: 'normal' }); } catch (_e) { /* daemon remains restrictive */ }
+    try { await callDaemon('scan_stop_all'); } catch (_e) { /* the daemon ends them with its native port */ }
+  } else if (!before.tools && features.tools) {
+    try { await syncScopeToDaemon(); } catch (_e) { /* scan start will retry the sync */ }
+  }
+  if ((before.tools && !features.tools) || (before.capture && !features.capture)) {
+    try { await callDaemon('proxy_stop'); } catch (_e) { /* daemon exits with its native port */ }
+  }
+}
+
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes[FEATURES_KEY]?.newValue) return;
+  void routingReady.then(() => applyFeatures(changes[FEATURES_KEY].newValue)).catch((error) => console.error('the switches were not applied.', error));
+});
 
 async function saveRoutingState() {
   try {
@@ -607,6 +656,7 @@ async function createSiteRuleMenus(english) {
 
 async function setSiteRule(tab, url, cookieStoreId) {
   if (tab.incognito) return showMessage('Gizli pencerede site kuralı yoktur.', 'There are no site rules in a private window.');
+  if (cookieStoreId) await switchOn('siteRules');
   const { ok, host } = await siteRules.set(url, cookieStoreId || null);
   if (!ok) return showMessage('Bu adres için kural konamaz.', 'This address cannot have a rule.');
   if (!cookieStoreId) {
@@ -810,7 +860,7 @@ for (const event of ['onCreated', 'onUpdated', 'onRemoved']) {
 const plasma = KuytuPlasma.create({
   browser,
   mayTell: (tab) => {
-    if (!tab || tab.incognito || tab.hidden || !isHttpUrl(tab.url) || routingState.mode === 'strict') return false;
+    if (!tab || tab.incognito || tab.hidden || !isHttpUrl(tab.url)) return false;
     const { blocked, proxy } = KuytuRouting.decideRoute(tab, routingState);
     return !blocked && proxy.type === 'direct';
   },
@@ -896,7 +946,7 @@ async function sleepIdleTabs() {
 
 browser.alarms.onAlarm.addListener((alarm) => {
   if (alarm && alarm.name === ENERGY_ALARM) void refreshEnergySaver();
-  if (alarm && alarm.name === KuytuJobs.WATCH_ALARM) void jobs.watch(connection.get('normal'), routingState.mode).catch((error) => console.error('the daily look did not start.', error));
+  if (alarm && alarm.name === KuytuJobs.WATCH_ALARM) void jobs.watch(connection.get('normal')).catch((error) => console.error('the daily look did not start.', error));
   if (alarm && alarm.name === LOCK_ALARM) {
     void browser.idle.queryState(60).then((idle) => workspaceTabs.lockIdle(idle === 'active'))
       .catch((error) => console.error('idle workspaces were not locked.', error));
@@ -937,7 +987,8 @@ async function refreshTorHealth(force = false) {
   }
   torHealthLastAttemptAt = now;
 
-  const bridges = routingState.torBridges;
+  const torBridges = () => (features.bridges ? routingState.torBridges : NO_BRIDGES);
+  const bridges = torBridges();
   torHealthCheckPromise = (async () => {
     try {
       const host = routingState.torHost || '127.0.0.1';
@@ -953,7 +1004,7 @@ async function refreshTorHealth(force = false) {
         }
       }
       // The bridges changed while this waited, so the answer is about another Tor.
-      if (routingState.torBridges !== bridges) return false;
+      if (torBridges() !== bridges) return false;
       if (bridges.mode === 'off' && response && response.ok && response.data.installed && !response.data.reachable && host === '127.0.0.1') {
         response = await callDaemon('tor_start', { port: 9050 }, 15000);
       }
@@ -1055,12 +1106,18 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case 'kuytu_workspace_remove':
       return workspaceTabs.remove(msg.id);
     case 'kuytu_workspace_lock':
-      return workspaceTabs.lock([msg.id]);
+      return workspaceTabs.lock([msg.id]).then(async (result) => {
+        await switchOn('locks');
+        return result;
+      });
     case 'kuytu_workspace_unlock':
       return workspaceOptions.unlock(msg.id, msg.password)
         .then((result) => (result.ok ? workspaceTabs.switchTo(msg.windowId, msg.id) : result));
     case 'kuytu_workspace_lock_set':
-      return workspaceOptions.setLock(msg.id, msg.password, msg.idleMinutes);
+      return workspaceOptions.setLock(msg.id, msg.password, msg.idleMinutes).then(async (result) => {
+        if (result.ok) await switchOn('locks');
+        return result;
+      });
     case 'kuytu_workspace_lock_remove':
       return workspaceOptions.removeLock(msg.id, msg.password);
     case 'kuytu_workspace_identity':
@@ -1071,7 +1128,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case 'kuytu_site_rules_list':
       return siteRules.list();
     case 'kuytu_site_rule_set':
-      return siteRules.set(msg.site, msg.cookieStoreId);
+      return Promise.resolve(msg.cookieStoreId && switchOn('siteRules')).then(() => siteRules.set(msg.site, msg.cookieStoreId));
     case 'kuytu_site_info':
       return Promise.resolve(siteInfo.get(msg.tabId));
     case 'kuytu_take_decode': {
@@ -1111,23 +1168,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         error: runtimeStats.torHealthError,
         checkedAt: runtimeStats.lastTorHealthCheck,
       }));
-    case 'kuytu_set_mode': {
-      if (!['normal', 'strict', 'pentest'].includes(msg.mode)) {
-        return Promise.resolve({ ok: false, error: 'Invalid mode' });
-      }
-      const wasPentest = routingState.mode === 'pentest';
-      routingState.mode = msg.mode;
-      return saveRoutingState().then(async () => {
-        if (wasPentest && msg.mode !== 'pentest' && nativePort) {
-          try { await callDaemon('proxy_state_set', { operating_mode: msg.mode }); } catch (_e) { /* daemon remains restrictive */ }
-          try { await callDaemon('scan_stop_all'); } catch (_e) { /* stop scans before leaving Pentest */ }
-          try { await callDaemon('proxy_stop'); } catch (_e) { /* daemon exits with its native port */ }
-        } else if (msg.mode === 'pentest' && nativePort) {
-          try { await syncScopeToDaemon(); } catch (_e) { /* scan start will retry the sync */ }
-        }
-        return { ok: true, mode: routingState.mode };
-      });
-    }
+    case 'kuytu_set_tools':
+      return browser.storage.local.set({ [WANTED_KEY]: { tools: msg.enabled === true } }).then(() => ({ ok: true }));
     case 'kuytu_toggle_tab_tor': {
       return tabRoutes.set(msg.tabId, typeof msg.enabled === 'boolean' ? msg.enabled : null).then(async () => {
         if (msg.enabled) await refreshTorHealth(true);
@@ -1157,7 +1199,13 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case 'kuytu_connection_set':
       return connection.connect(msg.scope, msg.route).then(({ ok }) => ({ ok }));
     case 'kuytu_tor_bridges':
-      return connection.setBridges(msg.bridges);
+      return connection.setBridges(msg.bridges).then(async (result) => {
+        if (result.ok && msg.bridges.mode !== 'off' && !features.bridges) {
+          await switchOn('bridges');
+          await connection.restartTor();
+        }
+        return result;
+      });
     case 'kuytu_private_default':
       return connection.setDefault(msg.route);
     case 'kuytu_leak_test':
@@ -1185,6 +1233,9 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send' || msg.cmd === 'authz_test' || msg.cmd === 'engagement_set' || msg.cmd === 'scan_start' || msg.cmd === 'tool_start') {
         if (routingState.mode !== 'pentest') {
           return Promise.resolve({ ok: false, error: 'Pentest mode is required for this operation' });
+        }
+        if (msg.cmd === 'proxy_start' && !features.capture) {
+          return Promise.resolve({ ok: false, error: 'Capture is switched off in the settings, under Features.' });
         }
         const guard = routingState.scopeGuard || {};
         const allowlist = Array.isArray(guard.allowlist)
@@ -1249,25 +1300,9 @@ routingReady.then(async () => {
   }, routingState.energySaver || {});
   await saveRoutingState();
 
-  let managed = {};
-  try {
-    managed = await browser.storage.managed.get(['kuytuMode']);
-  } catch (_error) {
-    managed = {};
-  }
-  if (managed && ['normal', 'strict', 'pentest'].includes(managed.kuytuMode)) {
-    routingState.mode = managed.kuytuMode;
-    await saveRoutingState();
-  }
-
-  // The daemon knows which profile the launcher opened; it exposes no network listener.
   try {
     const res = await callDaemon('ping', {});
     runtimeStats.nativePingOk = Boolean(res && res.ok);
-    if (res && res.ok && ['strict', 'pentest'].includes(res.data.mode)) {
-      routingState.mode = res.data.mode;
-      await saveRoutingState();
-    }
     if (routingState.mode === 'pentest') {
       // Another profile can have opened a job in the meantime.
       const job = await callDaemon('job_match', {});

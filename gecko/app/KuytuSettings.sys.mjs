@@ -94,7 +94,7 @@ export const PrismSettings = addonStorage("prism@prismdl.site");
 export const FilterSettings = addonStorage("uBlock0@raymondhill.net");
 export const RoutingSettings = addonStorage("kuytu@kuytu.local");
 
-// The add-on cannot read preferences, and it owns the items in the menu of a page.
-Services.prefs.addObserver("kuytu.security.enabled", (_subject, _topic, pref) => {
-  RoutingSettings.set({ kuytu_security_enabled: Services.prefs.getBoolPref(pref, true) }).catch(console.error);
-});
+// The add-on cannot read preferences. It owns the items in the menu of a page and the link to the desktop.
+for (const [pref, key] of [["kuytu.security.enabled", "kuytu_security_enabled"], ["kuytu.plasma.enabled", "kuytu_plasma_enabled"]]) {
+  Services.prefs.addObserver(pref, () => RoutingSettings.set({ [key]: Services.prefs.getBoolPref(pref) }).catch(console.error));
+}

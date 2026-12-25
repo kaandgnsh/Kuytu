@@ -13,10 +13,14 @@ const MODE_PREF = "kuytu.darkPages";
 // The engine's own choice for pages: 0 dark, 1 light, 2 like the browser.
 const SCHEME_PREF = "layout.css.prefers-color-scheme.content-override";
 const SHARED = "kuytu:look";
-const strict = Services.env.get("KUYTU_MODE") === "strict";
+// Off: the choices for a site hold until Kuytu closes.
+const REMEMBER_PREF = "kuytu.look.remember";
+const remembers = () => Services.prefs.getBoolPref(REMEMBER_PREF, true);
+// The accent color comes from the wallpaper, so a page could recognise the user by it.
+const HIDE_PREF = "privacy.resistFingerprinting";
 
 const file = new JSONFile({ path: PathUtils.join(PathUtils.profileDir, "kuytu-look.json") });
-// A list of hosts is a history, so private windows and the strict profile keep it in memory.
+// A list of hosts is a history, so private windows keep it in memory.
 let temporary = {};
 let accent = null;
 const overridden = new WeakSet();
@@ -34,12 +38,12 @@ const saved = () => {
   file.ensureDataReady();
   return (file.data.sites ??= {});
 };
-const sitesFor = browser => (strict || PrivateBrowsingUtils.isBrowserPrivate(browser) ? temporary : saved());
+const sitesFor = browser => (!remembers() || PrivateBrowsingUtils.isBrowserPrivate(browser) ? temporary : saved());
 
 /** Give the settings to the content processes, where a page can read them before it is drawn. */
 function publish() {
   const { sharedData } = Services.ppmm;
-  sharedData.set(SHARED, { mode: KuytuLook.mode, accent: strict ? null : accent, sites: strict ? temporary : saved(), temporary });
+  sharedData.set(SHARED, { mode: KuytuLook.mode, accent: Services.prefs.getBoolPref(HIDE_PREF, false) ? null : accent, sites: remembers() ? saved() : temporary, temporary });
   sharedData.flush();
 }
 
@@ -55,8 +59,7 @@ export const KuytuLook = {
   /** "system": dark when the browser is dark, "always" or "off". */
   get mode() {
     const mode = Services.prefs.getStringPref(MODE_PREF, "");
-    // Dark pages change what a page can measure, so the strict profile starts without them.
-    return ["system", "always", "off"].includes(mode) ? mode : strict ? "off" : "system";
+    return ["always", "off"].includes(mode) ? mode : "system";
   },
 
   set mode(mode) {
@@ -95,13 +98,13 @@ export const KuytuLook = {
 
   /** The saved settings of all sites for the backup, or null where nothing is saved. */
   pack() {
-    return strict ? null : structuredClone(saved());
+    return remembers() ? structuredClone(saved()) : null;
   },
 
   /** Take the settings of one site from a backup. */
   restore(host, values) {
     const site = Object.fromEntries(Object.entries(values).filter(([key, value]) => VALID[key]?.(value)));
-    if (strict || !Object.keys(site).length) return;
+    if (!remembers() || !Object.keys(site).length) return;
     saved()[host] = site;
     file.saveSoon();
     update();
@@ -178,9 +181,7 @@ ChromeUtils.registerWindowActor("KuytuLook", {
   allFrames: true,
   messageManagerGroups: ["browsers"],
 });
-// The strict profile starts with an opaque window; the switch in the settings still works there.
-if (strict) Services.prefs.getDefaultBranch("").setBoolPref("kuytu.ui.translucent", false);
-Services.prefs.addObserver(MODE_PREF, update);
+for (const pref of [MODE_PREF, REMEMBER_PREF, HIDE_PREF]) Services.prefs.addObserver(pref, update);
 Services.obs.addObserver(() => {
   temporary = {};
   publish();

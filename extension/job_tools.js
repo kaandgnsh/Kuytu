@@ -83,9 +83,9 @@
     }
 
     /** The daemon connects directly, so it may look only when normal windows do that too. */
-    async function watch({ route }, mode) {
+    async function watch({ route }) {
       if (!(await browser.storage.local.get(WATCH_KEY))[WATCH_KEY] || !await enabled()) return;
-      if (route.kind !== 'direct' || mode === 'strict') return;
+      if (route.kind !== 'direct') return;
       if (!['none', 'system'].includes((await browser.proxy.settings.get({})).value.proxyType)) return;
       const { on } = await ask('watch_tick', {});
       if (!on) await browser.storage.local.set({ [WATCH_KEY]: false });

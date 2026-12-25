@@ -25,7 +25,8 @@ Kuytu, PySide6 + QtWebEngine (Chromium) ile yazılmış bir prototipti. Kullanı
 
 - `gecko/app`: ayarlar sayfası, veri aktarımı, yapay zekâ paneli, Prism indirmeleri ve öteki tarayıcı modülleri.
 - `gecko/patches`: Gecko kaynağına uygulanan küçük yamalar. Temiz kaynağa uygulanamayan bir yama derlemeyi durdurur.
-- `gecko/profile`, `gecko/distribution`: Normal, Sıkı ve Pentest kiplerinin varsayılanları ve politikaları.
+- `gecko/branding/pref/kuytu.js`: ürünün varsayılan ayarları. `gecko/app/KuytuFeatures.sys.mjs`: özelliklerin ve kiplerin hazır ayarlarının tek listesi.
+- `gecko/profile`, `gecko/distribution`: arayüzün CSS dosyaları ve bütün kiplerde aynı olan politikalar.
 
 ## Tamamlanma ölçütleri
 

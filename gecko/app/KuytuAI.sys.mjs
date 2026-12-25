@@ -90,6 +90,15 @@ function addTranslation(turkish) {
   }));
 }
 
+/** The engine shows its menu as soon as a service is chosen, also when the user switched it off. */
+function followMenuSwitch() {
+  const { buildAskChatMenu } = GenAI;
+  GenAI.buildAskChatMenu = async function (menu, context) {
+    if (Services.prefs.getBoolPref("browser.ml.chat.menu")) await buildAskChatMenu.call(this, menu, context);
+    else (context.showItem ?? this.showItem)(menu, false);
+  };
+}
+
 /** Take the prompts of the menus: the local model gets the text itself, and a service on the
  *  internet gets nothing from a tab that hides behind another connection. */
 function guardPrompts(turkish) {
@@ -138,6 +147,7 @@ export const KuytuAI = {
     for (const url of ownSites()) register(url);
     addTranslation(turkish);
     guardPrompts(turkish);
+    followMenuSwitch();
   },
 
   /** All services in the order of the panel: [address, { name, iconUrl, own }]. */

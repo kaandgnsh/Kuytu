@@ -10,13 +10,13 @@
 <form id="workspace-unlock" class="lock-form" hidden><label for="workspace-password"><span id="workspace-password-label"></span><input id="workspace-password" type="password" required autocomplete="off"></label><button class="primary" type="submit" data-i18n="workspaceOpen">Aç</button></form>
 <form id="workspace-form" class="workspace-form"><input id="workspace-name" type="text" maxlength="48" required data-i18n-placeholder="workspaceName" placeholder="Yeni alan adı"><button class="primary" type="submit" data-i18n="workspaceAdd">Ekle</button></form>
 <small data-i18n="workspaceHelp">Alt+Shift+PageUp / PageDown ile geçiş yap. Sabit sekmeler her alanda görünür.</small><button id="workspace-options" class="link" type="button" data-i18n="workspaceOptions">Konteyner, bağlantı ve kilit →</button></section>
-<section class="card"><h2 data-i18n="modeTitle">Çalışma modu</h2><label data-i18n="profile">Profil</label>
-<select id="mode"><option value="normal" data-i18n="normal">Normal</option><option value="strict" data-i18n="strict">Katı</option><option value="pentest" data-i18n="pentest">Pentest</option></select>
+<section class="card"><h2 data-i18n="toolsTitle">Tor ve güvenlik araçları</h2>
+<label class="switch"><span><b data-i18n="tools">Güvenlik araçları</b><small data-i18n="toolsHelp">Trafik, Repeater ve tarama. Diğer bütün anahtarlar Ayarlar &gt; Özellikler bölümünde.</small></span><input id="tools" type="checkbox"></label>
 <label class="switch"><span><b data-i18n="tabTor">Bu sekmede Tor kullan</b><small data-i18n="tabTorHelp">Yalnızca etkin sekmeyi etkiler.</small></span><input id="tor" type="checkbox"></label>
 <small id="tor-health" class="muted" role="status" aria-live="polite">Tor durumu ihtiyaç olduğunda denetlenir.</small>
 <button id="check-tor" class="secondary" type="button" data-i18n="torCheck">Tor durumunu denetle</button>
 <button id="identity" class="secondary" data-i18n="identity">Yeni kimlik</button></section>
-<section class="card"><h2 data-i18n="proxy">Pentest yakalama proxy’si</h2><p data-i18n="proxyHelp">Yalnızca Pentest modunda ve açıkça başlatıldığında çalışır.</p>
+<section class="card"><h2 data-i18n="proxy">Pentest yakalama proxy’si</h2><p data-i18n="proxyHelp">Yalnızca güvenlik araçları açıkken ve sen başlatınca çalışır.</p>
 <div class="actions"><button id="check" class="secondary" data-i18n="check">Denetle</button><button id="start" class="primary" data-i18n="start">Başlat</button><button id="stop" class="secondary" data-i18n="stop">Durdur</button></div>
 <p id="daemon" class="status" role="status" aria-live="polite" data-i18n="unchecked">Henüz denetlenmedi</p></section>
 <section class="card"><h2 data-i18n="activity">Yönlendirme etkinliği</h2><div class="stats"><span><b id="total">0</b><small data-i18n="requests">İstek</small></span><span><b id="torCount">0</b><small>Tor</small></span><span><b id="blocked">0</b><small data-i18n="blocked">Engel</small></span></div></section>

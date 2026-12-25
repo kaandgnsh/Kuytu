@@ -10,15 +10,28 @@
   // "gorunum", "Görünüm" and "GÖRÜNÜM" are the same search.
   const fold = value => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
   const words = (...nodes) => fold(nodes.flatMap(node => [node, ...node.querySelectorAll("*")])
-    .flatMap(node => [node.dataset.en ?? "", ...[...node.childNodes].filter(child => child.nodeType === 3).map(child => child.data)])
+    .flatMap(node => [node.dataset.en ?? "", node.dataset.words ?? "", ...[...node.childNodes].filter(child => child.nodeType === 3).map(child => child.data)])
     .join(" "));
 
+  /** The heading of a group and the text between the two. */
+  const headOf = group => {
+    const nodes = [];
+    for (let node = group.previousElementSibling; node && !node.matches(".group, h2"); node = node.previousElementSibling) {
+      nodes.push(node);
+      if (node.matches("h3")) return nodes;
+    }
+    return [];
+  };
+
   // A group without rows is one thing, such as the list of site permissions.
-  const units = [...document.querySelectorAll("section")].flatMap(section =>
-    [...section.querySelectorAll(".row, .group:not(:has(.row))")].map(node => {
-      const title = node.previousElementSibling?.matches("h3") ? node.previousElementSibling : null;
-      return { node, title, section, words: words(section.querySelector("h2"), node, ...(title ? [title] : [])) };
-    }));
+  const unitsIn = root => [...root.querySelectorAll(".row, .group:not(:has(.row))")].map(node => {
+    const section = node.closest("section");
+    const heading = headOf(node.closest(".group")).at(-1);
+    return { node, section, words: words(section.querySelector("h2"), node, ...(heading ? [heading] : [])) };
+  });
+  const units = [...document.querySelectorAll("section")].flatMap(unitsIn);
+  /** Also search rows that another script made. Their data-words has both languages. */
+  window.addToSearch = root => units.push(...unitsIn(root));
 
   const box = document.getElementById("search");
   const status = document.getElementById("search-status");
@@ -32,16 +45,17 @@
     for (const unit of units) {
       // Other scripts also write into the rows, for example the state of a setting.
       const now = `${unit.words} ${fold(unit.node.textContent)}`;
-      const hidden = !query.every(word => now.includes(word));
-      hide(unit.node, hidden);
-      if (unit.title) hide(unit.title, hidden);
+      hide(unit.node, !query.every(word => now.includes(word)));
     }
     const found = units.filter(isShown);
     for (const section of document.querySelectorAll("section")) {
       const hidden = !found.some(unit => unit.section === section);
       hide(section, hidden);
       hide(document.querySelector(`nav a[href="#${section.id}"]`), hidden);
-      for (const group of section.querySelectorAll(".group:has(.row)")) hide(group, !found.some(unit => group.contains(unit.node)));
+      for (const group of section.querySelectorAll(".group")) {
+        const empty = !found.some(unit => group.contains(unit.node));
+        for (const node of [group, ...headOf(group)]) hide(node, empty);
+      }
     }
     // Without a result, the settings of the engine are the next place to look.
     hide(engine, query.length > 0 && found.length > 0);

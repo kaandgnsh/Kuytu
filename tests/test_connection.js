@@ -28,7 +28,8 @@ const callDaemon = async (cmd, params) => {
   return { ok: true, data: {} };
 };
 const refreshTor = async () => { state.torAlive = daemon.tor; return daemon.tor; };
-const connection = create({ browser, state: () => state, save: async () => {}, refreshTor, stopTor: () => callDaemon('tor_stop'), callDaemon, wait: async () => {} });
+let bridgesOn = true;
+const connection = create({ browser, state: () => state, save: async () => {}, refreshTor, stopTor: () => callDaemon('tor_stop'), callDaemon, bridgesOn: () => bridgesOn, wait: async () => {} });
 const page = { url: 'https://example.org/', cookieStoreId: 'firefox-private', incognito: true };
 const route = () => decideRoute(page, state);
 const open = () => { windows.push({ id: 2, incognito: true }); return connection.startPrivate(); };
@@ -134,6 +135,13 @@ const proxy = { type: 'http', host: '127.0.0.1', port: 3128 };
   daemon.down = true;
   assert.equal((await connection.setBridges({ mode: 'snowflake' })).reason, 'daemon');
   assert.equal(state.torBridges.mode, 'own');
+  // The switch for bridges leaves the choice alone, and Tor starts again without them.
+  bridgesOn = false;
+  daemon.calls.length = 0;
+  await connection.restartTor();
+  assert.deepEqual([daemon.calls[0], state.torBridges.mode, connection.get('private').bridges], ['tor_stop', 'own', false]);
+  bridgesOn = true;
+  assert.equal(connection.get('private').bridges, true);
   assert.equal((await connection.setBridges({ mode: 'off' })).ok, true, 'they can always be turned off');
   daemon.down = false;
 

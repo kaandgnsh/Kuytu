@@ -10,15 +10,6 @@ app_id="${4:-kuytu}"
 
 install -d "$dest/lib/kuytu" "$dest/bin" "$dest/share/applications" "$dest/lib/mozilla/native-messaging-hosts"
 cp -r "$bundle/app" "$bundle/runtime" "$dest/lib/kuytu/"
-# The installed tree is read-only, so the strict profile gets its own policies here.
-strict="$dest/lib/kuytu/app-strict"
-install -d "$strict"
-for item in "$dest"/lib/kuytu/app/* "$dest"/lib/kuytu/app/.[!.]*; do
-  [[ ! -e "$item" ]] || ln -s "../app/${item##*/}" "$strict/${item##*/}"
-done
-rm -f "$strict"/{firefox,kuytu,distribution}
-cp "$dest"/lib/kuytu/app/{firefox,kuytu} "$strict/"
-install -D -m 644 "$bundle/runtime/gecko/distribution/policies-strict.json" "$strict/distribution/policies.json"
 install -m 755 "$bundle/launcher.sh" "$dest/lib/kuytu/kuytu"
 # The package manager updates this copy; the built-in updater must not.
 rm -f "$dest/lib/kuytu/runtime/scripts/kuytu_update.py"

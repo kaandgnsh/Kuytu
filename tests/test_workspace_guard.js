@@ -45,8 +45,14 @@ const settle = () => new Promise(resolve => { setImmediate(resolve); });
       setCustomWindowValue: (window, _key, value) => { window.workspace = JSON.parse(value); },
     },
   };
+  let locks = true;
+  let locksChanged;
   globalThis.Services = {
-    prefs: { getStringPref: () => pref, setStringPref: (_name, value) => { pref = value; } },
+    prefs: {
+      getStringPref: () => pref, setStringPref: (_name, value) => { pref = value; },
+      getBoolPref: () => locks, setBoolPref: (_name, value) => { locks = value; locksChanged(); },
+      addObserver: (_name, listener) => { locksChanged = listener; },
+    },
     wm: { getEnumerator: () => windows },
   };
   globalThis.Ci = { nsIArray: class {}, nsIPropertyBag2: class { hasKey(name) { return name === "fromExternal"; } } };
@@ -123,6 +129,10 @@ const settle = () => new Promise(resolve => { setImmediate(resolve); });
   assert.deepEqual(gBrowser.getAllTabGroups().map(({ id }) => id), [2, 3]);
   assert.deepEqual(gBrowser.getAllDuplicateTabsToClose(), [tabs[0], tabs[2], tabs[3]]);
 
+  // The switch for all locks is no way around the password.
+  Services.prefs.setBoolPref("kuytu.workspaces.locks", false);
+  assert.deepEqual([locks, isLocked(tabs[1]), KuytuWorkspaceGuard.isAnyLocked()], [true, true, true]);
+
   // Whatever selects a locked tab: it does not stay in front.
   gBrowser.selectedTab = tabs[1];
   listeners.TabSelect({ target: tabs[1] });
@@ -133,6 +143,15 @@ const settle = () => new Promise(resolve => { setImmediate(resolve); });
   storageChanged({ kuytu_workspaces_unlocked: { newValue: { deserialize: () => ["diary"] } } });
   assert.equal(isLocked(tabs[1]), false);
   assert.equal(registered.includes("https://diary.example/"), true);
+  // With everything open the switch works, and turned on again it locks at once.
+  assert.equal(KuytuWorkspaceGuard.isAnyLocked(), false);
+  Services.prefs.setBoolPref("kuytu.workspaces.locks", false);
+  assert.equal(locks, false);
+  storageChanged({ kuytu_workspaces_unlocked: { newValue: [] } });
+  assert.deepEqual([isLocked(tabs[1]), KuytuWorkspaceGuard.isAnyLocked()], [false, false]);
+  Services.prefs.setBoolPref("kuytu.workspaces.locks", true);
+  assert.equal(isLocked(tabs[1]), true);
+  storageChanged({ kuytu_workspaces_unlocked: { newValue: ["diary"] } });
   Object.assign(tabs[1], { hidden: false });
   window.workspace = "diary";
   gBrowser.selectedTab = tabs[1];

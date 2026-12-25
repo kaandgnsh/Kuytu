@@ -19,7 +19,9 @@ const inTab = window.browsingContext.embedderElement !== browserWindow.SidebarCo
 const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
 const text = (tr, en) => (turkish ? tr : en);
 const byId = id => document.getElementById(id);
-const VIEWS = ["later", "feeds", "memory"];
+const ALL_VIEWS = ["later", "feeds", "memory"];
+// The other two can be switched off in about:kuytu.
+let VIEWS = [];
 
 if (!turkish) {
   document.documentElement.lang = "en";
@@ -88,17 +90,19 @@ function fill(list, nodes) {
 let view = "";
 
 function show(name) {
-  view = VIEWS.includes(name) ? name : "later";
+  VIEWS = ALL_VIEWS.filter(other => KuytuReading.isOn(other));
+  view = VIEWS.includes(name) ? name : VIEWS[0];
   KuytuReading.view = view;
-  for (const other of VIEWS) {
+  for (const other of ALL_VIEWS) {
     byId(other).hidden = other !== view;
+    byId(`tab-${other}`).hidden = !VIEWS.includes(other);
     byId(`tab-${other}`).setAttribute("aria-selected", other === view);
     byId(`tab-${other}`).tabIndex = other === view ? 0 : -1;
   }
   draw();
 }
 
-for (const name of VIEWS) byId(`tab-${name}`).addEventListener("click", () => show(name));
+for (const name of ALL_VIEWS) byId(`tab-${name}`).addEventListener("click", () => show(name));
 byId("tabs").addEventListener("keydown", event => {
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
   if (!step) return;
@@ -241,7 +245,7 @@ const REASONS = {
   local: text("Saklanmaz: bu bilgisayar ya da yerel ağ.", "Not kept: this computer or the local network."),
   blocked: text("Saklanmaz: hiç saklanmayan siteler listesinde.", "Not kept: it is on the list of sites that are never kept."),
   excluded: text("Saklanmaz: bu sayfayı sen çıkardın.", "Not kept: you excluded this page."),
-  mode: text("Bu kipte hafıza çalışmaz. Sıkı, pentest ve geçici profiller hiçbir şey hatırlamaz.", "The memory does not work in this mode. The strict, pentest and temporary profiles remember nothing."),
+  mode: text("Hafıza burada çalışmaz: bu geçici profil kapanınca silinir.", "The memory does not work here: this temporary profile is deleted when you close it."),
   off: text("Hafıza kapalı.", "The memory is off."),
   "no-keyring": text("Hafıza kapalı kaldı: sistemin anahtarlığı (KWallet ya da GNOME Anahtarlık) açılamadı. Anahtarı güvenle saklayacak başka yer yok.", "The memory stays off: the keyring of the system (KWallet or GNOME Keyring) did not open. There is no other safe place for the key."),
   "wrong-key": text("Eski hafıza açılamıyor: anahtarlıktaki anahtar değişmiş. Yeniden başlamak eski sayfaları siler.", "The old memory does not open: the key in the keyring has changed. Starting again deletes the old pages."),
@@ -463,4 +467,5 @@ window.addEventListener("unload", () => {
   for (const topic of TOPICS) Services.obs.removeObserver(observer, topic);
   if (!inTab) gBrowser.removeProgressListener(pageListener);
 });
-show(inTab ? location.hash.slice(1) || "memory" : KuytuReading.view);
+view = inTab ? location.hash.slice(1) || "memory" : KuytuReading.view;
+KuytuReading.onSwitch(window, () => show(view));

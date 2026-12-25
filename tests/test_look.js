@@ -7,8 +7,7 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../gecko/app/KuytuLook.sys.mjs'), 'utf8')
   .replace(/^import .*$/gm, '');
 
-async function load(mode) {
-  const prefs = {};
+async function load(prefs = {}) {
   const shared = {};
   const file = { data: {}, saves: 0, ensureDataReady() {}, saveSoon() { this.saves += 1; } };
   Object.assign(globalThis, {
@@ -17,13 +16,11 @@ async function load(mode) {
     PrivateBrowsingUtils: { isBrowserPrivate: (browser) => browser.isPrivate },
     ChromeUtils: { registerWindowActor() {} },
     Services: {
-      env: { get: () => mode },
       obs: { addObserver: (listener) => { shared.end = listener; } },
       ppmm: { sharedData: { set: (_name, value) => { shared.value = structuredClone(value); }, flush() {} } },
       prefs: {
-        addObserver() {}, getStringPref: (name, value) => prefs[name] ?? value, setStringPref: (name, value) => { prefs[name] = value; },
+        addObserver() {}, getStringPref: (name, value) => prefs[name] ?? value, getBoolPref: (name, value) => prefs[name] ?? value, setStringPref: (name, value) => { prefs[name] = value; },
         setIntPref: (name, value) => { prefs[name] = value; }, clearUserPref: (name) => { delete prefs[name]; },
-        getDefaultBranch: () => ({ setBoolPref: (name, value) => { prefs[name] ??= value; } }),
       },
       wm: { getEnumerator: () => [] },
     },
@@ -34,9 +31,8 @@ async function load(mode) {
 const tab = (host, isPrivate = false) => ({ isPrivate, currentURI: { host, schemeIs: (name) => name === 'https' } });
 
 (async () => {
-  const { KuytuLook, file, prefs, shared } = await load('normal');
+  const { KuytuLook, file, prefs, shared } = await load();
   assert.equal(KuytuLook.mode, 'system');
-  assert.ok(!('kuytu.ui.translucent' in prefs));
   KuytuLook.mode = 'always';
   assert.equal(prefs['layout.css.prefers-color-scheme.content-override'], 0, 'pages with a dark theme show it');
   KuytuLook.mode = 'off';
@@ -63,12 +59,12 @@ const tab = (host, isPrivate = false) => ({ isPrivate, currentURI: { host, schem
   assert.deepEqual(KuytuLook.pack(), { 'c.example': { size: 1.5 } }, 'a backup brings only valid values');
   assert.deepEqual(shared.value.sites, KuytuLook.pack(), 'and they count at once');
 
-  const strict = await load('strict');
-  assert.equal(strict.KuytuLook.mode, 'off', 'dark pages change what a page can measure');
-  assert.equal(strict.prefs['kuytu.ui.translucent'], false);
+  // The preset of the strict mode.
+  const strict = await load({ 'kuytu.darkPages': 'off', 'kuytu.look.remember': false, 'privacy.resistFingerprinting': true });
+  assert.equal(strict.KuytuLook.mode, 'off');
   strict.KuytuLook.change(tab('a.example'), { speed: 2 });
   strict.KuytuLook.restore('c.example', { speed: 2 });
-  assert.equal(strict.KuytuLook.pack(), null, 'the strict profile keeps no list of sites');
+  assert.equal(strict.KuytuLook.pack(), null, 'no list of sites is kept');
   assert.equal(strict.file.saves, 0);
   assert.equal(strict.shared.value.accent, null);
   assert.deepEqual(strict.shared.value.sites, { 'a.example': { speed: 2 } });

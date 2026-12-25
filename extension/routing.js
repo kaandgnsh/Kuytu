@@ -46,7 +46,7 @@ const PROXY_PRESETS = Object.freeze({
 
 function defaultRoutingState() {
   return {
-    mode: 'normal', // 'normal' | 'strict' | 'pentest'
+    mode: 'normal', // 'normal', or 'pentest' while the security tools are on
     torHost: '127.0.0.1',
     torPort: 9050,
     torBridges: { mode: 'off', lines: '' }, // 'off' | 'snowflake' | 'own'; only for browsing, never for scans.

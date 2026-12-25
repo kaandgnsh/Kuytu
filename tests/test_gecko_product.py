@@ -40,7 +40,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("KUYTU", wordmark)
 
     def test_profile_is_separate_and_privacy_defaults_are_present(self):
-        prefs = self.read("gecko/profile/user.js")
+        prefs = self.read("gecko/branding/pref/kuytu.js")
         launcher = self.read("scripts/gecko-run.sh")
         self.assertIn('privacy.globalprivacycontrol.enabled", true', prefs)
         self.assertIn('privacy.donottrackheader.enabled", true', prefs)
@@ -63,17 +63,19 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn('normal) profile_dir="$config_root/profiles/default"', launcher)
         self.assertIn('strict) profile_dir="$config_root/profiles/strict"', launcher)
         self.assertIn('pentest) profile_dir="$config_root/profiles/pentest"', launcher)
-        self.assertIn('cat "$repo_root/gecko/profile/$mode.js" >> "$target"', launcher)
+        # The preset of a mode is applied once by the browser; the launcher must never set values again.
+        self.assertNotRegex(launcher, r"(>>?|install|cp)[^\n]*(user|prefs)\.js")
+        self.assertIn('kuytu_profile_move.py" "$profile_dir" "$mode"', launcher)
         self.assertIn('profiles/default/chrome', installer)
         self.assertIn('profiles/strict/chrome', installer)
         self.assertIn('profiles/pentest/chrome', installer)
         # Without this, sites get Turkish although the rest of the profile reports English.
-        self.assertIn('user_pref("intl.accept_languages", "en-US, en");', self.read("gecko/profile/strict.js"))
+        self.assertIn('"privacy.spoof_english": 2, "intl.accept_languages": "en-US, en"', self.read("gecko/app/KuytuFeatures.sys.mjs"))
 
     def test_static_profile_validator_checks_runtime_staging_contract(self):
         validator = self.read("scripts/verify-gecko-profile.py")
         self.assertIn("css_braces_are_balanced", validator)
-        self.assertIn("SearchSuggestEnabled", validator)
+        self.assertIn("browser.search.suggest.enabled", validator)
         self.assertIn("installation_mode", validator)
         self.assertIn("is staged by both development launcher and installer", validator)
 
@@ -83,7 +85,10 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertEqual(engines["Default"], "Google")
         names = {engine["Name"] for engine in engines["Add"]}
         self.assertEqual(names, {"DuckDuckGo (AI olmadan)", "Brave Search", "Startpage"})
-        self.assertFalse(policy["SearchSuggestEnabled"])
+        # Off by default, but no policy: it is a switch of the user.
+        self.assertNotIn("SearchSuggestEnabled", policy)
+        for name in ("browser.search.suggest.enabled", "browser.urlbar.suggest.searches"):
+            self.assertIn(f'pref("{name}", false);', self.read("gecko/branding/pref/kuytu.js"))
         extensions = policy["ExtensionSettings"]
         self.assertEqual(extensions["uBlock0@raymondhill.net"]["installation_mode"], "normal_installed")
         self.assertEqual(extensions["sponsorBlocker@ajay.app"]["installation_mode"], "normal_installed")
@@ -102,15 +107,12 @@ class GeckoProductScaffoldTests(unittest.TestCase):
 
     def test_glass_bar_can_be_switched_off_and_stays_readable(self):
         self.assertIn('pref("kuytu.ui.translucent", true);', self.read("gecko/branding/pref/kuytu.js"))
-        self.assertIn('if (strict) Services.prefs.getDefaultBranch("").setBoolPref("kuytu.ui.translucent", false);', self.read("gecko/app/KuytuLook.sys.mjs"))
         css = self.read("gecko/profile/chrome/userChrome.css")
         block = css.split('@media -moz-pref("kuytu.ui.translucent")', 1)[1]
         condition = block.split("{", 1)[0]
         for preference in ("prefers-reduced-transparency: reduce", "prefers-contrast: more", "forced-colors: active"):
             self.assertIn(f"(not ({preference}))", condition)
         self.assertIn(":root:not([privatebrowsingmode])", block)
-        for name in ("user.js", "strict.js"):
-            self.assertNotIn("kuytu.ui.translucent", self.read(f"gecko/profile/{name}"), "the choice of the user would be lost at the next start")
         # Tabs on the side are in <sidebar-main>, an element without an id.
         self.assertNotIn("#sidebar-main", css)
 
@@ -138,12 +140,12 @@ class GeckoProductScaffoldTests(unittest.TestCase):
                     low, high = sorted((luminance(below), luminance(color[scheme])))
                     self.assertGreaterEqual((high + 0.05) / (low + 0.05), 4.5, (layers, scheme, desktop))
 
-    def test_strict_policies_only_add_filter_lists(self):
-        normal = json.loads(self.read("gecko/distribution/policies.json"))["policies"]
-        strict = json.loads(self.read("gecko/distribution/policies-strict.json"))["policies"]
-        settings = strict.pop("3rdparty")["Extensions"]["uBlock0@raymondhill.net"]
-        self.assertEqual(strict, normal)
-        self.assertIn("fanboy-cookiemonster", settings["toOverwrite"]["filterLists"])
+    def test_all_modes_use_the_same_policies(self):
+        # A policy would replace the filter lists of the user at every start. The modes only switch lists.
+        policies = json.loads(self.read("gecko/distribution/policies.json"))["policies"]
+        self.assertNotIn("3rdparty", policies)
+        self.assertEqual([path.name for path in (ROOT / "gecko/distribution").glob("*.json")], ["policies.json"])
+        self.assertIn('lists: ["fanboy-cookiemonster", "ublock-cookies-easylist"]', self.read("gecko/app/KuytuFeatures.sys.mjs"))
 
     def test_kuytu_addons_become_builtin_once(self):
         spec = importlib.util.spec_from_file_location("prepare_addons", ROOT / "scripts/gecko-prepare-addons.py")
@@ -192,7 +194,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn('profiles/default/chrome', desktop)
         self.assertIn('profiles/strict/chrome', desktop)
         self.assertIn('profiles/pentest/chrome', desktop)
-        self.assertIn('gecko/profile/$profile.js', desktop)
+        self.assertIn('scripts/kuytu_profile_move.py', desktop)
 
     def test_uninstaller_preserves_user_profiles(self):
         uninstall = self.read("scripts/gecko-uninstall.sh")

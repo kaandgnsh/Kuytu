@@ -288,9 +288,10 @@ const pref = {
   get blocked() { return readBlockList(Services.prefs.getStringPref(`${PREF}blocked`, BLOCKED.join("\n"))); },
 };
 
-/** The strict, pentest and temporary profiles never remember anything. */
-function isNormalProfile() {
-  return Services.env.get("KUYTU_MODE") === "normal" && !/\/kuytu-private\.[^/]+\/?$/.test(Services.env.get("KUYTU_PROFILE"));
+/** A temporary profile never remembers anything, and neither does one that Kuytu did not start. */
+function isLastingProfile() {
+  const profile = Services.env.get("KUYTU_PROFILE");
+  return Boolean(profile) && !/\/kuytu-private\.[^/]+\/?$/.test(profile);
 }
 
 /** Whether a frame of the page asks for a password or a card. Throws when a frame does not answer. */
@@ -321,12 +322,12 @@ export const KuytuMemory = {
   unforgotten: new Set(),
 
   get enabled() {
-    return pref.enabled && isNormalProfile();
+    return pref.enabled && isLastingProfile();
   },
 
   get settings() {
     const { enabled, keepDays, maxMegabytes, embedModel, blocked } = pref;
-    return { enabled, keepDays, maxMegabytes, embedModel, blocked, usable: isNormalProfile() };
+    return { enabled, keepDays, maxMegabytes, embedModel, blocked, usable: isLastingProfile() };
   },
 
   async set({ keepDays, maxMegabytes, embedModel, blocked }) {
@@ -343,7 +344,7 @@ export const KuytuMemory = {
   /** Turn recording on or off. Throws a MemoryError when the keyring does not work. */
   async enable(on) {
     if (on) {
-      if (!isNormalProfile()) throw new MemoryError("mode");
+      if (!isLastingProfile()) throw new MemoryError("mode");
       await this.store.open();
     }
     Services.prefs.setBoolPref(`${PREF}enabled`, on);
@@ -351,7 +352,7 @@ export const KuytuMemory = {
 
   /** Why a page is never stored, or null. */
   async whyNot(browser, url) {
-    if (!isNormalProfile()) return "mode";
+    if (!isLastingProfile()) return "mode";
     if (!pref.enabled) return "off";
     if (!Services.prefs.getBoolPref("places.history.enabled", true)) return "history";
     const { displayHost, host } = Services.io.newURI(url);
