@@ -28,7 +28,10 @@
 
   const { KuytuTabPicker, KuytuSplitView } = window;
   const GROUP = text("Açık sekmelerden gr&up oluştur…", "Group &from open tabs…");
-  const SPLIT = text("Açık sekmeleri yan yana &aç…", "Open tabs s&ide by side…");
+  const SPLIT = text("Açık sekmeler&i yan yana aç…", "Open tabs s&ide by side…");
+
+  const OPEN_IN_GROUP = text("G&rupta aç", "Open in &group");
+  const NEW_GROUP = text("&Yeni grup", "&New group");
 
   const canGroup = () => gBrowser._tabGroupsEnabled;
   const canSplit = () => Services.prefs.getBoolPref("browser.tabs.splitView.enabled", false);
@@ -103,7 +106,7 @@
       group.disabled = split.disabled = !enough;
       setLabel(group, chosen.length > 1 ? text("Seçili sekmelerden gr&up oluştur", "Group the &selected tabs") : GROUP);
       setLabel(split, splitsAtOnce(chosen)
-        ? text("Seçili sekmeleri yan yana &aç", "Open the selected tabs s&ide by side") : SPLIT);
+        ? text("Seçili sekmeler&i yan yana aç", "Open the selected tabs s&ide by side") : SPLIT);
     },
   };
 
@@ -120,7 +123,7 @@
   };
 
   const addBookmarkGroups = () => {
-    const menu = element("menu", "placesContext_kuytu-group", text("G&rupta aç", "Open in &group"));
+    const menu = element("menu", "placesContext_kuytu-group", OPEN_IN_GROUP);
     menu.setAttribute("selection-type", "single");
     menu.setAttribute("node-type", "link");
     const popup = document.createXULElement("menupopup");
@@ -129,7 +132,7 @@
     popup.addEventListener("popupshowing", () => {
       const groups = canGroup() ? gBrowser.getAllTabGroups({ sortByLastSeenActive: true }).filter(isSeen) : [];
       popup.replaceChildren(
-        element("menuitem", "", text("&Yeni grup", "&New group")),
+        element("menuitem", "", NEW_GROUP),
         ...(groups.length ? [document.createXULElement("menuseparator")] : []),
         ...groups.map(group => TabContextMenu._createTabGroupMenuItem(group, false))
       );
@@ -161,7 +164,7 @@
     const apply = () => {
       for (const { node, words, isText } of changed) {
         if (isText) node.textContent = words.label;
-        else for (const name of ["label", "accesskey"]) node.setAttribute(name, words[name]);
+        else for (const name of ["label", "accesskey"]) if (node.getAttribute(name) !== words[name]) node.setAttribute(name, words[name]);
       }
     };
     apply();
@@ -202,8 +205,11 @@
     return filled;
   };
 
-  /** The groups in the submenu of the add-on get their colors. */
-  const colorGroups = menu => {
+  /** The groups in the submenu of the add-on get their colors. The add-on has its own language setting. */
+  const dressGroups = menu => {
+    setLabel(menu, OPEN_IN_GROUP);
+    const fresh = menu.querySelector(`#${LINK_GROUP}-new`);
+    if (fresh) setLabel(fresh, NEW_GROUP);
     const { global } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs").ExtensionParent.apiManager;
     for (const group of gBrowser.getAllTabGroups()) {
       const item = menu.querySelector(`#${CSS.escape(`${LINK_GROUP}-${global.getExtTabGroupIdForInternalTabGroupId(group.id)}`)}`);
@@ -235,11 +241,11 @@
     const layout = LAYOUTS[menu.id];
     if (layout.only && byId(layout.only).hidden) return;
     const children = [...menu.children];
-    const more = element("menu", MORE, text("Diğ&er", "Mor&e"));
+    const more = element("menu", MORE, text("Di&ğer", "Mor&e"));
     more.append(document.createXULElement("menupopup"));
     const lifted = menu.id === "contentAreaContextMenu" ? byId(LINK_GROUP) : null;
     const home = lifted?.parentNode;
-    if (lifted) colorGroups(lifted);
+    if (lifted) dressGroups(lifted);
     const nodes = [...children, more, ...(lifted && home !== menu ? [lifted] : [])];
     const { first, more: rest, gone } = plan(nodes, layout, demoted[menu.id]?.());
     // A class and not "hidden": Firefox shows some of them again while the menu is open.

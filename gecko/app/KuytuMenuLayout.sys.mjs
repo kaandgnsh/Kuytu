@@ -11,7 +11,7 @@ export const MORE = "kuytu-more";
 export const LINK_GROUP = "kuytu_kuytu_local-menuitem-_kuytu-tab-group";
 
 /* first: the groups of the first level. more: the groups of the submenu "More".
- * gone: services of Mozilla. */
+ * gone: services of Mozilla, and the "Share" of Firefox, which Kuytu replaces with its own. */
 export const LAYOUTS = {
   contentAreaContextMenu: {
     first: [
@@ -69,7 +69,7 @@ export const LAYOUTS = {
       ["context_bookmarkTab", "context_bookmarkSelectedTabs", "context_addNote", "context_editNote", "context_askChat"],
       ["context_unloadTab", "context_moveTabOptions", "context_selectAllTabs", "context_closeDuplicateTabs"],
     ],
-    gone: ["context_sendTabToDevice", "context_shareSelectedTabs"],
+    gone: ["context_sendTabToDevice", "context_shareSelectedTabs", "share-tab-url-item"],
   },
   "toolbar-context-menu": {
     // The same menu serves every button of the toolbars. Only the empty tab bar shows this entry.
@@ -109,7 +109,9 @@ export const LAYOUTS = {
   },
 };
 
-const keyOf = node => node.id || (node.classList.contains("spell-suggestion") ? "spell-suggestion" : "");
+/* These entries have a class and no id. */
+const CLASSES = ["spell-suggestion", "share-tab-url-item"];
+const keyOf = node => node.id || CLASSES.find(name => node.classList.contains(name)) || "";
 
 /**
  * Sorts the entries of a menu.
@@ -145,6 +147,13 @@ const WORDS = {
   "main-context-menu-copy-clean-link": ["&Takip kodu olmadan kopyala", "Copy without trac&kers"],
   "main-context-menu-save-link": ["Bağlantıyı kay&det…", "&Save link…"],
   "main-context-menu-bookmark-link-2": ["Yer i&mlerine ekle…", "&Bookmark link…"],
+  "main-context-menu-preview-link": ["Bağlantıyı ö&n izle", "Pre&view link"],
+  "main-context-menu-copy-email": ["E-posta adresini kop&yala", "Copy email &address"],
+  "main-context-menu-copy-phone": ["Telefon numarasını kop&yala", "Copy phone &number"],
+  "main-context-menu-media-video-fullscreen": ["&Tam ekran", "&Full screen"],
+  "main-context-menu-media-video-leave-fullscreen": ["&Tam ekrandan çık", "Exit &full screen"],
+  "main-context-menu-media-hide-controls": ["&Düğmeleri gizle", "Hide &controls"],
+  "main-context-menu-media-show-controls": ["&Düğmeleri göster", "Show &controls"],
   "main-context-menu-media-watch-pip": ["Kü&çük pencerede izle", "Watch in a small &window"],
   "main-context-menu-image-reload": ["Resmi &yenile", "&Reload image"],
   "main-context-menu-image-view-new-tab": ["Resmi yeni sekmede &aç", "Open image in &new tab"],
@@ -152,6 +161,12 @@ const WORDS = {
   "main-context-menu-image-copy-link": ["Resim adresini kopya&la", "Copy image a&ddress"],
   "main-context-menu-image-save-as": ["Resm&i kaydet…", "Sa&ve image…"],
   "main-context-menu-image-set-image-as-background": ["&Masaüstü arka planı yap…", "Set as desktop &background…"],
+  "main-context-menu-image-copy-text": ["Resimdeki &metni kopyala", "Copy te&xt from image"],
+  "main-context-menu-image-info": ["Resim &bilgileri", "Image &info"],
+  "main-context-menu-image-desc": ["Resmin &açıklaması", "Image &description"],
+  "main-context-menu-image-email": ["Resmi &e-posta ile gönder…", "&Email image…"],
+  "main-context-menu-video-email": ["Videoyu &e-posta ile gönder…", "&Email video…"],
+  "main-context-menu-audio-email": ["Sesi &e-posta ile gönder…", "&Email audio…"],
   "main-context-menu-video-view-new-tab": ["&Videoyu yeni sekmede aç", "Open &video in new tab"],
   "main-context-menu-video-copy-link": ["Video adresini kopya&la", "Copy video a&ddress"],
   "main-context-menu-video-save-as": ["V&ideoyu kaydet…", "Sa&ve video…"],
@@ -159,6 +174,24 @@ const WORDS = {
   "main-context-menu-audio-copy-link": ["Ses adresini kopya&la", "Copy audio a&ddress"],
   "main-context-menu-audio-save-as": ["Ses&i kaydet…", "Sa&ve audio…"],
   "main-context-menu-page-save": ["Sayfayı kay&det…", "&Save page…"],
+  "main-context-menu-suggest-strong-password": ["Güçlü pa&rola öner…", "Su&ggest a strong password…"],
+  "main-context-menu-manage-passwords": ["&Parolaları yönet", "&Manage passwords"],
+  "main-context-menu-reveal-password": ["Parolayı g&öster", "Sho&w password"],
+  "main-context-menu-translate-selection": ["Seçimi çe&vir…", "Tra&nslate selection…"],
+  "main-context-menu-print-selection-2": ["Seçimi ya&zdır…", "Pr&int selection…"],
+  "main-context-menu-add-engine": ["Arama &motoru ekle", "Add search &engine"],
+  "main-context-menu-take-screenshot": ["&Ekran görüntüsü al", "&Take screenshot"],
+  "main-context-menu-inspect-a11y-properties": ["Erişile&bilirliği incele", "Inspect &accessibility"],
+  "genai-menu-no-provider-2": ["Yapay ze&kâya sor", "As&k AI"],
+  "genai-menu-ask-generic-2": ["Yapay ze&kâya sor", "As&k AI"],
+  "text-action-select-all": ["T&ümünü seç", "Select &all"],
+  "text-action-copy-link-to-highlight": ["Seçime giden bağ&lantıyı kopyala", "Copy &link to selection"],
+  "text-action-copy-clean-link-to-highlight": ["Aynısını &takip kodu olmadan kopyala", "Copy it without t&rackers"],
+  "text-action-remove-highlight": ["V&urgulamayı kaldır", "Remove &highlight"],
+  "text-action-spell-check-toggle": ["&Yazımı denetle", "&Check spelling"],
+  "text-action-spell-add-to-dictionary": ["Sözlüğ&e ekle", "Add to dicti&onary"],
+  "text-action-spell-undo-add-to-dictionary": ["Sözlüğ&e eklemeyi geri al", "Take back from dicti&onary"],
+  "text-action-spell-add-dictionaries": ["Sözl&ük ekle…", "Add d&ictionaries…"],
   "text-action-paste-no-formatting": ["Düz &metin olarak yapıştır", "Paste as plain te&xt"],
   "main-context-menu-view-page-source": ["Sayfanın kayna&ğı", "Page &source"],
   "main-context-menu-view-selection-source": ["Seçimin kayna&ğı", "&Source of the selection"],
@@ -187,8 +220,8 @@ const WORDS = {
   "unpin-tab": ["Sabi&tlemeyi kaldır", "Un&pin"],
   "pin-selected-tabs": ["Sabi&tle", "&Pin"],
   "unpin-selected-tabs": ["Sabi&tlemeyi kaldır", "Un&pin"],
-  "duplicate-tab": ["Çoğ&alt", "&Duplicate"],
-  "duplicate-tabs": ["Çoğ&alt", "&Duplicate"],
+  "duplicate-tab": ["Ç&oğalt", "&Duplicate"],
+  "duplicate-tabs": ["Ç&oğalt", "&Duplicate"],
   "tab-context-open-in-new-container-tab": ["Ko&nteynerde aç", "&Open in container"],
   "tab-context-bookmark-tab": ["Yer i&mlerine ekle…", "&Bookmark…"],
   "bookmark-selected-tabs": ["Yer i&mlerine ekle…", "&Bookmark…"],
@@ -197,7 +230,7 @@ const WORDS = {
   "select-all-tabs": ["Tüm sekmeleri &seç", "&Select all tabs"],
   "tab-context-close-duplicate-tabs": ["&Yinelenen sekmeleri kapat", "Close duplicate &tabs"],
   "tab-context-close-n-tabs": ["&Kapat", "&Close", "{n} sekmeyi &kapat", "&Close {n} tabs"],
-  "tab-context-close-multiple-tabs": ["Ö&tekileri kapat", "Close ot&hers"],
+  "tab-context-close-multiple-tabs": ["&Ötekileri kapat", "Close ot&hers"],
   "close-tabs-to-the-start": ["S&oldakiler", "To the &left"],
   "close-tabs-to-the-end": ["S&ağdakiler", "To the &right"],
   "close-tabs-to-the-start-vertical": ["Ü&sttekiler", "&Above"],
@@ -205,6 +238,10 @@ const WORDS = {
   "close-other-tabs": ["Öteki sek&melerin hepsi", "All &other tabs"],
   "tab-context-reopen-closed-tabs": ["Kapatılan sekmeyi geri a&ç", "Reopen closed &tab", "Kapatılan sekmeleri geri a&ç", "Reopen closed &tabs"],
 
+  "tab-context-add-note": ["&Not ekle", "&Add note"],
+
+  "toolbar-context-menu-new-tab": ["&Yeni sekme", "&New tab"],
+  "toolbar-context-menu-view-customize-toolbar-2": ["Araç çubuğunu &düzenle…", "&Customize the toolbar…"],
   "toolbar-context-menu-reload-selected-tab": ["Sekmeyi yeni&le", "&Reload tab"],
   "toolbar-context-menu-reload-selected-tabs": ["Seçili sekmeleri yeni&le", "&Reload selected tabs"],
   "toolbar-context-menu-bookmark-selected-tab": ["Sekmeyi yer i&mlerine ekle…", "&Bookmark tab…"],
@@ -228,6 +265,14 @@ const WORDS = {
   "places-delete-page": ["Ge&çmişten sil", "&Delete from history"],
   "places-add-bookmark": ["&Yer imi ekle…", "Add &bookmark…"],
   "places-add-folder-contextmenu": ["Klasö&r ekle…", "Add &folder…"],
+
+  "places-untag-bookmark": ["&Etiketi kaldır", "Remove ta&g"],
+  "places-show-in-folder": ["&Klasörde göster", "Show in &folder"],
+  "places-add-separator": ["&Ayraç ekle", "Add &separator"],
+  "places-sortby-name": ["Ada göre sı&rala", "So&rt by name"],
+  "places-forget-domain-data": ["Bu siteyi &unut…", "Forget this s&ite…"],
+  "places-create-bookmark": ["Yer i&mlerine ekle…", "Boo&kmark…"],
+  "places-manage-bookmarks": ["Yer imlerini yö&net", "&Manage bookmarks"],
 
   "tab-group-editor-title-edit": ["Sekme grubu", "Tab group"],
   "tab-group-editor-action-save": ["Kaydet ve kapat", "Save and close"],

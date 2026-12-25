@@ -2,8 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* Menus */
-menupopup {
+/* Menus. The list of a <select> keeps the colors of its page. */
+:is(menupopup:not(#ContentSelectDropdown > menupopup), .tab-group-editor-panel) {
   --panel-background-color: light-dark(#ffffff, #242427) !important;
   --panel-text-color: light-dark(#1c1c1e, #ededef) !important;
   --panel-border-color: light-dark(#d5d5d9, #3a3a3e) !important;
@@ -13,7 +13,7 @@ menupopup {
   --menuitem-border-radius: 7px !important;
   --menuitem-padding: 5px 10px !important;
 }
-menupopup > :is(menu, menuitem) {
+menupopup:not(#ContentSelectDropdown > menupopup) > :is(menu, menuitem) {
   &[_moz-menuactive]:not([disabled]) {
     background-color: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 10%)) !important;
     color: inherit !important;
@@ -26,10 +26,6 @@ menupopup > .kuytu-gone { display: none !important; }
 /* The panel with the open tabs */
 #kuytu-tab-picker {
   --panel-width: 27em;
-  --panel-background-color: light-dark(#ffffff, #242427);
-  --panel-text-color: light-dark(#1c1c1e, #ededef);
-  --panel-border-color: light-dark(#d5d5d9, #3a3a3e);
-  --panel-border-radius: 14px;
   --kuytu-picker-muted: light-dark(#5c5c63, #a6a6ad);
   --kuytu-picker-line: light-dark(#d5d5d9, #45454a);
   --kuytu-picker-hover: light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 8%));
@@ -90,5 +86,5 @@ menupopup > .kuytu-gone { display: none !important; }
     &.primary:hover { background: light-dark(#46464c, #ffffff); }
     &:disabled { opacity: .5; }
   }
-  :is(button, input):focus-visible { outline: 2px solid AccentColor; outline-offset: 1px; }
+  :is(button, input:not([type="checkbox"])):focus-visible { outline: 2px solid AccentColor; outline-offset: 1px; }
 }
