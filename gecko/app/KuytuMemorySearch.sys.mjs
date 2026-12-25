@@ -220,18 +220,18 @@ export function joinRanks(byWords, byMeaning, range = null) {
 }
 
 /** Search `pages`: [{ page, score, passage }]. `vector` belongs to the question and is optional. */
-export async function search(pages, question, { vector = null, now = Date.now(), limit = 30, pause } = {}) {
+export async function search(pages, question, { vector = null, now = Date.now(), limit = 30, size = PASSAGE, pause } = {}) {
   const asked = readQuestion(question, now);
   const { words, range } = asked;
   // "What did I read yesterday?" names only a time.
   if (!words.length && range) {
     return pages.filter(page => inRange(page, range)).sort((a, b) => b.time - a.time).slice(0, limit)
-      .map(page => ({ page, score: 0, passage: cut(page.text, 0, PASSAGE) }));
+      .map(page => ({ page, score: 0, passage: cut(page.text, 0, size) }));
   }
   const rows = joinRanks(await rankByWords(pages, asked, pause), vector ? await rankByMeaning(pages, vector, pause) : [], range);
   return rows.slice(0, limit).map(({ page, score, part }) => {
-    const passage = bestPassage(page, words);
+    const passage = bestPassage(page, words, size);
     // Without a common word the closest part of the page is the reason why it is here.
-    return { page, score, passage: passage.marks.length || part === undefined ? passage : cut(page.text, chunks(page.text)[part]?.start ?? 0, PASSAGE) };
+    return { page, score, passage: passage.marks.length || part === undefined ? passage : cut(page.text, chunks(page.text)[part]?.start ?? 0, size) };
   });
 }

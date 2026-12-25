@@ -71,6 +71,14 @@ const { loadModule } = require("./helpers/load_module.js");
   assert.deepEqual((await rankByMeaning(pages, smallVector([1, 0.1]))).map(row => [row.page.title, row.part]), [["Mercimek çorbası tarifi", 1]]);
   assert.deepEqual(await titles("sıcak başlangıç yemeği", { vector: smallVector([1, 0]) }), ["Mercimek çorbası tarifi"]);
 
+  // The model gets a longer passage than the list shows.
+  const lengthy = prepare({ url: "https://a.example/long", title: "Köprü", text: "köprü " + "başka bir söz ".repeat(300), time: now });
+  for (const question of ["köprü", "bugün"]) {
+    const [short] = await search([lengthy], question, { now });
+    const [wide] = await search([lengthy], question, { now, size: 1200 });
+    assert.ok(short.passage.text.length < 330 && wide.passage.text.length >= 1190, question);
+  }
+
   // Hostile text: thousands of hits do not make a search slow.
   const big = prepare({ url: "https://a.example/big", title: "ağ", text: "ağ ".repeat(33000), time: now });
   const begin = Date.now();
