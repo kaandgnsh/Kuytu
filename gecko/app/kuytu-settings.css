@@ -68,7 +68,7 @@ input[role="switch"]::before {
   background: var(--control); transition: translate 150ms;
 }
 input[role="switch"]:checked { border-color: AccentColor; background: AccentColor; }
-input[role="switch"]:checked::before { translate: 16px; background: AccentColorText; }
+input[role="switch"]:checked::before { translate: 16px; background: contrast-color(AccentColor); }
 
 :is(#held, #leaks) { margin: 0; padding: 0; list-style: none; }
 :is(#held, #leaks) > li { display: flex; align-items: center; gap: 8px; padding: 10px 16px; }

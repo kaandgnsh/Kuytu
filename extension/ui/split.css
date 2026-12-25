@@ -1,7 +1,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f5f5f6,#161617);--surface:light-dark(#ffffff,#1f1f21);--surface-2:light-dark(#ebebed,#2a2a2d);
 --border:light-dark(#d5d5d9,#3a3a3e);--text:light-dark(#1c1c1e,#ededef);--muted:light-dark(#5c5c63,#a6a6ad);
---accent:AccentColor;--accent-fg:AccentColorText;--accent-hover:color-mix(in oklab,AccentColor 88%,CanvasText);
+--accent:AccentColor;--accent-fg:contrast-color(AccentColor);--accent-hover:color-mix(in oklab,AccentColor 88%,CanvasText);
 --accent-soft:color-mix(in oklab,AccentColor 22%,var(--surface));--accent-text:color-mix(in oklab,AccentColor 55%,CanvasText);
 --danger:light-dark(#b3261e,#ff9a92);--danger-soft:light-dark(#f9dedc,#4d2a28);--warn:light-dark(#8a5a00,#c79a4b);--warn-soft:light-dark(#fbe8c8,#46371f)}
 :root{font-family:"Inter Variable",Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}

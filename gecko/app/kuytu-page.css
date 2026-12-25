@@ -14,7 +14,7 @@ body.page { display: block; max-width: 728px; margin-inline: auto; }
 }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .row > .actions { flex: none; max-width: 45%; }
-button.primary { border-color: AccentColor; background: AccentColor; color: AccentColorText; }
+button.primary { border-color: AccentColor; background: AccentColor; color: contrast-color(AccentColor); }
 button.primary:hover:not(:disabled) { background: color-mix(in srgb, AccentColor 88%, var(--text)); }
 .note { margin: 12px 0 0; color: var(--text); overflow-wrap: anywhere; }
 .note:empty { display: none; }

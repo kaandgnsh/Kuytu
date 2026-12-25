@@ -9,7 +9,7 @@
   --text: light-dark(#1c1c1e, #ededef);
   --muted: light-dark(#5c5c63, #a6a6ad);
   --accent: AccentColor;
-  --accent-fg: AccentColorText;
+  --accent-fg: contrast-color(AccentColor);
   --danger: light-dark(#b3261e, #ff9a92);
   --glass: none;
   font: 14px/1.5 "Inter Variable", Inter, system-ui, sans-serif;

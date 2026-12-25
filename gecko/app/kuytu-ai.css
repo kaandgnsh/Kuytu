@@ -26,7 +26,7 @@ button, select, input[type="text"], textarea {
 }
 button { flex: none; }
 button:hover:not(:disabled) { background-color: color-mix(in srgb, var(--text) 8%, var(--surface-2)); }
-button.primary, button.primary:hover:not(:disabled) { border-color: transparent; background-color: AccentColor; color: AccentColorText; }
+button.primary, button.primary:hover:not(:disabled) { border-color: transparent; background-color: AccentColor; color: contrast-color(AccentColor); }
 button:disabled { opacity: .55; }
 :focus-visible { outline: 2px solid AccentColor; outline-offset: 1px; }
 button.icon, [role="tab"] { display: grid; place-items: center; width: 32px; padding: 0; border-color: transparent; background-color: transparent; }

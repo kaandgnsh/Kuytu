@@ -125,8 +125,8 @@ export class KuytuKeysChild extends Base {
       const badge = this.document.createElement("span");
       badge.textContent = labels[index].toUpperCase();
       style(badge, {
-        position: "fixed", left: `${target.left}px`, top: `${target.top}px`, padding: "0 4px", border: "1px solid AccentColorText", "border-radius": "4px",
-        background: "AccentColor", color: "AccentColorText", font: "700 12px/16px system-ui, sans-serif", "letter-spacing": ".5px", "pointer-events": "none", "z-index": "2147483647",
+        position: "fixed", left: `${target.left}px`, top: `${target.top}px`, padding: "0 4px", border: "1px solid contrast-color(AccentColor)", "border-radius": "4px",
+        background: "AccentColor", color: "contrast-color(AccentColor)", font: "700 12px/16px system-ui, sans-serif", "letter-spacing": ".5px", "pointer-events": "none", "z-index": "2147483647",
       });
       overlay.root.append(badge);
       return { ...target, label: labels[index], badge };

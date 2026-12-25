@@ -79,6 +79,7 @@
 - On a site with a service worker, a tab with Tor loaded the page itself over the direct connection. Requests of service workers, shared workers and content scripts of add-ons now use the Tor of the tab that they work for.
 - A link opened in a new tab or window from a tab with Tor used the direct connection. The new tab now uses Tor as well, and its first request waits until this is known. The choice also stays with the tab after a restart; before, it could move to another tab.
 - “Open in a disposable container” used the direct connection for a link in a Tor or proxy tab. The new tab now keeps the connection of its page. The item also appears on the page itself.
+- The text on buttons in the accent color was hard to read with some wallpapers. It is now black or white, whichever is clearer.
 - The panel and the menu entries of Kuytu stayed Turkish in an English browser.
 - The new tab page stayed Turkish when Kuytu ran in English. Its Wikipedia search now uses the English Wikipedia in that case.
 - The label of a tab group stayed in the tab bar when its tabs were in another workspace.
