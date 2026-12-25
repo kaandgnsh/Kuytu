@@ -23,6 +23,7 @@ import job_report
 import local_model
 import result_files
 import tool_jobs
+import watch
 from client_jobs import INBOX, REPORTS, TEXTS, Job, Jobs, headline, long_text, safe_name, write_new
 from scope import host_in_scope
 
@@ -123,6 +124,7 @@ def home(daemon: KuytuDaemon, params: dict[str, Any]) -> dict[str, Any]:
         "evidence": job.rows("SELECT id, issue, at, file, sha256, url, title, outside FROM evidence ORDER BY at DESC LIMIT 60"),
         "log": job.rows("SELECT id, at, event, detail, minutes FROM log ORDER BY at DESC, id DESC LIMIT 80"),
         "reports": job.rows("SELECT id, at, kind, language, name FROM reports ORDER BY id DESC LIMIT 20"),
+        "watch": watch.view(job), "software": job.rows("SELECT name, version, GROUP_CONCAT(host, ', ') AS hosts FROM software GROUP BY name, version ORDER BY name LIMIT 200"),
         "news": news, "drafting": [number for (owner, number), state in drafting.items() if owner == record["id"] and state == ""],
     }
     return answer
@@ -315,5 +317,6 @@ COMMANDS = {
     "job_home": home, "job_save": save, "job_open": open_job, "job_archive": archive, "job_add_target": add_target, "job_match": match, "job_issue": issue_detail,
     "job_change": change, "job_note": note, "job_finding": finding, "job_work": work_line, "job_upload": upload, "job_request": save_request, "job_assign": assign,
     "job_report": report, "job_show": show, "job_draft": draft,
+    **watch.COMMANDS,
     "job_profile": lambda daemon, params: jobs_of(daemon).profile(), "job_profile_save": lambda daemon, params: jobs_of(daemon).save_profile(params),
 }

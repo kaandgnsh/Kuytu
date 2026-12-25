@@ -809,6 +809,7 @@ async function sleepIdleTabs() {
 
 browser.alarms.onAlarm.addListener((alarm) => {
   if (alarm && alarm.name === ENERGY_ALARM) void refreshEnergySaver();
+  if (alarm && alarm.name === KuytuJobs.WATCH_ALARM) void jobs.watch(connection.get('normal'), routingState.mode).catch((error) => console.error('the daily look did not start.', error));
   if (alarm && alarm.name === SLEEP_ALARM) void sleepIdleTabs().catch((error) => console.error('idle tabs were not unloaded.', error));
 });
 
@@ -1081,6 +1082,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return callDaemon(msg.cmd, msg.params || {}, SLOW_COMMANDS[msg.cmd]).then(async (reply) => {
         // The targets of the open job are the scope of the pentest mode.
         if (msg.cmd === 'job_home' && reply.ok && !reply.data.problem) await jobs.adopt(reply.data.open);
+        if (msg.cmd === 'watch_save' && reply.ok && reply.data.on) await browser.storage.local.set({ [KuytuJobs.WATCH_KEY]: true });
         return reply;
       });
     }
@@ -1140,6 +1142,7 @@ routingReady.then(async () => {
   try {
     await browser.alarms.create(ENERGY_ALARM, { periodInMinutes: 1 });
     await browser.alarms.create(SLEEP_ALARM, { periodInMinutes: 5 });
+    await browser.alarms.create(KuytuJobs.WATCH_ALARM, { delayInMinutes: 1, periodInMinutes: 10 });
     void refreshEnergySaver().catch((error) => {
       runtimeStats.nativeError = String(error && error.message ? error.message : error);
     });

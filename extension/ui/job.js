@@ -34,7 +34,7 @@ const JOB_TEXT = {
     evidenceTake: 'Bu sayfadan kanıt al', evidenceTaken: 'Kanıt alındı: {file}', evidenceOutside: 'Kanıt alındı, ama bu adres işin hedefleri arasında değil; rapora girmez.', evidenceNone: 'Henüz kanıt yok. Bir sayfadayken Alt+Shift+K ekran görüntüsünü adresi, UTC zamanı ve SHA-256 özetiyle saklar.', evidenceAttach: 'Bulguya bağla', evidenceLoose: 'Bulguya bağlı değil', evidenceFailed: 'Kanıt alınamadı: {error}',
     sectionEvidence: 'Kanıtlar', sectionFiles: 'Okunan dosyalar', sectionLog: 'Çalışma kaydı', sectionReports: 'Raporlar', sectionJob: 'İş bilgileri', sectionProfile: 'Raporda görünen bilgiler', sectionJobs: 'Diğer işler',
     logText: 'Yapılan iş', logMinutes: 'Dakika', logAdd: 'Satır ekle', logHint: 'Kuytu okunan dosyaları, kanıtları ve durum değişikliklerini kendi yazar. Terminalde ya da telefonda geçen süreyi elle ekle.',
-    log_created: 'İş açıldı', log_changed: 'İş bilgileri değişti', log_opened: 'İşe geçildi', log_archived: 'Arşive kaldırıldı', log_imported: '{tool}: {file}', log_attachment: 'Ek: {file}', log_evidence: 'Kanıt: {url}', log_note: 'Not yazıldı', log_finding: 'Elle bulgu eklendi', log_state: 'Durum: {state}', log_report: 'Rapor: {name}', log_hand: '{text}',
+    log_created: 'İş açıldı', log_changed: 'İş bilgileri değişti', log_opened: 'İşe geçildi', log_archived: 'Arşive kaldırıldı', log_imported: '{tool}: {file}', log_attachment: 'Ek: {file}', log_evidence: 'Kanıt: {url}', log_note: 'Not yazıldı', log_finding: 'Elle bulgu eklendi', log_state: 'Durum: {state}', log_report: 'Rapor: {name}', log_watched: 'Günlük izleme: {changes} değişiklik', log_hand: '{text}',
     jobArchive: 'Arşive kaldır', jobArchiveHint: 'Klasör ve veriler yerinde kalır; izin kaydı kapanır.', jobReopen: 'Aç',
     profileName: 'Ad ya da firma', profileTitle: 'Unvan', profileContact: 'İletişim (birkaç satır olabilir)', profileLogo: 'Logo (PNG, JPEG ya da WebP, en çok 350 KB)', profileLogoRemove: 'Logoyu kaldır', profileSaved: 'Rapor bilgileri kaydedildi.', profileLogoBig: 'Logo 350 KB’tan küçük olmalı.',
     siteOutside: 'Bu site “{client}” işinin hedefleri arasında değil.', siteAdd: 'İşe ekle', siteAdded: '{host} işin hedeflerine eklendi.', prepareKnown: '{host}, “{client}” işinin izinli hedefi. Trafik yakalama ve sertifika hazırlanır.',
@@ -68,7 +68,7 @@ const JOB_TEXT = {
     evidenceTake: 'Take evidence of this page', evidenceTaken: 'Evidence saved: {file}', evidenceOutside: 'Evidence saved, but this address is not a target of the job; it stays out of the report.', evidenceNone: 'No evidence yet. On a page, Alt+Shift+K keeps a screenshot with address, UTC time and SHA-256.', evidenceAttach: 'Attach to a finding', evidenceLoose: 'Not attached to a finding', evidenceFailed: 'Evidence could not be taken: {error}',
     sectionEvidence: 'Evidence', sectionFiles: 'Files that were read', sectionLog: 'Work log', sectionReports: 'Reports', sectionJob: 'Details of the job', sectionProfile: 'What the report shows about you', sectionJobs: 'Other jobs',
     logText: 'Work done', logMinutes: 'Minutes', logAdd: 'Add line', logHint: 'Kuytu writes down files, evidence and state changes by itself. Add the time in the terminal or on the phone by hand.',
-    log_created: 'Job opened', log_changed: 'Details changed', log_opened: 'Switched to this job', log_archived: 'Archived', log_imported: '{tool}: {file}', log_attachment: 'Attachment: {file}', log_evidence: 'Evidence: {url}', log_note: 'Note added', log_finding: 'Finding added by hand', log_state: 'State: {state}', log_report: 'Report: {name}', log_hand: '{text}',
+    log_created: 'Job opened', log_changed: 'Details changed', log_opened: 'Switched to this job', log_archived: 'Archived', log_imported: '{tool}: {file}', log_attachment: 'Attachment: {file}', log_evidence: 'Evidence: {url}', log_note: 'Note added', log_finding: 'Finding added by hand', log_state: 'State: {state}', log_report: 'Report: {name}', log_watched: 'Daily look: {changes} changes', log_hand: '{text}',
     jobArchive: 'Move to the archive', jobArchiveHint: 'The folder and its data stay; the permission record closes.', jobReopen: 'Open',
     profileName: 'Name or company', profileTitle: 'Title', profileContact: 'Contact (several lines are fine)', profileLogo: 'Logo (PNG, JPEG or WebP, at most 350 KB)', profileLogoRemove: 'Remove the logo', profileSaved: 'Report details saved.', profileLogoBig: 'The logo must be smaller than 350 KB.',
     siteOutside: 'This site is not a target of the job “{client}”.', siteAdd: 'Add to the job', siteAdded: '{host} is now a target of the job.', prepareKnown: '{host} is an allowed target of the job “{client}”. Capture and certificate are prepared.',
@@ -77,6 +77,7 @@ const JOB_TEXT = {
 };
 // These answers of the daemon are for the user; the code and the log stay English.
 const JOB_ERRORS = {
+  'Choose at least one target': 'En az bir hedef seç.', 'The permission of this job is not valid today': 'Bu işin izni bugün geçerli değil.', 'The time must look like 09:00': 'Saati 09:00 biçiminde yaz.',
   'The name of the client is needed': 'Müşterinin adını yaz.', 'Who gave the permission is needed': 'İzni veren kişiyi yaz.', 'At least one target is needed': 'En az bir hedef yaz.',
   'Start and end date are needed': 'Başlangıç ve bitiş tarihini seç.', 'The end date lies before the start date': 'Bitiş tarihi başlangıçtan önce olamaz.', 'The folder must be a full path': 'Klasörün tam yolunu yaz.',
   'A finding needs a title and an address': 'Bulgunun adını ve adresini yaz.', 'The file is larger than 50 MB': 'Dosya 50 MB’tan büyük.', 'This report does not exist any more': 'Bu rapor artık yerinde değil.',
@@ -198,6 +199,8 @@ function renderJob() {
   }
   $('job-inbox').textContent = open.inbox.replace(jobView.home, '~');
   if (toolsHome) renderOptions(); else void refreshInstall();
+  renderWatch();
+  void renderWeak();
 
   $('job-evidence-count').textContent = open.evidence.length || '';
   $('job-evidence-list').replaceChildren(...(open.evidence.length ? open.evidence.map(evidenceRow) : [make('p', 'privacy-note', t('evidenceNone'))]));
@@ -470,8 +473,8 @@ async function takeEvidence(issue) {
   await refreshJob();
 }
 
-function noteFinding({ url = '', text = '' } = {}) {
-  $('job-note-title').value = '';
+function noteFinding({ url = '', text = '', title = '' } = {}) {
+  $('job-note-title').value = title;
   $('job-note-url').value = url || siteTab?.url || '';
   $('job-note-text').value = text;
   $('job-note-severity').value = 'medium';

@@ -9,6 +9,8 @@
 (function (root) {
   const SCOPE_KEY = 'kuytu_job_scope';
   const SWITCH_KEY = 'kuytu_security_enabled';
+  const WATCH_KEY = 'kuytu_job_watch';
+  const WATCH_ALARM = 'kuytu-job-watch';
   // One message to the daemon holds less than 1 MiB. A multiple of 4 can be decoded alone.
   const PART = 640000;
 
@@ -80,11 +82,20 @@
       return mine;
     }
 
+    /** The daemon connects directly, so it may look only when normal windows do that too. */
+    async function watch({ route }, mode) {
+      if (!(await browser.storage.local.get(WATCH_KEY))[WATCH_KEY] || !await enabled()) return;
+      if (route.kind !== 'direct' || mode === 'strict') return;
+      if (!['none', 'system'].includes((await browser.proxy.settings.get({})).value.proxyType)) return;
+      const { on } = await ask('watch_tick', {});
+      if (!on) await browser.storage.local.set({ [WATCH_KEY]: false });
+    }
+
     browser.commands.onCommand.addListener((command) => { if (command === 'job-evidence') void shortcut(); });
-    return { adopt, evidence, openNote, takeNote, enabled };
+    return { adopt, evidence, openNote, takeNote, enabled, watch };
   }
 
-  const api = { create, SWITCH_KEY };
+  const api = { create, SWITCH_KEY, WATCH_KEY, WATCH_ALARM };
   root.KuytuJobs = api;
   if (typeof module !== 'undefined') module.exports = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

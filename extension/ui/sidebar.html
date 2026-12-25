@@ -12,6 +12,7 @@
   <script defer src="site.js"></script>
   <script defer src="job.js"></script>
   <script defer src="install.js"></script>
+  <script defer src="watch.js"></script>
   <script defer src="sidebar.js"></script>
 </head>
 <body class="workspace">
@@ -82,6 +83,11 @@
             <h2 data-i18n="waiting">Bekleyenler</h2>
             <div id="job-today-list"></div>
           </section>
+          <section id="watch-changes" class="panel" hidden>
+            <h2 data-i18n="watchChanges">Değişiklikler</h2>
+            <div id="watch-changes-list" class="site-list"></div>
+            <button id="watch-seen" class="small secondary" type="button" data-i18n="watchSeen">Gördüm</button>
+          </section>
           <section id="job-findings">
             <h2 class="site-title" data-i18n="findingsAll">Bulgular</h2>
             <div id="job-findings-list" class="entry-list" aria-live="polite"></div>
@@ -104,6 +110,22 @@
               <button class="small secondary" type="submit" data-i18n="logAdd">Satır ekle</button>
             </form>
             <div id="job-log-list" class="site-list"></div>
+          </details>
+          <details class="panel site-section">
+            <summary data-i18n="watchTitle">Günlük izleme</summary>
+            <p class="privacy-note" data-i18n="watchHint">Seçtiğin hedeflerin sertifika bitişine ve güvenlik başlıklarına günde bir kez bakar, yalnızca değişeni gösterir. Hedefe bu bilgisayardan doğrudan bağlanır; işin izin tarihleri dışında ve Tor ya da proxy açıkken çalışmaz.</p>
+            <form id="watch-form">
+              <div class="watch-row"><label><input id="watch-on" type="checkbox"><span data-i18n="watchOn">Her gün bak</span></label><label><span data-i18n="watchTime">Saat</span><input id="watch-time" type="time" required></label></div>
+              <div id="watch-hosts"></div>
+            </form>
+            <p class="privacy-note" data-i18n="watchPortsHint">Port denetimi yalnızca Pentest kipinde, Tarama sekmesindeki Nmap işiyle çalışır.</p>
+            <div class="finding-actions"><button id="watch-now" class="small secondary" type="button" data-i18n="watchNow">Şimdi bak</button><span id="watch-state" class="entry-meta" role="status"></span></div>
+          </details>
+          <details class="panel site-section">
+            <summary><span data-i18n="weakTitle">Zafiyet haberleri</span><span id="weak-count" class="count"></span></summary>
+            <p class="privacy-note" data-i18n="weakHint">Bu işte görülen yazılımları, saldırılarda kullanıldığı bilinen zafiyetlerin CISA listesiyle bu bilgisayarda karşılaştırır. Liste cisa.gov adresinden bütün olarak iner; iş hakkında hiçbir bilgi gönderilmez.</p>
+            <div class="finding-actions"><button id="weak-load" class="small secondary" type="button" data-i18n="weakLoad">Listeyi indir</button><span id="weak-age" class="entry-meta" role="status"></span></div>
+            <div id="weak-list" class="site-list"></div>
           </details>
           <details id="job-reports" class="panel site-section" hidden><summary data-i18n="sectionReports">Raporlar</summary><div id="job-reports-list" class="site-list"></div></details>
           <details id="job-profile" class="panel site-section">

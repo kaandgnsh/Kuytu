@@ -128,7 +128,7 @@ let certificateReady = false;
 let lastEngagementStatus = { active: false, reason: 'No authorization record loaded' };
 
 function t(key, values = {}) {
-  return (TEXT[language][key] || SITE_TEXT[language][key] || JOB_TEXT[language][key] || INSTALL_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+  return (TEXT[language][key] || SITE_TEXT[language][key] || JOB_TEXT[language][key] || INSTALL_TEXT[language][key] || WATCH_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
 }
 function showMessage(message, error = false) {
   $('message').textContent = message || '';
@@ -1120,6 +1120,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   startSitePanes();
   startJobPane();
   startInstallPane();
+  startWatchPane();
   await refreshAll();
   if (jobView?.open) setPane('job');
   void loadProfile().catch(console.error);
