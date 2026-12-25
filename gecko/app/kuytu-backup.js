@@ -17,6 +17,8 @@ const NAMES = {
   bookmarks: text("Yer imleri", "Bookmarks"),
   newtab: text("Ana ekran", "Home page"),
   tabs: text("Açık sekmeler", "Open tabs"),
+  reading: text("Okuma listesi ve akışlar", "Reading list and feeds"),
+  apps: text("Site uygulamaları", "Site apps"),
   logins: text("Kayıtlı parolalar", "Saved passwords"),
 };
 const FILE_PROBLEMS = {
@@ -86,11 +88,13 @@ byId("backup-form").addEventListener("submit", event => {
     });
     if (!path) return;
     say("backup-status", text("Yedek hazırlanıyor…", "Making the backup…"));
-    const file = await KuytuBackup.create(password, { logins });
+    const { text: file, locked } = await KuytuBackup.create(password, { logins });
     await IOUtils.writeUTF8(path, file, { tmpPath: `${path}.tmp` });
     await IOUtils.setPermissions(path, 0o600).catch(() => {});  // Not on every USB stick.
     byId("backup-form").reset();
-    say("backup-status", text(`Yedek kaydedildi: ${path}`, `The backup was saved: ${path}`));
+    say("backup-status", text(`Yedek kaydedildi: ${path}`, `The backup was saved: ${path}`) + (locked
+      ? text(` · Kilitli çalışma alanlarındaki ${locked} sekme eklenmedi; istersen kilidi açıp yeniden yedek al.`,
+        ` · ${locked} tabs of locked workspaces are not in it; unlock them and save again if you want them.`) : ""));
   }).catch(error => {
     console.error(error);
     say("backup-status", text("Yedek alınamadı. Klasöre yazılabildiğini ve Kuytu eklentilerinin açık olduğunu denetle.",
@@ -112,7 +116,7 @@ function setPlan(next) {
 }
 
 function partRow(part) {
-  const { total, added, changed } = plan.parts[part];
+  const { total, added, changed, impossible } = plan.parts[part];
   const row = document.createElement("div");
   row.className = "row";
   const about = document.createElement("div");
@@ -127,7 +131,8 @@ function partRow(part) {
   const work = part === "logins" || added.length + changed.length > 0;
   const summary = part === "logins"
     ? text(`${total} parola; sende olmayanlar eklenir`, `${total} passwords; the ones that you do not have are added`)
-    : !work ? text(`${total} öğe, hepsi sende var`, `${total} items, you have all of them`)
+    : impossible ? text(`${total} uygulama; bu profile site uygulaması kurulamaz`, `${total} apps; this profile cannot have site apps`)
+      : !work ? text(`${total} öğe, hepsi sende var`, `${total} items, you have all of them`)
       : [text(`${total} öğe`, `${total} items`),
         added.length && text(`${added.length} eklenecek`, `${added.length} will be added`),
         changed.length && text(`${changed.length} değişecek`, `${changed.length} will change`)].filter(Boolean).join(", ");

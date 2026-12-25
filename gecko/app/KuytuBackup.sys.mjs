@@ -9,10 +9,15 @@ import { ContextualIdentityService } from "resource://gre/modules/ContextualIden
 import { LoginHelper } from "resource://gre/modules/LoginHelper.sys.mjs";
 import { SessionStore } from "resource:///modules/sessionstore/SessionStore.sys.mjs";
 import { TabStateFlusher } from "resource:///modules/sessionstore/TabStateFlusher.sys.mjs";
+import { KuytuApps } from "chrome://browser/content/kuytu-apps.sys.mjs";
+import { ContainerFolders } from "chrome://browser/content/kuytu-container-folders.sys.mjs";
+import { KuytuFeeds } from "chrome://browser/content/kuytu-feeds.sys.mjs";
+import { KuytuReadLater } from "chrome://browser/content/kuytu-read-later.sys.mjs";
 import { VaultError, deriveKey, seal, unseal } from "chrome://browser/content/kuytu-vault.sys.mjs";
 import { kindOf, pair, rename, stable } from "chrome://browser/content/kuytu-merge.sys.mjs";
 import { NewTabSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
 import { readItems, withoutLogin, writeItems } from "chrome://browser/content/kuytu-items.sys.mjs";
+import { KuytuWorkspaceGuard, isLockedId } from "chrome://browser/content/kuytu-workspace-guard.sys.mjs";
 
 const KIND = "backup";
 const MAX_FILE = 256 * 1024 * 1024;
@@ -21,27 +26,41 @@ const ADDON = "kuytu@kuytu.local";
 // Where the add-on notes the workspace of a tab and of a window (extension/workspace_tabs.js).
 const TAB_WORKSPACE = `extension:${ADDON}:kuytu_workspace`;
 const WINDOW_WORKSPACE = `extension:${ADDON}:kuytu_active_workspace`;
-export const PARTS = ["settings", "workspaces", "containers", "bookmarks", "newtab", "tabs", "logins"];
-const PART_OF = { pref: "settings", addon: "settings", workspace: "workspaces", container: "containers", site: "containers", bookmark: "bookmarks", order: "bookmarks", newtab: "newtab" };
+// KuytuApps marks the window of an installed site.
+const APP_WINDOW = `extension:${ADDON}:kuytu_app`;
+export const PARTS = ["settings", "workspaces", "containers", "bookmarks", "newtab", "tabs", "reading", "apps", "logins"];
+const PART_OF = { pref: "settings", filter: "settings", addon: "settings", workspace: "workspaces", container: "containers", site: "containers", bookmark: "bookmarks", order: "bookmarks", newtab: "newtab" };
 
 const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const isWeb = url => typeof url === "string" && /^https?:\/\//.test(url) && URL.canParse(url);
+
+const containerId = userContextId => `container:firefox-container-${userContextId}`;
+
+/** The number of a container for the engine. Throws when it does not exist: outside of its
+ * container a page would use another login and another connection. */
+function contextOf(container) {
+  if (!container) return 0;
+  const userContextId = Number(/^container:firefox-container-(\d+)$/.exec(container)?.[1]);
+  if (!ContextualIdentityService.getPublicIdentityFromId(userContextId)) throw new Error("The container does not exist.");
+  return userContextId;
+}
 
 /** The windows that belong to the backup, as the session store describes them. */
 function openTabs(containers) {
   const tabs = [];
   const groups = {};
-  SessionStore.getCurrentState().windows.filter(win => !win.isPrivate).forEach((win, index) => {
+  SessionStore.getCurrentState().windows.filter(win => !win.isPrivate && !win.extData?.[APP_WINDOW]).forEach((win, index) => {
     for (const { id, name, color, collapsed } of win.groups ?? []) groups[id] = { name, color, collapsed: !!collapsed };
     for (const { entries, index: at, userContextId, pinned, groupId, extData } of win.tabs) {
       const { url, title } = entries[at - 1] ?? entries.at(-1) ?? {};
-      const container = userContextId ? `container:firefox-container-${userContextId}` : undefined;
+      const container = userContextId ? containerId(userContextId) : undefined;
       // The tabs of a disposable container shall disappear with it.
       if (!isWeb(url) || (container && !containers.has(container))) continue;
-      const workspace = extData?.[TAB_WORKSPACE];
+      const workspace = extData?.[TAB_WORKSPACE] && JSON.parse(extData[TAB_WORKSPACE]);
       tabs.push({
         url, title: title || "", window: index, container, pinned: !!pinned, group: groupId,
-        ...(workspace && { workspace: `workspace:${JSON.parse(workspace)}` }),
+        ...(workspace && { workspace: `workspace:${workspace}` }),
+        ...(!pinned && isLockedId(workspace) && { locked: true }),
       });
     }
   });
@@ -52,10 +71,10 @@ function openTabs(containers) {
 const userLogins = async () => (await Services.logins.getAllLogins()).filter(({ origin }) => !origin.startsWith("chrome:"));
 
 export const KuytuBackup = {
-  /** Return the text of a new backup file. `logins` also stores the saved passwords and the
-   * logins of proxies; ask the user first. */
+  /** Return { text, locked }: a new backup file, and how many tabs of locked workspaces are not in
+   * it. `logins` also stores the saved passwords and the logins of proxies; ask the user first. */
   async create(password, { logins = false } = {}) {
-    const { values } = await readItems({ logins, locks: true });
+    const { values } = await readItems({ logins, whole: true });
     // On another computer the number of a container can belong to another one.
     const mark = Services.uuid.generateUUID().toString().slice(1, 9);
     const names = Object.fromEntries(Object.keys(values).filter(id => kindOf(id) === "container")
@@ -64,15 +83,21 @@ export const KuytuBackup = {
     await Promise.all([...Services.wm.getEnumerator("navigator:browser")].map(win => TabStateFlusher.flushWindow(win)));
     const { tabs, groups } = openTabs(new Set(Object.keys(names)));
     const { [PICTURE]: picture } = await NewTabSettings.get({ [PICTURE]: "" });
+    const apps = (await KuytuApps.pack()).map(({ userContextId, ...app }) => ({ ...app, ...(userContextId && { container: names[containerId(userContextId)] ?? "gone" }) }));
+    // Whoever does not know the password of a workspace must not learn its pages through a backup.
+    const open = tabs.filter(({ locked }) => !locked);
     const data = {
       created: Date.now(),
       items: rename(values, names),
       picture,
-      tabs: tabs.map(tab => ({ ...tab, container: names[tab.container] })),
-      groups,
+      tabs: open.map(tab => ({ ...tab, container: names[tab.container] })),
+      groups: Object.fromEntries(Object.entries(groups).filter(([id]) => open.some(({ group }) => group === id))),
+      readLater: await KuytuReadLater.pack(),
+      feeds: KuytuFeeds.pack(),
+      apps,
       ...(logins && { logins: LoginHelper.loginsToVanillaObjects(await userLogins()) }),
     };
-    return seal(KIND, data, await deriveKey(password));
+    return { text: await seal(KIND, data, await deriveKey(password)), locked: tabs.length - open.length };
   },
 
   /** Decrypt a file. Throws VaultError; nothing of the profile was touched then. */
@@ -87,20 +112,22 @@ export const KuytuBackup = {
     }
     const data = await unseal(text, KIND, (salt, iterations) => deriveKey(password, salt, iterations));
     if (!plain(data) || !plain(data.items) || !Array.isArray(data.tabs) || !plain(data.groups) || !Number.isFinite(data.created) ||
-      (data.logins && !Array.isArray(data.logins))) throw new VaultError("damaged");
+      ["logins", "readLater", "feeds", "apps"].some(key => data[key] !== undefined && !Array.isArray(data[key]))) throw new VaultError("damaged");
     return data;
   },
 
   /** Compare a decrypted backup with this profile. Returns what a restore would do, for each
    * part { total, added: [names], changed: [names] }, and the changes for restore(). */
   async plan(data) {
-    const { values, knows } = await readItems({ logins: true, locks: true });
+    const { values, knows } = await readItems({ logins: true, whole: true });
     const names = pair(values, data.items);
     const items = rename(data.items, Object.fromEntries(Object.entries(names).map(([local, id]) => [id, local])));
     const parts = Object.fromEntries(PARTS.map(part => [part, { total: 0, added: [], changed: [] }]));
     const changes = {};
     for (const [id, value] of Object.entries(items)) {
       const kind = kindOf(id);
+      // A folder of another computer would only bring a warning with each download.
+      if (value?.downloadFolder && !ContainerFolders.isUsable(value.downloadFolder)) delete value.downloadFolder;
       if (!knows(id) || kind === "order") continue;
       const part = parts[PART_OF[kind]];
       const label = value?.name ?? value?.title ?? id.slice(kind.length + 1);
@@ -110,7 +137,7 @@ export const KuytuBackup = {
       } else if (kind === "bookmark" || kind === "workspace" || stable(value) === stable(values[id])) {
         // What this profile has stays as it is.
         continue;
-      } else if (kind === "container" && [values[id].route, withoutLogin(values[id].route)].some(route => stable(route) === stable(value.route))) {
+      } else if (kind === "container" && (values[id].downloadFolder || !value.downloadFolder) && [values[id].route, withoutLogin(values[id].route)].some(route => stable(route) === stable(value.route))) {
         continue;
       } else if (id === "addon:privateDefault" && stable(value) === stable(withoutLogin(values[id]))) {
         continue;
@@ -137,7 +164,17 @@ export const KuytuBackup = {
     const missing = tabs.filter(tab => !open.has(`${tab.container} ${tab.url}`));
     Object.assign(parts.tabs, { total: tabs.length, added: missing.map(({ title, url }) => title || url) });
     parts.logins.total = data.logins?.length ?? 0;
-    return { created: data.created, parts, changes, values, tabs: missing, groups: data.groups, picture: data.picture, logins: data.logins };
+
+    const readLater = (data.readLater ?? []).filter(({ url }) => !KuytuReadLater.find(url));
+    const feeds = (data.feeds ?? []).filter(({ url }) => !KuytuFeeds.isFollowed(url));
+    Object.assign(parts.reading, {
+      total: (data.readLater?.length ?? 0) + (data.feeds?.length ?? 0), added: [...readLater, ...feeds].map(({ title, url }) => title || url),
+    });
+    const installed = new Set((await KuytuApps.pack()).map(({ userContextId, startUrl }) => `${userContextId ? containerId(userContextId) : undefined} ${startUrl}`));
+    const apps = (data.apps ?? []).map(app => ({ ...app, container: local[app.container] ?? app.container }))
+      .filter(({ container, startUrl }) => !installed.has(`${container} ${startUrl}`));
+    Object.assign(parts.apps, { total: data.apps?.length ?? 0, added: KuytuApps.obstacle ? [] : apps.map(({ name }) => name), impossible: !!KuytuApps.obstacle });
+    return { created: data.created, parts, changes, values, tabs: missing, groups: data.groups, picture: data.picture, logins: data.logins, readLater, feeds, apps };
   },
 
   /** Write the chosen parts of a plan. Returns { failed, tabs, logins }. */
@@ -151,6 +188,18 @@ export const KuytuBackup = {
       result.tabs = this.reopen(plan.tabs.map(tab => ({
         ...tab, container: names[tab.container] ?? tab.container, workspace: exists(tab.workspace) ? tab.workspace : undefined,
       })), plan.groups, window);
+    }
+    if (chosen.has("reading")) {
+      await KuytuReadLater.unpack(plan.readLater);
+      KuytuFeeds.unpack(plan.feeds);
+    }
+    for (const app of chosen.has("apps") ? plan.apps : []) {
+      try {
+        await KuytuApps.unpack(app, contextOf(names[app.container] ?? app.container));
+      } catch (error) {
+        console.error("Kuytu: an app was not installed.", error);
+        result.failed++;
+      }
     }
     if (chosen.has("logins") && plan.logins) {
       const summary = await LoginHelper.maybeImportLogins(plan.logins);
@@ -167,9 +216,12 @@ export const KuytuBackup = {
     const members = new Map();
     let opened = 0;
     for (const { url, title, container, workspace, pinned, group } of tabs) {
-      const userContextId = Number(/^container:firefox-container-(\d+)$/.exec(container ?? "")?.[1] ?? 0);
-      // Outside of its container the page would use another login and another connection.
-      if (container && !ContextualIdentityService.getPublicIdentityFromId(userContextId)) continue;
+      let userContextId;
+      try {
+        userContextId = contextOf(container);
+      } catch {
+        continue;
+      }
       const tab = gBrowser.addTab(url, {
         triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({ userContextId }),
         inBackground: true, createLazyBrowser: true, lazyTabTitle: title, userContextId, bulkOrderedOpen: true,
@@ -186,6 +238,8 @@ export const KuytuBackup = {
       const created = gBrowser.addTabGroup(own, { label: name, ...(color && { color }), insertBefore: own[0] });
       if (created) created.collapsed = !!collapsed;
     }
+    // A workspace of the backup comes back locked.
+    KuytuWorkspaceGuard.apply(window);
     return opened;
   },
 };

@@ -7,8 +7,11 @@
 
 import { PlacesUtils } from "resource://gre/modules/PlacesUtils.sys.mjs";
 import { askAddon } from "chrome://browser/content/kuytu-addon.sys.mjs";
+import { ContainerFolders } from "chrome://browser/content/kuytu-container-folders.sys.mjs";
 import { NewTabSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
 import { ROOTS, kindOf, lostParents } from "chrome://browser/content/kuytu-merge.sys.mjs";
+import { KuytuMemory } from "chrome://browser/content/kuytu-memory.sys.mjs";
+import { KuytuPhishingList } from "chrome://browser/content/kuytu-phishing-list.sys.mjs";
 
 const { bookmarks: Bookmarks } = PlacesUtils;
 
@@ -20,24 +23,31 @@ const OWN_PREFS = [
   "browser.ctrlTab.recentlyUsedOrder", "browser.tabs.notes.enabled", "browser.tabs.warnOnCloseOtherTabs",
   "browser.uidensity", "browser.urlbar.trimURLs", "cookiebanners.service.mode", "cookiebanners.service.mode.privateBrowsing",
   "intl.locale.requested", "kuytu.addonGuard.enabled", "kuytu.ai.localAddress", "kuytu.ai.localModel", "kuytu.ai.sites",
-  "kuytu.keys.enabled", "kuytu.keys.excluded", "kuytu.pasteGuard.enabled", "kuytu.siteSearch.enabled",
+  "kuytu.feeds.minutes", "kuytu.keys.enabled", "kuytu.keys.excluded", "kuytu.lookalike.enabled", "kuytu.memory.blocked", "kuytu.panic.enabled",
+  "kuytu.pasteGuard.enabled", "kuytu.readLater.removeRead", "kuytu.security.enabled", "kuytu.siteSearch.enabled", "kuytu.ui.translucent",
   "privacy.exposeContentTitleInWindow", "privacy.fingerprintingProtection", "security.tls.version.min",
   "sidebar.position_start", "sidebar.verticalTabs",
 ];
+// Only a restore, which the user confirms, may bring these to another computer: the first one asks
+// a service on the internet, and the others belong to a memory and a model that stay where they are.
+// The switch of the memory itself is in no list. Turning it on tests the keyring of the system.
+const BACKUP_PREFS = ["kuytu.leakCheck.auto", "kuytu.memory.embedModel", "kuytu.memory.keepDays", "kuytu.memory.maxMegabytes"];
+const PHISHING = "filter:kuytu.phishingList";
 const NEWTAB_KEYS = [
   "shortcuts", "customSearchEngines", "kuytu_search_engine_selected", "kuytu_newtab_parts",
   "kuytu_artwork_enabled", "kuytu_artwork_category", "kuytu_artwork_refresh",
 ];
+const CONTAINER = "firefox-container-";
 const TYPES = { bookmark: Bookmarks.TYPE_BOOKMARK, folder: Bookmarks.TYPE_FOLDER, separator: Bookmarks.TYPE_SEPARATOR };
 
 // An add-on has another address in every profile, for example as the home page.
 const setByAddon = name => Services.prefs.getPrefType(name) === Services.prefs.PREF_STRING && Services.prefs.getStringPref(name).includes("moz-extension://");
 
-function prefNames() {
+function prefNames(whole) {
   const marks = Services.prefs.getBranch(SHARED);
   return new Set([
     ...marks.getChildList("").filter(name => marks.getBoolPref(name, false) && !NOT_SHARED.test(name)),
-    ...OWN_PREFS,
+    ...OWN_PREFS, ...(whole ? BACKUP_PREFS : []),
   ].filter(name => !setByAddon(name)));
 }
 
@@ -82,24 +92,33 @@ export function withoutLogin({ proxy, ...route }) {
 
 /** Return { values, knows, fields }: all items of this profile, whether this version of Kuytu
  * understands an id, and the fields that it can store. Throws when a part cannot be read: a
- * missing part is not a deleted one. `logins` keeps the user name and the password of proxies,
- * `locks` the locks of workspaces. */
-export async function readItems({ logins = false, locks = false } = {}) {
-  const names = prefNames();
+ * missing part is not a deleted one. `logins` keeps the user name and the password of proxies.
+ * `whole` is for the backup: also what belongs to this computer or to the person in front of it, such
+ * as the locks of workspaces, the download folders of containers and the bridges of Tor. */
+export async function readItems({ logins = false, whole = false } = {}) {
+  const names = prefNames(whole);
   const values = {};
   for (const name of names) {
     if (Services.prefs.prefHasUserValue(name)) values[`pref:${name}`] = readPref(name);
   }
+  // Before Kuytu added the list once, "not there" is no choice of the user.
+  const phishing = whole && Services.prefs.getBoolPref("kuytu.phishingList.added", false) ? await KuytuPhishingList.isOn() : null;
+  if (phishing !== null) values[PHISHING] = phishing;
   const addon = await askAddon({ type: "kuytu_data_read" });
+  if (!whole) delete addon.settings.torBridges;
   const route = value => (logins ? value : withoutLogin(value));
   for (const [key, value] of Object.entries(addon.settings)) values[`addon:${key}`] = key === "privateDefault" ? route(value) : value;
   const placed = ({ container, ...value }) => ({ ...value, ...(container && { container: `container:${container}` }) });
   for (const [id, { options, ...value }] of addon.workspaces) {
     const { lock, ...more } = options;
-    const kept = locks && lock ? { ...more, lock } : more;
+    const kept = whole && lock ? { ...more, lock } : more;
     values[`workspace:${id}`] = placed({ ...value, ...(Object.keys(kept).length && { options: kept }) });
   }
-  for (const [id, value] of addon.containers) values[`container:${id}`] = { ...value, route: route(value.route) };
+  const folders = whole ? ContainerFolders.all() : {};
+  for (const [id, value] of addon.containers) {
+    const downloadFolder = folders[id.slice(CONTAINER.length)];
+    values[`container:${id}`] = { ...value, route: route(value.route), ...(downloadFolder && { downloadFolder }) };
+  }
   for (const [host, value] of addon.sites) values[`site:${host}`] = placed(value);
   for (const [key, value] of Object.entries(await NewTabSettings.get(NEWTAB_KEYS))) values[`newtab:${key}`] = value;
   const tree = await PlacesUtils.promiseBookmarksTree(Bookmarks.rootGuid);
@@ -111,6 +130,8 @@ export async function readItems({ logins = false, locks = false } = {}) {
     if (kind === "pref") return names.has(name);
     if (kind === "addon") return addon.known.includes(name);
     if (kind === "newtab") return NEWTAB_KEYS.includes(name);
+    // Without uBlock Origin there is nothing to turn on.
+    if (id === PHISHING) return phishing !== null;
     return ["workspace", "container", "site", "bookmark", "order"].includes(kind);
   };
   const fields = { workspace: ["name", "color", "pinned", "options", "container"], container: ["name", "color", "icon", "route"], site: ["container"] };
@@ -206,7 +227,12 @@ export async function writeItems(changes, before) {
     const kind = kindOf(id);
     const name = id.slice(kind.length + 1);
     try {
-      if (kind === "pref") writePref(name, value);
+      if (kind === "pref") {
+        writePref(name, value);
+        // What was kept of a site leaves the memory when the site is blocked, as on its own page.
+        if (name === "kuytu.memory.blocked") KuytuMemory.removeBlocked().catch(console.error);
+      }
+      else if (id === PHISHING) await KuytuPhishingList.set(value);
       // An empty value makes the page use its default.
       else if (kind === "newtab") await NewTabSettings.set({ [name]: value });
       else if (kind === "addon") forAddon.push({ id, change: { kind: "setting", id: name, value } });
@@ -224,6 +250,7 @@ export async function writeItems(changes, before) {
       const { id, change } = forAddon[index];
       if (name === null) failed.add(id);
       else if (name !== change.id) names[id] = `${change.kind}:${name}`;
+      if (name !== null && change.value?.downloadFolder) ContainerFolders.set(name.slice(CONTAINER.length), change.value.downloadFolder);
     });
   }
   const all = { ...before, ...changes };

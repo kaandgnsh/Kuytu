@@ -152,6 +152,17 @@ class AboutReaderParent { async receiveMessage({ name, data }) { return name ===
   assert.equal(await ask(url), undefined);
   assert.equal(later.addressOf(later.items[0]), `about:reader?url=${encodeURIComponent(url)}`);
 
+  // A backup and back: the copy, the date and the mark return, and nothing is there twice.
+  const packed = JSON.parse(JSON.stringify(await later.pack()));
+  Object.assign(packed.find(entry => entry.url === url), { added: 5, read: true });
+  await later.remove(saved.id);
+  await later.unpack([...packed, { url: "javascript:1", title: "x", added: 1, read: false, article: null }]);
+  const back = later.find(url);
+  assert.deepEqual([later.items.length, later.items.at(-1) === back, back.added, back.read, back.offline, back.minutes], [3, true, 5, true, true, 2]);
+  assert.equal((await later.articleOf(url)).content, "<p>Metin</p>");
+  await later.setRead(back.id, false);
+  saved.id = back.id;
+
   // Read when the end was on the screen; then it stays or goes.
   await later.checkEnd(tab(url, { answers: { AtEnd: false } }), url);
   assert.equal(later.find(url).read, false);

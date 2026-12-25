@@ -51,27 +51,31 @@ const DAEMON_DOWN = () => text("Kuytu'nun yardımcı programı yanıt vermiyor. 
   "The helper program of Kuytu does not answer. Check that Python 3 is installed, then restart Kuytu.");
 
 async function torStatus() {
+  const { state: { torBridges, torPort, torAlive } } = await askAddon({ type: "kuytu_get_state" });
+  const bridges = torBridges.mode !== "off";
   let status;
-  // A Tor service listens on 9050, Tor Browser on 9150.
-  for (const port of [9050, 9150]) {
+  // A Tor service listens on 9050, Tor Browser on 9150. With bridges only the Tor of Kuytu counts.
+  for (const port of bridges ? [torPort] : [9050, 9150]) {
     status = await daemon("tor_status", { port });
     if (status.reachable) break;
   }
-  return status;
+  return { ...status, bridges, reachable: status.reachable && (!bridges || torAlive) };
 }
 
 async function checkTor() {
-  const { installed, reachable, port, bootstrap, problem } = await torStatus();
+  const { installed, reachable, port, bootstrap, problem, bridges, missing } = await torStatus();
   const start = [text("Başlat", "Start"), async () => { await askAddon({ type: "kuytu_check_tor" }); }];
   if (reachable && Number.isInteger(bootstrap) && bootstrap < 100) {
     return bad(text(`Tor ağa bağlanıyor, %${bootstrap}.`, `Tor is connecting to its network, ${bootstrap}%.`) + (problem ? ` (${problem})` : ""));
   }
   if (reachable) {
+    if (bridges && bootstrap === 100) return ok(text("Köprüyle Tor ağına bağlı.", "Connected to the Tor network with a bridge."));
     return ok(bootstrap === 100
       ? text(`127.0.0.1:${port} yanıt veriyor ve Tor ağına bağlı.`, `127.0.0.1:${port} answers and is connected to the Tor network.`)
       : text(`127.0.0.1:${port} yanıt veriyor. Ağa ulaşıp ulaşmadığını sızıntı testi gösterir.`, `127.0.0.1:${port} answers. The leak test shows whether it reaches the network.`));
   }
   if (!installed) return none(text("Kurulu değil. Sisteminin “tor” paketini kur.", "Not installed. Install the “tor” package of your system."));
+  if (bridges && missing.length) return bad(text(`Köprü için gereken program kurulu değil: ${missing.join(", ")}.`, `The program for the bridge is not installed: ${missing.join(", ")}.`), CONNECTION);
   return problem
     ? bad(text(`Başlatılamadı: ${problem}`, `It did not start: ${problem}`), start)
     : none(text("Kurulu, şu an çalışmıyor. Bir Tor sekmesi açınca Kuytu kendisi başlatır.", "Installed, not running now. Kuytu starts it when you open a Tor tab."), start);

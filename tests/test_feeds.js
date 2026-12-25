@@ -157,6 +157,19 @@ const fakes = {
   assert.equal(await count(), 0, "only when the user clicks");
   feeds.minutes = 60;
   assert.equal(await count(), 1);
+  // A backup and back: what was read stays read, and nobody is asked for it.
+  asked.length = 0;
+  const packed = structuredClone(feeds.pack());
+  const { url } = packed[0];
+  packed[0].entries[0].read = true;
+  packed[0].entries[0].url = "javascript:1";
+  feeds.unfollow(url);
+  const before = feeds.feeds.length;
+  feeds.unpack([...packed, { url: "file:///etc/passwd", title: "x", link: null, entries: [] }]);
+  feeds.unpack(packed);
+  const back = feeds.feeds.find(feed => feed.url === url);
+  assert.deepEqual([feeds.feeds.length, back.entries[0].read, back.entries[0].url, asked.length], [before + 1, true, null, 0]);
+
   timers.length = 0;
   env.KUYTU_MODE = "strict";
   await feeds.start();

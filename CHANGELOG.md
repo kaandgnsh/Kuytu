@@ -11,7 +11,7 @@
 
 ### Added
 - Status page (`about:kuytu-durum`): tries each part of Kuytu when it opens, names the repair, and has a leak test for normal, private and Tor tabs.
-- Encrypted backup in one file, and a restore that shows its changes first, never deletes and adds nothing twice.
+- Encrypted backup in one file, also with container download folders, reading list, feeds, site apps and Tor bridges, and a restore that shows its changes first, never deletes and adds nothing twice. The text of the memory, client jobs and the tabs of locked workspaces stay out.
 - Sync over a folder of the user, encrypted, one file for each computer. Off by default. It works without trusting clocks and keeps both sides of a conflict.
 - Notice of a new Firefox ESR: a user timer looks once a day, and the status page can turn it off. `scripts/update-engine.py` brings the engine to a new point release and restores everything when a patch, the build or a check fails.
 - Keyboard navigation with link hints and scroll keys. Off by default, with a list of sites to leave out.

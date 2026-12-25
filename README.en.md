@@ -116,7 +116,7 @@ Settings > Protections controls these features:
 - **Clipboard check.** A page that puts a harmful command on the clipboard is stopped, and Kuytu asks you. The text never leaves the computer.
 - **Add-on update check.** An update waits when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.
 - **Status page.** Main menu > Kuytu status tries Tor, proxy, uBlock Origin, Prism, local models, protections, passwords, DRM and the engine at that moment and offers the repair. Its leak test compares what the network sees of a normal, a private and a Tor tab, and names the services that it asks before it starts.
-- **Encrypted backup.** One file with settings, workspaces, containers, bookmarks and open tabs, saved passwords only on request. A restore shows first what it adds and changes, and never deletes.
+- **Encrypted backup.** One file with settings, workspaces, containers, bookmarks, open tabs, reading list, feeds and site apps, saved passwords only on request. The text of the memory, client jobs and the tabs of locked workspaces stay out. A restore shows first what it adds and changes, and never deletes.
 - **Sync over your own folder.** Syncthing, a USB stick or a network folder, without an account or a server. Never passwords, cookies or history.
 - **Keyboard navigation** (off by default) and **search inside a site** from the address bar with Tab.
 - **Engine updates.** Kuytu tells about a new Firefox ESR. `python3 scripts/update-engine.py` fetches it, tries the patches, builds, checks and installs it.

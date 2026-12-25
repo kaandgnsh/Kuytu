@@ -47,7 +47,8 @@ export function summary(stored) {
   }]));
 }
 
-const isLockedId = id => Object.hasOwn(options, id) && options[id].lock && !unlocked.has(id);
+/** Whether the workspace with this id is locked. */
+export const isLockedId = id => Object.hasOwn(options, id) && options[id].lock && !unlocked.has(id);
 
 /** Whether the workspace of this tab is locked. A pinned tab belongs to every workspace. */
 export function isLocked(tab) {
@@ -166,6 +167,9 @@ export const KuytuWorkspaceGuard = {
       for (const window of Services.wm.getEnumerator("navigator:browser")) apply(window);
     });
   },
+
+  /** Call this after tabs were opened out of sight, for example by a restore. */
+  apply,
 
   /** Call this while the window loads: a tab must not start before the guard listens. */
   attach(window) {

@@ -329,6 +329,22 @@ export const KuytuFeeds = {
     this.changed();
   },
 
+  /** The feeds with what was read, for the backup. */
+  pack() {
+    return this.feeds.map(({ url, title, link, entries }) => ({ url, title, link, entries }));
+  },
+
+  /** Follow the feeds of a backup without asking them now. Those that are followed stay as they are. */
+  unpack(saved) {
+    const clean = address => address && cleanAddress(address);
+    const added = saved.filter(({ url }) => cleanAddress(url) === url && !this.isFollowed(url)).slice(0, MAX_FEEDS - this.feeds.length)
+      .map(({ url, title, link, entries }) => ({
+        url, title, link: clean(link), checked: 0, error: null, entries: entries.map(entry => ({ ...entry, url: clean(entry.url) })),
+      }));
+    this.file.data.feeds = [...this.feeds, ...added].sort((a, b) => a.title.localeCompare(b.title));
+    this.changed();
+  },
+
   unfollow(url) {
     this.file.data.feeds = this.feeds.filter(feed => feed.url !== url);
     this.changed();
