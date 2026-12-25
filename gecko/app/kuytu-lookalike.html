@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; object-src 'none'">
+  <meta name="viewport" content="width=device-width">
+  <title>Benzer adlı site</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-lookalike.css">
+  <script src="chrome://browser/content/kuytu-lookalike.js" defer></script>
+</head>
+<body>
+  <main role="alertdialog" aria-labelledby="title" aria-describedby="reason advice">
+    <h1 id="title" data-en="This address imitates another site">Bu adres başka bir siteyi taklit ediyor</h1>
+    <p id="reason"></p>
+    <dl class="group">
+      <div class="row"><dt data-en="You are about to open">Açmak üzere olduğun</dt><dd id="site"></dd></div>
+      <div class="row" id="like-row"><dt data-en="The site you may expect">Beklediğin olabilecek site</dt><dd id="like"></dd></div>
+      <div class="row" id="ascii-row"><dt data-en="Real spelling on the network">Ağdaki gerçek yazılışı</dt><dd id="ascii"></dd></div>
+    </dl>
+    <p id="advice" data-en="Fake sites use such names to steal passwords and card numbers. You have not opened this site before, and its page was not loaded.">Sahte siteler parola ve kart bilgisi çalmak için böyle adlar kullanır. Bu siteyi daha önce açmadın ve sayfası henüz yüklenmedi.</p>
+    <div class="actions">
+      <button id="go-on" data-en="Open anyway">Yine de aç</button>
+      <button id="go-back" class="primary" data-en="Go back">Geri dön</button>
+    </div>
+    <small data-en="If you open it, Kuytu does not ask again for this site.">Açarsan Kuytu bu site için bir daha sormaz.</small>
+  </main>
+</body>
+</html>

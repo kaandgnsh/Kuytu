@@ -42,9 +42,11 @@ class LinkRoomTests(unittest.TestCase):
                 link_room.open_room(daemon, {"url": "https://a.example/", "route": "direct"})
             with self.assertRaisesRegex(ValueError, "Choose the connection"):
                 link_room.open_room(daemon, {"url": "https://a.example/"})
-            daemon.tor_start.return_value = {"installed": False}
             with mock.patch.object(link_room.shutil, "which", return_value="/usr/bin/bwrap"), self.assertRaisesRegex(RuntimeError, "Tor"):
                 link_room.open_room(daemon, {"url": "https://a.example/", "route": "tor"})
+        daemon.tor_start.assert_not_called()  # It would go around the bridges of the user.
+        background = (ROOT / "extension/background.js").read_text(encoding="utf-8")
+        self.assertRegex(background, r"'room_open' && msg\.params\?\.route === 'tor'\) \{\s+//[^\n]*\n\s+return refreshTorHealth\(true\)")
 
     def test_program_of_the_browser(self):
         with tempfile.TemporaryDirectory() as folder:

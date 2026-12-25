@@ -49,6 +49,7 @@ function defaultRoutingState() {
     mode: 'normal', // 'normal' | 'strict' | 'pentest'
     torHost: '127.0.0.1',
     torPort: 9050,
+    torBridges: { mode: 'off', lines: '' }, // 'off' | 'snowflake' | 'own'; only for browsing, never for scans.
     torAlive: false, // Fail closed until an on-demand health check confirms Tor is reachable.
     privateDefault: { kind: 'direct' }, // The route that a new private session starts with.
     lastProxy: null, // Offered again in the connection panel.
@@ -344,8 +345,18 @@ function hasProxiedRoute(state) {
     Object.values(state.tabTorOverrides).some(Boolean);
 }
 
+/* Whether another container would send this request the same way. A tab without Tor or a
+ * proxy may change its connection; a tab with one may not, because that would show the
+ * address of the user to the site. */
+function keepsRoute(details, cookieStoreId, state) {
+  const now = decideRoute(details, state).proxy;
+  const next = decideRoute({ url: details.url, cookieStoreId }, state).proxy;
+  return now.type === 'direct' || ['type', 'host', 'port'].every((key) => now[key] === next[key]);
+}
+
 const KuytuRouting = {
   hasProxiedRoute,
+  keepsRoute,
   FAIL_CLOSED_BLACKHOLE,
   DEFAULT_DIRECT_PIN_DOMAINS,
   PROXY_PRESETS,

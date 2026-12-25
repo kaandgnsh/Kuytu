@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; object-src 'none'">
+  <meta name="viewport" content="width=device-width">
+  <title>Okuma ve hafıza</title>
+  <link rel="icon" href="chrome://browser/skin/reader-mode.svg">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-ai.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-reading.css">
+  <script src="chrome://browser/content/kuytu-reading.js" defer></script>
+</head>
+<body>
+  <header>
+    <div id="tabs" role="tablist" aria-label="Okuma ve hafıza" data-en-label="Reading and memory">
+      <button id="tab-later" role="tab" aria-controls="later" data-en="Read later">Sonra oku</button>
+      <button id="tab-feeds" role="tab" aria-controls="feeds" data-en="Feeds">Akışlar</button>
+      <button id="tab-memory" role="tab" aria-controls="memory" data-en="Memory">Hafıza</button>
+    </div>
+    <button id="close" class="icon" title="Kapat" data-en-title="Close"><img src="chrome://global/skin/icons/close.svg" alt=""></button>
+  </header>
+
+  <main>
+    <section id="later" role="tabpanel" aria-labelledby="tab-later" hidden>
+      <div class="line">
+        <select id="later-filter" aria-label="Liste" data-en-label="List">
+          <option value="unread" data-en="Unread">Okunmamış</option>
+          <option value="read" data-en="Read">Okunmuş</option>
+          <option value="all" data-en="All">Tümü</option>
+        </select>
+        <button id="save" class="primary" title="Ctrl+Shift+L" data-en="Save this page">Bu sayfayı kaydet</button>
+      </div>
+      <p id="later-status" class="status" role="status"></p>
+      <ul id="later-list" class="group"></ul>
+      <div class="group">
+        <label class="row"><span><b data-en="Remove when read">Okununca listeden çıkar</b>
+          <small data-en="An article counts as read when you reach its end.">Sonuna geldiğin yazı okunmuş sayılır.</small></span>
+          <input id="remove-read" type="checkbox" role="switch"></label>
+      </div>
+    </section>
+
+    <section id="feeds" role="tabpanel" aria-labelledby="tab-feeds" hidden>
+      <div id="offered" hidden>
+        <h2 data-en="Feeds of this page">Bu sayfanın akışları</h2>
+        <ul id="offered-list" class="group"></ul>
+      </div>
+      <form id="follow" class="line">
+        <input id="feed-address" type="text" placeholder="Akış adresi" data-en-placeholder="Feed address" aria-label="Akış adresi" data-en-label="Feed address" spellcheck="false" autocomplete="off">
+        <button data-en="Follow">Takip et</button>
+      </form>
+      <p id="feeds-status" class="status" role="status"></p>
+      <div id="feed-list"></div>
+      <div class="group" id="feed-settings">
+        <label class="row"><span><b data-en="Look for news">Yenilikleri ara</b>
+          <small data-en="Kuytu asks the sites of your feeds over the normal connection of this profile.">Kuytu, takip ettiğin sitelere bu profilin olağan bağlantısıyla sorar.</small></span>
+          <select id="feed-minutes">
+            <option value="15" data-en="Every 15 minutes">15 dakikada bir</option>
+            <option value="60" data-en="Every hour">Saatte bir</option>
+            <option value="360" data-en="Every 6 hours">6 saatte bir</option>
+            <option value="1440" data-en="Once a day">Günde bir</option>
+            <option value="0" data-en="Only when I click">Yalnız ben isteyince</option>
+          </select></label>
+        <div class="row"><span id="feeds-checked"></span><button id="refresh" data-en="Look now">Şimdi bak</button></div>
+      </div>
+    </section>
+
+    <section id="memory" role="tabpanel" aria-labelledby="tab-memory" hidden>
+      <div class="group">
+        <label class="row"><span><b data-en="Remember what I read">Okuduklarımı hatırla</b>
+          <small id="memory-note" data-en="Keeps the text of pages that you read for at least 30 seconds, encrypted, only on this computer.">En az 30 saniye okuduğun sayfaların metnini şifreli olarak yalnız bu bilgisayarda saklar.</small></span>
+          <input id="memory-on" type="checkbox" role="switch"></label>
+        <div class="row" id="this-page" hidden><span><b data-en="This page">Bu sayfa</b><small id="page-status" role="status"></small></span></div>
+        <div class="row actions" id="page-actions" hidden>
+          <button id="forget-page" data-en="Never keep this page">Bu sayfayı hiç saklama</button>
+          <button id="allow-page" data-en="Keep this page again">Bu sayfayı yeniden sakla</button>
+          <button id="block-site" data-en="Never keep this site">Bu siteyi hiç saklama</button>
+        </div>
+      </div>
+      <p id="memory-status" class="status" role="status"></p>
+      <button id="start-again" data-en="Delete the old memory and start again" hidden>Eski hafızayı sil ve yeniden başla</button>
+
+      <div id="search-area" hidden>
+        <form id="search" class="line">
+          <input id="question" type="search" placeholder="Dünkü Docker yazısı" data-en-placeholder="Docker, last week" aria-label="Hafızada ara" data-en-label="Search the memory" autocomplete="off">
+          <button class="primary" data-en="Search">Ara</button>
+        </form>
+        <p id="search-status" role="status"></p>
+        <div id="answer" hidden>
+          <div id="answer-text"></div>
+          <button id="stop-answer" data-en="Stop">Durdur</button>
+        </div>
+        <button id="ask-model" data-en="Let the local model answer from these pages" hidden>Yerel model bu sayfalardan yanıtlasın</button>
+        <ol id="results" class="group"></ol>
+      </div>
+
+      <details id="memory-settings">
+        <summary data-en="Memory settings">Hafıza ayarları</summary>
+        <div class="group">
+          <label class="row"><b data-en="Keep pages for">Saklama süresi</b>
+            <select id="keep-days">
+              <option value="7" data-en="7 days">7 gün</option>
+              <option value="30" data-en="30 days">30 gün</option>
+              <option value="90" data-en="90 days">90 gün</option>
+              <option value="365" data-en="1 year">1 yıl</option>
+            </select></label>
+          <label class="row"><span><b data-en="Largest size">En büyük boyut</b><small data-en="The oldest pages go first.">Önce en eski sayfalar silinir.</small></span>
+            <select id="max-size">
+              <option value="50">50 MB</option>
+              <option value="200">200 MB</option>
+              <option value="1000">1 GB</option>
+            </select></label>
+          <div class="row"><span><label for="embed-model"><b data-en="Search by meaning">Anlamına göre ara</b></label>
+            <small id="meaning-note"></small></span>
+            <select id="embed-model" aria-describedby="meaning-note"></select></div>
+          <div class="row stack">
+            <label for="blocked"><b data-en="Never keep these sites">Hiç saklanmayan siteler</b>
+              <small data-en="“bank” matches every address with this word, “example.com” only this site.">“bank” bu sözcüğü taşıyan her adresi, “example.com” yalnız o siteyi kapsar.</small></label>
+            <textarea id="blocked" rows="5" spellcheck="false"></textarea>
+            <button id="save-blocked" data-en="Save list">Listeyi kaydet</button>
+          </div>
+          <div class="row"><b data-en="Stored now">Şu an saklanan</b><span id="amount"></span></div>
+          <div class="row actions">
+            <button id="delete-today" data-en="Delete what I read today">Bugün okuduklarımı sil</button>
+            <button id="delete-all" class="danger" data-en="Delete everything">Her şeyi sil</button>
+          </div>
+        </div>
+        <p data-en="Never kept: private windows, Tor, proxy and temporary tabs, the strict and pentest modes, pages with a password or card field, this computer and the local network.">Hiç saklanmaz: gizli pencereler, Tor, vekil sunucu ve geçici sekmeler, sıkı ve pentest kipleri, parola ya da kart alanı olan sayfalar, bu bilgisayar ve yerel ağ.</p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

@@ -16,6 +16,15 @@ const { ContextualIdentityService } = ChromeUtils.importESModule(
 const { PASTE_GUARD_PERMISSION } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-paste-guard.sys.mjs"
 );
+const { LOOKALIKE_PERMISSION } = ChromeUtils.importESModule(
+  "chrome://browser/content/kuytu-lookalike.sys.mjs"
+);
+
+// Answers to the warnings of Kuytu, which Firefox has no name for.
+const OWN_LABELS = {
+  [PASTE_GUARD_PERMISSION]: text("Komut kopyalama", "Copying commands"),
+  [LOOKALIKE_PERMISSION]: text("Benzer adlı site", "Look-alike name"),
+};
 
 const STATES = [
   [Ci.nsIPermissionManager.ALLOW_ACTION, text("İzin ver", "Allow")],
@@ -29,7 +38,7 @@ const baseType = type => type.split("^")[0];
 function userPermissions() {
   // "install" holds only the built-in entries for the add-on site, which cannot be changed.
   const known = new Set(SitePermissions.listPermissions().filter(id => id !== "install"));
-  known.add(PASTE_GUARD_PERMISSION);
+  Object.keys(OWN_LABELS).forEach(type => known.add(type));
   return Services.perms.all
     .filter(({ principal, type }) =>
       known.has(baseType(type)) && ["http", "https"].some(scheme => principal.schemeIs(scheme)))
@@ -46,9 +55,7 @@ function row(permission) {
   const { principal, type, capability, expireType, expireTime } = permission;
   const line = document.createElement("tr");
   const cell = content => line.appendChild(document.createElement("td")).append(content);
-  const label = type === PASTE_GUARD_PERMISSION
-    ? text("Komut kopyalama", "Copying commands")
-    : SitePermissions.getPermissionLabel(type) || type;
+  const label = OWN_LABELS[type] || SitePermissions.getPermissionLabel(type) || type;
   cell(siteName(permission));
   cell(label);
 

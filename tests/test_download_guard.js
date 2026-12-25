@@ -19,6 +19,7 @@ const source = fs.readFileSync(path.join(__dirname, "../gecko/app/KuytuDownloadG
       nsIHttpChannel: "http",
       nsIProxiedChannel: { [Symbol.hasInstance]: () => true },
       nsIContentPolicy: { TYPE_DOCUMENT: 6 },
+      nsILoadInfo: { Unknown: 0, Local: 1, Private: 2, Public: 3 },
     },
     Services: {
       obs: { addObserver: (listener, topic) => { observers[topic] = listener; } },
@@ -32,10 +33,10 @@ const source = fs.readFileSync(path.join(__dirname, "../gecko/app/KuytuDownloadG
   KuytuDownloadGuard.start();
   KuytuDownloadGuard.start();
 
-  const load = (url, { tab = 1, container = 0, proxy = null, document = true } = {}) => {
+  const load = (url, { tab = 1, container = 0, proxy = null, document = true, space = 3 } = {}) => {
     const channel = {
-      URI: { spec: url }, proxyInfo: proxy && { type: proxy },
-      loadInfo: { targetBrowsingContextID: tab, externalContentPolicyType: document ? 6 : 3, originAttributes: { userContextId: container } },
+      URI: { spec: url, host: new URL(url).hostname }, proxyInfo: proxy && { type: proxy },
+      loadInfo: { ipAddressSpace: space, targetBrowsingContextID: tab, externalContentPolicyType: document ? 6 : 3, originAttributes: { userContextId: container } },
       QueryInterface() { return this; },
     };
     observers["http-on-examine-response"](channel);
@@ -87,6 +88,16 @@ const source = fs.readFileSync(path.join(__dirname, "../gecko/app/KuytuDownloadG
   assert.equal(send({ id: "a-5", type: "video", pageUrl: "https://video.example/watch?v=1" }), false);
   load("https://video.example/watch?v=1", { tab: 7 });
   assert.equal(send({ id: "a-6", type: "video", pageUrl: "https://video.example/watch?v=1" }), true);
+
+  // The memory asks for the connection alone: a container is not a proxy.
+  const isProxied = (url, browserId) => KuytuDownloadGuard.isProxied({ browserId, currentURI: { spec: url } });
+  load("https://box.example/", { tab: 20, container: 3 });
+  load("https://onion.example/", { tab: 21, proxy: "socks" });
+  assert.deepEqual([isProxied("https://box.example/", 20), isProxied("https://onion.example/", 21), isProxied("https://onion.example/#a", 22)], [false, true, true]);
+  load("http://router.example/", { space: 2 });
+  // Behind a proxy the address belongs to the proxy, which is on this computer.
+  load("https://far.example/", { space: 1, proxy: "socks" });
+  assert.deepEqual(["router.example", "far.example", "plain.example"].map(KuytuDownloadGuard.isPrivateHost), [true, false, false]);
 
   assert.deepEqual([...messageUrls('{"url":"https://a.example/#x","n":1,"items":[{"url":"ftp://b.example/"}],"title":"c https://no"}')],
     ["https://a.example/", "ftp://b.example/"]);

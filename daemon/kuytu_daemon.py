@@ -54,6 +54,7 @@ import lab_images  # noqa: E402
 import link_room  # noqa: E402
 import packages  # noqa: E402
 import tool_jobs  # noqa: E402
+import tor_bridges  # noqa: E402
 from scope import host_in_scope  # noqa: E402
 
 DAEMON_VERSION = "0.6.0"
@@ -479,6 +480,10 @@ class KuytuDaemon:
         self.proxy_proc: subprocess.Popen[bytes] | None = None
         self.proxy_port: int = 18080
         self.tor_proc: subprocess.Popen[bytes] | None = None
+        self.tor_dir = self.state_dir / "tor"
+        self.tor_bridges: str | None = None  # The settings of the running Tor, when it uses bridges.
+        self.tor_port = 9050
+        self.tor_missing: list[str] = []
         self.scan_procs: dict[str, dict[str, Any]] = {}
         self.scan_jobs_dir = ensure_private_dir(self.state_dir / "scans")
         self.audit_path = self.state_dir / "audit.jsonl"
@@ -1916,6 +1921,7 @@ class KuytuDaemon:
             "tcp_reachable": tcp_reachable,
             "protocol": "SOCKS5" if socks5_ready else None,
             "service": svc_state,
+            "missing": self.tor_missing,
             **self._tor_progress(),
         }
 
@@ -1925,7 +1931,7 @@ class KuytuDaemon:
         if self.tor_proc is None:
             return progress
         try:
-            log = (self.state_dir / "tor" / "tor.log").read_text(encoding="utf-8", errors="replace")
+            log = (self.tor_dir / "tor.log").read_text(encoding="utf-8", errors="replace")
         except OSError:
             return progress
         if self.tor_proc.poll() is None:
@@ -1947,6 +1953,8 @@ class KuytuDaemon:
                 self.tor_proc.kill()
                 self.tor_proc.wait(timeout=3)
         self.tor_proc = None
+        self.tor_bridges = None
+        self.tor_missing = []
         return {"stopped": True}
 
     @staticmethod
@@ -1968,20 +1976,62 @@ class KuytuDaemon:
         port = int(port)
         if not 1024 <= port <= 65535:
             raise ValueError("Tor port must be between 1024 and 65535")
+        if self.tor_bridges is not None:
+            self.tor_stop()
+        self.tor_missing = []
         status = self.tor_status(port=port)
         if status["tcp_reachable"] or not status["installed"]:
             return status
+        return self._run_tor("tor", port, "")
+
+    def tor_start_bridges(self, settings: dict[str, Any]) -> dict[str, Any]:
+        """Run an own Tor that enters the network through bridges.
+
+        A Tor that already runs is never used: it would connect without the bridges, and its settings
+        belong to somebody else. So this one has its own folder and a free port.
+        """
+        bridges = tor_bridges.bridges_for(settings)
+        programs, missing = tor_bridges.find_programs(bridges)
+        wanted = tor_bridges.torrc(bridges, programs)
+        if self.tor_bridges != wanted or missing:
+            self.tor_stop()
+            with socket.socket() as free:
+                free.bind(("127.0.0.1", 0))
+                self.tor_port = free.getsockname()[1]
+        self.tor_missing = missing
+        status = self.tor_status(port=self.tor_port)
+        if missing or not status["installed"]:
+            return status
+        # Two modes of Kuytu can run at once, and Tor locks its folder.
+        status = self._run_tor(f"tor-bridges-{os.environ.get('KUYTU_MODE') or 'normal'}", self.tor_port, wanted)
+        # Whatever answers on the port after Tor ended is not the Tor with the bridges.
+        status["reachable"] = status["reachable"] and self.tor_proc.poll() is None
+        return status
+
+    def bridges_check(self, settings: dict[str, Any]) -> dict[str, Any]:
+        """Check the lines before they are saved. Nothing is started and nothing is contacted."""
+        try:
+            bridges = tor_bridges.bridges_for(settings)
+        except tor_bridges.BridgeError as error:
+            return {"line": error.line, "reason": error.reason}
+        return {"count": len(bridges), "missing": tor_bridges.find_programs(bridges)[1]}
+
+    def _run_tor(self, folder: str, port: int, settings: str) -> dict[str, Any]:
         if self.tor_proc is None or self.tor_proc.poll() is not None:
-            data_dir = ensure_private_dir(self.state_dir / "tor")
+            data_dir = self.tor_dir = ensure_private_dir(self.state_dir / folder)
             # The system torrc may name another user or folder; Tor also rejects /dev/null.
-            torrc = data_dir / "torrc"
-            torrc.write_text("", encoding="utf-8")
+            torrc, defaults = data_dir / "torrc", data_dir / "torrc-defaults"
+            defaults.write_text("", encoding="utf-8")
+            # A bridge line is a secret of the user: who has it can find the bridge.
+            torrc.touch(mode=0o600)
+            torrc.write_text(settings, encoding="utf-8")
+            self.tor_bridges = settings or None
             # Tor appends to its log, and the progress is read from it.
             (data_dir / "tor.log").unlink(missing_ok=True)
             self.tor_proc = subprocess.Popen(
                 [
                     shutil.which("tor") or "/usr/sbin/tor",
-                    "-f", str(torrc), "--defaults-torrc", str(torrc),
+                    "-f", str(torrc), "--defaults-torrc", str(defaults),
                     "--SocksPort", f"127.0.0.1:{port}",
                     "--DataDirectory", str(data_dir),
                     "--ClientOnly", "1",
@@ -2879,7 +2929,10 @@ class KuytuDaemon:
                     port=int(params.get("port", 9050)),
                 )
             elif cmd == "tor_start":
-                data = self.tor_start(port=int(params.get("port", 9050)))
+                bridges = params.get("bridges")
+                data = self.tor_start_bridges(bridges) if bridges else self.tor_start(port=int(params.get("port", 9050)))
+            elif cmd == "tor_bridges_check":
+                data = self.bridges_check(params)
             elif cmd == "tor_stop":
                 data = self.tor_stop()
             elif cmd == "connection_probe":

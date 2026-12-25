@@ -296,9 +296,10 @@ def open_room(daemon: KuytuDaemon, params: dict[str, Any]) -> dict[str, Any]:
         raise RuntimeError("The program bubblewrap (bwrap) is missing")
     port = None
     if params["route"] == "tor":
-        port = int(params.get("port") or 9050)
-        if not daemon.tor_start(port=port)["installed"]:
-            raise RuntimeError("Tor is not installed")
+        # The add-on starts Tor and names its port: only it knows the bridges of the user.
+        port = int(params.get("port") or 0)
+        if not port:
+            raise RuntimeError("Tor is not connected")
     with _lock:
         if _room["state"] == "running":
             raise ValueError("The room is in use")
