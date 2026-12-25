@@ -10,21 +10,176 @@
   <script defer src="decoder.js"></script>
   <script defer src="weak_libraries.js"></script>
   <script defer src="site.js"></script>
+  <script defer src="job.js"></script>
+  <script defer src="install.js"></script>
+  <script defer src="watch.js"></script>
+  <script defer src="room.js"></script>
   <script defer src="sidebar.js"></script>
 </head>
 <body class="workspace">
   <nav class="toolbar" aria-label="Panel araçları">
+    <button id="tab-job" class="nav-button" type="button" data-i18n="jobTabNew">Yeni iş</button>
     <button id="tab-site" class="nav-button active" type="button" data-i18n="siteTab">Bu site</button>
+    <button id="tab-decoder" class="nav-button" type="button" data-i18n="decoderTab">Çözücü</button>
+    <button id="tab-more" class="nav-button" type="button" data-i18n="moreTab" aria-expanded="false" aria-controls="more-tabs">Diğer araçlar</button>
+  </nav>
+  <nav id="more-tabs" class="toolbar more-tabs" aria-label="Diğer araçlar" hidden>
     <button id="tab-traffic" class="nav-button pentest-only" type="button" data-i18n="traffic">Trafik</button>
     <button id="tab-findings" class="nav-button pentest-only" type="button" data-i18n="findings">Bulgular</button>
     <button id="tab-repeater" class="nav-button pentest-only" type="button" data-i18n="repeater">Repeater</button>
     <button id="tab-scanner" class="nav-button pentest-only" type="button" data-i18n="scanCenter">Tarama</button>
-    <button id="tab-decoder" class="nav-button" type="button" data-i18n="decoderTab">Çözücü</button>
     <button id="tab-tools" class="nav-button" type="button" data-i18n="toolsTab">Araçlar</button>
+    <button id="tab-install" class="nav-button" type="button" data-i18n="installTab">Araç kur</button>
+    <button id="tab-room" class="nav-button" type="button" data-i18n="roomTab">Bağlantı odası</button>
   </nav>
   <p id="daemon-state" class="connection" role="status" hidden></p>
 
   <main>
+    <section id="job-pane" hidden>
+      <div id="job-main">
+        <div id="job-none">
+          <div class="section-head"><div>
+            <h1 id="job-none-title" data-i18n="jobNone">Açık iş yok</h1>
+            <p data-i18n="jobIntro">İşi bir kez tanımla, araçlarını terminalde kullan, sonuçları işin klasörüne kaydet. Kuytu hepsini tek listede toplar ve raporu yazar.</p>
+          </div></div>
+          <button id="job-start" class="primary full" type="button" data-i18n="jobNew">Yeni iş</button>
+          <section id="job-others" class="panel" hidden>
+            <h2 data-i18n="sectionJobs">Diğer işler</h2>
+            <div id="job-others-list"></div>
+          </section>
+        </div>
+        <div id="job-open" hidden>
+          <div class="job-head">
+            <select id="job-switch" data-i18n-label="jobSwitch" aria-label="Açık iş"></select>
+            <button id="job-new" class="small secondary" type="button" data-i18n="jobNew">Yeni iş</button>
+          </div>
+          <p id="job-summary"></p>
+          <div class="stats job-stats">
+            <button id="job-stat-new" type="button"><strong>0</strong><small data-i18n="statNew">Yeni</small></button>
+            <button id="job-stat-open" type="button"><strong>0</strong><small data-i18n="statOpen">Açık</small></button>
+            <button id="job-stat-today" type="button"><strong>0</strong><small data-i18n="statToday">Bekleyen</small></button>
+          </div>
+          <div class="job-head">
+            <button id="job-report" class="primary" type="button" data-i18n="reportFull">Raporu hazırla</button>
+            <button id="job-pdf" class="secondary" type="button" data-i18n="reportPdf" hidden>PDF olarak kaydet</button>
+            <button id="job-report-full" class="secondary" type="button" data-i18n="reportAgain" hidden>Tam rapor</button>
+            <select id="job-report-language" data-i18n-label="reportLanguage" aria-label="Rapor dili"><option value="tr">Türkçe</option><option value="en">English</option></select>
+          </div>
+          <section class="panel job-drop">
+            <h2 data-i18n="dropTitle">Sonuç dosyaları</h2>
+            <p data-i18n="dropHint">Dosyayı buraya bırak ya da araca doğrudan bu klasöre yazdır. Dosya kendiliğinden okunur.</p>
+            <code id="job-inbox"></code>
+            <input id="job-file" type="file" multiple hidden>
+            <div class="finding-actions">
+              <button id="job-inbox-copy" class="small secondary" type="button" data-i18n="dropCopy">Yolu kopyala</button>
+              <button id="job-folder-open" class="small secondary" type="button" data-i18n="dropFolder">Klasörü aç</button>
+              <button id="job-choose" class="small secondary" type="button" data-i18n="dropChoose">Dosya seç</button>
+            </div>
+            <details id="job-commands" class="site-section" hidden>
+              <summary data-i18n="dropCommands">Kurulu araçların için komut sonları</summary>
+              <p class="privacy-note" data-i18n="dropCommandsHint">Seçeneği komutunun sonuna ekle.</p>
+              <div id="job-commands-list"></div>
+            </details>
+          </section>
+          <section id="job-today" class="panel" hidden>
+            <h2 data-i18n="waiting">Bekleyenler</h2>
+            <div id="job-today-list"></div>
+          </section>
+          <section id="watch-changes" class="panel" hidden>
+            <h2 data-i18n="watchChanges">Değişiklikler</h2>
+            <div id="watch-changes-list" class="site-list"></div>
+            <button id="watch-seen" class="small secondary" type="button" data-i18n="watchSeen">Gördüm</button>
+          </section>
+          <section id="job-findings">
+            <h2 class="site-title" data-i18n="findingsAll">Bulgular</h2>
+            <div id="job-findings-list" class="entry-list" aria-live="polite"></div>
+          </section>
+          <div class="finding-actions">
+            <button id="job-finding-add" class="small secondary" type="button" data-i18n="findingAdd">Elle bulgu ekle</button>
+            <button id="job-evidence-take" class="small secondary" type="button" data-i18n="evidenceTake">Bu sayfadan kanıt al</button>
+          </div>
+          <details id="job-minor" class="panel site-section"><summary><span data-i18n="findingsMinor">Küçük notlar</span><span id="job-minor-count" class="count"></span></summary><div id="job-minor-list" class="entry-list"></div></details>
+          <details id="job-closed" class="panel site-section"><summary><span data-i18n="findingsClosed">Kapananlar</span><span id="job-closed-count" class="count"></span></summary><div id="job-closed-list" class="entry-list"></div></details>
+          <details id="job-outside" class="panel site-section"><summary><span data-i18n="findingsOutside">İşin dışındaki sonuçlar</span><span id="job-outside-count" class="count"></span></summary><div id="job-outside-list" class="entry-list"></div></details>
+          <details class="panel site-section"><summary><span data-i18n="sectionEvidence">Kanıtlar</span><span id="job-evidence-count" class="count"></span></summary><div id="job-evidence-list" class="site-list"></div></details>
+          <details class="panel site-section"><summary><span data-i18n="sectionFiles">Okunan dosyalar</span><span id="job-files-count" class="count"></span></summary><div id="job-files-list" class="site-list"></div></details>
+          <details class="panel site-section">
+            <summary data-i18n="sectionLog">Çalışma kaydı</summary>
+            <p class="privacy-note" data-i18n="logHint">Kuytu okunan dosyaları, kanıtları ve durum değişikliklerini kendi yazar. Terminalde ya da telefonda geçen süreyi elle ekle.</p>
+            <form id="job-log-form" class="job-log-form">
+              <label class="field-label" for="job-log-text" data-i18n="logText">Yapılan iş</label><label class="field-label" for="job-log-minutes" data-i18n="logMinutes">Dakika</label>
+              <input id="job-log-text" type="text" maxlength="500" required><input id="job-log-minutes" type="number" min="0" max="1440">
+              <button class="small secondary" type="submit" data-i18n="logAdd">Satır ekle</button>
+            </form>
+            <div id="job-log-list" class="site-list"></div>
+          </details>
+          <details class="panel site-section">
+            <summary data-i18n="watchTitle">Günlük izleme</summary>
+            <p class="privacy-note" data-i18n="watchHint">Seçtiğin hedeflerin sertifika bitişine ve güvenlik başlıklarına günde bir kez bakar, yalnızca değişeni gösterir. Hedefe bu bilgisayardan doğrudan bağlanır; işin izin tarihleri dışında ve Tor ya da proxy açıkken çalışmaz.</p>
+            <form id="watch-form">
+              <div class="watch-row"><label><input id="watch-on" type="checkbox"><span data-i18n="watchOn">Her gün bak</span></label><label><span data-i18n="watchTime">Saat</span><input id="watch-time" type="time" required></label></div>
+              <div id="watch-hosts"></div>
+            </form>
+            <p class="privacy-note" data-i18n="watchPortsHint">Port denetimi yalnızca Pentest kipinde, Tarama sekmesindeki Nmap işiyle çalışır.</p>
+            <div class="finding-actions"><button id="watch-now" class="small secondary" type="button" data-i18n="watchNow">Şimdi bak</button><span id="watch-state" class="entry-meta" role="status"></span></div>
+          </details>
+          <details class="panel site-section">
+            <summary><span data-i18n="weakTitle">Zafiyet haberleri</span><span id="weak-count" class="count"></span></summary>
+            <p class="privacy-note" data-i18n="weakHint">Bu işte görülen yazılımları, saldırılarda kullanıldığı bilinen zafiyetlerin CISA listesiyle bu bilgisayarda karşılaştırır. Liste CISA’nın GitHub deposundan bütün olarak iner; iş hakkında hiçbir bilgi gönderilmez.</p>
+            <div class="finding-actions"><button id="weak-load" class="small secondary" type="button" data-i18n="weakLoad">Listeyi indir</button><span id="weak-age" class="entry-meta" role="status"></span></div>
+            <div id="weak-list" class="site-list"></div>
+          </details>
+          <details id="job-reports" class="panel site-section" hidden><summary data-i18n="sectionReports">Raporlar</summary><div id="job-reports-list" class="site-list"></div></details>
+          <details id="job-profile" class="panel site-section">
+            <summary data-i18n="sectionProfile">Raporda görünen bilgiler</summary>
+            <form id="job-profile-form">
+              <label class="field-label" for="profile-name" data-i18n="profileName">Ad ya da firma</label><input id="profile-name" type="text" maxlength="120" required>
+              <label class="field-label" for="profile-title" data-i18n="profileTitle">Unvan</label><input id="profile-title" type="text" maxlength="160">
+              <label class="field-label" for="profile-contact" data-i18n="profileContact">İletişim (birkaç satır olabilir)</label><textarea id="profile-contact" rows="2" maxlength="600"></textarea>
+              <label class="field-label" for="profile-logo" data-i18n="profileLogo">Logo (PNG, JPEG ya da WebP, en çok 350 KB)</label><input id="profile-logo" type="file" accept="image/png,image/jpeg,image/webp">
+              <div class="finding-actions"><img id="profile-logo-view" class="job-logo" alt="Logo" hidden><button id="profile-logo-remove" class="small secondary" type="button" data-i18n="profileLogoRemove" hidden>Logoyu kaldır</button></div>
+              <button class="secondary full" type="submit" data-i18n="jobSave">Kaydet</button>
+            </form>
+          </details>
+          <button id="job-edit" class="secondary full" type="button" data-i18n="sectionJob">İş bilgileri</button>
+        </div>
+      </div>
+      <form id="job-form" hidden>
+        <h1 id="job-form-title" data-i18n="jobNew">Yeni iş</h1>
+        <p data-i18n="jobFormHint">Bu bilgiler izin kaydıdır; bitiş tarihine kadar yeniden sorulmaz.</p>
+        <label class="field-label" for="job-client" data-i18n="jobClient">Müşteri</label><input id="job-client" type="text" maxlength="120" required>
+        <label class="field-label" for="job-targets" data-i18n="jobTargets">İzinli hedefler (alan adı, IP ya da ağ; satır başına bir tane)</label><textarea id="job-targets" rows="3" maxlength="8000" spellcheck="false" required></textarea>
+        <div class="date-grid">
+          <div><label class="field-label" for="job-from" data-i18n="jobFrom">Başlangıç</label><input id="job-from" type="date" required></div>
+          <div><label class="field-label" for="job-to" data-i18n="jobTo">Bitiş</label><input id="job-to" type="date" required></div>
+        </div>
+        <label class="field-label" for="job-authoriser" data-i18n="jobAuthoriser">İzni veren kişi</label><input id="job-authoriser" type="text" maxlength="160" required>
+        <div id="job-folder-row"><label class="field-label" for="job-folder" data-i18n="jobFolder">İşlerin tutulduğu klasör</label><input id="job-folder" type="text" maxlength="1000" spellcheck="false"></div>
+        <p id="job-form-status" class="message" role="alert"></p>
+        <div class="job-head">
+          <button id="job-form-save" class="primary" type="submit" data-i18n="jobCreate">İşi aç</button>
+          <button id="job-form-cancel" class="secondary" type="button" data-i18n="jobCancel">Vazgeç</button>
+        </div>
+        <div id="job-archive-row" hidden>
+          <button id="job-archive" class="secondary full" type="button" data-i18n="jobArchive">Arşive kaldır</button>
+          <p class="privacy-note" data-i18n="jobArchiveHint">Klasör ve veriler yerinde kalır; izin kaydı kapanır.</p>
+        </div>
+      </form>
+      <div id="job-detail" hidden>
+        <button id="job-back" class="small secondary" type="button" data-i18n="back">Listeye dön</button>
+        <div id="job-detail-body" class="panel"></div>
+      </div>
+      <form id="job-note" hidden>
+        <h1 data-i18n="findingAdd">Elle bulgu ekle</h1>
+        <label class="field-label" for="job-note-title" data-i18n="findingTitle">Bulgu</label><input id="job-note-title" type="text" maxlength="200" required>
+        <label class="field-label" for="job-note-url" data-i18n="findingUrl">Adres</label><input id="job-note-url" type="text" maxlength="2000" spellcheck="false" required>
+        <label class="field-label" for="job-note-severity" data-i18n="findingSeverity">Derece</label>
+        <select id="job-note-severity"><option value="critical" data-i18n="sev_critical">Kritik</option><option value="high" data-i18n="sev_high">Yüksek</option><option value="medium" data-i18n="sev_medium">Orta</option><option value="low" data-i18n="sev_low">Düşük</option></select>
+        <label class="field-label" for="job-note-text" data-i18n="findingText">Ne gördün?</label><textarea id="job-note-text" rows="6" maxlength="8000"></textarea>
+        <div class="job-head"><button class="primary" type="submit" data-i18n="findingSave">Bulguyu kaydet</button><button id="job-note-cancel" class="secondary" type="button" data-i18n="jobCancel">Vazgeç</button></div>
+      </form>
+    </section>
+
     <section id="site-pane">
       <p id="site-empty" class="empty" data-i18n="siteNotWeb" hidden>Bu sekmede bir web sitesi yok. Bir site aç; inceleme kendiliğinden başlar.</p>
       <div id="site-content" hidden>
@@ -37,6 +192,10 @@
           <button id="site-reload" class="secondary full" type="button" data-i18n="siteReloadButton">Sayfayı yenile</button>
         </div>
         <p id="site-note" class="scope-hint" role="status" hidden></p>
+        <div id="site-job" class="panel" hidden>
+          <p id="site-job-text"></p>
+          <button id="site-job-add" class="small secondary" type="button" data-i18n="siteAdd">İşe ekle</button>
+        </div>
         <section id="site-ready" class="panel" hidden>
           <h2 data-i18n="readyTitle">Bu site test edilebilir</h2>
           <div class="finding-actions">
@@ -49,6 +208,7 @@
           <summary data-i18n="prepareTitle">Bu siteyi test et</summary>
           <form id="prepare">
             <p id="prepare-hint" class="privacy-note"></p>
+            <div id="prepare-permission">
             <label class="field-label" for="prepare-basis" data-i18n="prepareBasis">Yetkin nereden geliyor?</label>
             <select id="prepare-basis">
               <option value="own" data-i18n="basis_own">Site benim</option>
@@ -61,6 +221,7 @@
               <input id="prepare-who" type="text" maxlength="120" autocomplete="off">
             </div>
             <label class="access-role"><input id="prepare-confirm" type="checkbox"><span data-i18n="prepareConfirm">Bu siteyi test etme yetkim var.</span></label>
+            </div>
             <button id="prepare-start" class="primary full" type="submit" data-i18n="prepareButton">Hazırla ve başla</button>
             <p id="prepare-status" class="message" role="status" aria-live="polite"></p>
           </form>
@@ -159,6 +320,7 @@
         <div class="finding-actions">
           <button id="flow-repeater" class="small primary" type="button" data-i18n="sendToRepeater">Repeater’a gönder</button>
           <button id="flow-curl" class="small secondary" type="button" data-i18n="copyCurl">cURL olarak kopyala</button>
+          <button id="flow-job" class="small secondary" type="button" data-i18n="requestSave">İşe kaydet</button>
         </div>
         <div class="detail-grid">
           <div><h3 data-i18n="requestHeaders">İstek başlıkları</h3><pre id="request-headers"></pre></div>
@@ -281,21 +443,70 @@
       </section>
     </section>
 
+    <section id="room-pane" hidden>
+      <div class="section-head"><div>
+        <h1 data-i18n="roomTab">Bağlantı odası</h1>
+        <p data-i18n="roomIntro">Şüpheli bağlantıyı penceresiz, boş bir tarayıcıda açar. O tarayıcı oturumlarını, dosyalarını, panonu, kameranı ve yerel ağını göremez; iş bitince silinir. Hiçbir şeye tıklamaz, inen dosyayı çalıştırmaz.</p>
+      </div></div>
+      <form id="room-form" class="panel">
+        <label class="field-label" for="room-link" data-i18n="roomLink">Bağlantı</label>
+        <input id="room-link" type="text" maxlength="4000" autocomplete="off" spellcheck="false" required>
+        <fieldset class="room-route">
+          <legend class="field-label" data-i18n="roomRoute">Hangi yoldan açılsın?</legend>
+          <label><input type="radio" name="room-route" value="direct"><span><b data-i18n="roomDirect">Doğrudan</b><small data-i18n="roomDirectHint">Site senin IP adresini görür.</small></span></label>
+          <label><input type="radio" name="room-route" value="tor"><span><b data-i18n="roomTor">Tor üzerinden</b><small data-i18n="roomTorHint">IP adresin gizlenir. Bazı siteler Tor’a başka bir sayfa gösterir.</small></span></label>
+        </fieldset>
+        <button id="room-open" class="primary full" type="submit" data-i18n="roomOpen">Odada aç</button>
+        <p id="room-state" class="message" role="status"></p>
+        <button id="room-install" class="small secondary" type="button" data-i18n="roomInstall" hidden>bubblewrap kur</button>
+      </form>
+      <section id="room-result" class="panel" hidden>
+        <h2 data-i18n="roomResult">Odada ne oldu?</h2>
+        <p id="room-link-shown" class="room-link"></p>
+        <p id="room-via" class="entry-meta"></p>
+        <div id="room-lines"></div>
+        <p class="scope-hint" data-i18n="roomNoProof">Bu özet bağlantının zararsız olduğunu kanıtlamaz; site odayı tanıyıp farklı davranmış olabilir.</p>
+        <img id="room-picture" data-i18n-alt="roomPicture" alt="Odadaki sayfanın görüntüsü" hidden>
+        <button id="room-copy" class="small secondary" type="button" data-i18n="roomCopy">Raporu kopyala</button>
+      </section>
+    </section>
+
+    <section id="install-pane" hidden>
+      <div class="section-head"><div>
+        <h1 data-i18n="installTab">Araç kur</h1>
+        <p data-i18n="installIntro">Paket depolarında ara, seç, kur. Kurulum kendi terminalinde çalışır; parolayı oraya yazarsın, Kuytu görmez.</p>
+      </div></div>
+      <label class="field-label" for="install-word" data-i18n="installSearch">Araç ara</label>
+      <input id="install-word" type="search" maxlength="64" autocomplete="off" spellcheck="false" data-i18n-placeholder="installPlaceholder">
+      <p id="install-note" class="privacy-note" role="status"></p>
+      <div id="install-choice" class="panel" hidden>
+        <h2 id="install-count"></h2>
+        <pre id="install-command"></pre>
+        <ul id="install-left" class="privacy-note"></ul>
+        <p id="install-old" class="privacy-note" hidden></p>
+        <div class="job-head">
+          <button id="install-start" class="primary" type="button" data-i18n="installStart">Kur</button>
+          <button id="tools-install-copy" class="secondary" type="button" data-i18n="installCopy">Komutu kopyala</button>
+        </div>
+        <p id="install-state" class="job-text" role="status"></p>
+      </div>
+      <div id="install-results" class="panel-list"></div>
+      <section class="panel">
+        <h2 id="install-missing-title"></h2>
+        <div id="install-missing"></div>
+      </section>
+      <details class="panel site-section" open><summary><span data-i18n="toolsThere">Bu bilgisayardaki araçlar</span><span id="install-there-count" class="count"></span></summary><div id="install-there-list" class="site-list"></div></details>
+      <details id="install-data" class="panel site-section" hidden><summary><span data-i18n="toolsData">Listeler ve şablonlar</span><span id="install-data-count" class="count"></span></summary><div id="install-data-list" class="site-list"></div></details>
+    </section>
+
     <section id="tools-pane" hidden>
       <div class="section-head">
-        <div><h1>Güvenlik araçları</h1><p>Kali Linux / BlackArch / Arch / Debian araçlarını algılar. Kurulum komutları yalnızca önizlenir.</p></div>
+        <div><h1>Güvenlik araçları</h1><p>Kuytu’nun kullandığı kurulu araçlar. Öbürleri ve kurulum “Araç kur” sekmesinde.</p></div>
         <button id="refresh-tools" class="secondary" type="button">Yenile</button>
       </div>
       <div class="panel scan-panel">
         <p id="tools-platform" class="scope-hint">Dağıtım algılanıyor…</p>
         <div id="tools-list" class="entry-list" aria-live="polite"></div>
-        <details id="tools-missing-group" class="site-section" hidden>
-          <summary id="tools-missing-title"></summary>
-          <div id="tools-missing" class="entry-list"></div>
-          <button id="tools-install-plan" class="secondary full" type="button">Seçili eksik araçlar için kurulum komutu oluştur</button>
-          <pre id="tools-install-command" hidden></pre>
-          <button id="tools-install-copy" class="secondary full" type="button" hidden>Kurulum komutunu kopyala</button>
-        </details>
       </div>
       <div class="panel scan-panel">
         <h2>Alıştırma hedefleri</h2>

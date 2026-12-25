@@ -42,7 +42,7 @@ const SITE_TEXT = {
     decoderInput:'Metin',decoderResults:'Çözülmüş hâli',decoderNothing:'Tanınan bir kodlama yok.',decoderKind:'Bu bir özet (hash) olabilir: {kind}. Özet geri çözülemez.',
     decoderEncode:'Kodla ve özetini al',decoderCopy:'Kopyala',decoderAgain:'Yeniden çöz',decoderDates:'Verildi: {iat} · Biter: {exp}',decoderExpired:'süresi dolmuş',decoderUnsigned:'İmzasız: alg değeri none',decoderBinary:'İkili',
     sendToRepeater:'Repeater’a gönder',copyCurl:'cURL olarak kopyala',curlCopied:'Kopyalandı. Komut oturum bilgilerini içerebilir; paylaşmadan önce bak.',binaryBody:'Bu isteğin gövdesi metin değil; Repeater’a gövdesiz aktarıldı.',
-    trafficSearch:'Ara: adres, yöntem veya durum',trafficHideStatic:'Görsel, yazı tipi ve stil dosyalarını gizle',missingTools:'Kurulu olmayanlar ({count})'
+    trafficSearch:'Ara: adres, yöntem veya durum',trafficHideStatic:'Görsel, yazı tipi ve stil dosyalarını gizle'
   },
   en: {
     siteTab:'This site',decoderTab:'Decoder',siteRefresh:'Refresh',siteNotWeb:'This tab shows no web site. Open one; the check starts by itself.',
@@ -78,7 +78,7 @@ const SITE_TEXT = {
     decoderInput:'Text',decoderResults:'Decoded',decoderNothing:'No known encoding.',decoderKind:'This can be a hash: {kind}. A hash cannot be decoded.',
     decoderEncode:'Encode and hash',decoderCopy:'Copy',decoderAgain:'Decode again',decoderDates:'Issued: {iat} · Ends: {exp}',decoderExpired:'expired',decoderUnsigned:'Unsigned: alg is none',decoderBinary:'Binary',
     sendToRepeater:'Send to Repeater',copyCurl:'Copy as cURL',curlCopied:'Copied. The command can hold session data; look at it before you share it.',binaryBody:'The body of this request is not text; it went to the Repeater without a body.',
-    trafficSearch:'Search: address, method or status',trafficHideStatic:'Hide images, fonts and styles',missingTools:'Not installed ({count})'
+    trafficSearch:'Search: address, method or status',trafficHideStatic:'Hide images, fonts and styles'
   }
 };
 
@@ -250,7 +250,8 @@ function isAllowedTarget(host) {
 }
 function updateSiteTest() {
   const pentest = lastState.mode === 'pentest';
-  const ready = Boolean(siteTab) && pentest && isAllowedTarget(siteTab.host) && Boolean(lastEngagementStatus?.active) && capturing;
+  updateJobScope();
+  const ready = Boolean(siteTab) && pentest && (isAllowedTarget(siteTab.host) || inOpenJob()) && Boolean(lastEngagementStatus?.active) && capturing;
   $('site-pentest').hidden = pentest;
   $('prepare-box').hidden = !siteTab || !pentest || ready;
   $('site-ready').hidden = !ready;
@@ -261,7 +262,9 @@ function updateSiteTest() {
       // An ended record says nothing about its targets any more.
       others.length && !lastEngagementStatus?.active && t('prepareAlso', { hosts: others.join(', ') }),
     ].filter(Boolean).join(' ');
+    if (inOpenJob()) $('prepare-hint').textContent = t('prepareKnown', { host, client: jobView.open.client });
   }
+  $('prepare-permission').hidden = inOpenJob();
   $('prepare-who-row').hidden = !['written', 'bounty'].includes($('prepare-basis').value);
 }
 
@@ -269,6 +272,8 @@ const localDay = (offsetDays) => {
   const date = new Date(Date.now() + offsetDays * 86400000);
   return new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
+/** The open job already holds the permission for this site. */
+const inOpenJob = () => Boolean(siteTab && siteMatch.inside && jobView?.open?.valid && lastEngagementStatus?.active);
 /** What a new permission covers. One record holds for all allowed targets: a new site joins it and keeps its end. */
 function preparation() {
   const { host } = siteTab;
@@ -377,8 +382,9 @@ async function prepareSite(event) {
   const say = (key, values, error = false) => { status.textContent = t(key, values); status.classList.toggle('error', error); };
   const basis = $('prepare-basis').value;
   const who = $('prepare-who').value.trim().replace(/;/g, ','); // "; " separates the permissions
-  if (!$('prepare-who-row').hidden && !who) return say('prepareNeedsWho', {}, true);
-  if (!$('prepare-confirm').checked) return say('prepareNeedsConfirm', {}, true);
+  const known = inOpenJob();
+  if (!known && !$('prepare-who-row').hidden && !who) return say('prepareNeedsWho', {}, true);
+  if (!known && !$('prepare-confirm').checked) return say('prepareNeedsConfirm', {}, true);
   const { tab } = siteTab;
   const { host, others, record, end } = preparation();
   $('prepare-start').disabled = true;
@@ -386,15 +392,17 @@ async function prepareSite(event) {
     // Firefox asks for this permission only as the direct answer to a click.
     if (!await browser.permissions.request({ data_collection: ['websiteActivity', 'websiteContent'] })) throw new Error(t('captureConsentDenied'));
     say('prepareRunning');
-    const allowlist = [...others, host];
-    const scope = await send({ type: 'kuytu_set_scope', scopeGuard: { enabled: true, blockOutOfScope: true, allowlist } });
-    if (!scope?.ok) throw new Error(scope?.error || t('daemonFailed'));
-    const permission = `${host}: ${t('basis_' + basis)}${who ? ` (${who})` : ''}`;
-    const earlier = record ? record.authoriser.split('; ').filter((part) => !part.startsWith(host + ':')) : [];
-    await daemon('engagement_set', {
-      name: record?.name || host, authoriser: [...earlier, permission].join('; '),
-      date_from: record?.date_from || localDay(0), date_to: end, confirm_authority: $('prepare-confirm').checked,
-    });
+    if (!known) {
+      const allowlist = [...others, host];
+      const scope = await send({ type: 'kuytu_set_scope', scopeGuard: { enabled: true, blockOutOfScope: true, allowlist } });
+      if (!scope?.ok) throw new Error(scope?.error || t('daemonFailed'));
+      const permission = `${host}: ${t('basis_' + basis)}${who ? ` (${who})` : ''}`;
+      const earlier = record ? record.authoriser.split('; ').filter((part) => !part.startsWith(host + ':')) : [];
+      await daemon('engagement_set', {
+        name: record?.name || host, authoriser: [...earlier, permission].join('; '),
+        date_from: record?.date_from || localDay(0), date_to: end, confirm_authority: $('prepare-confirm').checked,
+      });
+    }
     await daemon('proxy_start', { port: 18080 });
     let proxy = await daemon('proxy_status');
     if (!proxy.ca_installed) {
@@ -478,8 +486,9 @@ function startSitePanes() {
   let typing;
   $('decoder-input').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(runDecoder, 150); });
   const decode = (text) => { if (text) { setPane('decoder'); $('decoder-input').value = text; void runDecoder(); } };
-  browser.runtime.onMessage.addListener(async (message) => {
-    if (message?.type === 'kuytu_decode' && message.windowId === (await browser.windows.getCurrent()).id) decode(message.text);
+  // Not async: a promise would answer the messages of the other pages of the add-on in place of the background.
+  browser.runtime.onMessage.addListener((message) => {
+    if (message?.type === 'kuytu_decode') void browser.windows.getCurrent().then(({ id }) => { if (id === message.windowId) decode(message.text); });
   });
   // The menu opened the panel for a text.
   void browser.windows.getCurrent().then(({ id }) => send({ type: 'kuytu_take_decode', windowId: id })).then(decode, console.error);

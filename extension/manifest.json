@@ -58,6 +58,7 @@
       "data_transfer.js",
       "leak_test.js",
       "site_info.js",
+      "job_tools.js",
       "background.js"
     ],
     "persistent": true
@@ -115,7 +116,7 @@
       "run_at": "document_idle"
     }
   ],
-  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'self' https://check.torproject.org; frame-src 'self' http: https:",
+  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'self' https://check.torproject.org https://raw.githubusercontent.com; img-src 'self' data:; frame-src 'self' http: https:",
   "commands": {
     "workspace-next": {
       "suggested_key": {
@@ -128,6 +129,12 @@
         "default": "Alt+Shift+PageUp"
       },
       "description": "Önceki çalışma alanı"
+    },
+    "job-evidence": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "Açık iş için kanıt al"
     }
   }
 }

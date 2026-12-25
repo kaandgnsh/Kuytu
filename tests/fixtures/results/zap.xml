@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<OWASPZAPReport programName="ZAP" version="2.17.0" generated="Fri, 25 Dec 2026 05:30:00">
+<site name="https://shop.example" host="shop.example" port="443" ssl="true"><alerts>
+<alertitem><pluginid>40018</pluginid><alertRef>40018</alertRef><alert>SQL Injection</alert><name>SQL Injection</name><riskcode>3</riskcode><confidence>2</confidence><riskdesc>High (Medium)</riskdesc>
+<desc>&lt;p&gt;SQL injection may be possible.&lt;/p&gt;</desc>
+<instances><instance><uri>https://shop.example/product?id=1%27</uri><method>GET</method><param>id</param><attack>1'</attack><evidence>You have an error in your SQL syntax</evidence><otherinfo></otherinfo></instance></instances>
+<count>1</count><solution>&lt;p&gt;Do not trust client side input.&lt;/p&gt;</solution><reference>&lt;p&gt;https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html&lt;/p&gt;</reference><cweid>89</cweid><wascid>19</wascid><sourceid>1</sourceid></alertitem>
+<alertitem><pluginid>10038</pluginid><alertRef>10038-1</alertRef><alert>Content Security Policy (CSP) Header Not Set</alert><name>Content Security Policy (CSP) Header Not Set</name><riskcode>2</riskcode><confidence>3</confidence><riskdesc>Medium (High)</riskdesc>
+<desc>&lt;p&gt;Content Security Policy is an added layer of security.&lt;/p&gt;</desc>
+<instances><instance><uri>https://shop.example</uri><method>GET</method><param></param><attack></attack><evidence></evidence></instance><instance><uri>https://shop.example/about</uri><method>GET</method><param></param><attack></attack><evidence></evidence></instance></instances>
+<count>2</count><solution>&lt;p&gt;Set the header.&lt;/p&gt;</solution></alertitem>
+</alerts></site></OWASPZAPReport>

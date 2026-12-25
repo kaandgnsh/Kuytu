@@ -1,0 +1,3 @@
+[
+{"target":"http://shop.example/","http_status":200,"request_config":{"headers":{"User-Agent":"WhatWeb/0.6.4"}},"plugins":{"Cookies":{"string":["PHPSESSID"]},"Country":{"string":["RESERVED"],"module":["ZZ"]},"HTTPServer":{"string":["nginx/1.18.0"]},"IP":{"string":["shop.example"]},"JQuery":{"version":["1.8.0"]},"nginx":{"version":["1.18.0"]},"PHP":{"version":["7.4.3"]},"Script":{},"Title":{"string":["Example shop], Apache[2.2.1"]},"X-Powered-By":{"string":["PHP/7.4.3"]}}}
+]

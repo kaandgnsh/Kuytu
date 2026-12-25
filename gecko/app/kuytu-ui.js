@@ -166,9 +166,28 @@
     item.addEventListener("command", () => SidebarController.toggle(SECURITY_PANEL));
     document.getElementById("menu_ToolsPopup").append(item);
 
+    // Settings > Cyber security can take all of it out of sight; the data stays.
+    const ENABLED = "kuytu.security.enabled";
+    const enabled = () => Services.prefs.getBoolPref(ENABLED, true);
+    const show = (_subject, topic) => {
+      const { CustomizableUI } = ChromeUtils.importESModule("moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs");
+      for (const node of [item, window.PanelMultiView.getViewNode(document, "kuytu-appmenu-security"),
+        CustomizableUI.getWidget("kuytu-security-button").forWindow(window).node,
+        document.getElementById(SidebarController.sidebars.get(SECURITY_PANEL)?.menuId)]) {
+        if (node) node.hidden = !enabled();
+      }
+      if (!enabled() && SidebarController.currentID === SECURITY_PANEL) SidebarController.hide();
+      // The strip beside vertical tabs. Only a change of the switch may touch what the user chose there.
+      if (topic === "nsPref:changed") SidebarController.SidebarManager.updateToolsPref("kuytu@kuytu.local", !enabled());
+    };
+    Services.prefs.addObserver(ENABLED, show);
+    window.addEventListener("unload", () => Services.prefs.removeObserver(ENABLED, show), { once: true });
+    window.addEventListener("SidebarItemAdded", show);
+    show();
+
     // The first pentest window shows where the tools are.
     const SHOWN = "kuytu.security.panelShown";
-    if (Services.env.get("KUYTU_MODE") !== "pentest" || Services.prefs.getBoolPref(SHOWN, false)) return;
+    if (!enabled() || Services.env.get("KUYTU_MODE") !== "pentest" || Services.prefs.getBoolPref(SHOWN, false)) return;
     // The last session also restores whether a sidebar was open.
     await SessionStore.promiseAllWindowsRestored;
     while (!SidebarController.sidebars.has(SECURITY_PANEL)) {
