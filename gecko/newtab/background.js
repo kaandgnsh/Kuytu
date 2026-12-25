@@ -27,7 +27,7 @@ async function refillArtworks() {
     const response = await fetch(item.imageUrl, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
     if (response.ok) await store.put(item.imageUrl, response);
     else if (response.status === 404 || response.status === 410) await changeList(list => list.filter(known => known.title !== item.title));
-    else throw new Error("Wikimedia yanıt vermedi (" + response.status + ").");
+    else throw new Error("Wikimedia: HTTP " + response.status);
   }
   const keep = new Set((await wanted()).map(item => new URL(item.imageUrl).href));
   for (const request of await store.keys()) if (!keep.has(request.url)) await store.delete(request);
