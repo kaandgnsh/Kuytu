@@ -24,7 +24,8 @@ const SHADES = {
   // White becomes nearly black. A strong color, such as that of a button, stays as it is.
   back: { light: (l, c) => Math.min(l, 1.2 - l + 0.8 * c), css: "min(l, 1.2 - l + .8 * hypot(a, b))", keep: 0.9 },
   text: { light: (l) => Math.max(l, Math.min(0.93, 1.26 - l)), css: "max(l, min(.93, 1.26 - l))", keep: 0.85 },
-  line: { light: (l) => Math.min(Math.max(0.34, 1.25 - l), 0.62), css: "clamp(.34, 1.25 - l, .62)", keep: 0.9 },
+  // A white line on a white page is not meant to be seen, so white becomes the dark of the page.
+  line: { light: (l) => Math.min(Math.max(0.34, 1.25 - l), 0.62, 0.2 + 40 * (1 - l)), css: "min(clamp(.34, 1.25 - l, .62), .2 + 40 * (1 - l))", keep: 0.9 },
 };
 
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -66,7 +67,7 @@ export function create({ parse, variables = new Set(), accent = null }) {
 
   function isColor(part) {
     const name = part.match(/^([\w-]+)\(/)?.[1];
-    if (!name) return AS_IS.test(part) ? /text$|color$|canvas|button|field/i.test(part) : Boolean(parse(part));
+    if (!name) return AS_IS.test(part) ? /text$|color$|canvas|button|field|^transparent$/i.test(part) : Boolean(parse(part));
     return name === "var" ? variables.has(part.match(/--[^\s,)]+/)?.[0]) : COLOR_FUNCTION.test(name);
   }
 

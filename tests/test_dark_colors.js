@@ -56,6 +56,10 @@ assert.deepEqual(dark.shorthand('padding', 'var(--ink)'), []);
 assert.deepEqual(dark.shorthand('background', 'none'), ['background-color:transparent', 'background-image:none']);
 assert.deepEqual(dark.shorthand('background', 'inherit'), ['background-color:inherit', 'background-image:inherit']);
 assert.deepEqual(dark.shorthand('border', '0px'), ['border-color:currentcolor']);
+// A line that cannot be seen on the light page cannot be seen on the dark one.
+assert.deepEqual(dark.shorthand('outline', 'transparent solid 1px'), ['outline-color:transparent']);
+assert.ok(contrast(dark.shade('line', '#ffffff'), dark.shade('back', '#ffffff')) < 1.1);
+assert.ok(contrast(dark.shade('line', '#dddddd'), dark.shade('back', '#ffffff')) > 1.4);
 assert.deepEqual(dark.shorthand('background', 'rgba(0, 0, 0, 0.05) url("data:image/png;base64,AA==") no-repeat'),
   ['background-color:rgba(255, 255, 255, 0.05)', 'background-image:url("data:image/png;base64,AA==")']);
 assert.equal(dark.custom('--paper', '#ffffff'), '');
