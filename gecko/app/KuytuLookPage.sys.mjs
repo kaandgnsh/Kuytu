@@ -419,6 +419,9 @@ function follow(window) {
     if (!running) return;
     if (ownTheme) return;
     waiting = sheetsMissing();
+    // First, because a page with its own dark theme needs no dark sheets.
+    if (!waiting && !decided && document.body?.firstElementChild) decide();
+    if (ownTheme) return;
     if (!roots.has(document)) roots.set(document, new Root(document));
     for (const [node, root] of roots) {
       if (node !== document && !node.host.isConnected) {
@@ -428,8 +431,6 @@ function follow(window) {
       }
       root.updateSheets();
     }
-    if (!waiting && !decided && document.body?.firstElementChild) decide();
-    if (ownTheme) return;
     if (!waiting) for (const root of roots.values()) root.updateElements();
     for (const host of hosts) {
       // A component can be built before it enters the page.
