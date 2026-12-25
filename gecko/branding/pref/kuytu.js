@@ -10,6 +10,8 @@ pref("kuytu.sync.enabled", false);
 pref("kuytu.ui.translucent", true);
 // Settings > Cyber security: toolbar button, menu items and panel of the security tools.
 pref("kuytu.security.enabled", true);
+// Own order and words of the context menus (Settings > Appearance).
+pref("kuytu.menus.enabled", true);
 // Other programs can read window titles. A private window shows no page title.
 pref("privacy.exposeContentTitleInWindow.pbm", false);
 // The question whether a certificate was revoked would name the site to its issuer, without

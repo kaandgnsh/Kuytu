@@ -33,7 +33,7 @@ const fakes = {
       return changes.map(({ kind, id }) => (kind === "container" ? "firefox-container-9" : id));
     }
     return structuredClone({
-      known: ["energy", "torBridges", "kuytu_plasma_enabled"], settings: { torBridges: bridges, kuytu_plasma_enabled: true },
+      known: ["energy", "normalRoute", "torBridges", "kuytu_plasma_enabled"], settings: { normalRoute: { kind: "proxy", proxy: { type: "socks", host: "p.example", port: 1, username: "u", password: "password" } }, torBridges: bridges, kuytu_plasma_enabled: true },
       workspaces: [["work", { name: "İş", options: { lock: { hash: "h" }, later: 1 }, container: "firefox-container-3" }]],
       containers: [["firefox-container-3", { name: "Banka", route: { kind: "proxy", proxy: { type: "socks", host: "p.example", port: 1, username: "u", password: "p" } } }]],
       sites: [["bank.example", { container: "firefox-container-3" }]],
@@ -66,6 +66,7 @@ const fakes = {
   assert.deepEqual([backup.values["look:a.example"], backup.values["addon:kuytu_plasma_enabled"]], [{ size: 1.2 }, true]);
   assert.equal(backup.values["container:firefox-container-3"].downloadFolder, "/data/bank");
   assert.deepEqual(backup.values["workspace:work"], { name: "İş", options: { later: 1, lock: { hash: "h" } }, container: "container:firefox-container-3" });
+  assert.deepEqual(backup.values["addon:normalRoute"], { kind: "proxy", proxy: { type: "socks", host: "p.example", port: 1 } });
   // The memory starts only when the user turns it on, and a login needs a yes.
   assert.ok(!Object.keys(backup.values).some(id => id === "pref:kuytu.memory.enabled" || id === "pref:browser.old"));
   assert.ok(!JSON.stringify(backup.values).includes("password"));
@@ -74,7 +75,7 @@ const fakes = {
   // tabs, no list of visited sites, no secret, no path of this computer.
   const sync = await readItems();
   assert.deepEqual(Object.keys(backup.values).filter(id => !Object.hasOwn(sync.values, id)).sort(),
-    ["addon:kuytu_plasma_enabled", "addon:torBridges", "filter:kuytu.phishingList", "look:a.example", "pref:kuytu.leakCheck.auto"]);
+    ["addon:kuytu_plasma_enabled", "addon:normalRoute", "addon:torBridges", "filter:kuytu.phishingList", "look:a.example", "pref:kuytu.leakCheck.auto"]);
   assert.deepEqual([sync.knows("look:a.example"), sync.values["pref:kuytu.darkPages"]], [false, "off"]);
   assert.equal(sync.knows("pref:kuytu.leakCheck.auto"), false);
   assert.equal(sync.values["container:firefox-container-3"].downloadFolder, undefined);

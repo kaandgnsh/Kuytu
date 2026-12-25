@@ -13,6 +13,8 @@
 
   // { workspace id: { cookieStoreId, lock, … } }
   const OPTIONS = 'kuytu_workspace_options_v1';
+  // The container of the normal windows, where their connection is kept.
+  const NORMAL = 'firefox-default';
   // What a workspace holds only on this computer. Its open tabs are a part of their own.
   const LOCAL_FIELDS = ['id', 'tabs', 'selectedTabIndex', 'createdAt', 'lastUsedAt'];
 
@@ -36,11 +38,13 @@
       const own = (await browser.contextualIdentities.query({})).filter(({ cookieStoreId }) => !Object.hasOwn(disposableContainers, cookieStoreId));
       const exists = (id) => own.some(({ cookieStoreId }) => cookieStoreId === id);
       return {
-        known: [...SETTINGS, 'energy', 'privateDefault', 'torBridges'],
+        known: [...SETTINGS, 'energy', 'privateDefault', 'normalRoute', 'torBridges'],
         settings: {
           ...await browser.storage.local.get(SETTINGS),
           energy: { mode, lowBatteryPercent, idleDiscard },
           ...(privateDefault && { privateDefault }),
+          // A direct connection is no choice that another computer has to take over.
+          ...((containerRoutes[NORMAL]?.kind ?? 'direct') !== 'direct' && { normalRoute: containerRoutes[NORMAL] }),
           ...(torBridges.mode !== 'off' && { torBridges }),
         },
         workspaces: workspaces.map((workspace) => {
@@ -104,6 +108,9 @@
         const route = cleanRoute(value || { kind: 'direct' });
         if (!route) return null;
         await connection.setDefault(keepLogin(route, state().privateDefault?.proxy));
+      } else if (id === 'normalRoute') {
+        const route = cleanRoute(value);
+        if (!route || !(await connection.connect('normal', keepLogin(route, state().containerRoutes?.[NORMAL]?.proxy))).ok) return null;
       } else if (id === 'torBridges') {
         if (!(await connection.setBridges(value || { mode: 'off' })).ok) return null;
       } else if (!SETTINGS.includes(id)) return null;

@@ -76,6 +76,7 @@ const failClosed = (proxy) => (proxy.type === 'direct' ? proxy : [proxy, null]);
 async function handleProxyRequest(details) {
   // A request at startup waits until the stored routes are known.
   await routingReady;
+  await tabRoutes.ready(details);
   const isPrivate = details.incognito || String(details.cookieStoreId).startsWith('firefox-private');
   if (isPrivate && !(await connection.startPrivate())) return failClosed(KuytuRouting.FAIL_CLOSED_BLACKHOLE);
   const decision = KuytuRouting.decideRoute(details, routingState);
@@ -97,6 +98,8 @@ async function handleProxyRequest(details) {
 browser.proxy.onRequest.addListener(handleProxyRequest, { urls: ['<all_urls>'] });
 
 const routingReady = loadRoutingState();
+const tabRoutes = KuytuTabRoutes.create({ browser, loaded: routingReady, state: () => routingState, save: saveRoutingState });
+tabRoutes.listen();
 
 const isDisposable = (cookieStoreId) => Object.hasOwn(routingState.disposableContainers, cookieStoreId);
 const siteRules = KuytuSiteRules.create({
@@ -109,6 +112,11 @@ const dataTransfer = KuytuDataTransfer.create({
   energy: { get: () => energySettings(), set: (value) => setEnergySaverSettings(value) },
 });
 const leakTest = KuytuLeakTest.create({ browser, connection, setTor: openThroughTor });
+
+// The add-on speaks Turkish until this choice is made; an English browser makes it once.
+void browser.storage.local.get('kuytu_ui_lang').then(({ kuytu_ui_lang: chosen }) => (
+  chosen || browser.i18n.getUILanguage().startsWith('tr') ? undefined : browser.storage.local.set({ kuytu_ui_lang: 'en' })
+));
 
 async function showMessage(tr, en) {
   const { kuytu_ui_lang: language } = await browser.storage.local.get('kuytu_ui_lang');
@@ -132,6 +140,8 @@ async function loadRoutingState() {
       // The private windows of the last session are gone, and their choice with them.
       delete routingState.containerRoutes['firefox-private'];
       routingState.captureStarted = false;
+      // The numbers belong to tabs of the last session. KuytuTabRoutes reads the choices again.
+      routingState.tabTorOverrides = {};
     }
   } catch (_e) {
     // Keep fail-closed defaults
@@ -419,9 +429,7 @@ async function createRoutedTab(sourceTab, url, active = true) {
   const created = await browser.tabs.create(options);
 
   if (hasExplicitTabRoute) {
-    routingState.tabTorOverrides = routingState.tabTorOverrides || {};
-    routingState.tabTorOverrides[created.id] = Boolean(overrides[sourceTab.id]);
-    await saveRoutingState();
+    await tabRoutes.set(created.id, Boolean(overrides[sourceTab.id]));
     await browser.tabs.update(created.id, { url });
   }
   return created;
@@ -542,13 +550,19 @@ async function createTabGroupMenus(english) {
   const parentId = 'kuytu-tab-group';
   browser.contextMenus.create({
     id: parentId,
-    title: english ? 'Open link in tab group' : 'Sekme grubunda aç',
+    title: english ? 'Open in &group' : 'G&rupta aç',
     contexts: ['link'],
     targetUrlPatterns: ['http://*/*', 'https://*/*']
+  });
+  browser.contextMenus.create({
+    id: GROUP_MENU_PREFIX + 'new',
+    parentId,
+    title: english ? '&New group' : '&Yeni grup'
   });
   // The groups of other workspaces are hidden, and a locked one must not show its names.
   const shown = new Set((await browser.tabs.query({ hidden: false })).map((tab) => tab.groupId));
   const groups = (await browser.tabGroups.query({})).filter((group) => shown.has(group.id));
+  if (groups.length) browser.contextMenus.create({ parentId, type: 'separator' });
   for (const group of groups) {
     browser.contextMenus.create({
       id: GROUP_MENU_PREFIX + group.id,
@@ -557,12 +571,6 @@ async function createTabGroupMenus(english) {
       title: (group.title || (english ? 'Unnamed group' : 'Adsız grup')).replace(/&/g, '&&')
     });
   }
-  if (groups.length) browser.contextMenus.create({ parentId, type: 'separator' });
-  browser.contextMenus.create({
-    id: GROUP_MENU_PREFIX + 'new',
-    parentId,
-    title: english ? 'New group' : 'Yeni grup'
-  });
 }
 
 async function openLinkInTabGroup(target, url, sourceTab) {
@@ -1120,13 +1128,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       });
     }
     case 'kuytu_toggle_tab_tor': {
-      routingState.tabTorOverrides = routingState.tabTorOverrides || {};
-      if (msg.enabled === null || msg.enabled === undefined) {
-        delete routingState.tabTorOverrides[msg.tabId];
-      } else {
-        routingState.tabTorOverrides[msg.tabId] = Boolean(msg.enabled);
-      }
-      return saveRoutingState().then(async () => {
+      return tabRoutes.set(msg.tabId, typeof msg.enabled === 'boolean' ? msg.enabled : null).then(async () => {
         if (msg.enabled) await refreshTorHealth(true);
         return { ok: true, tabTorOverrides: routingState.tabTorOverrides };
       });

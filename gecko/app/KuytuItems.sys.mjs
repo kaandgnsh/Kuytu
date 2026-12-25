@@ -24,7 +24,7 @@ const OWN_PREFS = [
   "browser.ctrlTab.recentlyUsedOrder", "browser.tabs.notes.enabled", "browser.tabs.warnOnCloseOtherTabs",
   "browser.uidensity", "browser.urlbar.trimURLs", "cookiebanners.service.mode", "cookiebanners.service.mode.privateBrowsing",
   "intl.locale.requested", "kuytu.addonGuard.enabled", "kuytu.ai.localAddress", "kuytu.ai.localModel", "kuytu.ai.sites", "kuytu.darkPages",
-  "kuytu.feeds.minutes", "kuytu.keys.enabled", "kuytu.keys.excluded", "kuytu.lookalike.enabled", "kuytu.memory.blocked", "kuytu.panic.enabled",
+  "kuytu.feeds.minutes", "kuytu.keys.enabled", "kuytu.keys.excluded", "kuytu.lookalike.enabled", "kuytu.memory.blocked", "kuytu.menus.enabled", "kuytu.panic.enabled",
   "kuytu.pasteGuard.enabled", "kuytu.readLater.removeRead", "kuytu.security.enabled", "kuytu.siteSearch.enabled", "kuytu.ui.translucent",
   "privacy.exposeContentTitleInWindow", "privacy.fingerprintingProtection", "security.tls.version.min",
   "sidebar.position_start", "sidebar.verticalTabs",
@@ -33,6 +33,8 @@ const OWN_PREFS = [
 // a service on the internet, and the others belong to a memory and a model that stay where they are.
 // The switch of the memory itself is in no list. Turning it on tests the keyring of the system.
 const BACKUP_PREFS = ["kuytu.leakCheck.auto", "kuytu.memory.embedModel", "kuytu.memory.keepDays", "kuytu.memory.maxMegabytes"];
+/** The settings of the add-on that are a connection and can hold the login of a proxy. */
+export const ROUTES = ["privateDefault", "normalRoute"];
 const PHISHING = "filter:kuytu.phishingList";
 const NEWTAB_KEYS = [
   "shortcuts", "customSearchEngines", "kuytu_search_engine_selected", "kuytu_newtab_parts",
@@ -95,8 +97,9 @@ export function withoutLogin({ proxy, ...route }) {
  * understands an id, and the fields that it can store. Throws when a part cannot be read: a
  * missing part is not a deleted one. `logins` keeps the user name and the password of proxies.
  * `whole` is for the backup: also what belongs to this computer or to the person in front of it, such
- * as the locks of workspaces, the download folders of containers, the bridges of Tor, the look of
- * sites (a list of visited hosts) and the switch that tells the desktop about open tabs. */
+ * as the locks of workspaces, the download folders of containers, the connection of normal windows,
+ * the bridges of Tor, the look of sites (a list of visited hosts) and the switch that tells the
+ * desktop about open tabs. */
 export async function readItems({ logins = false, whole = false } = {}) {
   const names = prefNames(whole);
   const values = {};
@@ -108,13 +111,14 @@ export async function readItems({ logins = false, whole = false } = {}) {
   if (phishing !== null) values[PHISHING] = phishing;
   const addon = await askAddon({ type: "kuytu_data_read" });
   if (!whole) {
+    delete addon.settings.normalRoute;
     delete addon.settings.torBridges;
     delete addon.settings.kuytu_plasma_enabled;
   }
   const looks = whole ? KuytuLook.pack() : null;
   for (const [host, value] of Object.entries(looks ?? {})) values[`look:${host}`] = value;
   const route = value => (logins ? value : withoutLogin(value));
-  for (const [key, value] of Object.entries(addon.settings)) values[`addon:${key}`] = key === "privateDefault" ? route(value) : value;
+  for (const [key, value] of Object.entries(addon.settings)) values[`addon:${key}`] = ROUTES.includes(key) ? route(value) : value;
   const placed = ({ container, ...value }) => ({ ...value, ...(container && { container: `container:${container}` }) });
   for (const [id, { options, ...value }] of addon.workspaces) {
     const { lock, ...more } = options;

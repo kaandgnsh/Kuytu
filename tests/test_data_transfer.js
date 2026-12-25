@@ -50,6 +50,7 @@ function computer(firstContainer) {
     containers: Containers.create(browser, () => routing, async () => {}),
     connection: {
       setDefault: async (route) => { routing.privateDefault = route; },
+      connect: async (scope, route) => { assert.equal(scope, 'normal'); routing.containerRoutes['firefox-default'] = route; return { ok: true }; },
       setBridges: async (bridges) => { if (bridges.lines !== 'bad') routing.torBridges = bridges; return { ok: bridges.lines !== 'bad' }; },
     },
     energy: { get: () => ({ mode: 'auto', lowBatteryPercent: 25, idleDiscard: true, active: true }), set: async () => {} },
@@ -133,6 +134,14 @@ function computer(firstContainer) {
     { kind: 'site', id: 'com.tr', value: { container: 'firefox-container-20' } }, { kind: 'site', id: 'mail.bank.example', value: null },
   ]), [null, 'mail.bank.example']);
   assert.deepEqual(b.stored.kuytu_site_rules_v1, { 'bank.example': 'firefox-container-20' });
+
+  // The connection of normal windows; a file without logins keeps the login that is here.
+  assert.equal((await b.transfer.read()).settings.normalRoute, undefined);
+  const { username, password, ...bare } = proxy;
+  for (const value of [proxy, bare]) assert.deepEqual(await b.transfer.write([{ kind: 'setting', id: 'normalRoute', value: { kind: 'proxy', proxy: value } }]), ['normalRoute']);
+  assert.equal((await b.transfer.read()).settings.normalRoute.proxy.password, 'p');
+  assert.deepEqual(await b.transfer.write([{ kind: 'setting', id: 'normalRoute', value: null }]), [null]);
+  delete b.routing.containerRoutes['firefox-default'];
 
   // Bridges go through the check of the connection.
   const own = { mode: 'own', lines: 'obfs4 192.0.2.1:443' };

@@ -16,7 +16,7 @@ import { KuytuReadLater } from "chrome://browser/content/kuytu-read-later.sys.mj
 import { VaultError, deriveKey, seal, unseal } from "chrome://browser/content/kuytu-vault.sys.mjs";
 import { kindOf, pair, rename, stable } from "chrome://browser/content/kuytu-merge.sys.mjs";
 import { NewTabSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
-import { readItems, withoutLogin, writeItems } from "chrome://browser/content/kuytu-items.sys.mjs";
+import { ROUTES, readItems, withoutLogin, writeItems } from "chrome://browser/content/kuytu-items.sys.mjs";
 import { KuytuWorkspaceGuard, isLockedId } from "chrome://browser/content/kuytu-workspace-guard.sys.mjs";
 
 const KIND = "backup";
@@ -25,6 +25,8 @@ const PICTURE = "kuytu_artwork_custom_image";
 const ADDON = "kuytu@kuytu.local";
 // Where the add-on notes the workspace of a tab and of a window (extension/workspace_tabs.js).
 const TAB_WORKSPACE = `extension:${ADDON}:kuytu_workspace`;
+// The choice "this tab uses Tor" (extension/tab_routes.js). Without it a restored tab would load directly.
+const TAB_TOR = `extension:${ADDON}:kuytu_tab_tor`;
 const WINDOW_WORKSPACE = `extension:${ADDON}:kuytu_active_workspace`;
 // KuytuApps marks the window of an installed site.
 const APP_WINDOW = `extension:${ADDON}:kuytu_app`;
@@ -60,6 +62,7 @@ function openTabs(containers) {
       tabs.push({
         url, title: title || "", window: index, container, pinned: !!pinned, group: groupId,
         ...(workspace && { workspace: `workspace:${workspace}` }),
+        ...(extData?.[TAB_TOR] && { tor: JSON.parse(extData[TAB_TOR]) }),
         ...(!pinned && isLockedId(workspace) && { locked: true }),
       });
     }
@@ -139,7 +142,7 @@ export const KuytuBackup = {
         continue;
       } else if (kind === "container" && (values[id].downloadFolder || !value.downloadFolder) && [values[id].route, withoutLogin(values[id].route)].some(route => stable(route) === stable(value.route))) {
         continue;
-      } else if (id === "addon:privateDefault" && stable(value) === stable(withoutLogin(values[id]))) {
+      } else if (kind === "addon" && ROUTES.includes(id.slice(6)) && values[id] && stable(value) === stable(withoutLogin(values[id]))) {
         continue;
       } else {
         part.changed.push(label);
@@ -215,7 +218,7 @@ export const KuytuBackup = {
     const active = JSON.parse(SessionStore.getCustomWindowValue(window, WINDOW_WORKSPACE) || '"main"');
     const members = new Map();
     let opened = 0;
-    for (const { url, title, container, workspace, pinned, group } of tabs) {
+    for (const { url, title, container, workspace, pinned, group, tor } of tabs) {
       let userContextId;
       try {
         userContextId = contextOf(container);
@@ -230,6 +233,7 @@ export const KuytuBackup = {
       if (pinned) gBrowser.pinTab(tab);
       const id = workspace?.slice(10) ?? "main";
       SessionStore.setCustomTabValue(tab, TAB_WORKSPACE, JSON.stringify(id));
+      if (typeof tor === "boolean") SessionStore.setCustomTabValue(tab, TAB_TOR, JSON.stringify(tor));
       if (id !== active && !pinned) gBrowser.hideTab(tab, ADDON);
       if (group && !pinned) members.set(group, [...(members.get(group) ?? []), tab]);
     }

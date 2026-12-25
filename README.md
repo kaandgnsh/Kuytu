@@ -34,6 +34,10 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 ![Dört sekmeli ayrık görünüm ve sekme grupları](docs/images/kuytu-bolunmus-ekran.png)
 
+![Bağlantının kısa sağ tık menüsü ve “Grupta aç”](docs/images/kuytu-sag-tik.png)
+
+![Açık sekmelerden grup oluşturan panel](docs/images/kuytu-acik-sekmelerden-grup.png)
+
 ![Ayarlar sayfası](docs/images/kuytu-ayarlar.png)
 
 ![Durum sayfası](docs/images/kuytu-durum.png)
@@ -74,13 +78,13 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Hafıza:** Kapalı gelir. Açınca Kuytu, en az 30 saniye okuduğun sayfaların metnini bu bilgisayarda şifreli saklar ve “geçen hafta okuduğum Docker yazısı” gibi sorularla bulur (Ctrl+Shift+F ya da `about:kuytu-hafiza`). Arama Türkçe ekleri tanır ve model istemez; Ollama'da bir gömme modeli varsa anlamına göre de arar, yerel model bulunan sayfalardan kaynaklarıyla yanıt verir. Modeller yalnız tamamen ekran kartında çalışır; oyun ya da pil kipi açıkken yüklenmez. Gizli, Tor, vekil sunucu ve geçici sekmeler, sıkı ve pentest kipleri, parola ya da kart alanı olan sayfalar, yerel ağ ve listedeki siteler (banka, posta, sağlık, mesajlaşma) hiç saklanmaz. Geçmişi silmek o sayfaları hafızadan da siler.
 - **Sonra oku:** Ctrl+Shift+L, sayfanın ya da sekmenin sağ tık menüsü yazıyı kaydeder; okuma süresiyle listelenir ve internet olmadan okuma görünümünde açılır.
 - **Akışlar (RSS ve Atom):** Sayfanın akışı varsa adres çubuğunda simgesi çıkar. Yan panel yenilikleri yalnız metin olarak gösterir; resim ve betik yüklenmez. Saatte bir, profilin olağan bağlantısıyla sorulur; aralığı sen seçersin.
-- **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; aradaki çizgiler fareyle ve klavyeyle taşınır.
+- **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; “Açık sekmeleri yan yana aç…” açık sekmeleri listeler ve seçtiğin sırayla dizer; aradaki çizgiler fareyle ve klavyeyle taşınır.
 - **Siteyi uygulama olarak kurma:** Adres çubuğundaki düğme, sayfa menüsü veya ana menü açık siteyi uygulama menüsüne ekler. Uygulama kendi penceresinde, kendi simgesiyle açılır; adını ve konteynerini kurarken seçersin, oturumların tarayıcıyla ortaktır. Başka sitelere giden bağlantılar Kuytu penceresinde açılır; site dışına çıkan sayfada adres görünür. Ayarlar > Uygulamalar açar, yeniden adlandırır ve kaldırır. Yalnızca Normal profilde; Flatpak sürümünde yoktur.
-- **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı. Bir sekmeyi yarı yarıya ötekinin üstüne getirip bekletmek ya da sağ tık > Sekmeyi yeni gruba ekle grup kurar; etikete çift tıklamak adını ve rengini değiştirir.
+- **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı. Bir sekmeyi yarı yarıya ötekinin üstüne getirip bekletmek ya da sağ tık > “Açık sekmelerden grup oluştur…” grup kurar (aynı komut boş sekme çubuğunun menüsünde ve tüm sekmeler listesinde de var); bir bağlantı veya yer imi “Grupta aç” ile doğrudan gruba gider; etikete çift tıklamak adını ve rengini değiştirir.
 - **Fare hareketleri ve sponsor atlama:** Paketle gelen Gesturefy ve SponsorBlock eklentileriyle çalışır; ayarlarına Ayarlar > Eklentiler'den ulaşırsın.
 - **Yapıştırma koruması:** Bir sayfa panoya zararlı bir komut koymak isterse kopyalama durur ve Kuytu nedenini söyleyip sorar. Elle kopyalama, betikler ve çerçeveler denetlenir; metin bilgisayardan çıkmaz.
 - **Eklenti bekçisi:** Eklentinin sahibi değişmişse ya da eklenti Firefox'un sormadan verdiği güçlü bir yetki istiyorsa güncelleme bekletilir, eski sürüm çalışır.
-- **Sekme notları:** Sekmeye sağ tık > Not ekle.
+- **Sekme notları:** Sekmeye sağ tık > Diğer > Not ekle.
 - **Genel pencere başlığı:** Gizli pencerelerde ve Sıkı profilde başlıkta sayfa adı yazmaz; Normal profilde açılabilir.
 - **Tehlikeli siteler:** uBlock Origin'e bilinen oltalama sitelerinin listesi bir kez eklenir, kapatırsan kapalı kalır. Firefox'un Google denetimi anahtar istediği için burada çalışmaz; kapalıdır ve indirdiğin dosyaların adını Google'a göndermez.
 - **Benzer ad uyarısı:** Adı tanınmış bir siteyi ya da sık açtığın bir siteyi taklit eden sayfa (`paypa1.com`, başka alfabeden harf, `turkiye.gov.tr.ornek.com`) yüklenmeden önce Kuytu sorar. Karşılaştırma bu bilgisayarda yapılır.
@@ -88,7 +92,7 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Acil kapatma:** Ayarlardan açarsan Ctrl+Alt+Shift+Q bütün pencereleri kapatır; geçmişi, çerezleri, önbelleği, site verilerini, sekme kayıtlarını ve indirme listesini sormadan siler. Yer imleri ve parolalar kalır.
 - **Korumalar:** Ayarlar > Korumalar, bu özellikleri açıp kapatır ve bekletilen eklenti güncellemelerini gösterir.
 - **Güç tasarrufu:** Pilde veya düşük şarjda sayfa hareketlerini azaltır; bir saat bakılmayan sekmeleri uyutur.
-- **Sağ tık menüsü:** Sekme grubunda aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
+- **Sağ tık menüleri:** Kısa ve sıralı; seyrek kullanılanlar “Diğer” altında durur, Mozilla hizmetleri yer almaz, eklentilerin girişleri kalır. Ayarlar > Görünüm > “Kuytu sağ tık menüleri” kapatılınca Firefox'un tam menüleri hemen geri gelir. Kuytu'nun ekledikleri: grupta aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
 - **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı profil HTTPS-Only kullanır ve uBlock Origin'de daha çok filtre listesi açar.
 - **Gizlilik:** Mozilla telemetrisi, deneyleri, çökme bildirimi ve güncelleyicisi yoktur. Çerez bildirimleri, site izin veriyorsa reddedilir.
 - **Veri aktarımı:** Ayarlar > Verilerin; Firefox ve Chromium tabanlı tarayıcılardan yer imi, geçmiş, çerez, parola ve açık sekmeler. “Brave'den her şeyi aktar” hepsini, sekme grupları ve form kayıtlarıyla birlikte tek adımda alır. Kartlar (güvenlik kodu hariç), site yakınlaştırmaları ve indirme listesi de gelir. Firefox parolaları doğrudan profilden okunur; ana parola varsa sorulur.

@@ -11,7 +11,7 @@
 
 ### Added
 - Status page (`about:kuytu-durum`): tries each part of Kuytu when it opens, names the repair, and has a leak test for normal, private and Tor tabs.
-- Encrypted backup in one file, also with container download folders, reading list, feeds, site apps, looks of sites and Tor bridges, and a restore that shows its changes first, never deletes and adds nothing twice. The text of the memory, client jobs and the tabs of locked workspaces stay out.
+- Encrypted backup in one file, also with container download folders, reading list, feeds, site apps, looks of sites, the connection of normal windows, the Tor choice of a tab and Tor bridges, and a restore that shows its changes first, never deletes and adds nothing twice. The text of the memory, client jobs and the tabs of locked workspaces stay out.
 - Sync over a folder of the user, encrypted, one file for each computer. Off by default. It works without trusting clocks and keeps both sides of a conflict.
 - Notice of a new Firefox ESR: a user timer looks once a day, and the status page can turn it off. `scripts/update-engine.py` brings the engine to a new point release and restores everything when a patch, the build or a check fails.
 - Keyboard navigation with link hints and scroll keys. Off by default, with a list of sites to leave out.
@@ -26,6 +26,8 @@
 - Link room: opens a suspicious link in a closed browser without a window and reports what happened.
 - Daily look at the certificate and the headers of the targets of a job, and weakness news for the software that was seen there. Both are off until the user turns them on.
 - One switch in Settings > Cyber security hides the security feature.
+- Own context menus for pages, links, pictures, videos, text, tabs, the empty tab bar and bookmarks: short, in a fixed order, with the rest under More. Entries of Mozilla services and the Share menu of Firefox are gone, entries of add-ons stay. A switch in Settings > Appearance brings the full menus of Firefox back at once.
+- Open tabs become a group or a split view: a panel lists the tabs of the window and the workspace, from the menu of a tab, the menu of the empty tab bar and the list of all tabs. Links and bookmarks open directly in a group.
 - Always open a site in its container, from the page menu or the container settings. The request is cancelled before it leaves, and the page opens in a tab of the container. Forms, private windows and disposable containers are left alone. A tab with Tor or a proxy only moves to a container with the same connection.
 - A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.
 - A workspace can carry a container and with it a connection. New tabs and links from other programs open there. If the connection is down, the page does not open.
@@ -73,7 +75,9 @@
 ### Fixed
 - An open security panel answered the messages of other pages of the add-on, so a second panel or the connection page could say that the helper program was not running.
 - “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
+- A link opened in a new tab or window from a tab with Tor used the direct connection. The new tab now uses Tor as well, and its first request waits until this is known. The choice also stays with the tab after a restart; before, it could move to another tab.
 - “Open in a disposable container” used the direct connection for a link in a Tor or proxy tab. The new tab now keeps the connection of its page. The item also appears on the page itself.
+- The panel and the menu entries of Kuytu stayed Turkish in an English browser.
 - The new tab page stayed Turkish when Kuytu ran in English. Its Wikipedia search now uses the English Wikipedia in that case.
 - The label of a tab group stayed in the tab bar when its tabs were in another workspace.
 - Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.

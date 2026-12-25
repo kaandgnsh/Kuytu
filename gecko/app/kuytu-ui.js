@@ -327,6 +327,8 @@
 
   Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-split-view.js", window);
   Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-reading-ui.js", window);
+  Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-tab-picker.js", window);
+  Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-menus.js", window);
 
   // Before the session comes back: a locked workspace must not appear even for a moment.
   const { KuytuWorkspaceGuard } = ChromeUtils.importESModule("chrome://browser/content/kuytu-workspace-guard.sys.mjs");
