@@ -583,13 +583,19 @@ async function createTabGroupMenus(english) {
   const parentId = 'kuytu-tab-group';
   browser.contextMenus.create({
     id: parentId,
-    title: english ? 'Open link in tab group' : 'Sekme grubunda aç',
+    title: english ? 'Open in &group' : 'G&rupta aç',
     contexts: ['link'],
     targetUrlPatterns: ['http://*/*', 'https://*/*']
+  });
+  browser.contextMenus.create({
+    id: GROUP_MENU_PREFIX + 'new',
+    parentId,
+    title: english ? '&New group' : '&Yeni grup'
   });
   // The groups of other workspaces are hidden, and a locked one must not show its names.
   const shown = new Set((await browser.tabs.query({ hidden: false })).map((tab) => tab.groupId));
   const groups = (await browser.tabGroups.query({})).filter((group) => shown.has(group.id));
+  if (groups.length) browser.contextMenus.create({ parentId, type: 'separator' });
   for (const group of groups) {
     browser.contextMenus.create({
       id: GROUP_MENU_PREFIX + group.id,
@@ -598,12 +604,6 @@ async function createTabGroupMenus(english) {
       title: (group.title || (english ? 'Unnamed group' : 'Adsız grup')).replace(/&/g, '&&')
     });
   }
-  if (groups.length) browser.contextMenus.create({ parentId, type: 'separator' });
-  browser.contextMenus.create({
-    id: GROUP_MENU_PREFIX + 'new',
-    parentId,
-    title: english ? 'New group' : 'Yeni grup'
-  });
 }
 
 async function openLinkInTabGroup(target, url, sourceTab) {
