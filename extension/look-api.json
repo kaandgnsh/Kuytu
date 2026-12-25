@@ -1,0 +1,54 @@
+[
+  {
+    "namespace": "kuytuLook",
+    "description": "How the pages of a site look.",
+    "allowedContexts": ["content"],
+    "functions": [
+      {
+        "name": "settings",
+        "type": "function",
+        "description": "The settings for this page as JSON, without a wait, so that they apply before the page is drawn.",
+        "allowedContexts": ["content", "content_only"],
+        "parameters": [],
+        "returns": { "type": "string" }
+      },
+      {
+        "name": "sheetText",
+        "type": "function",
+        "description": "The rules of a style sheet from another host as JSON, or an empty text while it loads.",
+        "allowedContexts": ["content", "content_only"],
+        "parameters": [{ "name": "sheet", "type": "object", "isInstanceOf": "CSSStyleSheet", "additionalProperties": { "type": "any" } }],
+        "returns": { "type": "string" }
+      },
+      {
+        "name": "get",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "set",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer" },
+          { "name": "values", "type": "object", "additionalProperties": { "type": "any" } }
+        ]
+      },
+      {
+        "name": "fonts",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      }
+    ],
+    "events": [
+      {
+        "name": "onChanged",
+        "type": "function",
+        "allowedContexts": ["content", "content_only"],
+        "parameters": []
+      }
+    ]
+  }
+]

@@ -297,6 +297,7 @@
   Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-split-view.js", window);
 
   window.addEventListener("load", () => {
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-look.sys.mjs").KuytuLook.watch(window);
     applyDefaultLayout();
     addPrivateWindowKey();
     countGroupTabs();
