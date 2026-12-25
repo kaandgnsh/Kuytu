@@ -1,0 +1,92 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Menus. The list of a <select> keeps the colors of its page. */
+:is(menupopup:not(#ContentSelectDropdown > menupopup), .tab-group-editor-panel) {
+  --panel-background-color: light-dark(#ffffff, #242427) !important;
+  --panel-text-color: light-dark(#1c1c1e, #ededef) !important;
+  --panel-border-color: light-dark(#d5d5d9, #3a3a3e) !important;
+  --panel-separator-color: light-dark(#e3e3e6, #38383c) !important;
+  /* Also the color of the shortcuts. */
+  --text-color-disabled: light-dark(#6b6b72, #98989f) !important;
+  --panel-border-radius: 12px !important;
+  --panel-padding-block: 5px !important;
+  --menuitem-border-radius: 7px !important;
+  --menuitem-padding: 5px 10px !important;
+}
+menupopup:not(#ContentSelectDropdown > menupopup) > :is(menu, menuitem) {
+  &[_moz-menuactive]:not([disabled]) {
+    background-color: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 10%)) !important;
+    color: inherit !important;
+  }
+  &[disabled] { color: light-dark(#6b6b72, #98989f) !important; }
+}
+
+menupopup > .kuytu-gone { display: none !important; }
+
+/* The panel with the open tabs */
+#kuytu-tab-picker {
+  --panel-width: 27em;
+  --kuytu-picker-muted: light-dark(#5c5c63, #a6a6ad);
+  --kuytu-picker-line: light-dark(#d5d5d9, #45454a);
+  --kuytu-picker-hover: light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 8%));
+  font: menu;
+
+  form { display: flex; flex-direction: column; gap: 10px; width: var(--panel-width); padding: 16px; box-sizing: border-box; }
+  h1 { margin: 0; font-size: 1.15em; font-weight: 600; }
+  p { margin: 0; color: var(--kuytu-picker-muted); &:empty { display: none; } }
+  #kuytu-picker-hint { margin-top: -6px; }
+  .empty { padding: 12px 8px; text-align: center; }
+  [hidden] { display: none !important; }
+
+  input:is([type="search"], [type="text"]) {
+    width: 100%;
+    margin: 0;
+    padding: 7px 10px !important;
+    box-sizing: border-box;
+    border: 1px solid var(--kuytu-picker-line);
+    border-radius: 8px;
+    background: light-dark(#f6f6f7, #1b1b1d);
+    color: inherit;
+    font: inherit;
+    &::placeholder { color: var(--kuytu-picker-muted); opacity: 1; }
+  }
+  .list { display: flex; flex-direction: column; max-height: 17em; margin-inline: -6px; overflow: auto; scrollbar-width: thin; }
+  .row {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 9px;
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 8px;
+    &:hover { background: var(--kuytu-picker-hover); }
+    &.off { opacity: .55; }
+    &:has(:focus-visible) { outline: 2px solid AccentColor; outline-offset: -2px; }
+    input { flex: none; margin: 0; outline: none; accent-color: light-dark(#3a3a3f, #d8d8dc); }
+    img { flex: none; width: 16px; height: 16px; -moz-context-properties: fill; fill: currentColor; }
+    .name { flex: 1; min-width: 6em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    small { max-width: 45%; overflow: hidden; color: var(--kuytu-picker-muted); font-size: .9em; white-space: nowrap; text-overflow: ellipsis; }
+    .place { min-width: 1.3em; font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; &:empty { display: none; } }
+  }
+  .tab-group-editor-name, .tab-group-editor-swatches { margin: 0; padding: 0; }
+
+  footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .count { flex: 1; color: var(--kuytu-picker-muted); font-variant-numeric: tabular-nums; }
+  button {
+    min-height: 32px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--kuytu-picker-line);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    &:hover { background: var(--kuytu-picker-hover); }
+    &.primary { border-color: transparent; background: light-dark(#2b2b2f, #ededef); color: light-dark(#ffffff, #1c1c1e); font-weight: 600; }
+    &.primary:hover { background: light-dark(#46464c, #ffffff); }
+    &:disabled { opacity: .5; }
+  }
+  :is(button, input:not([type="checkbox"])):focus-visible { outline: 2px solid AccentColor; outline-offset: 1px; }
+}

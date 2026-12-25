@@ -113,6 +113,10 @@ The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat
 
 **Read later** (Ctrl+Shift+L, or the menu of the page or tab) saves an article with its reading time and opens it without a connection. **Feeds:** a symbol in the address bar shows that a page has an RSS or Atom feed. The side bar lists the news as plain text, without pictures or scripts, and looks for more once an hour or as often as you choose.
 
+**Context menus** are short and in a fixed order; the rest is under **More**. Services of Mozilla are gone, entries of add-ons stay. Settings > Appearance > “Kuytu context menus” brings the full menus of Firefox back at once. Links and bookmarks have **Open in group**. **Group from open tabs…** and **Open tabs side by side…** list the open tabs of the window; you tick them, and the split view keeps the order of your clicks.
+
+![The panel that makes a group of open tabs](docs/images/kuytu-acik-sekmelerden-grup.png)
+
 Downloads that Prism runs appear in the download panel of the browser, where you can pause, continue and cancel them. Allow it once in Prism under Settings > MCP & CLI.
 
 ![A Prism download in the panel of the browser](docs/images/kuytu-prism-indirme.png)

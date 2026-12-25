@@ -58,6 +58,7 @@
   "background": {
     "scripts": [
       "routing.js",
+      "tab_routes.js",
       "message_guard.js",
       "workspaces.js",
       "workspace_options.js",
