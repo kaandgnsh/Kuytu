@@ -56,21 +56,19 @@
   }
 
   function create({ browser, connection, setTor }) {
+    // An error page has the same address, but executeScript() refuses to run in it.
     function loaded(tabId) {
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => end(reject, new Error('The page did not load in time.')), OPEN_MS);
         const listener = (id, _change, tab) => {
           if (id === tabId && tab.status === 'complete' && tab.url === PAGE) end(resolve);
         };
-        const failed = ({ tabId: id, frameId, url }) => { if (id === tabId && frameId === 0 && url === PAGE) end(reject, new Error('The page did not open.')); };
         function end(settle, value) {
           clearTimeout(timer);
           browser.tabs.onUpdated.removeListener(listener);
-          browser.webNavigation.onErrorOccurred.removeListener(failed);
           settle(value);
         }
         browser.tabs.onUpdated.addListener(listener);
-        browser.webNavigation.onErrorOccurred.addListener(failed);
       });
     }
 

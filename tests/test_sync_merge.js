@@ -121,6 +121,18 @@ const assert = require("node:assert/strict");
   assert.ok(a.values["bookmark:eeeeeeeeeeee"] && c.values["bookmark:aaaaaaaaaaaa"]);
   assert.equal(c.lost.length, 2);
 
+  // Both have the same bookmark since another day: no conflict, and no change that comes back every time.
+  a = new Computer("a");
+  b = new Computer("b");
+  a.values = { "bookmark:aaaaaaaaaaaa": { ...link("one"), added: 1000 } };
+  b.values = { "bookmark:aaaaaaaaaaaa": { ...link("one"), added: 2000 } };
+  for (const one of [a, b, a, b]) await one.sync(one === a ? b : a);
+  assert.deepEqual([...a.lost, ...b.lost], []);
+  assert.deepEqual([a.values["bookmark:aaaaaaaaaaaa"].added, b.values["bookmark:aaaaaaaaaaaa"].added], [1000, 2000]);
+  const quiet = [stable(a.items), stable(b.items)];
+  for (const one of [a, b, a, b]) await one.sync(one === a ? b : a);
+  assert.deepEqual([stable(a.items), stable(b.items)], quiet, "the date of a bookmark changes at every sync");
+
   // Three computers and random changes: they always end up alike, and no added bookmark is lost.
   let seed = 7;
   const random = limit => (seed = (seed * 48271) % 2147483647) % limit;

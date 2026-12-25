@@ -20,7 +20,10 @@ export function stable(value) {
       ? Object.fromEntries(Object.keys(part).sort().map(key => [key, part[key]]))
       : part);
 }
-const same = (a, b) => stable(a) === stable(b);
+// Each computer has its own date for a bookmark that both already had, and an existing bookmark
+// keeps its date, so the date never counts as a difference.
+const comparable = value => stable(value?.added === undefined ? value : { ...value, added: undefined });
+const same = (a, b) => comparable(a) === comparable(b);
 const live = item => item?.value !== undefined;
 const covers = (a, b) => Object.entries(b).every(([device, count]) => (a[device] ?? 0) >= count);
 export const kindOf = id => id.slice(0, id.indexOf(":"));
@@ -36,7 +39,7 @@ export function mergeItem(a, b) {
   // An edit beats a deletion: what someone still works on stays.
   if (!live(a) || !live(b)) return { item: { ...(live(a) ? a : b), v } };
   if (same(a.value, b.value)) return { item: { ...a, at: Math.max(a.at, b.at), v } };
-  const aWins = a.at !== b.at ? a.at > b.at : stable(a.value) > stable(b.value);
+  const aWins = a.at !== b.at ? a.at > b.at : comparable(a.value) > comparable(b.value);
   const [winner, loser] = aWins ? [a, b] : [b, a];
   return { item: { ...winner, v }, lost: loser.value };
 }
@@ -62,7 +65,7 @@ export async function mergeStates(mine, others) {
       if (result.lost === undefined || kindOf(id) === "order") continue;
       if (kindOf(id) === "bookmark" && result.lost.url !== result.item.value.url) {
         // Two addresses for one bookmark: keep the second one beside it.
-        const copy = `bookmark:${await guidFor(id + stable(result.lost))}`;
+        const copy = `bookmark:${await guidFor(id + comparable(result.lost))}`;
         const added = { v: result.item.v, at: result.item.at, value: result.lost };
         items[copy] = Object.hasOwn(items, copy) ? mergeItem(items[copy], added).item : added;
       } else {
