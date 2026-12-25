@@ -213,11 +213,8 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
     #navigator-toolbox, sidebar-main, #sidebar-launcher-splitter { background-color: var(--kuytu-glass) !important; }
     #navigator-toolbox { border-bottom-color: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 10%)) !important; }
     #TabsToolbar, #toolbar-menubar { background-color: transparent !important; }
-    #nav-bar { background-color: var(--kuytu-glass-bar) !important; }
+    #nav-bar, #PersonalToolbar { background-color: var(--kuytu-glass-bar) !important; }
     #tabbrowser-tabbox, #sidebar-box, #sidebar-splitter { background-color: var(--kuytu-bg) !important; }
-    /* It comes and goes with the new tab page. A part that was opaque before would show black
-       instead of the desktop, so this bar has the color of the page. */
-    #PersonalToolbar { background-color: var(--kuytu-bg) !important; }
     #urlbar:not([breakout-extend]) .urlbar-background { border-color: transparent !important; background-color: var(--kuytu-glass-field) !important; }
     :is(#navigator-toolbox, sidebar-main) {
       --kuytu-muted: light-dark(#2c2c30, #ededef);
@@ -225,9 +222,5 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
     }
     #tabbrowser-tabs::before { border-color: transparent !important; }
     .tabbrowser-tab[selected] .tab-background { outline: none !important; box-shadow: 0 1px 4px rgb(0 0 0 / 14%) !important; }
-    /* The window manager learns one frame late that a part is no longer opaque, and draws that part
-       again only when it changes. This change cannot be seen. */
-    sidebar-main { animation: kuytu-draw-again 300ms; }
   }
-  @keyframes kuytu-draw-again { from { opacity: .98; } }
 }
