@@ -15,6 +15,11 @@
 - The tab bar and the toolbar are frosted glass: the desktop behind them shows through, blurred by the window manager. One switch in Settings > Appearance turns it off. They stay opaque in private windows, in the Strict profile until it is switched on there, and when the desktop asks for less transparency.
 - KRunner finds the open tabs, and the context menu sends a page or a link to a phone over KDE Connect. One switch in Settings > Desktop, off by default. Private, Tor and proxy tabs and the Strict profile never report anything.
 - Search box in the settings page. It finds a setting by its Turkish or English text.
+- Client jobs are the start of the security panel: one record for client, targets, dates and permission, a folder that reads the result files of eleven tools, one list without duplicates, evidence with `Alt+Shift+K`, a work log, a report for the client in Turkish or English and a follow-up report with the changes. `kuytu is` does the same from the terminal.
+- Install tools: search in the package databases, one command for the selection, and the installation in the terminal of the user. The panel lists all security tools of the computer by category. The old command field gave no answer when only a tool without a package was missing.
+- Link room: opens a suspicious link in a closed browser without a window and reports what happened.
+- Daily look at the certificate and the headers of the targets of a job, and weakness news for the software that was seen there. Both are off until the user turns them on.
+- One switch in Settings > Cyber security hides the security feature.
 - Always open a site in its container, from the page menu or the container settings. The request is cancelled before it leaves, and the page opens in a tab of the container. Forms, private windows and disposable containers are left alone. A tab with Tor or a proxy only moves to a container with the same connection.
 - A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.
 - A workspace can carry a container and with it a connection. New tabs and links from other programs open there. If the connection is down, the page does not open.
@@ -60,6 +65,7 @@
 - The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
+- An open security panel answered the messages of other pages of the add-on, so a second panel or the connection page could say that the helper program was not running.
 - “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
 - The label of a tab group stayed in the tab bar when its tabs were in another workspace.
 - Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.

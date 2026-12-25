@@ -1,0 +1,1138 @@
+{
+ "access-control": {
+  "severity": "high",
+  "refs": [
+   "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/",
+   "https://cwe.mitre.org/data/definitions/284.html"
+  ],
+  "tr": {
+   "title": "Başka kullanıcı bu veriye erişebiliyor",
+   "owner": "Bir kullanıcı, yalnızca başka birinin görmesi gereken bilgileri açabiliyor.",
+   "what": "Aynı istek başka bir hesabın oturumuyla gönderildiğinde sunucu aynı yanıtı verdi. Sunucu, isteyenin bu kayda yetkisi olup olmadığını denetlemiyor.",
+   "effect": "Bir hesabı olan herkes, başka kullanıcıların verisini okuyabilir; bazı isteklerde değiştirebilir de.",
+   "fix": "Her istekte kaydın sahibi ve kullanıcının rolü sunucuda denetlenmeli. Yetkisi olmayan isteğe 403 ya da 404 dönülmeli. Aynı denetim diğer benzer adreslerde de gözden geçirilmeli.",
+   "why": "Veri, oturumu olan başka herkese açık; ek bir açık gerekmiyor."
+  },
+  "en": {
+   "title": "Another user can reach this data",
+   "owner": "One user can open information that only somebody else should see.",
+   "what": "The same request, sent with the session of another account, got the same answer. The server does not check whether the caller may read this record.",
+   "effect": "Anyone with an account can read data of other users, and with some requests change it.",
+   "fix": "Check the owner of the record and the role of the user on the server for every request. Answer 403 or 404 when the permission is missing. Review similar addresses for the same gap.",
+   "why": "The data is open to everybody with a session; no other weakness is needed."
+  }
+ },
+ "no-session": {
+  "severity": "high",
+  "refs": [
+   "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/",
+   "https://cwe.mitre.org/data/definitions/306.html"
+  ],
+  "tr": {
+   "title": "Oturum açmadan erişilebiliyor",
+   "owner": "Giriş yapmamış biri, giriş gerektiren bir sayfayı ya da veriyi açabiliyor.",
+   "what": "Oturum bilgisi çıkarılarak gönderilen istek, oturum açıkken gelen yanıtla aynı yanıtı aldı.",
+   "effect": "Adresi bilen ya da tahmin eden herkes veriyi okuyabilir.",
+   "fix": "Bu adres sunucuda oturum denetimine bağlanmalı. Denetim tek tek sayfalarda değil, ortak bir katmanda yapılmalı ki yeni adresler de korunsun.",
+   "why": "Saldırganın hesaba bile ihtiyacı yok."
+  },
+  "en": {
+   "title": "Reachable without signing in",
+   "owner": "Somebody who is not signed in can open a page or data that should need a sign-in.",
+   "what": "The request without any session got the same answer as the request with one.",
+   "effect": "Everybody who knows or guesses the address can read the data.",
+   "fix": "Put this address behind the session check on the server. Do the check in one shared layer, not page by page, so that new addresses are covered too.",
+   "why": "An attacker does not even need an account."
+  }
+ },
+ "tls-hole": {
+  "severity": "high",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Şifreli bağlantıda bilinen açık",
+   "owner": "Sitenin şifreli bağlantısında yıllardır bilinen bir açık var; araya giren biri trafiği çözebilir.",
+   "what": "Tarama, TLS yazılımında ya da ayarında adı konmuş bir açık buldu. Hangisi olduğu kanıtta yazar.",
+   "effect": "Açığa göre bağlantı içeriği, oturum bilgisi ya da sunucunun belleğindeki veriler okunabilir.",
+   "fix": "Sunucudaki TLS kitaplığı (çoğunlukla OpenSSL) güncel sürüme çıkarılmalı ve eski sürümler kapatılmalı. Heartbleed bulunduysa sertifika ve anahtarı da yenilenmeli.",
+   "why": "Yöntem herkesçe biliniyor ve hazır araçları var."
+  },
+  "en": {
+   "title": "Known hole in the encrypted connection",
+   "owner": "The encrypted connection of the site has a hole that has been known for years; somebody in between can decrypt traffic.",
+   "what": "The scan found a named weakness in the TLS software or its settings. The evidence says which one.",
+   "effect": "Depending on the hole, the content of connections, sessions or data in the memory of the server can be read.",
+   "fix": "Update the TLS library of the server (mostly OpenSSL) and turn old versions off. After Heartbleed also replace the certificate and its key.",
+   "why": "The method is public and tools for it exist."
+  }
+ },
+ "sql-injection": {
+  "severity": "high",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+   "https://cwe.mitre.org/data/definitions/89.html"
+  ],
+  "tr": {
+   "title": "SQL enjeksiyonu",
+   "owner": "Sitedeki bir alan üzerinden veritabanına doğrudan komut gönderilebiliyor; müşteri kayıtları okunabilir ya da silinebilir.",
+   "what": "Kullanıcıdan gelen değer, SQL sorgusuna ayrıştırılmadan ekleniyor.",
+   "effect": "Veritabanındaki kayıtlar okunabilir, değiştirilebilir ya da silinebilir; bazı kurulumlarda sunucu ele geçirilebilir.",
+   "fix": "Tüm sorgular parametreli yazılmalı (prepared statement). Uygulamanın veritabanı hesabına yalnızca gereken yetkiler verilmeli.",
+   "why": "Veritabanının tamamı risk altında."
+  },
+  "en": {
+   "title": "SQL injection",
+   "owner": "Commands can be sent straight to the database through a field of the site; customer records can be read or deleted.",
+   "what": "A value from the user is put into an SQL query without being separated from it.",
+   "effect": "Records in the database can be read, changed or deleted; with some setups the server can be taken over.",
+   "fix": "Write all queries with parameters (prepared statements). Give the database account of the application only the rights it needs.",
+   "why": "The whole database is at risk."
+  }
+ },
+ "command-injection": {
+  "severity": "critical",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html",
+   "https://cwe.mitre.org/data/definitions/78.html"
+  ],
+  "tr": {
+   "title": "Sunucuda komut çalıştırılabiliyor",
+   "owner": "Dışarıdan biri sunucunuzda kendi komutlarını çalıştırabilir; bu, sunucunun ele geçirilmesi demektir.",
+   "what": "Uygulama, dışarıdan gelen bir değeri komut ya da kod olarak yorumluyor.",
+   "effect": "Saldırgan sunucudaki dosyaları okuyabilir, kalıcı erişim kurabilir ve iç ağa geçebilir.",
+   "fix": "Yazılım güncel sürüme çıkarılmalı. Uygulama kodunda dış veri hiçbir zaman kabuğa ya da yorumlayıcıya verilmemeli. Düzeltilene kadar adres dışarıya kapatılmalı ve sunucu kayıtları incelenmeli.",
+   "why": "Sunucu tamamen ele geçirilebilir."
+  },
+  "en": {
+   "title": "Commands can be run on the server",
+   "owner": "Somebody from outside can run commands on your server, which means the server can be taken over.",
+   "what": "The application treats a value from outside as a command or as code.",
+   "effect": "An attacker can read files, stay on the server and move on to the internal network.",
+   "fix": "Update the software. In your own code never hand outside data to a shell or an interpreter. Close the address to the outside until it is fixed, and look through the logs of the server.",
+   "why": "The server can be taken over completely."
+  }
+ },
+ "path-traversal": {
+  "severity": "high",
+  "refs": [
+   "https://community.owasp.org/attacks/Path_Traversal",
+   "https://cwe.mitre.org/data/definitions/22.html"
+  ],
+  "tr": {
+   "title": "Sunucudaki dosyalar okunabiliyor",
+   "owner": "Sitede, sunucudaki başka dosyaların okunmasına izin veren bir açık var.",
+   "what": "Dosya yolu olarak kullanılan bir değer denetlenmiyor; \"../\" gibi ifadelerle üst klasörlere çıkılabiliyor.",
+   "effect": "Ayar dosyaları, parolalar ve kaynak kod okunabilir.",
+   "fix": "Dosya adı kullanıcıdan alınmamalı; gerekiyorsa sabit bir listeden seçilmeli. Çözümlenen yolun izinli klasörde kaldığı denetlenmeli.",
+   "why": "Ayar dosyalarındaki parolalar başka sistemlere kapı açar."
+  },
+  "en": {
+   "title": "Files of the server can be read",
+   "owner": "The site has a hole that lets others read files on the server.",
+   "what": "A value that is used as a file path is not checked; with parts like \"../\" one can leave the intended folder.",
+   "effect": "Settings, passwords and source code can be read.",
+   "fix": "Do not take file names from the user, or let the user choose from a fixed list. Check that the resolved path stays inside the allowed folder.",
+   "why": "Passwords in settings files open the way to other systems."
+  }
+ },
+ "xss": {
+  "severity": "medium",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+   "https://cwe.mitre.org/data/definitions/79.html"
+  ],
+  "tr": {
+   "title": "Siteler arası betik çalıştırma (XSS)",
+   "owner": "Hazırlanmış bir bağlantıya tıklayan ziyaretçinizin adına sitede işlem yapılabilir.",
+   "what": "Kullanıcıdan gelen metin, sayfaya temizlenmeden yazılıyor ve tarayıcıda kod olarak çalışıyor.",
+   "effect": "Saldırgan ziyaretçinin oturumunu kullanabilir, sayfayı değiştirebilir ya da sahte giriş formu gösterebilir.",
+   "fix": "Sayfaya yazılan her değer, yazıldığı yere uygun biçimde kaçışlanmalı. Kullanılan çatının otomatik kaçışlaması kapatılmamalı. Ek katman olarak Content-Security-Policy tanımlanmalı.",
+   "why": "Kurbanın bir bağlantıyı açması gerekir, ama sonrasında oturumu kullanılabilir."
+  },
+  "en": {
+   "title": "Cross-site scripting (XSS)",
+   "owner": "Somebody can act on the site in the name of a visitor who clicks a prepared link.",
+   "what": "Text from the user is written into the page without cleaning, and the browser runs it as code.",
+   "effect": "An attacker can use the session of the visitor, change the page or show a false sign-in form.",
+   "fix": "Escape every value for the place it is written to. Do not turn off the automatic escaping of the framework. Add a Content-Security-Policy as a second layer.",
+   "why": "The victim has to open a link, but then the session can be used."
+  }
+ },
+ "open-redirect": {
+  "severity": "low",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Site başka adreslere yönlendirmede kullanılabiliyor",
+   "owner": "Dolandırıcılar, sizin adresinizle başlayan ama başka siteye giden bağlantılar hazırlayabilir.",
+   "what": "Yönlendirilecek adres, istekten alınıp denetlenmeden kullanılıyor.",
+   "effect": "Oltalama iletilerinde güvenilir görünen bağlantı olarak kullanılabilir.",
+   "fix": "Yalnızca kendi adreslerinize ya da izinli bir listeye yönlendirme yapılmalı.",
+   "why": "Tek başına veri açmaz, oltalamayı kolaylaştırır."
+  },
+  "en": {
+   "title": "The site can be used to redirect to other addresses",
+   "owner": "Fraudsters can prepare links that begin with your address but lead to another site.",
+   "what": "The address of the redirect is taken from the request without a check.",
+   "effect": "It can serve as a trustworthy looking link in phishing messages.",
+   "fix": "Redirect only to your own addresses or to an allowed list.",
+   "why": "It opens no data by itself but makes phishing easier."
+  }
+ },
+ "csrf": {
+  "severity": "medium",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Formda sahte istek koruması yok",
+   "owner": "Başka bir site, giriş yapmış ziyaretçinizin adına sizin sitenizde form gönderebilir.",
+   "what": "Formda, isteğin gerçekten bu siteden geldiğini gösteren tek kullanımlık bir değer bulunamadı.",
+   "effect": "Kullanıcı farkında olmadan ayar değiştirebilir ya da işlem başlatabilir.",
+   "fix": "Değişiklik yapan her isteğe CSRF belirteci eklenmeli; oturum çerezine SameSite=Lax ya da Strict verilmeli.",
+   "why": "Kurbanın oturumu açıkken başka bir sayfayı gezmesi gerekir. Yalnızca arama gibi değişiklik yapmayan formlarda önemsizdir."
+  },
+  "en": {
+   "title": "Form without protection against forged requests",
+   "owner": "Another site can send a form to your site in the name of a visitor who is signed in.",
+   "what": "The form holds no one-time value that proves that the request comes from this site.",
+   "effect": "A user can change settings or start an action without noticing.",
+   "fix": "Add a CSRF token to every request that changes something, and give the session cookie SameSite=Lax or Strict.",
+   "why": "The victim must visit another page while signed in. It does not matter for forms that change nothing, such as a search."
+  }
+ },
+ "default-login": {
+  "severity": "critical",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/1392.html"
+  ],
+  "tr": {
+   "title": "Varsayılan parola kullanılıyor",
+   "owner": "Bir yönetim ekranı, üreticinin verdiği ve internette yazan parolayla açılıyor.",
+   "what": "Uygulama, belgelerinde yer alan hazır kullanıcı adı ve parolayı kabul etti.",
+   "effect": "Saldırgan yönetici olarak girebilir.",
+   "fix": "Parola hemen değiştirilmeli, kullanılmayan hesaplar kapatılmalı ve giriş kayıtları incelenmeli. Yönetim ekranı yalnızca iç ağdan ya da VPN ile açılmalı.",
+   "why": "Parola herkesçe biliniyor."
+  },
+  "en": {
+   "title": "Default password in use",
+   "owner": "An administration page opens with the password of the manufacturer, which anybody can find on the internet.",
+   "what": "The application accepted the ready-made user name and password from its documentation.",
+   "effect": "An attacker can sign in as administrator.",
+   "fix": "Change the password at once, disable unused accounts and look through the sign-in log. Make the page reachable only from the internal network or through a VPN.",
+   "why": "The password is public."
+  }
+ },
+ "password-plain": {
+  "severity": "high",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/319.html"
+  ],
+  "tr": {
+   "title": "Parola şifresiz gönderiliyor",
+   "owner": "Ziyaretçilerinizin parolası internette şifrelenmeden taşınıyor.",
+   "what": "Giriş formu ya da istek, parolayı HTTPS olmadan gönderiyor.",
+   "effect": "Aynı ağdaki biri (örneğin ortak Wi-Fi) parolayı okuyabilir.",
+   "fix": "Site tamamen HTTPS üzerinden sunulmalı, HTTP istekleri yönlendirilmeli ve HSTS açılmalı.",
+   "why": "Ağı dinleyen biri parolayı doğrudan görür."
+  },
+  "en": {
+   "title": "Password sent without encryption",
+   "owner": "The password of your visitors travels the internet unencrypted.",
+   "what": "The sign-in form or request sends the password without HTTPS.",
+   "effect": "Somebody in the same network, such as a shared Wi-Fi, can read it.",
+   "fix": "Serve the whole site over HTTPS, redirect HTTP requests and turn on HSTS.",
+   "why": "Whoever listens to the network sees the password."
+  }
+ },
+ "secret": {
+  "severity": "high",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+   "https://cwe.mitre.org/data/definitions/200.html"
+  ],
+  "tr": {
+   "title": "Sayfada gizli anahtar görünüyor",
+   "owner": "Sitenizin sayfalarında herkesin görebileceği bir gizli anahtar var.",
+   "what": "Sunucunun yanıtında, erişim anahtarı ya da parola biçiminde bir değer bulundu. Değerin kendisi bu rapora yazılmadı.",
+   "effect": "Anahtar hâlâ geçerliyse bağlı olduğu hizmet sizin adınıza kullanılabilir.",
+   "fix": "Anahtar iptal edilip yenilenmeli; yalnızca sayfadan silmek yetmez. Yeni anahtar sunucu tarafında tutulmalı.",
+   "why": "Anahtarı gören herkes kullanabilir."
+  },
+  "en": {
+   "title": "Secret key visible in a page",
+   "owner": "Your pages hold a secret key that everybody can see.",
+   "what": "The answer of the server holds a value in the form of an access key or password. The value itself is not in this report.",
+   "effect": "If the key is still valid, the service behind it can be used in your name.",
+   "fix": "Revoke and replace the key; removing it from the page is not enough. Keep the new key on the server.",
+   "why": "Everybody who sees the key can use it."
+  }
+ },
+ "exposed-file": {
+  "severity": "high",
+  "refs": [
+   "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+   "https://cwe.mitre.org/data/definitions/538.html"
+  ],
+  "tr": {
+   "title": "Dışarıya açık olmaması gereken dosya",
+   "owner": "Sunucunuzda parola ya da iç bilgi içerebilecek bir dosyayı herkes indirebiliyor.",
+   "what": "Ayar, yedek ya da sürüm kontrol dosyası web üzerinden doğrudan açılıyor.",
+   "effect": "Bu dosyalarda çoğunlukla veritabanı parolası, anahtar ya da kaynak kod bulunur.",
+   "fix": "Dosya web klasöründen kaldırılmalı ve sunucuda bu tür dosyalara erişim kapatılmalı. İçindeki parola ve anahtarlar değiştirilmeli, çünkü daha önce indirilmiş olabilir.",
+   "why": "Dosyayı indirmek için adresini bilmek yeter."
+  },
+  "en": {
+   "title": "File that should not be public",
+   "owner": "Everybody can download a file from your server that may hold passwords or internal information.",
+   "what": "A settings, backup or version control file opens directly over the web.",
+   "effect": "Such files often hold the database password, keys or source code.",
+   "fix": "Remove the file from the web folder and block access to such files on the server. Change the passwords and keys in it, because somebody may have downloaded it already.",
+   "why": "Knowing the address is enough to download it."
+  }
+ },
+ "directory-listing": {
+  "severity": "medium",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/548.html"
+  ],
+  "tr": {
+   "title": "Klasör içeriği listeleniyor",
+   "owner": "Sunucunuzdaki bir klasörün içindeki tüm dosyalar herkese listeleniyor.",
+   "what": "Sunucu, dizin sayfası olmayan bir klasör için dosya listesi gösteriyor.",
+   "effect": "Bağlantısı verilmemiş yedek ve belgeler bulunabilir.",
+   "fix": "Dizin listeleme kapatılmalı (Apache: Options -Indexes, nginx: autoindex off) ve klasördeki gereksiz dosyalar silinmeli.",
+   "why": "Önemi klasörde ne olduğuna bağlı."
+  },
+  "en": {
+   "title": "Folder content is listed",
+   "owner": "Everybody can see a list of all files in a folder of your server.",
+   "what": "The server shows a file list for a folder without an index page.",
+   "effect": "Backups and documents without a link can be found.",
+   "fix": "Turn the listing off (Apache: Options -Indexes, nginx: autoindex off) and remove files that are not needed.",
+   "why": "How serious it is depends on what lies in the folder."
+  }
+ },
+ "cors": {
+  "severity": "medium",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#cross-origin-resource-sharing"
+  ],
+  "tr": {
+   "title": "Başka sitelere fazla izin veriliyor (CORS)",
+   "owner": "Başka bir site, giriş yapmış ziyaretçinizin verisini sizin sitenizden okuyabilir.",
+   "what": "Sunucu, isteği yapan siteyi denetlemeden izin veriyor.",
+   "effect": "Oturum bilgisiyle birlikte izin veriliyorsa kötü niyetli bir site kullanıcının verisini okuyabilir.",
+   "fix": "Yalnızca bilinen adreslere izin verilmeli; gelen Origin değeri olduğu gibi geri yazılmamalı.",
+   "why": "Etkisi, oturumla gelen yanıtlarda gizli veri olup olmadığına bağlı."
+  },
+  "en": {
+   "title": "Other sites get too many rights (CORS)",
+   "owner": "Another site can read data of a signed-in visitor from your site.",
+   "what": "The server allows the calling site without checking it.",
+   "effect": "If sessions are allowed too, a malicious site can read the data of the user.",
+   "fix": "Allow only known origins; do not send the Origin value back as it came.",
+   "why": "The effect depends on whether answers with a session hold private data."
+  }
+ },
+ "hsts": {
+  "severity": "low",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Tarayıcı HTTPS'e zorlanmıyor (HSTS)",
+   "owner": "Site, tarayıcıya \"bana hep şifreli bağlan\" demiyor; ilk bağlantı araya girilerek şifresize çevrilebilir.",
+   "what": "Yanıtta Strict-Transport-Security başlığı yok ya da süresi çok kısa.",
+   "effect": "Aynı ağdaki biri, kullanıcı adresi elle yazdığında bağlantıyı şifresize düşürebilir.",
+   "fix": "Başlık eklenmeli: Strict-Transport-Security: max-age=31536000; includeSubDomains. Önce tüm alt alan adlarının HTTPS desteklediği doğrulanmalı.",
+   "why": "Saldırganın aynı ağda olması gerekir."
+  },
+  "en": {
+   "title": "Browser is not forced to HTTPS (HSTS)",
+   "owner": "The site does not tell the browser to always connect encrypted; the first connection can be turned into an unencrypted one.",
+   "what": "The answer has no Strict-Transport-Security header, or its time is very short.",
+   "effect": "Somebody in the same network can downgrade the connection when the user types the address.",
+   "fix": "Add the header: Strict-Transport-Security: max-age=31536000; includeSubDomains. First check that every subdomain supports HTTPS.",
+   "why": "The attacker must be in the same network."
+  }
+ },
+ "frame-options": {
+  "severity": "low",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Site başka sayfanın içine gömülebiliyor",
+   "owner": "Kötü niyetli bir site, sizin sayfanızı görünmez biçimde içine koyup ziyaretçiye tıklatabilir.",
+   "what": "Ne X-Frame-Options ne de CSP frame-ancestors tanımlı.",
+   "effect": "Kullanıcı farkında olmadan sizin sitenizdeki bir düğmeye basabilir.",
+   "fix": "Content-Security-Policy: frame-ancestors 'self' eklenmeli; eski tarayıcılar için X-Frame-Options: SAMEORIGIN de verilebilir.",
+   "why": "Yalnızca oturum açıkken işlem yapılan sayfalarda önemli."
+  },
+  "en": {
+   "title": "The site can be put inside another page",
+   "owner": "A malicious site can place your page invisibly inside its own and make a visitor click on it.",
+   "what": "Neither X-Frame-Options nor CSP frame-ancestors is set.",
+   "effect": "A user can press a button of your site without noticing.",
+   "fix": "Add Content-Security-Policy: frame-ancestors 'self'; for old browsers also X-Frame-Options: SAMEORIGIN.",
+   "why": "It matters only for pages where a signed-in user can act."
+  }
+ },
+ "csp": {
+  "severity": "low",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "İçerik güvenlik kuralı eksik ya da gevşek (CSP)",
+   "owner": "Sitede betik açığı çıkarsa etkisini sınırlayacak ek koruma yok.",
+   "what": "Content-Security-Policy başlığı yok ya da satır içi betiklere, eval'e veya her kaynağa izin veriyor.",
+   "effect": "Tek başına bir açık değildir; XSS gibi bir açığın etkisini büyütür.",
+   "fix": "Önce Content-Security-Policy-Report-Only ile denenmeli, sonra yalnızca gereken kaynaklara izin veren bir kural konmalı.",
+   "why": "İkinci savunma katmanıdır; tek başına saldırıya yol açmaz."
+  },
+  "en": {
+   "title": "Content security policy missing or loose (CSP)",
+   "owner": "There is no extra protection that would limit the effect of a script weakness.",
+   "what": "The Content-Security-Policy header is missing, or it allows inline scripts, eval or every source.",
+   "effect": "It is no weakness by itself; it makes the effect of one such as XSS larger.",
+   "fix": "Try a policy with Content-Security-Policy-Report-Only first, then set one that allows only the sources you need.",
+   "why": "It is a second line of defence and opens nothing by itself."
+  }
+ },
+ "nosniff": {
+  "severity": "low",
+  "refs": [
+   "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options"
+  ],
+  "tr": {
+   "title": "Dosya türü tahmini kapatılmamış",
+   "owner": "Tarayıcı, siteye yüklenen bir dosyayı yanlış türde açabilir.",
+   "what": "X-Content-Type-Options: nosniff başlığı yok.",
+   "effect": "Kullanıcıların dosya yüklediği sitelerde, zararsız görünen bir dosya betik olarak çalışabilir.",
+   "fix": "Tüm yanıtlara X-Content-Type-Options: nosniff eklenmeli.",
+   "why": "Yalnızca dosya yüklenen sitelerde işe yarar bir saldırıya dönüşür."
+  },
+  "en": {
+   "title": "Guessing of file types is not turned off",
+   "owner": "The browser can open an uploaded file as the wrong type.",
+   "what": "The header X-Content-Type-Options: nosniff is missing.",
+   "effect": "On sites where users upload files, a harmless looking file can run as a script.",
+   "fix": "Add X-Content-Type-Options: nosniff to all answers.",
+   "why": "It turns into an attack only on sites with uploads."
+  }
+ },
+ "referrer-policy": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Referrer-Policy başlığı yok",
+   "what": "Güncel tarayıcılar zaten kısıtlı bir varsayılan kullanır.",
+   "fix": "İstenirse Referrer-Policy: strict-origin-when-cross-origin eklenebilir.",
+   "why": "Güncel tarayıcıda etkisi yok denecek kadar az."
+  },
+  "en": {
+   "title": "Referrer-Policy header missing",
+   "what": "Current browsers already use a restricted default.",
+   "fix": "If wanted, add Referrer-Policy: strict-origin-when-cross-origin.",
+   "why": "It has almost no effect in a current browser."
+  }
+ },
+ "permissions-policy": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Permissions-Policy başlığı yok",
+   "what": "Kamera, mikrofon gibi özellikler sitede kullanılmıyorsa kapatılabilir.",
+   "fix": "İstenirse Permissions-Policy: camera=(), microphone=(), geolocation=() eklenebilir.",
+   "why": "Yalnızca sıkılaştırma önerisidir."
+  },
+  "en": {
+   "title": "Permissions-Policy header missing",
+   "what": "Features such as camera and microphone can be switched off if the site does not use them.",
+   "fix": "If wanted, add Permissions-Policy: camera=(), microphone=(), geolocation=().",
+   "why": "It is only a hardening advice."
+  }
+ },
+ "header-advice": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "İsteğe bağlı güvenlik başlıkları yok",
+   "what": "Eski ya da yalnızca özel durumlarda gereken başlıklar eksik.",
+   "fix": "Çoğu sitede bir şey yapmak gerekmez.",
+   "why": "Eksikliği saldırıya yol açmaz."
+  },
+  "en": {
+   "title": "Optional security headers missing",
+   "what": "Headers that are old or needed only in special cases are missing.",
+   "fix": "Most sites need no change.",
+   "why": "Their absence allows no attack."
+  }
+ },
+ "cookie-flags": {
+  "severity": "low",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#cookies"
+  ],
+  "tr": {
+   "title": "Çerez koruma ayarları eksik",
+   "owner": "Oturum çerezinde, çalınmasını zorlaştıran ayarlar eksik.",
+   "what": "Çerezde Secure, HttpOnly ya da SameSite özelliklerinden biri yok.",
+   "effect": "Bir betik açığı ya da şifresiz bağlantı varsa oturum çalınabilir.",
+   "fix": "Oturum çerezine Secure, HttpOnly ve SameSite=Lax verilmeli. Betiğin okuması gereken çerezlerde HttpOnly gerekmez.",
+   "why": "Kullanılabilmesi için başka bir açık daha gerekir."
+  },
+  "en": {
+   "title": "Cookie protection incomplete",
+   "owner": "The session cookie lacks settings that make it harder to steal.",
+   "what": "The cookie lacks Secure, HttpOnly or SameSite.",
+   "effect": "Together with a script weakness or an unencrypted connection the session can be stolen.",
+   "fix": "Give the session cookie Secure, HttpOnly and SameSite=Lax. Cookies that a script must read do not need HttpOnly.",
+   "why": "Another weakness is needed to make use of it."
+  }
+ },
+ "mixed-content": {
+  "severity": "low",
+  "refs": [
+   "https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Mixed_content"
+  ],
+  "tr": {
+   "title": "Şifreli sayfada şifresiz içerik",
+   "owner": "Şifreli sayfanızın bir parçası şifresiz yükleniyor.",
+   "what": "HTTPS sayfa, bazı dosyaları HTTP üzerinden istiyor.",
+   "effect": "Araya giren biri bu parçayı değiştirebilir; tarayıcı bazılarını hiç yüklemez.",
+   "fix": "Tüm adresler https:// ile yazılmalı.",
+   "why": "Güncel tarayıcılar tehlikeli türleri zaten engeller."
+  },
+  "en": {
+   "title": "Unencrypted content in an encrypted page",
+   "owner": "A part of your encrypted page is loaded without encryption.",
+   "what": "The HTTPS page asks for some files over HTTP.",
+   "effect": "Somebody in between can change that part; the browser refuses some of them.",
+   "fix": "Write all addresses with https://.",
+   "why": "Current browsers already block the dangerous types."
+  }
+ },
+ "sri": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Dış betikte bütünlük denetimi yok",
+   "what": "Başka sunucudan yüklenen betik ya da stil dosyasında integrity özelliği yok.",
+   "fix": "Sürümü sabit dış dosyalara integrity ve crossorigin eklenebilir ya da dosya kendi sunucunuza alınabilir.",
+   "why": "Yalnızca dış sunucu ele geçirilirse önem kazanır."
+  },
+  "en": {
+   "title": "No integrity check for an outside script",
+   "what": "A script or style from another server has no integrity attribute.",
+   "fix": "Add integrity and crossorigin to outside files with a fixed version, or host the file yourself.",
+   "why": "It matters only if the other server is taken over."
+  }
+ },
+ "tls-old": {
+  "severity": "medium",
+  "refs": [
+   "https://datatracker.ietf.org/doc/html/rfc8996",
+   "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Eski TLS sürümleri açık",
+   "owner": "Sunucu, artık güvenli sayılmayan eski şifreleme sürümlerini hâlâ kabul ediyor.",
+   "what": "TLS 1.0, TLS 1.1 ya da daha eski SSL sürümleri açık. Bunlar 2021'de standarttan çıkarıldı.",
+   "effect": "Eski istemcilerin bağlantısı zayıf şifrelemeyle kurulur; ödeme ve kurum denetimlerinde (PCI DSS gibi) kusur sayılır.",
+   "fix": "Sunucuda yalnızca TLS 1.2 ve TLS 1.3 açık bırakılmalı.",
+   "why": "Güncel tarayıcılar bu sürümleri kullanmaz; risk eski istemcilerde ve denetim uyumunda."
+  },
+  "en": {
+   "title": "Old TLS versions enabled",
+   "owner": "The server still accepts old encryption versions that no longer count as secure.",
+   "what": "TLS 1.0, TLS 1.1 or older SSL versions are enabled. They were withdrawn from the standard in 2021.",
+   "effect": "Old clients get weak encryption; payment and company audits (such as PCI DSS) count it as a fault.",
+   "fix": "Leave only TLS 1.2 and TLS 1.3 enabled.",
+   "why": "Current browsers do not use these versions; the risk is with old clients and audits."
+  }
+ },
+ "tls-weak-cipher": {
+  "severity": "medium",
+  "refs": [
+   "https://ssl-config.mozilla.org/"
+  ],
+  "tr": {
+   "title": "Zayıf şifreleme yöntemleri açık",
+   "owner": "Sunucu, kırılabilecek kadar zayıf şifreleme yöntemlerini kabul ediyor.",
+   "what": "Anonim, RC4, 3DES ya da benzeri eski yöntemler listede.",
+   "effect": "Bu yöntemle kurulan bağlantı okunabilir ya da araya girilebilir.",
+   "fix": "Şifre listesi Mozilla'nın \"intermediate\" önerisiyle değiştirilmeli.",
+   "why": "Yalnızca bu yöntemi seçen istemciler etkilenir."
+  },
+  "en": {
+   "title": "Weak encryption methods enabled",
+   "owner": "The server accepts encryption methods that are weak enough to be broken.",
+   "what": "Anonymous, RC4, 3DES or similar old methods are on the list.",
+   "effect": "A connection with such a method can be read or intercepted.",
+   "fix": "Replace the cipher list with the \"intermediate\" setting of Mozilla.",
+   "why": "Only clients that choose such a method are affected."
+  }
+ },
+ "tls-cbc": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Eski CBC şifreleri açık",
+   "what": "Araç, LUCKY13 ya da BEAST için olası uyarı verdi. Güncel yazılımlarda bu saldırılara karşı önlem vardır.",
+   "fix": "TLS 1.0 ve 1.1 kapatıldığında çoğu kendiliğinden kalkar.",
+   "why": "Uygulanabilir bir saldırı gösterilmedi."
+  },
+  "en": {
+   "title": "Old CBC ciphers enabled",
+   "what": "The tool gave a possible warning for LUCKY13 or BEAST. Current software has measures against them.",
+   "fix": "Most of it goes away when TLS 1.0 and 1.1 are turned off.",
+   "why": "No practical attack was shown."
+  }
+ },
+ "tls-advice": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "TLS için öneriler",
+   "what": "Aracın sertifika ve TLS ayarıyla ilgili küçük notları; örneğin CAA kaydının olmaması.",
+   "fix": "Kanıttaki nota bakıp gerekirse uygulanabilir.",
+   "why": "Bilgi niteliğinde."
+  },
+  "en": {
+   "title": "Advice for TLS",
+   "what": "Small notes of the tool about certificate and TLS settings, such as a missing CAA record.",
+   "fix": "Look at the note in the evidence and follow it if needed.",
+   "why": "For information."
+  }
+ },
+ "cert-expired": {
+  "severity": "high",
+  "refs": [
+   "https://letsencrypt.org/docs/"
+  ],
+  "tr": {
+   "title": "Sertifikanın süresi dolmuş",
+   "owner": "Güvenlik sertifikanızın süresi dolmuş; ziyaretçiler uyarı ekranı görüyor.",
+   "what": "Sunucunun sunduğu TLS sertifikasının bitiş tarihi geçmiş.",
+   "effect": "Ziyaretçiler siteye giremez ya da uyarıyı geçmeye alışır; bu da araya girmeyi kolaylaştırır.",
+   "fix": "Sertifika yenilenmeli ve yenileme otomatikleştirilmeli.",
+   "why": "Site şu anda ziyaretçiler için bozuk görünüyor."
+  },
+  "en": {
+   "title": "Certificate has expired",
+   "owner": "Your security certificate has expired; visitors see a warning page.",
+   "what": "The end date of the TLS certificate of the server has passed.",
+   "effect": "Visitors cannot enter, or they get used to skipping the warning, which makes interception easier.",
+   "fix": "Renew the certificate and automate the renewal.",
+   "why": "The site looks broken to visitors right now."
+  }
+ },
+ "cert-ending": {
+  "severity": "medium",
+  "refs": [
+   "https://letsencrypt.org/docs/"
+  ],
+  "tr": {
+   "title": "Sertifikanın süresi dolmak üzere",
+   "owner": "Güvenlik sertifikanızın süresi yakında bitiyor; yenilenmezse site açılmaz.",
+   "what": "Sertifikanın bitmesine 30 günden az kaldı.",
+   "effect": "Süre dolduğunda ziyaretçiler uyarı ekranı görür.",
+   "fix": "Sertifika yenilenmeli; otomatik yenileme varsa çalıştığı doğrulanmalı.",
+   "why": "Henüz sorun yok, ama tarihi belli."
+  },
+  "en": {
+   "title": "Certificate ends soon",
+   "owner": "Your security certificate ends soon; without a renewal the site will stop opening.",
+   "what": "Less than 30 days are left until the end of the certificate.",
+   "effect": "After that visitors see a warning page.",
+   "fix": "Renew the certificate; if the renewal is automatic, check that it works.",
+   "why": "Nothing is broken yet, but the date is fixed."
+  }
+ },
+ "cert-untrusted": {
+  "severity": "medium",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Sertifikaya güvenilmiyor",
+   "owner": "Tarayıcılar sitenizin sertifikasına güvenmiyor ve uyarı gösteriyor.",
+   "what": "Sertifika kendinden imzalı, adla uyuşmuyor ya da güven zinciri eksik.",
+   "effect": "Kullanıcı gerçek siteyle sahtesini ayırt edemez.",
+   "fix": "Bilinen bir kuruluştan (örneğin Let's Encrypt) doğru ad için sertifika alınmalı ve ara sertifikalar da sunulmalı.",
+   "why": "Yalnızca iç kullanım için açılmış bir hizmetse önemi düşer."
+  },
+  "en": {
+   "title": "Certificate is not trusted",
+   "owner": "Browsers do not trust the certificate of your site and show a warning.",
+   "what": "The certificate is self-signed, does not match the name, or its chain is incomplete.",
+   "effect": "Users cannot tell the real site from a false one.",
+   "fix": "Get a certificate for the right name from a known authority (for example Let's Encrypt) and serve the intermediate certificates too.",
+   "why": "It matters less for a service that is meant for internal use only."
+  }
+ },
+ "cert-weak": {
+  "severity": "medium",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Sertifika zayıf anahtarla imzalanmış",
+   "owner": "Güvenlik sertifikanız eski ve zayıf bir yöntemle üretilmiş.",
+   "what": "İmza SHA-1 ya da MD5 ile atılmış ya da anahtar 2048 bitten kısa.",
+   "effect": "Sertifikanın sahtesini üretmek kolaylaşır; güncel tarayıcılar kabul etmez.",
+   "fix": "En az RSA 2048 ya da ECDSA P-256 anahtar ve SHA-256 imzayla yeni sertifika alınmalı.",
+   "why": "Kırmak hâlâ ciddi kaynak ister."
+  },
+  "en": {
+   "title": "Certificate with a weak key or signature",
+   "owner": "Your security certificate was made with an old and weak method.",
+   "what": "The signature uses SHA-1 or MD5, or the key is shorter than 2048 bits.",
+   "effect": "It becomes easier to forge the certificate; current browsers refuse it.",
+   "fix": "Get a new certificate with at least RSA 2048 or ECDSA P-256 and a SHA-256 signature.",
+   "why": "Breaking it still takes serious resources."
+  }
+ },
+ "plain-http": {
+  "severity": "medium",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Site şifresiz (HTTP) sunuluyor",
+   "owner": "Sitenizle ziyaretçi arasındaki bağlantı şifrelenmiyor.",
+   "what": "Sayfa HTTPS'e yönlendirilmeden HTTP üzerinden açılıyor.",
+   "effect": "Aynı ağdaki biri trafiği okuyabilir ve sayfayı değiştirebilir.",
+   "fix": "Sertifika kurulmalı ve tüm HTTP istekleri HTTPS'e yönlendirilmeli.",
+   "why": "Giriş ya da form varsa önemi artar."
+  },
+  "en": {
+   "title": "Site served without encryption (HTTP)",
+   "owner": "The connection between your site and the visitor is not encrypted.",
+   "what": "The page opens over HTTP without a redirect to HTTPS.",
+   "effect": "Somebody in the same network can read the traffic and change the page.",
+   "fix": "Install a certificate and redirect all HTTP requests to HTTPS.",
+   "why": "It is more serious when there is a sign-in or a form."
+  }
+ },
+ "old-library": {
+  "severity": "medium",
+  "refs": [
+   "https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/"
+  ],
+  "tr": {
+   "title": "Açığı bilinen eski kitaplık",
+   "owner": "Siteniz, açığı bilinen eski bir yazılım parçası kullanıyor.",
+   "what": "Sayfada yüklenen JavaScript kitaplığının bu sürümü için yayımlanmış açık var.",
+   "effect": "Kitaplığın nasıl kullanıldığına göre XSS gibi bir açığa dönüşebilir.",
+   "fix": "Kitaplık desteklenen son sürüme çıkarılmalı ve site denenmeli.",
+   "why": "Sürüm eşleşmesi tek başına kanıt değildir; kullanım biçimine bağlıdır."
+  },
+  "en": {
+   "title": "Old library with a known weakness",
+   "owner": "Your site uses an old piece of software with a known weakness.",
+   "what": "A weakness has been published for this version of a JavaScript library in the page.",
+   "effect": "Depending on how it is used, it can turn into a weakness such as XSS.",
+   "fix": "Update the library to the latest supported version and test the site.",
+   "why": "A matching version is no proof by itself; it depends on the use."
+  }
+ },
+ "old-software": {
+  "severity": "medium",
+  "refs": [
+   "https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/",
+   "https://endoflife.date/"
+  ],
+  "tr": {
+   "title": "Güncel olmayan sunucu yazılımı",
+   "owner": "Sunucunuzdaki bir yazılım eski; yayımlanan güvenlik düzeltmelerini almıyor olabilir.",
+   "what": "Sunucunun bildirdiği sürüm, güncel sürümün gerisinde.",
+   "effect": "Bu sürüm için yayımlanmış açıklar kullanılabilir.",
+   "fix": "Yazılım desteklenen sürüme çıkarılmalı. Dağıtımın kendi paketi kullanılıyorsa düzeltmelerin eski sürüm numarasıyla da gelmiş olabileceği denetlenmeli.",
+   "why": "Sürüm numarası tek başına açık olduğunu kanıtlamaz."
+  },
+  "en": {
+   "title": "Server software is out of date",
+   "owner": "A program on your server is old and may not get security fixes.",
+   "what": "The version that the server reports is behind the current one.",
+   "effect": "Published weaknesses of that version can be used.",
+   "fix": "Update to a supported version. If the package comes from the distribution, check whether the fixes were already added under the old version number.",
+   "why": "A version number alone does not prove a weakness."
+  }
+ },
+ "verbose-error": {
+  "severity": "low",
+  "refs": [
+   "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"
+  ],
+  "tr": {
+   "title": "Hata sayfası iç bilgi veriyor",
+   "owner": "Sitedeki bir hata sayfası, sistemin iç yapısını dışarıya gösteriyor.",
+   "what": "Yanıtta hata izi, dosya yolu ya da sorgu parçası var.",
+   "effect": "Saldırganın işini kolaylaştıran bilgi verir.",
+   "fix": "Canlı ortamda ayrıntılı hata kapatılmalı; ayrıntı yalnızca sunucu kaydına yazılmalı.",
+   "why": "Yalnızca bilgi sızdırır."
+  },
+  "en": {
+   "title": "Error page shows internal details",
+   "owner": "An error page of the site shows how the system is built inside.",
+   "what": "The answer holds a stack trace, a file path or a part of a query.",
+   "effect": "It gives information that makes the work of an attacker easier.",
+   "fix": "Turn detailed errors off in production and write the details only to the server log.",
+   "why": "It only leaks information."
+  }
+ },
+ "internal-ip": {
+  "severity": "low",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/200.html"
+  ],
+  "tr": {
+   "title": "İç ağ adresi görünüyor",
+   "owner": "Site, iç ağınızdaki bir adresi dışarıya gösteriyor.",
+   "what": "Yanıtta 10.x, 172.16-31.x ya da 192.168.x aralığında bir adres var.",
+   "effect": "İç ağın yapısı hakkında bilgi verir.",
+   "fix": "Adres yanıttan çıkarılmalı.",
+   "why": "Tek başına erişim sağlamaz."
+  },
+  "en": {
+   "title": "Internal network address visible",
+   "owner": "The site shows an address of your internal network.",
+   "what": "The answer holds an address from 10.x, 172.16-31.x or 192.168.x.",
+   "effect": "It tells something about the internal network.",
+   "fix": "Remove the address from the answer.",
+   "why": "It gives no access by itself."
+  }
+ },
+ "reflection": {
+  "severity": "low",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/79.html"
+  ],
+  "tr": {
+   "title": "Gönderilen değer sayfaya geri yazılıyor",
+   "owner": "Siteye gönderilen bir değer sayfada aynen görünüyor; doğru temizlenmiyorsa betik açığına dönüşür.",
+   "what": "İstekteki bir değer yanıtta değişmeden bulundu.",
+   "effect": "Değer kaçışlanmıyorsa XSS olur; bu henüz doğrulanmadı.",
+   "fix": "Değerin yazıldığı yer incelenmeli ve bağlama uygun kaçışlama yapılmalı.",
+   "why": "Açık değil, elle bakılması gereken bir işarettir."
+  },
+  "en": {
+   "title": "A sent value comes back in the page",
+   "owner": "A value sent to the site shows up in the page; without proper cleaning it becomes a script weakness.",
+   "what": "A value of the request was found unchanged in the answer.",
+   "effect": "If it is not escaped, it is XSS; this has not been confirmed.",
+   "fix": "Look at the place where it is written and escape it for that context.",
+   "why": "It is no weakness yet but a sign to check by hand."
+  }
+ },
+ "http-methods": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Gereksiz HTTP yöntemleri açık",
+   "what": "Sunucu OPTIONS ya da TRACE gibi yöntemlere yanıt veriyor.",
+   "fix": "TRACE kapatılmalı; yalnızca kullanılan yöntemlere izin verilmeli.",
+   "why": "Güncel tarayıcılarda doğrudan kullanılamaz."
+  },
+  "en": {
+   "title": "Unneeded HTTP methods enabled",
+   "what": "The server answers methods such as OPTIONS or TRACE.",
+   "fix": "Turn TRACE off and allow only the methods in use.",
+   "why": "It cannot be used directly with current browsers."
+  }
+ },
+ "admin-page": {
+  "severity": "low",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/284.html"
+  ],
+  "tr": {
+   "title": "Yönetim ya da giriş ekranı dışarıya açık",
+   "owner": "Yönetim giriş ekranınız internetteki herkese açık.",
+   "what": "Yönetim ya da giriş sayfası herhangi bir kısıtlama olmadan açılıyor.",
+   "effect": "Parola denemeleri ve yazılım açıkları için hedef olur.",
+   "fix": "Erişim IP adresi ya da VPN ile sınırlandırılmalı; iki adımlı doğrulama ve deneme sınırı açılmalı.",
+   "why": "Güçlü parolayla tek başına giriş sağlamaz."
+  },
+  "en": {
+   "title": "Administration or sign-in page is public",
+   "owner": "Your administration sign-in is open to everybody on the internet.",
+   "what": "The page opens without any restriction.",
+   "effect": "It becomes a target for password guessing and software weaknesses.",
+   "fix": "Limit access by IP address or VPN; turn on two-step sign-in and a limit for attempts.",
+   "why": "With a strong password it gives no access by itself."
+  }
+ },
+ "version-banner": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Sunucu sürüm bilgisini gösteriyor",
+   "what": "Yanıt başlıklarında yazılım adı ve sürümü var.",
+   "fix": "İstenirse kapatılabilir (Apache: ServerTokens Prod, nginx: server_tokens off, PHP: expose_php=Off). Asıl önemli olan yazılımı güncel tutmaktır.",
+   "why": "Yalnızca bilgi verir."
+  },
+  "en": {
+   "title": "Server shows its version",
+   "what": "The answer headers name the software and its version.",
+   "fix": "It can be hidden (Apache: ServerTokens Prod, nginx: server_tokens off, PHP: expose_php=Off). Keeping the software up to date matters more.",
+   "why": "It only gives information."
+  }
+ },
+ "sourcemap": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Kaynak haritası dışarıya açık",
+   "what": "Sıkıştırılmış betiğin okunur kaynağını gösteren .map dosyası var.",
+   "fix": "Canlı ortama .map dosyaları konmayabilir.",
+   "why": "Betik zaten herkese açıktır; içinde gizli bilgi varsa önemi artar."
+  },
+  "en": {
+   "title": "Source map is public",
+   "what": "There is a .map file that shows the readable source of a packed script.",
+   "fix": "Leave .map files out of production.",
+   "why": "The script is public anyway; it matters more if it holds secrets."
+  }
+ },
+ "path-found": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Bulunan adresler",
+   "what": "Tarama sırasında yanıt veren sayfa ve dosyalar.",
+   "fix": "Beklenmeyen bir adres varsa kapatılmalı.",
+   "why": "Yalnızca liste."
+  },
+  "en": {
+   "title": "Addresses that were found",
+   "what": "Pages and files that answered during the scan.",
+   "fix": "Close an address that should not be there.",
+   "why": "Only a list."
+  }
+ },
+ "software-list": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Kullanılan yazılımlar",
+   "what": "Sitede tanınan yazılım ve sürümler.",
+   "fix": "Sürümler güncel tutulmalı.",
+   "why": "Yalnızca liste."
+  },
+  "en": {
+   "title": "Software in use",
+   "what": "Software and versions that were recognised.",
+   "fix": "Keep the versions up to date.",
+   "why": "Only a list."
+  }
+ },
+ "open-port": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Açık portlar",
+   "what": "Yanıt veren hizmetler.",
+   "fix": "Kullanılmayan hizmet kapatılmalı.",
+   "why": "Web gibi beklenen hizmetler."
+  },
+  "en": {
+   "title": "Open ports",
+   "what": "Services that answered.",
+   "fix": "Turn off a service that is not used.",
+   "why": "Expected services such as web."
+  }
+ },
+ "subdomain": {
+  "severity": "info",
+  "noise": true,
+  "tr": {
+   "title": "Bulunan alt alan adları",
+   "what": "Herkese açık kaynaklarda geçen adlar.",
+   "fix": "Kullanılmayan adların DNS kaydı silinmeli.",
+   "why": "Yalnızca liste."
+  },
+  "en": {
+   "title": "Subdomains that were found",
+   "what": "Names that appear in public sources.",
+   "fix": "Remove the DNS records of names that are not used.",
+   "why": "Only a list."
+  }
+ },
+ "service-database": {
+  "severity": "high",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/668.html"
+  ],
+  "tr": {
+   "title": "Veritabanı internete açık",
+   "owner": "Veritabanınıza internetten doğrudan bağlanılabiliyor.",
+   "what": "Veritabanı portu dışarıdan gelen bağlantıyı kabul ediyor.",
+   "effect": "Parola denenebilir; Redis, MongoDB, Elasticsearch gibi hizmetlerde parola hiç istenmeyebilir.",
+   "fix": "Port güvenlik duvarında kapatılmalı; veritabanı yalnızca uygulama sunucusunu dinlemeli.",
+   "why": "Verinin kendisi bir adım ötede."
+  },
+  "en": {
+   "title": "Database open to the network",
+   "owner": "Your database can be reached directly from outside.",
+   "what": "The database port accepts connections from outside.",
+   "effect": "Passwords can be guessed; Redis, MongoDB, Elasticsearch and the like may ask for none at all.",
+   "fix": "Close the port in the firewall and let the database listen only to the application server.",
+   "why": "The data itself is one step away."
+  }
+ },
+ "service-docker": {
+  "severity": "critical",
+  "refs": [
+   "https://docs.docker.com/engine/security/protect-access/"
+  ],
+  "tr": {
+   "title": "Docker ya da Kubernetes yönetimi açık",
+   "owner": "Sunucunuzu yönetmeye yarayan bir kapı internete açık.",
+   "what": "Docker ya da Kubernetes yönetim portu dışarıdan yanıt veriyor.",
+   "effect": "Kimlik doğrulaması yoksa sunucu tamamen ele geçirilebilir.",
+   "fix": "Port kapatılmalı; uzaktan yönetim gerekiyorsa SSH ya da istemci sertifikalı TLS kullanılmalı.",
+   "why": "Bu porta erişen, sunucuda yönetici yetkisi alır."
+  },
+  "en": {
+   "title": "Docker or Kubernetes control is open",
+   "owner": "A door that controls your server is open to the network.",
+   "what": "The control port of Docker or Kubernetes answers from outside.",
+   "effect": "Without authentication the server can be taken over completely.",
+   "fix": "Close the port; for remote control use SSH or TLS with client certificates.",
+   "why": "Whoever reaches this port gets administrator rights on the server."
+  }
+ },
+ "service-admin": {
+  "severity": "medium",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/668.html"
+  ],
+  "tr": {
+   "title": "Uzak yönetim hizmeti açık",
+   "owner": "Sunucuya uzaktan bağlanmaya yarayan bir hizmet herkese açık.",
+   "what": "Uzak masaüstü, VNC, WinRM ya da benzeri bir hizmet dışarıdan yanıt veriyor.",
+   "effect": "Parola denemeleri ve hizmetin kendi açıkları için hedef olur.",
+   "fix": "Hizmet yalnızca VPN üzerinden ya da belirli adreslerden açılmalı; iki adımlı doğrulama kullanılmalı.",
+   "why": "Giriş için parola ya da ayrı bir açık gerekir."
+  },
+  "en": {
+   "title": "Remote administration service is open",
+   "owner": "A service for remote access to the server is open to everybody.",
+   "what": "Remote desktop, VNC, WinRM or a similar service answers from outside.",
+   "effect": "It becomes a target for password guessing and for weaknesses of the service.",
+   "fix": "Open it only through a VPN or for certain addresses, and use two-step sign-in.",
+   "why": "A password or another weakness is needed to get in."
+  }
+ },
+ "service-share": {
+  "severity": "medium",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/668.html"
+  ],
+  "tr": {
+   "title": "Dosya paylaşımı dışarıya açık",
+   "owner": "Dosya paylaşım hizmetiniz ağın dışından görünüyor.",
+   "what": "SMB, NFS, rsync ya da ilgili bir hizmet yanıt veriyor.",
+   "effect": "Paylaşılan dosyalar okunabilir; fidye yazılımları bu kapıyı sık kullanır.",
+   "fix": "Portlar güvenlik duvarında kapatılmalı; paylaşım yalnızca iç ağda kalmalı.",
+   "why": "Etkisi paylaşımın izinlerine bağlı."
+  },
+  "en": {
+   "title": "File sharing is open to the outside",
+   "owner": "Your file sharing service is visible from outside the network.",
+   "what": "SMB, NFS, rsync or a related service answers.",
+   "effect": "Shared files may be readable; ransomware often uses this door.",
+   "fix": "Close the ports in the firewall and keep sharing inside the internal network.",
+   "why": "The effect depends on the permissions of the share."
+  }
+ },
+ "service-cleartext": {
+  "severity": "medium",
+  "refs": [
+   "https://cwe.mitre.org/data/definitions/319.html"
+  ],
+  "tr": {
+   "title": "Şifresiz çalışan hizmet",
+   "owner": "Parolayı ve veriyi şifrelemeden taşıyan eski bir hizmet açık.",
+   "what": "Telnet, FTP, POP3, IMAP, LDAP gibi şifresiz bir hizmet yanıt veriyor.",
+   "effect": "Aynı ağdaki biri parolayı okuyabilir.",
+   "fix": "Hizmet kapatılmalı ya da şifreli karşılığına geçilmeli (SSH, SFTP, IMAPS, LDAPS).",
+   "why": "Trafiği dinleyebilen birini gerektirir."
+  },
+  "en": {
+   "title": "Service without encryption",
+   "owner": "An old service that carries passwords and data without encryption is open.",
+   "what": "A service such as Telnet, FTP, POP3, IMAP or LDAP answers.",
+   "effect": "Somebody in the same network can read the password.",
+   "fix": "Turn it off or move to the encrypted form (SSH, SFTP, IMAPS, LDAPS).",
+   "why": "It needs somebody who can listen to the traffic."
+  }
+ },
+ "known-weakness": {
+  "severity": null,
+  "refs": [
+   "https://www.cve.org/"
+  ],
+  "tr": {
+   "title": "Bilinen açık",
+   "owner": "Kullandığınız bir yazılımda, herkesçe bilinen bir güvenlik açığı görünüyor.",
+   "what": "Tarama, yayımlanmış bir açıkla (CVE) eşleşen bir belirti buldu.",
+   "effect": "Etkisi açığa göre değişir; ayrıntı kanıtta ve kaynakta.",
+   "fix": "Yazılım, açığın giderildiği sürüme çıkarılmalı.",
+   "why": "Derece, aracın verdiği derecedir; elle doğrulanmalı."
+  },
+  "en": {
+   "title": "Known weakness",
+   "owner": "A program you use seems to have a publicly known weakness.",
+   "what": "The scan found signs that match a published weakness (CVE).",
+   "effect": "The effect depends on the weakness; see the evidence and the reference.",
+   "fix": "Update the software to a version with the fix.",
+   "why": "The rating is the one of the tool; confirm it by hand."
+  }
+ },
+ "other": {
+  "severity": null,
+  "tr": {
+   "title": "Diğer bulgu",
+   "owner": "Taramada incelenmesi gereken bir nokta bulundu.",
+   "what": "Ayrıntı, aracın kendi açıklamasında.",
+   "effect": "Etkisi elle değerlendirilmeli.",
+   "fix": "Aracın önerisi ve kaynaklar izlenmeli.",
+   "why": "Derece, aracın verdiği derecedir; elle doğrulanmalı."
+  },
+  "en": {
+   "title": "Other finding",
+   "owner": "The scan found a point that should be looked at.",
+   "what": "See the description of the tool.",
+   "effect": "The effect must be judged by hand.",
+   "fix": "Follow the advice of the tool and the references.",
+   "why": "The rating is the one of the tool; confirm it by hand."
+  }
+ },
+ "manual": {
+  "severity": null,
+  "tr": {
+   "title": "Elle eklenen bulgu",
+   "owner": "İnceleme sırasında düzeltilmesi gereken bir nokta görüldü.",
+   "what": "İnceleme sırasında elle not edildi.",
+   "effect": "Etkisi nottadır.",
+   "fix": "Çözüm nottadır.",
+   "why": "Dereceyi incelemeyi yapan kişi verdi."
+  },
+  "en": {
+   "title": "Finding added by hand",
+   "owner": "A point that should be fixed was seen during the review.",
+   "what": "Noted by hand during the review.",
+   "effect": "See the note.",
+   "fix": "See the note.",
+   "why": "The rating was given by the reviewer."
+  }
+ }
+}

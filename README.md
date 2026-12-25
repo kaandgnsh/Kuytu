@@ -95,7 +95,19 @@ Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapat
 
 ### Yerel Siber Güvenlik Araçları
 
-Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar; Ayarlar > Siber güvenlik ve ana menü de aynı yere götürür. Panel açılır açılmaz çalışır; hazırlık istemez.
+Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar; Ayarlar > Siber güvenlik ve ana menü de aynı yere götürür. Kullanmıyorsan aynı ayardaki anahtar düğmeyi, menüleri ve paneli gizler; veriler silinmez.
+
+**Müşteri işi:** İşi bir kez tanımla: müşteri, izinli hedefler, tarihler, izni veren. Araçlarını her zamanki gibi terminalde kullan ve sonucu işin `gelen` klasörüne yazdır ya da panele bırak; `kuytu is ekle dosya` da olur. Kuytu Nmap, Nuclei, Nikto, SSLScan, testssl.sh, WhatWeb, ffuf, Subfinder, Burp, ZAP ve HAR dosyalarını içeriğinden tanır, aynı sorunu tek satırda birleştirir, işin dışındakileri ayırır ve önem sırasına koyar. **Raporu hazırla** müşterinin anlayacağı özeti ve teknik bölümü Türkçe ya da İngilizce yazar (HTML, PDF, Markdown, CSV); ikinci turda yalnızca değişenleri anlatan kontrol raporu çıkar. Bir sayfadayken `Alt+Shift+K` ekran görüntüsünü adresi, UTC zamanı ve SHA-256 özetiyle işe ekler.
+
+![Açık müşteri işi ve birleşik bulgu listesi](docs/images/kuytu-is.png)
+
+![Müşteri raporunun ilk sayfası](docs/images/kuytu-rapor.png)
+
+**Araç kur:** Kali/Debian ve Arch/BlackArch depolarında arar, seçtiklerini tek komutta toplar ve **Kur** ile kendi terminalinde başlatır; parolayı oraya yazarsın. Bilgisayardaki güvenlik araçlarını kategorisiyle gösterir ve sonuç yazdırma seçeneğini açık işin klasörüyle birlikte verir.
+
+**Bağlantı odası:** Şüpheli bağlantıyı bubblewrap ile yalıtılmış, penceresiz, boş bir tarayıcıda açar; yönlendirmeleri, sertifikanın yaşını, parola isteyen formları ve indirme denemelerini kısa bir raporda toplar.
+
+**Günlük izleme ve zafiyet haberleri:** Seçtiğin hedeflerin sertifikasına ve güvenlik başlıklarına günde bir kez bakar, yalnızca değişeni gösterir. İşte görülen yazılımları CISA'nın saldırılarda kullanılan zafiyetler listesiyle bu bilgisayarda karşılaştırır. İkisi de sen açınca çalışır.
 
 **Bu site:** Açık sayfanın bağlantısını, sertifikasını, güvenlik başlıklarını, çerezlerini ve kullandığı yazılımları denetler; sorunları önem sırasıyla yazar. Sayfanın çağırdığı adresleri, bağlandığı sunucuları, formların gizli alanlarını ve kaynaktaki yorumları da listeler. Bilinen açığı olan 66 kütüphaneyi sürümünden tanır. Siteye ek istek göndermez, yalnızca tarayıcının zaten yüklediğini okur.
 
@@ -121,7 +133,7 @@ Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar
 
 ![Alıştırma hedefi panelde ve sayfada](docs/images/kuytu-alistirma-hedefi.png)
 
-Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Yerel paket veritabanından sürüm bilgisi gösterebilir; eksik araçlar için APT/Pacman komutunu yalnızca önizler. Araç Yardımcısı seçili araç için kısa rehber ve güvenli başlangıç komutu üretir; bu komutları çalıştırmaz. Hydra için ayrıca loopback laboratuvar yardımcısı bulunur. Kali/BlackArch SSH envanter denetimi, kullanıcının SSH config takma adı ve strict host-key doğrulamasıyla kullanılabilir; bu bir VM yöneticisi veya uzak araç çalıştırma sistemi değildir. Kali/BlackArch için sanal makine profili yoktur. Ayrıntılar: [Security Tools mimarisi](docs/SECURITY_TOOLS.md).
+Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Yerel paket veritabanından sürüm bilgisi gösterebilir. Araç Yardımcısı seçili araç için kısa rehber ve güvenli başlangıç komutu üretir; bu komutları çalıştırmaz. Hydra için ayrıca loopback laboratuvar yardımcısı bulunur. Kali/BlackArch SSH envanter denetimi, kullanıcının SSH config takma adı ve strict host-key doğrulamasıyla kullanılabilir; bu bir VM yöneticisi veya uzak araç çalıştırma sistemi değildir. Kali/BlackArch için sanal makine profili yoktur. Ayrıntılar: [Security Tools mimarisi](docs/SECURITY_TOOLS.md).
 
 ### Sınırlar
 

@@ -130,7 +130,15 @@ Settings > Protections controls these features:
 
 ![The clipboard check stops a command](docs/images/kuytu-yapistirma-korumasi.png)
 
-The bug button in the toolbar opens the **security panel** beside a page. It works at once, in every mode:
+The bug button in the toolbar opens the **security panel** beside a page. A switch in Settings > Cyber security hides it.
+
+**Client job:** describe the job once (client, allowed targets, dates, who gave the permission). Use your tools in the terminal as always and let them write into the folder `gelen` of the job, drop a file on the panel, or run `kuytu is ekle <file>`. Kuytu knows the results of Nmap, Nuclei, Nikto, SSLScan, testssl.sh, WhatWeb, ffuf, Subfinder, Burp, ZAP and HAR by their content, merges the same problem into one line, puts results outside the job aside and sorts by severity. **Write the report** makes a summary for the client and a technical part in Turkish or English (HTML, PDF, Markdown, CSV); after a second round it writes a follow-up report with the changes only. `Alt+Shift+K` keeps a screenshot of the page with address, UTC time and SHA-256.
+
+![Open client job with the merged findings](docs/images/kuytu-is.png)
+
+**Install tools** searches the repositories of Kali/Debian and Arch/BlackArch and starts the installation in your own terminal. **Link room** opens a suspicious link in a closed browser without a window. A **daily look** at the targets and **weakness news** for the software of a job start only when you turn them on. See [Security Tools](docs/SECURITY_TOOLS.md).
+
+These tabs work in every mode:
 
 - **This site** checks the connection, the certificate, the security headers, the cookies and the software of the open page, and lists the problems by severity. It also shows the addresses that the page calls, the servers it connects to, hidden form fields and comments in the source. It knows 66 libraries with known weaknesses by their version. It sends nothing to the site.
 - **Decoder** recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, and encodes and hashes. Right-click a selected text > Kuytu > **Decode in the security panel** sends it there.
