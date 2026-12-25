@@ -50,11 +50,6 @@
         "scopes": ["addon_parent"],
         "script": "look-api.js",
         "paths": [["kuytuLook"]]
-      },
-      "child": {
-        "scopes": ["content_child"],
-        "script": "look-api-page.js",
-        "paths": [["kuytuLook"]]
       }
     }
   },
@@ -67,6 +62,7 @@
       "containers.js",
       "connection.js",
       "site_info.js",
+      "plasma.js",
       "background.js"
     ],
     "persistent": true
@@ -101,18 +97,6 @@
       "css": [
         "content/energy-saver.css"
       ]
-    },
-    {
-      "matches": [
-        "<all_urls>"
-      ],
-      "js": [
-        "content/dark-colors.js",
-        "content/page-look.js"
-      ],
-      "run_at": "document_start",
-      "all_frames": true,
-      "match_about_blank": true
     },
     {
       "matches": [

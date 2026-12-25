@@ -1,0 +1,82 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+"use strict";
+
+/* The search box of about:kuytu. It runs before kuytu-settings.js, which replaces the Turkish
+ * texts in an English browser, so both languages can be found. */
+{
+  // "gorunum", "Görünüm" and "GÖRÜNÜM" are the same search.
+  const fold = value => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
+  const words = (...nodes) => fold(nodes.flatMap(node => [node, ...node.querySelectorAll("*")])
+    .flatMap(node => [node.dataset.en ?? "", ...[...node.childNodes].filter(child => child.nodeType === 3).map(child => child.data)])
+    .join(" "));
+
+  // A group without rows is one thing, such as the list of site permissions.
+  const units = [...document.querySelectorAll("section")].flatMap(section =>
+    [...section.querySelectorAll(".row, .group:not(:has(.row))")].map(node => {
+      const title = node.previousElementSibling?.matches("h3") ? node.previousElementSibling : null;
+      return { node, title, section, words: words(section.querySelector("h2"), node, ...(title ? [title] : [])) };
+    }));
+
+  const box = document.getElementById("search");
+  const status = document.getElementById("search-status");
+  const engine = document.getElementById("all-settings").closest(".group");
+  const hide = (node, hidden) => node.toggleAttribute("data-filtered", hidden);
+  // Some rows belong to one mode only and are hidden by other scripts.
+  const isShown = ({ node }) => !node.hidden && !node.hasAttribute("data-filtered");
+
+  const search = () => {
+    const query = fold(box.value).split(/\s+/).filter(Boolean);
+    for (const unit of units) {
+      const hidden = !query.every(word => unit.words.includes(word));
+      hide(unit.node, hidden);
+      if (unit.title) hide(unit.title, hidden);
+    }
+    const found = units.filter(isShown);
+    for (const section of document.querySelectorAll("section")) {
+      const hidden = !found.some(unit => unit.section === section);
+      hide(section, hidden);
+      hide(document.querySelector(`nav a[href="#${section.id}"]`), hidden);
+      for (const group of section.querySelectorAll(".group:has(.row)")) hide(group, !found.some(unit => group.contains(unit.node)));
+    }
+    // Without a result, the settings of the engine are the next place to look.
+    hide(engine, query.length > 0 && found.length > 0);
+    status.textContent = !query.length ? "" : found.length
+      ? text(`${found.length} ayar bulundu.`, found.length === 1 ? "1 setting found." : `${found.length} settings found.`)
+      : text(`“${box.value.trim()}” için sonuç yok. Tüm tarayıcı ayarlarına da bakabilirsin.`,
+        `No result for “${box.value.trim()}”. You can also look in all browser settings.`);
+    markSection();
+  };
+  const clear = () => {
+    box.value = "";
+    search();
+  };
+
+  box.addEventListener("input", search);
+  box.addEventListener("keydown", event => {
+    if (event.key === "Escape" && box.value) {
+      event.preventDefault();
+      clear();
+    } else if (box.value && (event.key === "Enter" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      const CONTROL = ":is(input, select, button, [tabindex]):not(:disabled, [hidden])";
+      const first = units.filter(isShown).map(({ node }) => node.querySelector(CONTROL)).find(Boolean);
+      (first ?? engine.querySelector(CONTROL)).focus();
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() !== "f" || !event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+    event.preventDefault();
+    box.focus();
+    box.select();
+  });
+  // A menu of the browser opens a section by its name.
+  window.addEventListener("hashchange", () => {
+    if (!box.value) return;
+    clear();
+    document.querySelector("section:target")?.scrollIntoView();
+  });
+  if (!location.hash) box.focus();
+}

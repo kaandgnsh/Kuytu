@@ -6,7 +6,7 @@
 
 /* global Cc, Ci, ExtensionAPI */
 
-// The part of kuytuLook for the panel "Look of this site".
+// Gives the panel "Look of this site" the settings that the browser keeps.
 ChromeUtils.defineESModuleGetters(this, {
   KuytuLook: "chrome://browser/content/kuytu-look.sys.mjs",
 });
@@ -14,7 +14,12 @@ ChromeUtils.defineESModuleGetters(this, {
 this.kuytuLook = class extends ExtensionAPI {
   getAPI({ extension }) {
     const browserOf = tabId => extension.tabManager.get(tabId).browser;
-    const state = browser => ({ host: KuytuLook.host(browser), mode: KuytuLook.mode, site: KuytuLook.site(browser) });
+    const state = async browser => ({
+      host: KuytuLook.host(browser),
+      mode: KuytuLook.mode,
+      site: KuytuLook.site(browser),
+      page: await KuytuLook.state(browser),
+    });
     return {
       kuytuLook: {
         async get(tabId) {

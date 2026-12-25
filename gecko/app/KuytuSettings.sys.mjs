@@ -80,5 +80,6 @@ function addonStorage(id) {
   };
 }
 
+export const PanelSettings = addonStorage("kuytu@kuytu.local");
 export const NewTabSettings = addonStorage("newtab@kuytu-browser.local");
 export const PrismSettings = addonStorage("prism@prismdl.site");

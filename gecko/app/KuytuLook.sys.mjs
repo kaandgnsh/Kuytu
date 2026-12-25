@@ -3,8 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* How pages look: dark pages for the whole browser, and per site the dark form, the font, the
- * text size, an own style sheet and the video speed. The built-in add-on applies them in the
- * page (extension/content/page-look.js); the text size and the color scheme are set here. */
+ * text size, an own style sheet and the video speed. KuytuLookPage.sys.mjs applies them in the
+ * page; the text size and the color scheme are set here. */
 
 import { JSONFile } from "resource://gre/modules/JSONFile.sys.mjs";
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
@@ -105,10 +105,16 @@ export const KuytuLook = {
     update();
   },
 
+  /** What the page in a tab does: `own` is true if it has a dark theme of its own. */
+  async state(browser) {
+    const page = browser.browsingContext?.currentWindowGlobal;
+    return page && this.host(browser) ? page.getActor("KuytuLook").sendQuery("state") : undefined;
+  },
+
   /** Set what the browser itself does for a page: the text size and the color scheme. */
   apply(browser) {
     const { size = 1, dark } = this.site(browser);
-    const { ZoomManager } = browser.ownerGlobal;
+    const { ZoomManager } = browser.documentGlobal;
     if (ZoomManager.useFullZoomForBrowser(browser) && browser.textZoom !== size) browser.textZoom = size;
     const context = browser.browsingContext;
     // The developer tools use the same override, so touch it only for a site with a choice.
@@ -149,6 +155,15 @@ export const KuytuLook = {
   },
 };
 
+ChromeUtils.registerWindowActor("KuytuLook", {
+  child: {
+    esModuleURI: "chrome://browser/content/kuytu-look-page.sys.mjs",
+    // Before the first style sheet of the page, so a page never flashes white.
+    events: { DOMDocElementInserted: { capture: true }, shadowrootattached: { capture: true, createActor: false } },
+  },
+  allFrames: true,
+  messageManagerGroups: ["browsers"],
+});
 Services.prefs.addObserver(MODE_PREF, update);
 Services.obs.addObserver(() => {
   temporary = {};

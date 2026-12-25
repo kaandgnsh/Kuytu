@@ -195,3 +195,18 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
 @media (prefers-reduced-motion: reduce) {
   #navigator-toolbox * { transition: none !important; }
 }
+
+/* Translucent top bar (Settings > Appearance, off by default). The desktop shows through this
+   window only; no effect or rule of the window manager is used. The values keep each text at
+   4.5:1 or more over a white and over a black desktop. */
+@media -moz-pref("kuytu.ui.translucent") and (-moz-gtk-csd-transparency-available) and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) {
+  :root:not([privatebrowsingmode]) {
+    --kuytu-glass: light-dark(rgb(235 235 237 / 74%), rgb(22 22 23 / 74%));
+    background-color: transparent !important;
+    body { background-color: transparent !important; }
+    #navigator-toolbox, #sidebar-main { background-color: var(--kuytu-glass) !important; }
+    #TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar { background-color: transparent !important; }
+    #tabbrowser-tabbox, #sidebar-box, #sidebar-splitter { background-color: var(--kuytu-bg) !important; }
+    :is(#navigator-toolbox, #sidebar-main) { --kuytu-muted: light-dark(#37373c, #d2d2d7); }
+  }
+}

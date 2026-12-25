@@ -1,7 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { create, parts, toOklab } = require('../extension/content/dark-colors.js');
+const fs = require('node:fs');
+const path = require('node:path');
+
+(async () => {
+const source = fs.readFileSync(path.join(__dirname, '../gecko/app/KuytuDarkColors.sys.mjs'), 'utf8');
+const { create, parts, toOklab } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 
 const NAMES = { white: '#ffffff', black: '#000000', red: '#ff0000' };
 /* The browser reads colors with a canvas; this is enough for the test. */
@@ -58,3 +63,4 @@ assert.ok(red > green && red - green < 16);
 assert.equal(tinted.shade('text', '#333333'), dark.shade('text', '#333333'));
 
 console.log('dark colors: ok');
+})().catch((error) => { console.error(error); process.exit(1); });

@@ -169,6 +169,10 @@ body.popup>header,body.settings>header{display:flex;align-items:center;justify-c
 .connection-state[data-phase="failed"]{border-color:var(--danger)}
 .connection-state[data-phase="failed"] b{color:var(--danger)}
 .popup h1[data-tr="Bağlantı"]{position:absolute;clip-path:inset(50%)}
+.stepper{display:flex;align-items:center;gap:4px;flex:none}
+.stepper button{width:32px;padding:0;font-size:16px}
+.stepper output{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.plain{margin:0;padding:0;border:0;min-width:0}
 .connection-links{display:grid;grid-auto-flow:column}
 .segmented{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 fieldset{margin:14px 0 0;padding:0;border:0}legend{padding:0;font-weight:650}

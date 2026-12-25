@@ -677,11 +677,18 @@ async function rebuildContextMenus() {
       contexts: ['page']
     });
     await createTabGroupMenus(english);
+    plasma.createMenus(english);
     browser.contextMenus.create({
       id: 'kuytu-disposable',
       title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç',
       contexts: ['page', 'link'],
       targetUrlPatterns: ['http://*/*', 'https://*/*']
+    });
+    browser.contextMenus.create({
+      id: 'kuytu-look',
+      title: english ? 'Look of this site…' : 'Bu sitenin görünümü…',
+      contexts: ['page', 'video'],
+      documentUrlPatterns: ['http://*/*', 'https://*/*']
     });
     browser.contextMenus.create({
       id: 'kuytu-capture',
@@ -721,9 +728,24 @@ browser.storage.onChanged.addListener((changes, area) => {
 for (const event of ['onCreated', 'onUpdated', 'onRemoved']) {
   browser.tabGroups[event].addListener(() => { void installArchiveContextMenus(); });
 }
+// The desktop hears only of tabs with a plain connection, never of private, Tor or proxy tabs.
+const plasma = KuytuPlasma.create({
+  browser,
+  mayTell: (tab) => {
+    if (!tab || tab.incognito || !isHttpUrl(tab.url) || routingState.mode === 'strict') return false;
+    const { blocked, proxy } = KuytuRouting.decideRoute(tab, routingState);
+    return !blocked && proxy.type === 'direct';
+  },
+  renewMenus: () => { void installArchiveContextMenus(); },
+});
+void routingReady.then(() => plasma.listen()).catch((error) => console.error('the desktop integration did not start.', error));
+browser.contextMenus.onShown.addListener(async (_info, tab) => {
+  if (tab && await plasma.showMenus(tab)) await browser.contextMenus.refresh();
+});
 const siteInfo = KuytuSiteInfo.listen(browser);
 let textToDecode = null;
 browser.contextMenus.onClicked.addListener((info, tab) => {
+  if (plasma.onClick(info, tab)) return;
   if (String(info.menuItemId).startsWith(GROUP_MENU_PREFIX)) {
     void openLinkInTabGroup(String(info.menuItemId).slice(GROUP_MENU_PREFIX.length), info.linkUrl, tab)
       .catch((error) => console.error('the link could not be opened in a tab group.', error));
@@ -752,6 +774,13 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
     textToDecode = { windowId: tab.windowId, text: info.selectionText };
     void browser.sidebarAction.open().catch(report);
     void browser.runtime.sendMessage({ type: 'kuytu_decode', ...textToDecode }).catch(() => {});
+    return;
+  }
+  if (info.menuItemId === 'kuytu-look') {
+    // No await before openPopup: the click counts only until then.
+    void browser.browserAction.setPopup({ tabId: tab.id, popup: 'ui/look.html' });
+    void browser.browserAction.openPopup({ windowId: tab.windowId }).catch(report)
+      .finally(() => browser.browserAction.setPopup({ tabId: tab.id, popup: null }));
     return;
   }
   if (info.menuItemId === 'kuytu-disposable') {

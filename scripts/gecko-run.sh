@@ -124,6 +124,16 @@ if [[ -x "$daemon" && ! -e /usr/lib/mozilla/native-messaging-hosts/org.kuytu.dae
   fi
 fi
 
+# The program of Plasma for browsers accepts only the add-on of KDE; this second entry lets the
+# Kuytu add-on start it. Kuytu does so only after the user turned it on.
+plasma=/usr/bin/plasma-browser-integration-host
+plasma_manifest="$HOME/.mozilla/native-messaging-hosts/org.kuytu.plasma.json"
+if [[ -x "$plasma" && ! -e "$plasma_manifest" ]]; then
+  mkdir -p "$(dirname "$plasma_manifest")"
+  printf '{\n  "name": "org.kuytu.plasma",\n  "description": "KRunner and KDE Connect for Kuytu",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_extensions": ["kuytu@kuytu.local"]\n}\n' \
+    "$plasma" > "$plasma_manifest"
+fi
+
 launch_args=()
 if (( private )); then
   profile_dir="$(mktemp -d "${TMPDIR:-/tmp}/kuytu-private.XXXXXX")"
