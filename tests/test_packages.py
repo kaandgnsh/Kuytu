@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "daemon"))
 
 import packages  # noqa: E402
 import result_files  # noqa: E402
+from kuytu_daemon import KuytuDaemon  # noqa: E402
 
 HOSTILE = ["-Rns", "--noconfirm", "a; b", "two words", "$(id)", "x" * 300, "../x", "NMAP\n"]
 ARCH_SEARCH = """extra/rustscan 2.4.1-1 (tools)
@@ -129,6 +130,19 @@ class PackageTests(unittest.TestCase):
             packages.detect("arch")
         self.arch("amass", groups=("blackarch", "blackarch-recon"))
         self.assertIn("amass", [tool["name"] for tool in packages.detect("arch")["tools"]])
+
+    def test_programs_only_in_the_home_folder_are_not_missing(self):
+        # The PATH of a desktop session has no ~/.local/bin, and a wrapper there is no package.
+        daemon = KuytuDaemon(self.root / "state", self.root / "data")
+        self.addCleanup(daemon.shutdown)
+        names = {"burpsuite", "testssl", "testssl.sh"}
+        missing = lambda: {row["name"] for row in packages.COMMANDS["packages_home"](daemon, {})["missing"]} & names
+        self.assertEqual(len(missing()), 2)
+        self.program(".local/bin", "burpsuite")
+        self.program(".local/bin", "testssl")
+        packages.extend_path()
+        self.assertEqual(missing(), set())
+        self.assertLessEqual({"burpsuite", "testssl"}, {tool["name"] for tool in packages.detect("arch")["tools"]})
 
     def test_kali_tools_follow_the_metapackages(self):
         answers = {"search": "kali-tools-web - web tools\nkali-tools-top10 - ten\n", "show": APT_SHOW}

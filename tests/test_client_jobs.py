@@ -257,7 +257,7 @@ class ReportTests(JobCase):
         profile = self.jobs.save_profile({"name": "Deneme Güvenlik", "contact": "iletisim@ornek.example", "logo": "data:image/png;base64,iVBORw0KGgo="})
         written = job_report.write_report(job, profile, "tr")
         page = pathlib.Path(written["path"]).read_text(encoding="utf-8")
-        for text in ("Kısa özet", "SQL enjeksiyonu", "Neden bu derece", "Bakılıp sorun çıkmayanlar", "Yapılan işler", "Deneme Kişi", "iletisim@ornek.example",
+        for text in ("Kısa özet", "SQL enjeksiyonu", "Neden bu derece", "Aranan ama bulunmayan sorunlar", "Yapılan işler", "Deneme Kişi", "iletisim@ornek.example",
                      "CVE-2021-41773", "SHA-256", "data:image/png;base64,iVBORw0KGgo="):
             self.assertIn(text, page)
         self.assertNotIn("<img src=x", page)
@@ -344,6 +344,13 @@ class DaemonTests(JobCase):
         self.assertEqual((done["file"]["name"], done["file"]["state"]), ("x-y-id-.json", "read"))
         self.assertFalse(self.daemon.handle({"id": 1, "cmd": "job_upload", "params": {"upload": "../../x", "data": ""}})["ok"])
         self.assertEqual(list((self.state / "uploads").iterdir()), [])
+
+    def test_report_opens_once_and_says_so(self):
+        self.new_job()
+        with mock.patch.dict(os.environ, {"KUYTU_LAUNCHER": "/bin/true"}), mock.patch.object(job_api.subprocess, "Popen") as start:
+            written = self.call("job_report", language="tr")
+        self.assertEqual((start.call_count, written["opened"]), (1, True))
+        self.assertFalse(self.call("job_report", language="tr")["opened"], "without a launcher the panel names the path")
 
     def test_result_of_a_job_that_kuytu_started(self):
         job = self.new_job()

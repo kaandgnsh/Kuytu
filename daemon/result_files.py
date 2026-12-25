@@ -656,7 +656,8 @@ def _nuclei(rows: list[Any]) -> Result:
 
 
 def _names(names: list[str]) -> Result:
-    result = Result("subfinder", "Subdomain list")
+    # shortcut: every plain list of names counts as Subfinder, until another tool of this kind is told apart.
+    result = Result("subfinder", "Subfinder")
     for name in names[:MAX_ITEMS]:
         result.add("subdomain", name, name, name)
     result.hosts.clear()  # The list does not say what was searched.

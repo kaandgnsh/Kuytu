@@ -259,8 +259,8 @@ def report(daemon: KuytuDaemon, params: dict[str, Any]) -> dict[str, Any]:
     profile = jobs.profile()
     language = params.get("language") if params.get("language") in {"tr", "en"} else profile["language"]
     written = job_report.write_report(jobs.get(), profile, language, bool(params.get("followup")))
-    show(daemon, {"report": written["name"]})
-    return written
+    # The panel opens the report itself when "opened" is missing.
+    return {**written, **show(daemon, {"report": written["name"]})}
 
 
 def show(daemon: KuytuDaemon, params: dict[str, Any]) -> dict[str, Any]:
