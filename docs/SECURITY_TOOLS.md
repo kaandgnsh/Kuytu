@@ -2,7 +2,56 @@
 
 ## Open the panel
 
-The bug button in the toolbar opens the security panel beside a page. The main menu and Settings > Cyber security lead to it as well. The tabs **This site**, **Decoder** and **Tools** work in every mode. Traffic, Findings, Repeater and Scan appear only in the pentest mode.
+The bug button in the toolbar opens the security panel beside a page. The main menu and Settings > Cyber security lead to it as well. It starts with the client job. **This site** and **Decoder** stand beside it; **More tools** holds the rest. Traffic, Findings, Repeater and Scan appear only in the pentest mode.
+
+The switch in Settings > Cyber security (`kuytu.security.enabled`) hides the toolbar button, the menu items, the shortcut and the panel. Jobs and results stay.
+
+## Client jobs
+
+A job keeps everything of one order: client, allowed targets, dates, and who gave the permission. This is the permission record of the pentest mode too, and it is not asked again before the end date. Several jobs stand side by side; a finished one goes to the archive. An older permission record becomes the first job when the panel opens.
+
+A job is a folder, by default `~/Kuytu-Isler/<job>/`, readable only by the user:
+
+| Part | Content |
+|---|---|
+| `gelen/` | result files; everything new is read automatically |
+| `kanit/` | screenshots, saved requests |
+| `rapor/` | the reports |
+| `job.json`, `job.db`, `watch.json` | the record, the findings and the work log, the daily look |
+
+### Result files
+
+Kuytu knows a file by its content, not by its name: Nmap (XML, text), Nuclei (JSON, JSONL), Nikto (JSON, XML, text), SSLScan (XML, text), testssl.sh (JSON), WhatWeb (JSON, text), ffuf (JSON), Subfinder (list, JSON), Burp and ZAP (XML, ZAP also JSON) and HAR. Any other file is kept as an attachment. Results of the Scan tab and of the capture join the open job by themselves.
+
+A file reaches the job in three ways: the tool writes into `gelen/`, a file is dropped on the panel, or `kuytu is ekle <file>` copies it. `kuytu is durum` shows the open job in the terminal, `kuytu is klasor` prints the folder.
+
+Result files are treated as hostile: no XML entities, at most 50 MB, no path from a file is used, and no text from a file becomes markup.
+
+### Findings
+
+The same problem from several tools is one finding with all its places. Texts in Turkish and English for 55 kinds are part of the browser; `daemon/finding_texts.json` holds them. Results outside the targets are put aside and never enter a report. A finding has a state (open, fixed, risk accepted, false alarm), a severity with a reason, a target date, a responsible person, notes and evidence.
+
+When a tool runs again with the same scope and does not see a finding any more, the finding asks for a check: probably fixed. When it is seen again after that, it is marked as come back. An unfinished or narrower scan closes nothing.
+
+For a finding without a ready text, a model on this computer (Ollama, LM Studio, llama.cpp) can write a draft. Only loopback addresses are used, and the draft stays out of the report until it is accepted. Check every draft: results of tools are text from strangers, and a model can be misled by it.
+
+### Report
+
+The report has a summary for the owner, scope and dates, method, the findings with effect, evidence and fix, what was checked without a result, and what was done when. It is written as HTML, Markdown and CSV; **Save as PDF** prints the HTML page. A follow-up report compares with the last full report. Known secrets are masked. The name, contact and logo are typed once.
+
+### Daily look
+
+Off by default, for each job. Once a day, at the chosen time, Kuytu asks the chosen hosts for their start page and compares the certificate and the security headers with the day before. It runs while the browser is open, connects directly, and only when normal windows do that too: not in the strict mode and not while Tor or a proxy is set. It never runs outside the dates of the job. The optional port check is the Nmap job of the Scan tab and needs the pentest mode.
+
+### Weakness news
+
+After a click, the list of [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) is downloaded as a whole from cisa.gov; nothing about the job is sent. The software names seen in the job are compared with it on this computer. The list has no versions, so a match is a hint and no proof.
+
+## Link room
+
+The room opens a suspicious link in a second browser without a window, and shows the redirects, the final address, the age of the certificate, password forms, download attempts with their hashes and a picture. The user chooses a direct connection or Tor first.
+
+bubblewrap separates that browser: no home folder, no session bus, no display and so no clipboard, no camera, and a profile that is deleted afterwards. It shares the network of the computer. Local addresses are refused by the engine and again by the room, but this is a filter and not a separate network. Without bubblewrap the room does not open. Nothing is clicked and no download is run. A site can recognise such a browser and behave differently, so an inconspicuous result proves nothing.
 
 ## This site
 
@@ -45,7 +94,9 @@ The local daemon detects Linux distribution metadata from `/etc/os-release` and 
 - **BlackArch / Arch / CachyOS / Manjaro:** Pacman.
 - Other distributions: read-only binary discovery remains available; no package command is proposed.
 
-This is detection and command planning, not a promise that every package name exists in every derivative. The package names were checked on 2026-12-24 against the BlackArch repository and inside a Kali rolling container. Greenbone is in neither Arch nor BlackArch, so the panel proposes no command for it there. On Arch derivatives Kuytu checks whether a `[blackarch]` section is enabled in `/etc/pacman.conf`; if not, the panel warns that BlackArch-only packages may not resolve. Kuytu does not add repositories, import keys, refresh package databases, invoke sudo, or run a package manager automatically. The user reviews and runs any suggested package command.
+**Install tools** searches the package databases of this computer without root (`pacman -Ss`, `apt-cache search`). The command contains only packages that exist in the enabled repositories; every other name gets a reason. **Install** opens `$TERMINAL`, kitty, konsole or `x-terminal-emulator` with exactly this command. The package manager asks there for the confirmation and the password; Kuytu adds no option that skips a question and never sees the password. Afterwards the panel names what is there now and why something failed. Only a click in the panel can start it.
+
+The panel also lists the security tools that are there: packages of the BlackArch groups or of the `kali-tools-*` metapackages with their category, and known programs without a package in the PATH, `~/.local/bin`, `~/go/bin`, `~/.cargo/bin`, pipx and `/opt`. No tool is started for this. The package names were checked on 2026-12-24 against the BlackArch repository and inside a Kali rolling container. Greenbone is in neither Arch nor BlackArch, so the panel links to the guide of its official containers instead. On Arch derivatives Kuytu checks whether a `[blackarch]` section is enabled in `/etc/pacman.conf`; if not, the panel says so beside a name that is not found. Kuytu does not add repositories, import keys or refresh package databases.
 
 ## Tool catalogue
 

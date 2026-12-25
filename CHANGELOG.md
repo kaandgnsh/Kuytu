@@ -9,6 +9,11 @@
 - While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
 
 ### Added
+- Client jobs are the start of the security panel: one record for client, targets, dates and permission, a folder that reads the result files of eleven tools, one list without duplicates, evidence with `Alt+Shift+K`, a work log, a report for the client in Turkish or English and a follow-up report with the changes. `kuytu is` does the same from the terminal.
+- Install tools: search in the package databases, one command for the selection, and the installation in the terminal of the user. The panel lists all security tools of the computer by category. The old command field gave no answer when only a tool without a package was missing.
+- Link room: opens a suspicious link in a closed browser without a window and reports what happened.
+- Daily look at the certificate and the headers of the targets of a job, and weakness news for the software that was seen there. Both are off until the user turns them on.
+- One switch in Settings > Cyber security hides the security feature.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
