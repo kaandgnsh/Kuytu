@@ -145,6 +145,7 @@ console.error = () => {};
   assert.equal(await remember(article, { text: secretText, title: "Docker ağları" }), "stored");
   assert.equal(await remember(article, { text: secretText, title: "Docker ağları" }), "stored");
   assert.equal(filesIn("pages").length, 1, "the same page is kept once");
+  assert.deepEqual([await memory.has(article), await memory.has("https://a.example/other")], [true, false]);
   const disk = everyByte();
   for (const plain of ["Docker", "a.example", "docker-aglari", "konteyner"]) assert.equal(disk.includes(plain), false, plain);
   assert.equal(disk.includes(Buffer.from("konteynerlerin").toString("latin1")), false);

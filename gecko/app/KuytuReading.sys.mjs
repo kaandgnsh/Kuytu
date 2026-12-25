@@ -24,7 +24,7 @@ const TICK = 5;
 const READ_AFTER = 30;
 const IDLE_AFTER = 120000;
 // What the memory found in the page itself.
-const DECIDED = ["stored", "field", "short", "forgotten"];
+const DECIDED = ["stored", "field", "short"];
 
 registerPage("kuytu-hafiza", "{5b0f6a1e-94d3-4c0b-8d1f-6f3a7c2e8b41}", "chrome://browser/content/kuytu-reading.html");
 
@@ -108,13 +108,11 @@ export const KuytuReading = {
     if (!url) return "none";
     const reason = await lazy.KuytuMemory.whyNot(browser, url);
     if (reason) return reason;
+    if (await lazy.KuytuMemory.has(url)) return "stored";
     const visit = visits.get(browser);
-    return visit?.key === `${browser.innerWindowID} ${url}` && DECIDED.includes(visit.reason) ? visit.reason : "waiting";
-  },
-
-  /** The user deleted this page, so this visit does not store it again. */
-  forgetVisit(browser) {
-    visits.set(browser, { key: `${browser.innerWindowID} ${pageAddress(browser)}`, seconds: 0, reason: "forgotten" });
+    if (visit?.key !== `${browser.innerWindowID} ${url}` || !DECIDED.includes(visit.reason)) return "waiting";
+    // Stored and deleted again: this visit does not bring it back.
+    return visit.reason === "stored" ? "forgotten" : visit.reason;
   },
 
   /** Several windows call this; the module runs once. */

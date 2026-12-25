@@ -397,6 +397,10 @@ export const KuytuMemory = {
     await this.tidy();
   },
 
+  async has(url) {
+    return this.files.size > 0 && this.files.has(await this.store.nameOf(url));
+  },
+
   async drop(names) {
     for (const name of names) {
       this.files.delete(name);

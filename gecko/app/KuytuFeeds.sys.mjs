@@ -111,6 +111,10 @@ function* partsOf(xml) {
       }
       if (end < 0) return;
       at = end + 1;
+    } else if (!/[\w/]/.test(xml[open + 1] ?? "")) {
+      // A lone "<" that should have been written as an entity.
+      at = open + 1;
+      yield { text: "<" };
     } else {
       const end = tagEnd(xml, open);
       if (end < 0) return;
