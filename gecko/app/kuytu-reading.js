@@ -297,7 +297,8 @@ async function drawModels() {
   byId("embed-model").disabled = !names.size;
   byId("meaning-note").textContent = !models ? text("Ollama açık değil. Sözcüklerle arama onsuz da çalışır.", "Ollama is not open. Searching by words works without it.")
     : models.length ? text("Model yalnız ararken ve tamamen ekran kartında çalışır.", "The model works only while you search and completely on the graphics card.")
-      : text("Önce bir uçbirimde: ollama pull embeddinggemma", "First, in a terminal: ollama pull embeddinggemma");
+      : text("Önce bir uçbirimde: ", "First, in a terminal: ");
+  if (models && !models.length) byId("meaning-note").append(element("code", { textContent: "ollama pull embeddinggemma" }));
 }
 
 function resultNode({ page, passage }) {

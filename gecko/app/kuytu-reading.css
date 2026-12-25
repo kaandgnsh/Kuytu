@@ -57,6 +57,7 @@ details > summary { padding: 8px 2px; border-radius: 8px; cursor: default; font-
 
 #answer { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 #answer-text { user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; }
+#meaning-note code { user-select: all; }
 #stop-answer { margin-top: 10px; }
 
 input[type="search"] { min-width: 0; min-height: 32px; margin: 0; padding: 4px 12px; border: 1px solid var(--border); border-radius: 8px; background-color: var(--surface); color: var(--text); font: inherit; }
