@@ -42,6 +42,7 @@
 - The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
+- An open security panel answered the messages of other pages of the add-on, so a second panel or the connection page could say that the helper program was not running.
 - Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.
 - The Open button of Wireshark, Burp Suite and ZAP in the panel worked only once.
 - The import from Edge and Opera asked for a password in the keyring under a name that these browsers do not use on Linux.
