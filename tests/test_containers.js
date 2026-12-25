@@ -52,6 +52,21 @@ assert.equal(cleanRoute(null), null);
   await containers.cleanDisposable();
   assert.deepEqual(identities.map((item) => item.cookieStoreId), [work]);
   assert.equal(cookieStoreId in state.disposableContainers, false);
+  // A page keeps the connection of the tab that it came from.
+  const page = 'https://example.org/';
+  const routeFrom = async (tab) => {
+    const opened = (await containers.openDisposable(page, tab)).cookieStoreId;
+    return decideRoute({ url: page, cookieStoreId: opened }, { ...state, torAlive: true });
+  };
+  assert.deepEqual((await routeFrom({ id: 1, cookieStoreId: work })).proxy, { ...proxy, proxyDNS: true });
+  state.tabTorOverrides = { 2: true, 3: false };
+  assert.match((await routeFrom({ id: 2, cookieStoreId: 'firefox-default' })).reason, /^tor:/);
+  assert.equal((await routeFrom({ id: 3, cookieStoreId: work })).proxy.type, 'direct');
+  assert.equal((await routeFrom({ id: 4, cookieStoreId: 'firefox-default' })).proxy.type, 'direct');
+  tabs = [];
+  await containers.cleanDisposable();
+  assert.deepEqual(Object.keys(state.containerRoutes), [work]);
+
   await containers.remove(work);
   assert.deepEqual(state.containerRoutes, {});
   console.log('container tests passed');

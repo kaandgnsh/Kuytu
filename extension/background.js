@@ -722,12 +722,11 @@ async function rebuildContextMenus() {
     await createTabGroupMenus(english);
     plasma.createMenus(english);
     await createSiteRuleMenus(english);
-    browser.contextMenus.create({
-      id: 'kuytu-disposable',
-      title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç',
-      contexts: ['page', 'link'],
-      targetUrlPatterns: ['http://*/*', 'https://*/*']
-    });
+    const web = ['http://*/*', 'https://*/*'];
+    for (const [id, place] of [
+      ['kuytu-disposable', { contexts: ['link'], targetUrlPatterns: web }],
+      ['kuytu-disposable-page', { contexts: ['page'], documentUrlPatterns: web }],
+    ]) browser.contextMenus.create({ id, title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç', ...place });
     browser.contextMenus.create({
       id: 'kuytu-look',
       title: english ? 'Look of this site…' : 'Bu sitenin görünümü…',
@@ -856,8 +855,10 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
     void setSiteRule(tab, info.pageUrl, String(info.menuItemId).slice(SITE_RULE_PREFIX.length)).catch(report);
     return;
   }
-  if (info.menuItemId === 'kuytu-disposable') {
-    void containers.openDisposable(info.linkUrl || info.pageUrl).catch(report);
+  if (info.menuItemId === 'kuytu-disposable' || info.menuItemId === 'kuytu-disposable-page') {
+    // The new tab would open in a normal window and leave traces there.
+    if (tab.incognito) void showMessage('Gizli pencerede konteyner yoktur.', 'There are no containers in a private window.');
+    else void containers.openDisposable(info.linkUrl || tab.url, tab).catch(report);
     return;
   }
   if (info.menuItemId === 'kuytu-archive-versions') {

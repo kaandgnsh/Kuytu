@@ -67,6 +67,7 @@
 ### Fixed
 - An open security panel answered the messages of other pages of the add-on, so a second panel or the connection page could say that the helper program was not running.
 - “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
+- “Open in a disposable container” used the direct connection for a link in a Tor or proxy tab. The new tab now keeps the connection of its page. The item also appears on the page itself.
 - The new tab page stayed Turkish when Kuytu ran in English. Its Wikipedia search now uses the English Wikipedia in that case.
 - The label of a tab group stayed in the tab bar when its tabs were in another workspace.
 - Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.
