@@ -7,8 +7,13 @@
 - A page in a Tor or proxy tab could find the real IP address with WebRTC in a blank frame. Such a frame now follows the connection of its page.
 - The online certificate check (OCSP) told the issuer of a certificate which site was open, unencrypted and outside the proxy of the tab. It is off; the revocation lists on this computer answer instead.
 - While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
+- Firefox sent the address and the name of each downloaded program to Google, although its check of dangerous sites and files cannot work without a Google key. This check is off, and the Firefox settings no longer claim a protection that is missing.
 
 ### Added
+- Protection against phishing sites without a Google key: uBlock Origin gets a list of known ones, once per profile. All other lists of the user stay as they are.
+- Warning before a page whose name imitates a well-known site or one that the user visits often. The names are compared on this computer.
+- Settings > Protections: check one password or all saved ones against known leaks. Only five characters of the hash are sent.
+- Panic key (Ctrl+Alt+Shift+Q, off by default): closes all windows and deletes the traces of browsing.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
