@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const { create } = require('../extension/data_transfer.js');
 const Workspaces = require('../extension/workspaces.js');
 const Containers = require('../extension/containers.js');
+const Options = require('../extension/workspace_options.js');
+const SiteRules = require('../extension/site_rules.js');
 const { defaultRoutingState } = require('../extension/routing.js');
 
 function computer(firstContainer) {
@@ -23,20 +25,36 @@ function computer(firstContainer) {
     } },
     contextualIdentities: {
       query: async () => structuredClone(identities),
+      get: async (id) => identities.find((item) => item.cookieStoreId === id) || Promise.reject(new Error('gone')),
       create: async (data) => { const item = { ...data, colorCode: '#fff', cookieStoreId: `firefox-container-${next++}` }; identities.push(item); return item; },
       update: async (id, data) => Object.assign(identities.find((item) => item.cookieStoreId === id), data),
       remove: async (id) => { identities.splice(identities.findIndex((item) => item.cookieStoreId === id), 1); },
     },
     tabs: { query: async ({ cookieStoreId }) => tabs.filter((tab) => tab.cookieStoreId === cookieStoreId), remove: async () => {} },
+    publicSuffix: { isKnownSuffix: async (host) => host === 'com.tr' },
+    browsingData: { remove: async () => {} },
   };
   const store = Workspaces.createStore(browser.storage.local, { now: () => 5 });
+  const workspaceOptions = Options.create({ storage: browser.storage.local });
+  const siteRules = SiteRules.create({
+    browser, routingReady: Promise.resolve(), sameRoute: () => true, notify: () => {},
+    isDisposable: (id) => Object.hasOwn(routing.disposableContainers, id),
+  });
+  const workspaceTabs = { remove: async (id) => {
+    const result = await store.remove(id);
+    if (result.ok) await workspaceOptions.forget(id);
+    return result;
+  } };
   const transfer = create({
-    browser, state: () => routing, store, workspaceTabs: { remove: (id) => store.remove(id) },
+    browser, state: () => routing, store, workspaceTabs, workspaceOptions, siteRules,
     containers: Containers.create(browser, () => routing, async () => {}),
-    connection: { setDefault: async (route) => { routing.privateDefault = route; } },
+    connection: {
+      setDefault: async (route) => { routing.privateDefault = route; },
+      setBridges: async (bridges) => { if (bridges.lines !== 'bad') routing.torBridges = bridges; return { ok: bridges.lines !== 'bad' }; },
+    },
     energy: { get: () => ({ mode: 'auto', lowBatteryPercent: 25, idleDiscard: true, active: true }), set: async () => {} },
   });
-  return { browser, stored, identities, tabs, routing, store, transfer };
+  return { browser, stored, identities, tabs, routing, store, transfer, workspaceOptions, siteRules };
 }
 
 (async () => {
@@ -49,6 +67,7 @@ function computer(firstContainer) {
   a.stored.kuytu_workspace_options_v1 = { work: { cookieStoreId: bank, lock: { hash: 'h' }, later: { any: 1 } } };
   a.stored.kuytu_site_rules_v1 = { 'bank.example': bank, 'gone.example': 'firefox-container-99' };
   a.stored.kuytu_ui_lang = 'en';
+  await Promise.all([a.siteRules.load(), a.workspaceOptions.load()]);
 
   const data = await a.transfer.read();
   const [, work] = data.workspaces.find(([id]) => id === 'work');
@@ -72,6 +91,10 @@ function computer(firstContainer) {
   assert.deepEqual(b.stored.kuytu_workspace_options_v1.work, { lock: { hash: 'h' }, later: { any: 1 }, cookieStoreId: 'firefox-container-20' });
   assert.deepEqual(b.stored.kuytu_site_rules_v1, { 'bank.example': 'firefox-container-20' });
   assert.deepEqual(b.routing.containerRoutes['firefox-container-20'], look.route);
+  // Rule, container and lock count at once, without a restart.
+  assert.equal(b.siteRules.targetFor({ url: 'https://www.bank.example/a', cookieStoreId: 'firefox-default' }), 'firefox-container-20');
+  assert.equal(b.workspaceOptions.containerOf('work'), 'firefox-container-20');
+  assert.equal(b.workspaceOptions.isLocked('work'), true);
   assert.deepEqual(b.routing.privateDefault, { kind: 'tor' });
 
   // A sync sends neither the lock nor the login of the proxy. Both stay on this computer.
@@ -95,6 +118,27 @@ function computer(firstContainer) {
     { kind: 'container', id: 'firefox-container-20', value: { ...look, route: { kind: 'proxy', proxy: { type: 'direct' } } } },
   ]), [null, null, null, null]);
   assert.ok(!(await b.transfer.read()).workspaces.some(([id]) => id === 'other'));
+
+  // Deleting one workspace keeps what the same round wrote for another one.
+  await b.store.put('old', { name: 'Eski', color: '#112233' });
+  await b.transfer.write([
+    { kind: 'workspace', id: 'next', value: { name: 'Sonraki', color: '#112233', container: 'firefox-container-20' } },
+    { kind: 'workspace', id: 'old', value: null },
+  ]);
+  assert.equal(b.stored.kuytu_workspace_options_v1.next.cookieStoreId, 'firefox-container-20');
+  await b.transfer.write([{ kind: 'workspace', id: 'next', value: null }]);
+
+  // A rule for a whole suffix is refused, and a missing rule never deletes the one above it.
+  assert.deepEqual(await b.transfer.write([
+    { kind: 'site', id: 'com.tr', value: { container: 'firefox-container-20' } }, { kind: 'site', id: 'mail.bank.example', value: null },
+  ]), [null, 'mail.bank.example']);
+  assert.deepEqual(b.stored.kuytu_site_rules_v1, { 'bank.example': 'firefox-container-20' });
+
+  // Bridges go through the check of the connection.
+  const own = { mode: 'own', lines: 'obfs4 192.0.2.1:443' };
+  assert.deepEqual(await b.transfer.write([{ kind: 'setting', id: 'torBridges', value: own }]), ['torBridges']);
+  assert.deepEqual((await b.transfer.read()).settings.torBridges, own);
+  assert.deepEqual(await b.transfer.write([{ kind: 'setting', id: 'torBridges', value: { mode: 'own', lines: 'bad' } }]), [null]);
 
   // A container with open pages is not deleted under them.
   b.tabs.push({ id: 1, cookieStoreId: 'firefox-container-20' });

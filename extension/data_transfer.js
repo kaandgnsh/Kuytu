@@ -6,14 +6,13 @@
 
 /* Reads and writes what this add-on owns for the backup and the sync of the browser:
  * its settings, the workspaces, the containers with their connection and the sites that belong
- * to a container. What other files store about a workspace is taken as it is, so a field that
- * is added there later goes along without a change here. */
+ * to a container. What workspace_options.js stores about a workspace is taken as it is, so a
+ * field that is added there later goes along without a change here. */
 (function (root) {
   const { cleanRoute } = root.KuytuContainers || require('./containers.js');
 
-  // { workspace id: { cookieStoreId, lock, … } } and { host: cookieStoreId }
+  // { workspace id: { cookieStoreId, lock, … } }
   const OPTIONS = 'kuytu_workspace_options_v1';
-  const SITE_RULES = 'kuytu_site_rules_v1';
   // What a workspace holds only on this computer. Its open tabs are a part of their own.
   const LOCAL_FIELDS = ['id', 'tabs', 'selectedTabIndex', 'createdAt', 'lastUsedAt'];
 
@@ -30,22 +29,23 @@
     return { ...route, proxy: old };
   }
 
-  function create({ browser, state, store, workspaceTabs, containers, connection, energy }) {
-    const stored = async (key) => (await browser.storage.local.get({ [key]: {} }))[key];
+  function create({ browser, state, store, workspaceTabs, workspaceOptions, siteRules, containers, connection, energy }) {
+    const allOptions = async () => (await browser.storage.local.get({ [OPTIONS]: {} }))[OPTIONS];
 
     async function read() {
       const { workspaces } = await store.load();
-      const options = await stored(OPTIONS);
+      const options = await allOptions();
       const { mode, lowBatteryPercent, idleDiscard } = energy.get();
-      const { containerRoutes = {}, disposableContainers = {}, privateDefault } = state();
+      const { containerRoutes = {}, disposableContainers = {}, privateDefault, torBridges } = state();
       const own = (await browser.contextualIdentities.query({})).filter(({ cookieStoreId }) => !Object.hasOwn(disposableContainers, cookieStoreId));
       const exists = (id) => own.some(({ cookieStoreId }) => cookieStoreId === id);
       return {
-        known: [...SETTINGS, 'energy', 'privateDefault'],
+        known: [...SETTINGS, 'energy', 'privateDefault', 'torBridges'],
         settings: {
           ...await browser.storage.local.get(SETTINGS),
           energy: { mode, lowBatteryPercent, idleDiscard },
           ...(privateDefault && { privateDefault }),
+          ...(torBridges.mode !== 'off' && { torBridges }),
         },
         workspaces: workspaces.map((workspace) => {
           const { cookieStoreId, ...more } = options[workspace.id] || {};
@@ -55,7 +55,7 @@
         containers: own.map(({ cookieStoreId, name, color, icon }) => [cookieStoreId, {
           name, color, icon, route: containerRoutes[cookieStoreId] || { kind: 'direct' },
         }]),
-        sites: Object.entries(await stored(SITE_RULES)).filter(([, id]) => exists(id)).map(([host, container]) => [host, { container }]),
+        sites: Object.entries(await siteRules.list()).filter(([, id]) => exists(id)).map(([host, container]) => [host, { container }]),
       };
     }
 
@@ -79,23 +79,27 @@
     }
 
     async function writeWorkspace(id, value, container) {
-      const all = await stored(OPTIONS);
       if (!value) {
         const { ok } = await workspaceTabs.remove(id);
         return ok ? id : null;
       }
       const { options = {}, container: _container, ...fields } = value;
       if (!(await store.put(id, fields)).ok) return null;
+      const all = await allOptions();
       // The sync carries no lock; the one on this computer stays.
       const next = { ...(all[id]?.lock && { lock: all[id].lock }), ...options, ...(container && { cookieStoreId: container }) };
-      if (Object.keys(next).length || all[id]) await browser.storage.local.set({ [OPTIONS]: { ...all, [id]: next } });
+      if (Object.keys(next).length || all[id]) {
+        await browser.storage.local.set({ [OPTIONS]: { ...all, [id]: next } });
+        // At once: a later item can make the owner of this key write its own copy.
+        await workspaceOptions.load();
+      }
       return id;
     }
 
     async function writeSite(host, container) {
-      const { [host]: _old, ...rules } = await stored(SITE_RULES);
-      await browser.storage.local.set({ [SITE_RULES]: container ? { ...rules, [host]: container } : rules });
-      return host;
+      // Without a rule of its own, set() would delete the one of the domain above it.
+      if (!container && !Object.hasOwn(await siteRules.list(), host)) return host;
+      return (await siteRules.set(host, container)).ok ? host : null;
     }
 
     async function writeSetting(id, value) {
@@ -104,6 +108,8 @@
         const route = cleanRoute(value || { kind: 'direct' });
         if (!route) return null;
         await connection.setDefault(keepLogin(route, state().privateDefault?.proxy));
+      } else if (id === 'torBridges') {
+        if (!(await connection.setBridges(value || { mode: 'off' })).ok) return null;
       } else if (!SETTINGS.includes(id)) return null;
       else if (value === null) await browser.storage.local.remove(id);
       else await browser.storage.local.set({ [id]: value });
@@ -126,10 +132,11 @@
         // Without its container the pages would open with another login and another connection.
         if (value?.container && !container) return null;
         if (kind === 'workspace') return writeWorkspace(id, value, container);
-        return kind === 'site' && (!value || container) ? writeSite(id, container) : null;
+        return kind === 'site' && (!value || container) ? writeSite(id, value ? container : null) : null;
       }
-      // The others point to the containers.
-      const order = [...changes.keys()].sort((a, b) => (changes[b].kind === 'container') - (changes[a].kind === 'container'));
+      // The others point to the containers, so a new one comes first and a deleted one last.
+      const rank = ({ kind, value }) => (kind !== 'container' ? 1 : value ? 0 : 2);
+      const order = [...changes.keys()].sort((a, b) => rank(changes[a]) - rank(changes[b]));
       for (const index of order) {
         ids[index] = await one(changes[index]).catch((error) => {
           console.error(`${changes[index].kind} was not written.`, error);

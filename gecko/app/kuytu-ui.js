@@ -265,6 +265,7 @@
 
   // The guards start once, whichever window opens first.
   const startGuards = async () => {
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-container-folders.sys.mjs").KuytuContainerFolders.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-paste-guard.sys.mjs").KuytuPasteGuard.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-download-guard.sys.mjs").KuytuDownloadGuard.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-ai.sys.mjs").KuytuAI.start();
@@ -272,6 +273,9 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-site-search.sys.mjs").KuytuSiteSearch.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-sync.sys.mjs").KuytuSync.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-upstream.sys.mjs").KuytuUpstream.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-lookalike.sys.mjs").KuytuLookalike.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-phishing-list.sys.mjs").KuytuPhishingList.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-leak-check.sys.mjs").KuytuLeakCheck.start();
     await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
   };
 
@@ -303,10 +307,18 @@
   };
 
   Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-split-view.js", window);
+  Services.scriptloader.loadSubScript("chrome://browser/content/kuytu-reading-ui.js", window);
+
+  // Before the session comes back: a locked workspace must not appear even for a moment.
+  const { KuytuWorkspaceGuard } = ChromeUtils.importESModule("chrome://browser/content/kuytu-workspace-guard.sys.mjs");
+  KuytuWorkspaceGuard.attach(window);
 
   window.addEventListener("load", () => {
+    KuytuWorkspaceGuard.attachTabs(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-container-folders.sys.mjs").KuytuContainerFolders.attach(window);
     applyDefaultLayout();
     addPrivateWindowKey();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-panic.sys.mjs").KuytuPanic.addKey(window);
     countGroupTabs();
     addGroupEditing();
     renewPreparedPage();

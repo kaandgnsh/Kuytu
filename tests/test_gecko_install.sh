@@ -65,13 +65,16 @@ HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/sc
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode normal https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode strict https://example.org
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode pentest https://example.org
+# A site installed as an app goes with Kuytu; one of another Kuytu stays.
+printf 'TryExec=%s\nExec="%s" "--mode" "normal"\n' "$home/.local/bin/kuytu"{,} > "$data/applications/kuytu.webapp-1.desktop"
+printf 'Exec="/usr/bin/kuytu" "--mode" "normal"\n' > "$data/applications/kuytu.webapp-2.desktop"
 PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-uninstall.sh" >/dev/null
 grep -q 'disable --now kuytu-upstream.timer' "$tmp/systemctl"
 [[ -z "$(ls "$config/systemd/user")" ]]
+[[ "$(ls "$data/applications" | grep '\.desktop$')" == $'kuytu-pentest.desktop\nkuytu.webapp-2.desktop' ]]
 # Another home folder never reaches the services.
 rm -f "$tmp/systemctl"
 PATH="$shim:$PATH" KUYTU_TEST_LOGIN_HOME="$tmp/other" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-uninstall.sh" >/dev/null
 [[ ! -e "$tmp/systemctl" ]]
-[[ "$(ls "$data/applications" | grep '\.desktop$')" == kuytu-pentest.desktop ]]
 [[ -z "$(find "$data/icons" -name 'kuytu*')" ]]
 echo "Gecko install, verifier, desktop entry, uninstaller, and profile runtime checks passed."

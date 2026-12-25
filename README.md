@@ -44,15 +44,19 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 ![Yan panelde açık sayfayı özetleyen yerel model](docs/images/kuytu-yapay-zeka.png)
 
+![Okuduğun sayfaları bulan hafıza](docs/images/kuytu-hafiza.png)
+
 ![Prism'in indirmesi tarayıcının indirme panelinde](docs/images/kuytu-prism-indirme.png)
+
+![Kilitli bir çalışma alanı ve kendi konteyneri olan bir alan](docs/images/kuytu-calisma-alanlari.png)
 
 ### Gecko sürümünde olanlar
 
 - **Yeni sekme:** Wikimedia Commons'tan rastgele tablo, manzara, mimari veya doğa görseli, sekme açılmadan hazırlanır; tam ekran görsel; üstte, ortada, altta ya da gizli arama çubuğu; sitelerin kendi logolarıyla kısayollar; isteğe bağlı görsel yer imleri. Ayrıntı: [Yeni Sekme](docs/NEW_TAB.md).
 - **Görünüm:** Vurgu rengi masaüstünden gelir; açık ve koyu tema; Türkçe ve İngilizce menüler; isteğe bağlı dikey sekmeler (ana menü); yan panel solda ya da sağda.
-- **Çalışma alanları:** Sekmeleri ayrı alanlarda tutar, geçişte gizler ve oturumla geri yükler. Ayrıntı: [Çalışma Alanları](docs/WORKSPACES.md).
-- **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner.
-- **Bağlantı:** Araç çubuğundaki düğme (gizli pencerede “Tor kapalı” / “Tor açık” yazar) Tor'a veya kendi proxy'ne bağlar, bağlantıyı keser, durumu ve isteğe bağlı olarak çıkış adresini gösterir. Gizli pencerelerin ve normal pencerelerin bağlantısı ayrıdır; bir sekme veya konteyner de Tor kullanabilir. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve bağlantı kesilince durdurur. Bağlantı koparsa sayfa açılmaz, doğrudan bağlantıya geçilmez. İstersen gizli pencereler hep Tor ile açılır.
+- **Çalışma alanları:** Sekmeleri ayrı alanlarda tutar, geçişte gizler ve oturumla geri yükler. Bir alan konteyner ve bağlantı taşıyabilir; yeni sekmeleri orada açılır. Parolayla kilitlenen alanın sekmeleri ekrandan ve sekme listelerinden kaybolur; kilit diskteki profili şifrelemez. Ayrıntı: [Çalışma Alanları](docs/WORKSPACES.md).
+- **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner. Sayfaya sağ tık > “Bu siteyi hep şurada aç” ile site her zaman kendi konteynerinde açılır. Her konteynerin kendi indirme klasörü (Ayarlar > İndirmeler) ve kendi site izinleri vardır.
+- **Bağlantı:** Araç çubuğundaki düğme (gizli pencerede “Tor kapalı” / “Tor açık” yazar) Tor'a veya kendi proxy'ne bağlar, bağlantıyı keser, durumu ve isteğe bağlı olarak çıkış adresini gösterir. Gizli pencerelerin ve normal pencerelerin bağlantısı ayrıdır; bir sekme veya konteyner de Tor kullanabilir. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve bağlantı kesilince durdurur. Bağlantı koparsa sayfa açılmaz, doğrudan bağlantıya geçilmez. İstersen gizli pencereler hep Tor ile açılır. Tor'u engelleyen ağlarda Snowflake, obfs4 veya kendi köprü satırların kullanılır (Ayarlar > Bağlantı > Tor köprüleri); `lyrebird` ya da `snowflake-client` paketi kurulu değilse Kuytu adını söyler.
 - **Ayarlar:** Ana menü > Ayarlar veya Ctrl+, görünümü, ana ekranı, korumaları, site izinlerini, bağlantıyı, kipleri ve veri aktarımını tek sayfada toplar.
 - **Durum sayfası:** Ana menü > Kuytu durumu; Tor, vekil sunucu, uBlock Origin, Prism, yerel modeller, korumalar, parolalar, DRM ve motorun o an çalışıp çalışmadığını dener, düzeltmenin yolunu yanında gösterir. Sızıntı testi bir normal, bir gizli ve bir Tor sekmesinin ağda hangi adresle, hangi DNS'le ve WebRTC'de neyle göründüğünü karşılaştırır; hangi hizmetlere soracağını önce söyler.
 - **Şifreli yedek:** Ayarlar, çalışma alanları, konteynerler, yer imleri, ana ekran ve açık sekmeler parolanla şifrelenmiş tek dosyada (AES-256-GCM, PBKDF2). Kayıtlı parolalar yalnızca onaylarsan eklenir. Geri yüklemeden önce neyin ekleneceğini ve değişeceğini görürsün; hiçbir şey silinmez ve ikinci kez eklenmez.
@@ -60,14 +64,23 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Klavyeyle gezinme:** Kapalı gelir. `f` bağlantılarda harf gösterir, `F` yeni sekmede açar, `j k d u gg G` kaydırır. İstemediğin siteleri yazabilirsin.
 - **Site içinde arama:** Adres çubuğuna YouTube, GitHub ya da Vikipedi gibi bir site adı yaz, Tab'a bas ve orada ara.
 - **Yapay zekâ paneli:** Claude, ChatGPT, Copilot, Gemini, Le Chat ve adresini yazdığın her servis yan panelde aynı anda açık ve oturumlu kalır; simgeye basmak aralarında geçer. Bu bilgisayardaki model (Ollama, LM Studio, llama.cpp) de aynı panelde sohbet eder ve açık sayfayı okur; hepsinin modelleri tek listededir; hiçbir şey internete gitmez.
+- **Seçili metni sor:** Metni seç, sağ tıkla: açıkla, çevir ya da özetle. Menü, metni hangi servisin alacağını adıyla yazar; yerel model seçiliyse metin bu bilgisayarda kalır. Tor ya da vekil sunucu kullanan bir sekmenin metni dış servise gönderilmez.
+- **Hafıza:** Kapalı gelir. Açınca Kuytu, en az 30 saniye okuduğun sayfaların metnini bu bilgisayarda şifreli saklar ve “geçen hafta okuduğum Docker yazısı” gibi sorularla bulur (Ctrl+Shift+F ya da `about:kuytu-hafiza`). Arama Türkçe ekleri tanır ve model istemez; Ollama'da bir gömme modeli varsa anlamına göre de arar, yerel model bulunan sayfalardan kaynaklarıyla yanıt verir. Modeller yalnız tamamen ekran kartında çalışır; oyun ya da pil kipi açıkken yüklenmez. Gizli, Tor, vekil sunucu ve geçici sekmeler, sıkı ve pentest kipleri, parola ya da kart alanı olan sayfalar, yerel ağ ve listedeki siteler (banka, posta, sağlık, mesajlaşma) hiç saklanmaz. Geçmişi silmek o sayfaları hafızadan da siler.
+- **Sonra oku:** Ctrl+Shift+L, sayfanın ya da sekmenin sağ tık menüsü yazıyı kaydeder; okuma süresiyle listelenir ve internet olmadan okuma görünümünde açılır.
+- **Akışlar (RSS ve Atom):** Sayfanın akışı varsa adres çubuğunda simgesi çıkar. Yan panel yenilikleri yalnız metin olarak gösterir; resim ve betik yüklenmez. Saatte bir, profilin olağan bağlantısıyla sorulur; aralığı sen seçersin.
 - **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; aradaki çizgiler fareyle ve klavyeyle taşınır.
+- **Siteyi uygulama olarak kurma:** Adres çubuğundaki düğme, sayfa menüsü veya ana menü açık siteyi uygulama menüsüne ekler. Uygulama kendi penceresinde, kendi simgesiyle açılır; adını ve konteynerini kurarken seçersin, oturumların tarayıcıyla ortaktır. Başka sitelere giden bağlantılar Kuytu penceresinde açılır; site dışına çıkan sayfada adres görünür. Ayarlar > Uygulamalar açar, yeniden adlandırır ve kaldırır. Yalnızca Normal profilde; Flatpak sürümünde yoktur.
 - **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı. Bir sekmeyi yarı yarıya ötekinin üstüne getirip bekletmek ya da sağ tık > Sekmeyi yeni gruba ekle grup kurar; etikete çift tıklamak adını ve rengini değiştirir.
 - **Fare hareketleri:** Paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma.
 - **Yapıştırma koruması:** Bir sayfa panoya zararlı bir komut koymak isterse kopyalama durur ve Kuytu nedenini söyleyip sorar. Elle kopyalama, betikler ve çerçeveler denetlenir; metin bilgisayardan çıkmaz.
 - **Eklenti bekçisi:** Eklentinin sahibi değişmişse ya da eklenti Firefox'un sormadan verdiği güçlü bir yetki istiyorsa güncelleme bekletilir, eski sürüm çalışır.
 - **Sekme notları:** Sekmeye sağ tık > Not ekle.
 - **Genel pencere başlığı:** Gizli pencerelerde ve Sıkı profilde başlıkta sayfa adı yazmaz; Normal profilde açılabilir.
-- **Korumalar:** Ayarlar > Korumalar, bu dört özelliği açıp kapatır ve bekletilen eklenti güncellemelerini gösterir.
+- **Tehlikeli siteler:** uBlock Origin'e bilinen oltalama sitelerinin listesi bir kez eklenir, kapatırsan kapalı kalır. Firefox'un Google denetimi anahtar istediği için burada çalışmaz; kapalıdır ve indirdiğin dosyaların adını Google'a göndermez.
+- **Benzer ad uyarısı:** Adı tanınmış bir siteyi ya da sık açtığın bir siteyi taklit eden sayfa (`paypa1.com`, başka alfabeden harf, `turkiye.gov.tr.ornek.com`) yüklenmeden önce Kuytu sorar. Karşılaştırma bu bilgisayarda yapılır.
+- **Sızan parola denetimi:** Tek bir parolayı ya da kayıtlı parolaların hepsini Have I Been Pwned ile karşılaştırır. SHA-1 özetinin yalnızca ilk beş karakteri, pencerenin kendi bağlantısından gider. Haftalık denetim istersen açılır.
+- **Acil kapatma:** Ayarlardan açarsan Ctrl+Alt+Shift+Q bütün pencereleri kapatır; geçmişi, çerezleri, önbelleği, site verilerini, sekme kayıtlarını ve indirme listesini sormadan siler. Yer imleri ve parolalar kalır.
+- **Korumalar:** Ayarlar > Korumalar, bu özellikleri açıp kapatır ve bekletilen eklenti güncellemelerini gösterir.
 - **Güç tasarrufu:** Pilde veya düşük şarjda sayfa hareketlerini azaltır; bir saat bakılmayan sekmeleri uyutur.
 - **Sağ tık menüsü:** Sekme grubunda aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
 - **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı profil HTTPS-Only kullanır ve uBlock Origin'de daha çok filtre listesi açar.
@@ -80,6 +93,8 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapatabilir veya kaldırabilirsin. İmza denetimi açık kalır. İlk açılışta internet bağlantısı gerekir. Kuytu bu eklentilerin geliştiricisi değildir.
 
 ![Yapıştırma koruması bir komutu durduruyor](docs/images/kuytu-yapistirma-korumasi.png)
+
+![Bir siteyi uygulama olarak kurma: ad ve konteyner seçimi](docs/images/kuytu-uygulama-kur.png)
 
 ### Yerel Siber Güvenlik Araçları
 
@@ -113,8 +128,11 @@ Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshar
 
 ### Sınırlar
 
-- Gecko'da konteynere özel DNS yoktur: proxy veya Tor seçilen konteyner adresleri proxy'de çözer, doğrudan bağlananlar ortak DNS'i kullanır. Konteyner başına indirme klasörü de yoktur.
-- Yapıştırma koruması bilinen saldırı kalıplarını tanır, her zararlı komutu yakalayamaz. Eklenti bekçisi, sahibi ve yetkileri aynı kalan bir kod değişikliğini göremez.
+- Gecko'da konteynere özel DNS yoktur: proxy veya Tor seçilen konteyner adresleri proxy'de çözer, doğrudan bağlananlar ortak DNS'i kullanır.
+- Site izinleri konteynere özeldir. Bu sürümden önce verilen izinler silinmez, ama yalnızca konteynersiz sekmelerde geçerlidir; site konteynerde yeniden sorar.
+- Çalışma alanı kilidi geçmişi, yer imlerini, son kapatılan sekmeleri ve sabit sekmeleri gizlemez.
+- Yapıştırma koruması bilinen saldırı kalıplarını tanır, her zararlı komutu yakalayamaz. Eklenti bekçisi, sahibi ve yetkileri aynı kalan bir kod değişikliğini göremez. Benzer ad uyarısı az yanlış uyarı verecek biçimde ayarlıdır, her taklidi tanımaz.
+- Hafıza, sayfa sana görünürken okuduğu metni saklar; sonradan açılan bir giriş penceresini önceden bilemez. Oturum açıkken anahtarlığa erişebilen başka bir program hafızayı da açabilir. “Sonra oku” yazıları ve akışlar yer imleri gibi şifresiz durur.
 - Tor, IP adresini gizler; tarayıcının parmak izini Tor Browser kadar eşitlemez. Daha güçlü koruma için Sıkı profili kullan.
 - DRM kapalı gelir; korumalı bir video açınca Kuytu sorar. Sızıntı testi yalnızca adresi, DNS'i ve WebRTC'yi denetler. Bağımsız güvenlik denetimi yoktur.
 
@@ -386,7 +404,7 @@ Depo dizininden:
 bash uninstall.sh
 ```
 
-Bu işlem Kuytu uygulama/runtime dosyalarını ve uygulama menüsündeki girdiyi kaldırır. **Kullanıcı profillerini, indirmeleri ve Firefox kaynak/derleme dizinini silmez.** Profilleri ayrıca silmek istersen önce yedek al, sonra `~/.config/kuytu/profiles/` dizinini kendin kaldır.
+Bu işlem Kuytu uygulama/runtime dosyalarını ve uygulama menüsündeki girdileri (uygulama olarak kurulan siteler dahil) kaldırır. **Kullanıcı profillerini, indirmeleri ve Firefox kaynak/derleme dizinini silmez.** Profilleri ayrıca silmek istersen önce yedek al, sonra `~/.config/kuytu/profiles/` dizinini kendin kaldır.
 
 ## Sorun giderme
 

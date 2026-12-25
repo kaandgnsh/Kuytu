@@ -31,7 +31,7 @@
 - [x] Araç çubuğu/sekme hover ve seçili durumları, klavye odak halkası ve azaltılmış hareket tercihi için tema iyileştirmeleri.
 - [x] Yeni sekmeleri arka planda açma, Ctrl+Tab'de son kullanılan sekme sırası ve kapatma uyarıları varsayılanları.
 - [x] Profil/tema/politika dosyaları için statik doğrulama betiği (`scripts/verify-gecko-profile.py`); arama motoru/eklenti politikaları ve başlatıcı/kurulum tema aktarımı da denetleniyor.
-- [x] Profil modlarının izolasyonu ve doğrulayıcı sözleşmesi için regresyon testleri eklendi; CI çalıştırması bekliyor.
+- [x] Profil modlarının izolasyonu ve doğrulayıcı sözleşmesi için regresyon testleri eklendi ve yerelde geçiyor.
 - [x] Statik profil doğrulaması Gecko CI işine eklendi; ilgili CI run #719 başarısız raporlandı (iki job da başarısız; loglar API üzerinden alınamadı). Depo içerikleri üzerinde aynı profil kontrolleri ayrıca geçti.
 - [x] Google varsayılanı ve ek arama motoru yapılandırmaları.
 - [x] Kuytu'ya özgü pencere/araç çubuğu tasarımı.
@@ -52,12 +52,14 @@
 - [x] Standart/sıkı/özel parmak izi koruma ayarları. Normal profilde FPP, Sıkı profilde RFP.
 - [x] Yapıştırma koruması: sayfanın panoya koyduğu komut motor içinde, yazılmadan önce denetlenir.
 - [x] Eklenti bekçisi: sahibi değişen veya sessizce güçlü yetki isteyen güncelleme bekletilir.
+- [x] Anahtarsız oltalama listesi, benzer ad uyarısı, sızan parola denetimi ve acil kapatma.
 - [x] Sayfa adını göstermeyen pencere başlığı; gizli pencerelerde ve Sıkı profilde varsayılan.
 - [x] HTTPS-Only, sertifika ve TLS ayar ekranı.
 - [x] Tor, vekil sunucu ve konteyner sekmelerindeki indirmelerin Prism'e gerçek bağlantıyla devredilmesini önleme.
 - [x] WebRTC'nin Tor ve vekil sunucu sekmelerinde gerçek adresi göstermesini önleme (boş çerçeveler dahil).
 - [x] Durum sayfası ve kullanıcının başlattığı sızıntı testi (adres, DNS, WebRTC).
 - [x] Tek dosyada şifreli yedek ve kullanıcının klasörü üzerinden sunucusuz eşitleme.
+- [x] Tor'u engelleyen ağlar için köprüler: Snowflake, obfs4 ve kullanıcının kendi satırları. Kuytu bunun için kendi Tor'unu başlatır. obfs4 ve Snowflake gerçek bir köprüyle henüz denenmedi: `lyrebird` ve `snowflake-client` geliştirme bilgisayarında kurulu değil.
 - [x] Otomatik çerez reddi ve site istisnaları.
 - [x] Reklam/izleyici filtre listesi yönetimi (ayarlardan uBlock Origin listeleri).
 
@@ -72,7 +74,7 @@
 - [x] Debian/Arch paket adı eşlemeleri ve BlackArch deposu etkin değilse uyarı.
 - [x] Yerel dpkg/pacman veritabanından kurulu paket sürümünü gösterme.
 - [x] SSH config takma adıyla Kali/BlackArch uzaktan envanter denetimi; host-key doğrulaması zorunlu, forwarding kapalı, sabit salt-okunur sorgu.
-- [x] Loopback sınırı, protokol/port doğrulaması, bilinmeyen araç reddi, araç yardımcısı ve paket sürümü okuma için Python regresyon testleri eklendi; CI sonucu doğrulanmadı.
+- [x] Loopback sınırı, protokol/port doğrulaması, bilinmeyen araç reddi, araç yardımcısı ve paket sürümü okuma için Python regresyon testleri eklendi ve yerelde geçiyor.
 - [x] Content script mesaj sınırı sıkılaştırıldı: web içeriği daemon komutlarına ve güvenlik modu değişikliklerine erişemez; Node regresyon testi CI'a eklendi.
 - [x] Scan Center hedef/kanıt dizinleri kullanıcıya özel 0700 izinle saklanıyor.
 - [x] Yakalanan isteği gönderen konteynerin kaydı ve rollerle yetki testi.
@@ -83,7 +85,7 @@
 - [x] Docker üzerinde Kuytu etiketli, `--internal` internet çıkışı olmayan laboratuvar ağı oluşturma/durum/kaldırma; yalnızca boş ve doğrulanmış Kuytu ağı kaldırılır.
 - [x] Docker host ortamı için salt okunur güvenlik ön kontrolü: daemon/kernel/storage/cgroup ve bildirilen rootless/seccomp/AppArmor göstergeleri; bu kontrol sandbox doğrulaması değildir.
 - [x] Laboratuvar ağı işlemlerini doğrulanmış yerel Unix-socket Docker context'ine sabitleme; uzak TCP/SSH context'lerini reddetme.
-- [x] Docker ön kontrolü için mock tabanlı regresyon testleri eklendi; çalıştırma sonucu henüz doğrulanmadı.
+- [x] Docker ön kontrolü için mock tabanlı regresyon testleri eklendi ve yerelde geçiyor.
 - [x] İzole alıştırma hedefi (OWASP Juice Shop): incelenmiş imaj kataloğu, indirme, başlatma, durdurma, silme ve uygulanan sınırların geri okunarak denetlenmesi.
 - Kali/BlackArch sanal makine profilleri yapılmayacak (karar: 2026-12-24): Kuytu zaten bu sistemlerin içinde çalışır.
 - [x] Nmap, WhatWeb, Nikto, SSLScan ve Subfinder: sabit argümanlar, kapsam ve yetki denetimi, iş kuyruğu, süre ve çıktı sınırı, durdurma ve işlem kaydı.
@@ -92,16 +94,21 @@
 
 ### 3. Sekmeler, arayüz ve çalışma alanları
 
-- [x] Çalışma alanı kalıcı veri şeması v1, örnek kayıt ve saf JS durum çekirdeği eklendi; CRUD/sıralama/sekme kaydı, URL sır filtreleme ve gelecek şemayı ezmeme davranışları için Node testleri CI'a bağlandı. Gecko runtime entegrasyonu henüz yok.
+- [x] Çalışma alanı kalıcı veri şeması v1, örnek kayıt ve saf JS durum çekirdeği eklendi; CRUD/sıralama/sekme kaydı, URL sır filtreleme ve gelecek şemayı ezmeme davranışlarının Node testleri yerelde geçiyor. Tarayıcıya `extension/workspace_tabs.js` bağlar.
 - [x] Çalışma alanı verisinin oturum/çerez depolamasından ayrılması ve kurtarma davranışı belgelendi.
-- [x] Çalışma alanı veri sözleşmesi için Python ve JavaScript regresyon testleri eklendi; GitHub Actions çalıştırması bekliyor.
+- [x] Çalışma alanı veri sözleşmesi için Python ve JavaScript regresyon testleri eklendi ve yerelde geçiyor.
 - [x] Firefox yerel sekme grupları etkinleştirildi.
 - [x] Firefox yerel konteyner sekmeleri etkinleştirildi.
 - [x] Klasik yatay sekme düzeni için Kuytu tasarımı.
 - [x] İsteğe bağlı dikey sekme düzeni ve daraltılabilir panel.
+- [x] Siteyi uygulama olarak kurma: kendi penceresi, simgesi ve menü girdisi; ad ve konteyner seçimi; ayarlarda liste. Flatpak'ta yok, çünkü menü girdisi yazamaz.
 - [x] Sekme grupları için özel renk/isim/yönetim akışı. Firefox grup menüsüyle.
 - [x] Sağ tık menüsünde “Sekme grubunda aç”.
 - [x] Çalışma alanları: kaydetme, değiştirme, yeniden adlandırma ve silme.
+- [x] Çalışma alanının konteyneri ve bağlantısı; yol çalışmıyorsa sayfa doğrudan açılmaz.
+- [x] Parolayla kilitlenen çalışma alanı. Sekmeleri ekrandan gizler, diski şifrelemez (`docs/WORKSPACES.md`).
+- [x] “Bu siteyi hep şurada aç”: site kendi konteynerinde açılır, istek yanlış konteynerden çıkmaz.
+- [x] Konteyner başına indirme klasörü ve site izinleri.
 - [x] Çalışma alanı başına oturum geri yükleme.
 - [x] Uyuyan sekmeler ve bellek yönetimi. Bir saat bakılmayan sekme bellekten çıkar.
 - [x] Sekme arama ve komut paleti. Firefox sekme listesi araması ve adres çubuğunda `%` / `>` ile.
@@ -123,6 +130,15 @@
 - [x] Gecko ESR üzerinde indirme devri, fail-open, Alt bypass, çerez aktarımı ve çift indirme denemeleri.
 - [x] İndirmeler varsayılan olarak Prism'e gider; ayarlardan tarayıcı indirmesine dönülebilir.
 - [x] Video üzerinde isteğe bağlı indirme kontrolü; yalnızca desteklenen kaynaklarda.
+
+### 4A. Okuma ve hafıza
+
+- [x] Okunan sayfaların isteğe bağlı, şifreli hafızası; Türkçe ekleri tanıyan arama, saklanmayacaklar listesi, süre ve boyut sınırı.
+- [x] Ollama'daki gömme modeliyle anlamına göre arama ve yerel modelin kaynaklı yanıtı; yalnız tamamen ekran kartında.
+- [x] Seçili metni açıklama, çevirme ve özetleme; yerel modelle ya da adı menüde yazan servisle.
+- [x] Çevrimdışı açılan “Sonra oku” listesi.
+- [x] RSS ve Atom akışları: yalnız metin, sessiz yenileme.
+- Firefox'un anlamsal geçmiş araması kullanılmadı (karar: 2026-12-25): modeli Türkçe bilmez, işlemcide çalışır, yalnız başlıkları arar ve dizini şifresizdir.
 
 ### 5. Performans ve güç yönetimi
 
@@ -168,6 +184,8 @@
 **Güvenlik paneli (2026-12-24):** yerel bir alıştırma sayfasında ve example.com'da; Normal kipte sayfa denetimi, Çözücü ve seçili metni sağ tıkla çözme, sayfayı Pentest kipinde açma; boş bir Pentest profilinde tek adımda hazırlık (HTTP ve HTTPS, yeniden başlatmadan), izinsiz sitenin engellenmesi ve panelin bunu söylemesi, trafikte arama, isteği Repeater'a gönderip yineleme, İngilizce metinler. RetireJS listesiyle sayfa nesnesinden ve betik adresinden sürüm bulma (jQuery, Lodash, Swiper, Axios); yakalanan 20 isteğin kaydetme penceresinden HAR ve WARC olarak yazılması ve pencereden vazgeçme; panelden Burp Suite.
 
 **Tarama araçları (2026-12-24):** Nmap, WhatWeb, Nikto, SSLScan ve Subfinder panelden çalıştırıldı ve bitti: bu bilgisayarda BlackArch deposunun paketleriyle, resmî Kali konteynerinde SSH üzerinden. Hedefler yerel deneme sunucularıydı; Subfinder ayrılmış example.com adıyla denendi.
+
+**Konteynerler, çalışma alanları ve köprüler (2026-12-25):** ekransız bir KWin/Wayland oturumunda, uydurma sitelerle ve sunucu kaydıyla. Site kuralı: yazılan adres, bağlantı, yeni sekmede açılan bağlantı, yönlendirme, betikle geçiş, yer imi ve sayfa menüsü; her birinde siteye tek istek, yalnız kendi konteynerinden. Form (POST) ve gizli pencere yerinde kaldı. İndirme klasörü: doğrudan kaydetme, her seferinde sorma, sayfayı ve bağlantıyı kaydetme, silinmiş klasör. İzin: bir konteynerde verilen izin ötekinde geçmedi, eski izin konteynersiz sekmede kaldı. Alan: yeni sekme ve başka programdan gelen bağlantı alanın konteynerinde açıldı; vekil sunucu kapalıyken siteye istek gitmedi. Kilit: yanlış parola, zorla seçme, süre dolunca ve yeniden açılışta kilitlenme, sekme listeleri. Köprü: gerçek bir Tor düğümü düz köprü olarak kullanıldı ve check.torproject.org Tor'u onayladı; ölü köprüyle siteye istek gitmedi. Dosya seçme penceresinin yerine bir deneme parçası kullanıldı; video düğmesinin klasörü yalnız birim testinden geçti.
 
 **Ölçümler (2026-12-24, aynı bilgisayar ve oturum, 7 açılışın ortancası):**
 

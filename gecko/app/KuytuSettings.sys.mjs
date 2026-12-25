@@ -9,15 +9,9 @@
 import { CustomizableUI } from "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs";
 import { ExtensionStorageIDB } from "resource://gre/modules/ExtensionStorageIDB.sys.mjs";
 
-const PAGES = [
-  ["kuytu", "{8d5f0f2c-6a1b-4a53-9f0e-2b7a4c1d9e36}", "kuytu-settings.html"],
-  ["kuytu-durum", "{3c1e6b1a-0d5e-4c0b-8a43-5e0f7d2b9a11}", "kuytu-status.html"],
-  ["kuytu-yedek", "{b7a90f54-2f0c-4f1d-9c36-71c8e5d4a022}", "kuytu-backup.html"],
-];
-
-class AboutKuytu {
-  constructor(file) {
-    this.address = `chrome://browser/content/${file}`;
+class AboutPage {
+  constructor(page) {
+    this.page = page;
   }
 
   QueryInterface = ChromeUtils.generateQI(["nsIAboutModule"]);
@@ -28,7 +22,7 @@ class AboutKuytu {
   }
 
   getChromeURI() {
-    return Services.io.newURI(this.address);
+    return Services.io.newURI(this.page);
   }
 
   newChannel(uri, loadInfo) {
@@ -38,14 +32,18 @@ class AboutKuytu {
   }
 }
 
-for (const [what, id, file] of PAGES) {
+/** Register about:`name`. `id` is a new UUID in braces. */
+export function registerAboutPage(name, id, page) {
   Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(
     Components.ID(id),
-    `Kuytu page ${what}`,
-    `@mozilla.org/network/protocol/about;1?what=${what}`,
-    { createInstance: iid => new AboutKuytu(file).QueryInterface(iid) }
+    `Kuytu page ${name}`,
+    `@mozilla.org/network/protocol/about;1?what=${name}`,
+    { createInstance: iid => new AboutPage(page).QueryInterface(iid) }
   );
 }
+registerAboutPage("kuytu", "{8d5f0f2c-6a1b-4a53-9f0e-2b7a4c1d9e36}", "chrome://browser/content/kuytu-settings.html");
+registerAboutPage("kuytu-durum", "{3c1e6b1a-0d5e-4c0b-8a43-5e0f7d2b9a11}", "chrome://browser/content/kuytu-status.html");
+registerAboutPage("kuytu-yedek", "{b7a90f54-2f0c-4f1d-9c36-71c8e5d4a022}", "chrome://browser/content/kuytu-backup.html");
 
 const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
 CustomizableUI.createWidget({
@@ -92,3 +90,5 @@ function addonStorage(id) {
 
 export const NewTabSettings = addonStorage("newtab@kuytu-browser.local");
 export const PrismSettings = addonStorage("prism@prismdl.site");
+export const FilterSettings = addonStorage("uBlock0@raymondhill.net");
+export const RoutingSettings = addonStorage("kuytu@kuytu.local");
