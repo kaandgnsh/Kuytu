@@ -63,6 +63,9 @@
   button.primary:hover:not(:disabled) { background: color-mix(in srgb, AccentColor 34%, transparent); }
   button:disabled { opacity: .5; }
   :focus-visible { outline: 2px solid AccentColor; outline-offset: 2px; }
+  /* The field has the focus from the start, so it stays without the color of the desktop. */
+  input:focus-visible { outline-color: color-mix(in srgb, currentColor 60%, transparent); }
+  input::selection { background: color-mix(in srgb, currentColor 24%, transparent); color: inherit; }
   div { display: flex; gap: 8px; margin-top: 16px; }
 }
 #kuytu-app-site {

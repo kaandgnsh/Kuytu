@@ -1,0 +1,135 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The QR code share button in the address bar and its panel. */
+
+#kuytu-share-button > .urlbar-icon {
+  list-style-image: url("chrome://browser/skin/qrcode.svg");
+}
+
+#kuytu-share-panel {
+  [hidden] { display: none !important; }
+  .kuytu-share-body {
+    display: flex;
+    flex-direction: column;
+    width: 312px;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.15em;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  input, button {
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 10px;
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    color: inherit;
+    font: inherit;
+  }
+  input {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  button {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+  /* Text on the accent colour itself can be too weak, because the desktop picks both colours. */
+  button.primary {
+    flex: 0 0 auto;
+    min-width: 96px;
+    border-color: AccentColor;
+    background: color-mix(in srgb, AccentColor 22%, transparent);
+  }
+  button.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, AccentColor 34%, transparent);
+  }
+  button:disabled {
+    opacity: .5;
+  }
+  :focus-visible {
+    outline: 2px solid AccentColor;
+    outline-offset: 2px;
+  }
+  /* The field has the focus from the start, so it stays without the color of the desktop. */
+  input:focus-visible { outline-color: color-mix(in srgb, currentColor 60%, transparent); }
+  input::selection { background: color-mix(in srgb, currentColor 24%, transparent); color: inherit; }
+}
+
+#kuytu-share-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+#kuytu-share-qr {
+  display: block;
+  width: 220px;
+  height: 220px;
+  padding: 6px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+#kuytu-share-error {
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-size: .93em;
+  line-height: 1.4;
+}
+
+#kuytu-share-link-row {
+  display: flex;
+  gap: 8px;
+}
+
+#kuytu-share-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  button {
+    flex: 1 1 0;
+    border-color: color-mix(in srgb, currentColor 28%, transparent);
+    background: transparent;
+    font-weight: 500;
+  }
+  button:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+}
+
+#kuytu-share-feedback {
+  font-size: .93em;
+  font-weight: 600;
+}
+#kuytu-share-feedback:not(:empty) {
+  margin-top: 8px;
+}
+
+#kuytu-share-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

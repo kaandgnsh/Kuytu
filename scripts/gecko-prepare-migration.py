@@ -51,6 +51,8 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-apps.sys.mjs"): ROOT / "gecko" / "app" / "KuytuApps.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-apps.css"): ROOT / "gecko" / "app" / "kuytu-apps.css",
     pathlib.Path("browser/base/content/kuytu-app-list.js"): ROOT / "gecko" / "app" / "kuytu-app-list.js",
+    pathlib.Path("browser/base/content/kuytu-share.sys.mjs"): ROOT / "gecko" / "app" / "KuytuShare.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-share.css"): ROOT / "gecko" / "app" / "kuytu-share.css",
     pathlib.Path("browser/base/content/kuytu-ai.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAI.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-ai.html"): ROOT / "gecko" / "app" / "kuytu-ai.html",
     pathlib.Path("browser/base/content/kuytu-ai.css"): ROOT / "gecko" / "app" / "kuytu-ai.css",
@@ -100,6 +102,8 @@ MANIFEST_LINES = [
         ("browser-window-load", "initAppWindow"),
         ("browser-window-delayed-startup", "initWindow"),
     )
+] + [
+    "%  category browser-window-delayed-startup chrome://browser/content/kuytu-share.sys.mjs KuytuShare.initWindow",
 ]
 MARKER = "kuytu-migration-entrypoint"
 

@@ -25,7 +25,7 @@ const OWN_PREFS = [
   "browser.uidensity", "browser.urlbar.trimURLs", "cookiebanners.service.mode", "cookiebanners.service.mode.privateBrowsing",
   "intl.locale.requested", "kuytu.addonGuard.enabled", "kuytu.ai.localAddress", "kuytu.ai.localModel", "kuytu.ai.sites", "kuytu.darkPages",
   "kuytu.feeds.minutes", "kuytu.keys.enabled", "kuytu.keys.excluded", "kuytu.lookalike.enabled", "kuytu.memory.blocked", "kuytu.menus.enabled", "kuytu.panic.enabled",
-  "kuytu.pasteGuard.enabled", "kuytu.readLater.removeRead", "kuytu.security.enabled", "kuytu.siteSearch.enabled", "kuytu.ui.translucent",
+  "kuytu.pasteGuard.enabled", "kuytu.readLater.removeRead", "kuytu.security.enabled", "kuytu.share.enabled", "kuytu.siteSearch.enabled", "kuytu.ui.translucent",
   "privacy.exposeContentTitleInWindow", "privacy.fingerprintingProtection", "security.tls.version.min",
   "sidebar.position_start", "sidebar.verticalTabs",
 ];
