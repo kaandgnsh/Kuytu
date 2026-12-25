@@ -116,7 +116,7 @@ Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshar
 - Gecko'da konteynere özel DNS yoktur: proxy veya Tor seçilen konteyner adresleri proxy'de çözer, doğrudan bağlananlar ortak DNS'i kullanır. Konteyner başına indirme klasörü de yoktur.
 - Yapıştırma koruması bilinen saldırı kalıplarını tanır, her zararlı komutu yakalayamaz. Eklenti bekçisi, sahibi ve yetkileri aynı kalan bir kod değişikliğini göremez.
 - Tor, IP adresini gizler; tarayıcının parmak izini Tor Browser kadar eşitlemez. Daha güçlü koruma için Sıkı profili kullan.
-- DRM kapalı gelir; korumalı bir video açınca Kuytu sorar. Kapsamlı gizlilik sızıntısı testi ve bağımsız güvenlik denetimi yoktur.
+- DRM kapalı gelir; korumalı bir video açınca Kuytu sorar. Sızıntı testi yalnızca adresi, DNS'i ve WebRTC'yi denetler. Bağımsız güvenlik denetimi yoktur.
 
 Aşağıdaki eski Qt prototipinin özellik listesi Gecko sürümünün özelliği olarak değerlendirilmemelidir.
 

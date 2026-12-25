@@ -5,6 +5,7 @@ Bu dosya yalnızca bitmemiş işleri tutar. Yapılanlar ve nasıl denendikleri [
 ## Yapılacaklar
 
 - [ ] `scripts/update-engine.py` komutunu ilk gerçek ESR nokta sürümünde çalıştır. Uydurma sürümler ve küçük depolarla denendi; gerçek derlemeyle henüz denenmedi. Şu anki taban 153.9.0.
+- [ ] Tek bir sekme için açılan Tor, eklentilerin içerik betiklerinden giden istekleri kapsamıyor: bu isteklerde sekme numarası olmadığı için doğrudan bağlantıdan çıkıyorlar. Sayfanın kendi istekleri Tor'dan gider. Tor konteyneri ve gizli pencere bağlantısı sekme numarasına değil konteynere bakar.
 - [ ] Windows ve macOS. Kaan karar verene kadar başlanmaz.
 
 ## Denenmeyenler

@@ -35,10 +35,11 @@
     return [...new Set(found)].filter((address) => !address.endsWith('.local'));
   }
 
+  const withHeader = (headers, name, value) => [...headers.filter((header) => header.name.toLowerCase() !== name), { name, value }];
+  // The service for DNS answers a page with text and only this with the list.
+  const askJson = ({ requestHeaders }) => ({ requestHeaders: withHeader(requestHeaders, 'accept', 'application/json') });
   // The viewer for JSON would put its own page around the answer.
-  const asText = ({ responseHeaders }) => ({
-    responseHeaders: [...responseHeaders.filter(({ name }) => name.toLowerCase() !== 'content-type'), { name: 'content-type', value: 'text/plain' }],
-  });
+  const asText = ({ responseHeaders }) => ({ responseHeaders: withHeader(responseHeaders, 'content-type', 'text/plain') });
 
   function create({ browser, connection, setTor }) {
     /* Open an address in the tab and return its text. */
@@ -76,7 +77,9 @@
         close = () => browser.tabs.remove(opened.id);
       }
       const tabId = opened.id;
-      browser.webRequest.onHeadersReceived.addListener(asText, { urls: ['<all_urls>'], tabId, types: ['main_frame'] }, ['blocking', 'responseHeaders']);
+      const pages = { urls: ['<all_urls>'], tabId, types: ['main_frame'] };
+      browser.webRequest.onBeforeSendHeaders.addListener(askJson, pages, ['blocking', 'requestHeaders']);
+      browser.webRequest.onHeadersReceived.addListener(asText, pages, ['blocking', 'responseHeaders']);
       // Each name is new, so its resolver has to ask the name server of the test.
       const names = `https://${crypto.randomUUID()}.dnsleak.am.i.mullvad.net/`;
       try {
@@ -101,6 +104,7 @@
         console.error('the leak test of a tab failed.', error);
         return { kind, route: { kind: route.kind }, problem: 'no-page' };
       } finally {
+        browser.webRequest.onBeforeSendHeaders.removeListener(askJson);
         browser.webRequest.onHeadersReceived.removeListener(asText);
         await close().catch(() => {});
         // This name helps nobody in the history.

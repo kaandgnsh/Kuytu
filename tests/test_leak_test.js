@@ -57,7 +57,7 @@ const assert = require('node:assert/strict');
         },
         onUpdated: event,
       },
-      webRequest: { onHeadersReceived: plain },
+      webRequest: { onBeforeSendHeaders: plain, onHeadersReceived: plain },
       history: { deleteUrl: async () => {} },
     };
     const connection = { get: () => ({ route: { kind: 'direct' } }) };
