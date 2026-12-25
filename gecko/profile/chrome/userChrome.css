@@ -222,5 +222,9 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
     }
     #tabbrowser-tabs::before { border-color: transparent !important; }
     .tabbrowser-tab[selected] .tab-background { outline: none !important; box-shadow: 0 1px 4px rgb(0 0 0 / 14%) !important; }
+    /* The window manager learns one frame late that a part is no longer opaque, and draws that part
+       again only when it changes. This change cannot be seen. */
+    sidebar-main, #PersonalToolbar:not([collapsed]) { animation: kuytu-draw-again 300ms; }
   }
+  @keyframes kuytu-draw-again { from { opacity: .98; } }
 }
