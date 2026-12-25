@@ -6,7 +6,7 @@ const { decideRoute, defaultRoutingState } = require('../extension/routing.js');
 
 const state = defaultRoutingState();
 let windows = [{ id: 1, incognito: false }];
-const daemon = { reachable: true, socks5: true, tor: true, bootstrap: [10, 100], installed: true, calls: [] };
+const daemon = { reachable: true, socks5: true, tor: true, bootstrap: [10, 100], installed: true, missing: [], calls: [] };
 const popups = {};
 const titles = {};
 const browser = {
@@ -22,7 +22,8 @@ const browser = {
 const callDaemon = async (cmd, params) => {
   daemon.calls.push(cmd);
   if (daemon.down) throw new Error('no daemon');
-  if (cmd === 'tor_status') return { ok: true, data: { installed: daemon.installed, bootstrap: daemon.bootstrap.length > 1 ? daemon.bootstrap.shift() : daemon.bootstrap[0] } };
+  if (cmd === 'tor_bridges_check') return { ok: true, data: params.lines === 'bad' ? { line: 3, reason: 'address' } : { count: 1, missing: daemon.missing } };
+  if (cmd === 'tor_status') return { ok: true, data: { installed: daemon.installed, missing: daemon.missing, bootstrap: daemon.bootstrap.length > 1 ? daemon.bootstrap.shift() : daemon.bootstrap[0] } };
   if (cmd === 'connection_probe') return { ok: true, data: { reachable: daemon.reachable, socks5: daemon.socks5, params } };
   return { ok: true, data: {} };
 };
@@ -112,13 +113,37 @@ const proxy = { type: 'http', host: '127.0.0.1', port: 3128 };
   await connect('private', { kind: 'tor' });
   assert.match(describe(connection.get('private')).text, /“tor” paketini kur/);
 
+  // Bridges: wrong lines change nothing; good ones stop the running Tor before anything else is sent.
+  Object.assign(daemon, { tor: true, installed: true });
+  await connect('private', { kind: 'tor' });
+  assert.deepEqual(await connection.setBridges({ mode: 'own', lines: 'bad' }), { ok: false, reason: 'address', line: 3 });
+  assert.equal((await connection.setBridges({ mode: 'x' })).ok, false);
+  assert.deepEqual([state.torBridges.mode, state.torAlive], ['off', true]);
+  daemon.tor = false;
+  daemon.missing = ['obfs4'];
+  daemon.calls.length = 0;
+  const { ok, install } = await connection.setBridges({ mode: 'own', lines: 'good' });
+  assert.deepEqual([ok, install.length, route().blocked], [true, 1, true]);
+  assert.deepEqual(daemon.calls.slice(0, 2), ['tor_bridges_check', 'tor_stop']);
+  await connect('private', { kind: 'tor' });
+  assert.equal(connection.get('private').reason, 'bridge-missing');
+  assert.match(describe(connection.get('private')).text, /obfs4proxy/);
+  Object.assign(daemon, { tor: true, missing: [] });
+  await connect('private', { kind: 'tor' });
+  assert.match(describe(connection.get('private')).title, /köprüyle/);
+  daemon.down = true;
+  assert.equal((await connection.setBridges({ mode: 'snowflake' })).reason, 'daemon');
+  assert.equal(state.torBridges.mode, 'own');
+  assert.equal((await connection.setBridges({ mode: 'off' })).ok, true, 'they can always be turned off');
+  daemon.down = false;
+
   for (const english of [false, true]) {
     for (const phase of ['off', 'connecting', 'connected']) for (const value of [{ kind: 'tor' }, { kind: 'proxy', proxy }]) {
       const { title, text } = describe({ route: value, phase, percent: 5 }, english);
       assert.ok(title && text && !/undefined|null/.test(title + text));
     }
-    for (const reason of ['tor-missing', 'tor-down', 'tor-stuck', 'daemon', 'refused', 'unknown-host', 'login', 'not-socks']) {
-      const { text } = describe({ route: { kind: 'proxy', proxy }, phase: 'failed', reason, percent: 5 }, english);
+    for (const reason of ['tor-missing', 'tor-down', 'tor-stuck', 'bridge-stuck', 'bridge-missing', 'daemon', 'refused', 'unknown-host', 'login', 'not-socks']) {
+      const { text } = describe({ route: { kind: 'proxy', proxy }, phase: 'failed', reason, percent: 5, missing: ['obfs4', 'snowflake', 'webtunnel'] }, english);
       assert.ok(!/undefined|null/.test(text), text);
     }
   }

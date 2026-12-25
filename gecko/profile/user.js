@@ -27,6 +27,9 @@ user_pref("browser.tabs.groups.smart.enabled", false);
 user_pref("browser.tabs.groups.smart.userEnabled", false);
 user_pref("privacy.userContext.enabled", true);
 user_pref("privacy.userContext.ui.enabled", true);
+// A permission counts only in the container where it was given. The ones from before stay for tabs
+// without a container; inside a container the site asks again.
+user_pref("permissions.isolateBy.userContext", true);
 // The new sidebar carries vertical tabs; the launcher stays hidden until asked for.
 user_pref("sidebar.revamp", true);
 user_pref("sidebar.visibility", "hide-sidebar");

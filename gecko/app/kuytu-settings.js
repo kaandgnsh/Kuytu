@@ -242,6 +242,8 @@ function bindActions() {
   const blocker = WebExtensionPolicy.getByID("uBlock0@raymondhill.net")?.extension;
   for (const [id, page, extension] of [
     ["open-connection", "ui/connection.html", kuytu],
+    ["open-bridges", "ui/connection.html#bridges", kuytu],
+    ["open-containers", "ui/containers.html", kuytu],
     ["open-security", "ui/sidebar.html", kuytu],
     ["open-scope", "ui/options.html#pentest-settings", kuytu],
     ["open-filters", "dashboard.html#3p-filters.html", blocker],
