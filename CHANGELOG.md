@@ -9,6 +9,11 @@
 - While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
 
 ### Added
+- Dark pages: a page without a dark theme of its own turns dark when the desktop is dark. Pictures, videos, maps and canvases stay as they are. It can be switched off per site and as a whole, and is off in the Strict profile.
+- Look of this site: font, text size, own CSS rules and video speed (0.25x to 4x), remembered per site. Choices in a private window are never written to the disk.
+- Translucent top bar as an option in Settings > Appearance. It stays opaque in private windows and when the desktop asks for less transparency.
+- KRunner finds the open tabs, and the context menu sends a page or a link to a phone over KDE Connect. One switch in Settings > Desktop, off by default. Private, Tor and proxy tabs and the Strict profile never report anything.
+- Search box in the settings page. It finds a setting by its Turkish or English text.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
@@ -31,6 +36,7 @@
 - `scripts/measure-performance.py` measures the start, the session restore and the memory use.
 
 ### Changed
+- Mouse gestures and SponsorBlock were there twice. Only the add-ons Gesturefy and SponsorBlock are left, because they can do more; Settings > Add-ons opens their settings. A profile that used the own version keeps its gestures and its categories: they move to the add-on. Two own gestures have no command there: the four-pane page and the archive, which stay in the context menu.
 - The security panel shows only the tabs that work in the current mode. The Repeater takes headers as lines, and installed tools come before the missing ones.
 - The import finds Firefox profiles in `~/.config/mozilla/firefox` too, and offers the profile in use first.
 - A scan target can be a host name or an IP address without `http://`.

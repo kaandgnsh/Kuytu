@@ -15,7 +15,7 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 
 | Threat | Mitigation |
 |---|---|
-| Malicious website invokes daemon commands | The background message guard requires an extension-page URL for state changes and native-daemon calls. Content scripts are limited to two narrow tab-scoped signals (energy dirty state and the fixed gesture-action allowlist); their messages cannot invoke the native daemon or change routing/security mode. Node regression tests cover this boundary. |
+| Malicious website invokes daemon commands | The background message guard requires an extension-page URL for state changes and native-daemon calls. Content scripts are limited to two narrow tab-scoped signals (energy dirty state and the video download button); their messages cannot invoke the native daemon or change routing/security mode. Node regression tests cover this boundary. |
 | Another local process connects to the daemon | Native messaging uses private stdio pipes inherited from the browser; no TCP/UDP or Unix control socket is opened by the daemon. |
 | Interception CA compromises daily browsing | The mitmproxy CA certificate is installed **only** into the isolated `pentest` profile's NSS `cert9.db` via `certutil`. Normal and strict profiles never trust it. |
 | Silent Tor bypass when Tor is down | Requests for Tor tabs, containers and private windows wait for a health check and are blocked if Tor cannot be reached; they never go out directly. |
@@ -27,6 +27,8 @@ This document describes the trust boundaries, attack surface, and mitigations fo
 | A page tricks the user into pasting a command | The engine reports every clipboard write of a page before it happens. Text that matches a known attack pattern is dropped, and the user sees the reason and the full text. The default answer keeps the clipboard unchanged. New or unusual commands can pass. |
 | An add-on is sold or taken over | An update waits if the owner account changed or if it asks for a powerful permission without a Firefox prompt. New code from the same account with the same permissions is not detected. |
 | Other programs read page names from window titles | Private windows and the strict profile show only the browser name. |
+| Desktop programs read private tabs | The link to Plasma is off by default. It asks the routing for each tab: private, Tor and proxy tabs, other schemes than http(s) and the strict profile are never told, and nothing is sent before KRunner asks or the user picks a phone. |
+| A site measures the changed look | Dark pages are off in the strict profile. In private windows the accent color of the desktop does not tint the page, and choices for a site stay in memory. In the normal profile a site can measure that its page was darkened. |
 | The access test acts as the wrong user | The session headers of the original request are removed before the headers of the chosen container are added. A test proves that no role carries the session of another. |
 | Stale/rogue daemon left running | The daemon exits automatically on stdin EOF when the browser closes, and terminates the `mitmdump` and `tor` processes it spawned. |
 
