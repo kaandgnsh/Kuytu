@@ -27,6 +27,8 @@ const { loadModule } = require("./helpers/load_module.js");
   assert.deepEqual(readQuestion("dün ne okudum?", now), { words: [], range: [day(12, 22), day(12, 23)] });
   assert.deepEqual(readQuestion("3 gün önce mercimek", now).range, [day(12, 19), day(12, 21)]);
   assert.deepEqual(readQuestion("geçen ay kira", now).range, [day(11, 1), day(12, 1)]);
+  assert.deepEqual(readQuestion("Dünkü Docker yazısı", now), { words: ["docker"], range: [day(12, 22), day(12, 23)] });
+  assert.deepEqual(readQuestion("geçen haftaki çorba", now), { words: ["corba"], range: [day(12, 14), day(12, 21)] });
   assert.deepEqual(readQuestion("ne nasıl", now), { words: ["ne", "nasil"], range: null });
   assert.deepEqual(readQuestion("", now), { words: [], range: null });
 

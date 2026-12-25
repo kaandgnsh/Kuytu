@@ -10,6 +10,7 @@
 const { canKeep, CHANGED, KuytuReading, pageAddress } = ChromeUtils.importESModule("chrome://browser/content/kuytu-reading.sys.mjs");
 const { KuytuReadLater } = ChromeUtils.importESModule("chrome://browser/content/kuytu-read-later.sys.mjs");
 const { KuytuFeeds } = ChromeUtils.importESModule("chrome://browser/content/kuytu-feeds.sys.mjs");
+const { DownloadUtils } = ChromeUtils.importESModule("resource://gre/modules/DownloadUtils.sys.mjs");
 const { KuytuMemory } = ChromeUtils.importESModule("chrome://browser/content/kuytu-memory.sys.mjs");
 
 const browserWindow = window.browsingContext.topChromeWindow;
@@ -43,7 +44,6 @@ const element = (name, properties = {}, ...children) => {
 
 const dates = new Intl.DateTimeFormat(turkish ? "tr" : "en", { day: "numeric", month: "long", year: "numeric" });
 const times = new Intl.DateTimeFormat(turkish ? "tr" : "en", { hour: "2-digit", minute: "2-digit" });
-const numbers = new Intl.NumberFormat(turkish ? "tr" : "en", { maximumFractionDigits: 1 });
 
 function iconButton(label, icon, action) {
   const button = element("button", { className: "icon", title: label }, element("img", { src: `chrome://global/skin/icons/${icon}.svg`, alt: "" }));
@@ -59,7 +59,8 @@ function entryNode({ url, title, details, passage, read = false, open }, ...butt
   if (url) {
     const go = event => {
       event.preventDefault();
-      browserWindow.openLinkIn(url, event.button === 1 || event.ctrlKey ? "tabshifted" : "tab", {
+      browserWindow.openLinkIn(url, "tab", {
+        inBackground: event.button === 1 || event.ctrlKey,
         triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}),
       });
       open?.();
@@ -271,8 +272,8 @@ async function drawMemory() {
   byId("keep-days").value = nearest("keep-days", keepDays);
   byId("max-size").value = nearest("max-size", maxMegabytes);
   if (document.activeElement !== byId("blocked")) byId("blocked").value = blocked.join("\n");
-  const bytes = [...KuytuMemory.files.values()].reduce((sum, { size }) => sum + size, 0);
-  byId("amount").textContent = text(`${pages} sayfa, ${numbers.format(bytes / 1e6)} MB`, `${pages} pages, ${numbers.format(bytes / 1e6)} MB`);
+  const size = DownloadUtils.convertByteUnits([...KuytuMemory.files.values()].reduce((sum, file) => sum + file.size, 0)).join(" ");
+  byId("amount").textContent = text(`${pages} sayfa, ${size}`, `Pages: ${pages}, ${size}`);
   byId("delete-today").disabled = byId("delete-all").disabled = !pages;
   byId("this-page").hidden = byId("page-actions").hidden = true;
   if (!inTab && enabled && usable) {

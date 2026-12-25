@@ -36,14 +36,14 @@ const back = (time, days) => { const date = new Date(time); return date.setDate(
 
 // Longer phrases first: "last week" is not "week".
 const TIMES = [
-  [/\b(?:evvelsi|onceki) gun\b|\bday before yesterday\b/, now => [back(midnight(now), 2), back(midnight(now), 1)]],
-  [/\bdun\b|\byesterday\b/, now => [back(midnight(now), 1), midnight(now)]],
-  [/\bbugun\b|\btoday\b/, now => [midnight(now), Infinity]],
-  [/\bgecen hafta\b|\blast week\b/, now => [back(monday(now), 7), monday(now)]],
-  [/\bbu hafta\b|\bthis week\b/, now => [monday(now), Infinity]],
-  [/\bgecen ay\b|\blast month\b/, now => [month(now, 1), month(now)]],
-  [/\bbu ay\b|\bthis month\b/, now => [month(now), Infinity]],
-  [/\b(\d{1,3}) (?:gun once|days? ago)\b/, (now, days) => [back(midnight(now), Number(days) + 1), back(midnight(now), Number(days) - 1)]],
+  [/\b(?:evvelsi|onceki) gun(?:ku)?\b|\bday before yesterday\b/, now => [back(midnight(now), 2), back(midnight(now), 1)]],
+  [/\bdun(?:ku)?\b|\byesterday\b/, now => [back(midnight(now), 1), midnight(now)]],
+  [/\bbugun(?:ku)?\b|\btoday\b/, now => [midnight(now), Infinity]],
+  [/\bgecen hafta(?:ki)?\b|\blast week\b/, now => [back(monday(now), 7), monday(now)]],
+  [/\bbu hafta(?:ki)?\b|\bthis week\b/, now => [monday(now), Infinity]],
+  [/\bgecen ay(?:ki)?\b|\blast month\b/, now => [month(now, 1), month(now)]],
+  [/\bbu ay(?:ki)?\b|\bthis month\b/, now => [month(now), Infinity]],
+  [/\b(\d{1,3}) (?:gun once(?:ki)?|days? ago)\b/, (now, days) => [back(midnight(now), Number(days) + 1), back(midnight(now), Number(days) - 1)]],
   [/\bgecen(?:lerde)?\b|\brecently\b/, now => [now - 30 * DAY, Infinity]],
 ];
 
