@@ -8,6 +8,7 @@
 import { ContextualIdentityService } from "resource://gre/modules/ContextualIdentityService.sys.mjs";
 import { LoginHelper } from "resource://gre/modules/LoginHelper.sys.mjs";
 import { SessionStore } from "resource:///modules/sessionstore/SessionStore.sys.mjs";
+import { TabStateFlusher } from "resource:///modules/sessionstore/TabStateFlusher.sys.mjs";
 import { VaultError, deriveKey, seal, unseal } from "chrome://browser/content/kuytu-vault.sys.mjs";
 import { kindOf, pair, rename, stable } from "chrome://browser/content/kuytu-merge.sys.mjs";
 import { NewTabSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
@@ -59,6 +60,8 @@ export const KuytuBackup = {
     const mark = Services.uuid.generateUUID().toString().slice(1, 9);
     const names = Object.fromEntries(Object.keys(values).filter(id => kindOf(id) === "container")
       .map(id => [id, `container:${mark}-${id.slice(10)}`]));
+    // The session store learns the address of a new tab with a delay.
+    await Promise.all([...Services.wm.getEnumerator("navigator:browser")].map(win => TabStateFlusher.flushWindow(win)));
     const { tabs, groups } = openTabs(new Set(Object.keys(names)));
     const { [PICTURE]: picture } = await NewTabSettings.get({ [PICTURE]: "" });
     const data = {

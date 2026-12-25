@@ -4,7 +4,7 @@ Bu dosya yalnızca bitmemiş işleri tutar. Yapılanlar ve nasıl denendikleri [
 
 ## Yapılacaklar
 
-- [ ] Yeni Firefox ESR nokta sürümlerini izleme: sürüm notlarını oku, `gecko/UPSTREAM.lock` kilidini yükselt, yamaları temiz kaynağa uygula, derle ve dene. Şu anki taban 153.9.0.
+- [ ] `scripts/update-engine.py` komutunu ilk gerçek ESR nokta sürümünde çalıştır. Uydurma sürümler ve küçük depolarla denendi; gerçek derlemeyle henüz denenmedi. Şu anki taban 153.9.0.
 - [ ] Windows ve macOS. Kaan karar verene kadar başlanmaz.
 
 ## Denenmeyenler

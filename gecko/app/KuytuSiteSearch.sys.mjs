@@ -3,8 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Search inside of a site from the address bar: type its name and press Tab. The address bar of
- * Firefox can do this for every search engine that it knows, so this only adds common sites.
- * They are normal engines: the user sees, renames and removes them in the search settings. */
+ * Firefox can search with every engine that it knows, so this adds common sites as normal
+ * engines, which the user sees, renames and removes in the search settings. Firefox itself wants
+ * Tab, then Enter, and for Tab alone a site that was visited often; the key below needs neither. */
 
 import { SearchService } from "moz-src:///toolkit/components/search/SearchService.sys.mjs";
 
@@ -36,6 +37,28 @@ const sites = () => ({
 const aliasOf = name => `@${name.toLowerCase().replaceAll(" ", "")}`;
 
 let started = false;
+let engines = [];
+
+/** The engine whose name, alias or address is exactly the typed text. */
+export function engineFor(typed, list) {
+  const plain = text => text.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "").replace(/\s+/g, "");
+  const name = plain(typed);
+  return name && list.find(engine => [engine.name, ...engine.aliases.map(alias => alias.replace(/^@/, "")), engine.searchUrlDomain].some(own => plain(own) === name));
+}
+
+/** Tab after the name of a site starts the search inside of it. */
+function onKey(event) {
+  const bar = event.currentTarget;
+  if (event.key !== "Tab" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+  if (!Services.prefs.getBoolPref(ENABLED_PREF, true) || bar.searchMode) return;
+  // In every other case Tab moves through the results: only a name that was typed just now counts.
+  if (event.target !== bar.inputField || !bar.hasAttribute("usertyping") || bar.view.selectedRowIndex > 0) return;
+  const engine = engineFor(bar.value, engines);
+  if (!engine) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  bar.search("", { searchEngine: engine, searchModeEntry: "tabtosearch" });
+}
 
 async function update() {
   await SearchService.init();
@@ -63,12 +86,18 @@ async function update() {
 
 export const KuytuSiteSearch = {
   pref: ENABLED_PREF,
+  attach(window) {
+    window.gURLBar.addEventListener("keydown", onKey, { capture: true });
+  },
   start() {
     if (started) return;
     started = true;
     let last = Promise.resolve();
     const run = () => { last = last.then(update).catch(error => console.error("Kuytu: the site search was not set up.", error)); };
     Services.prefs.addObserver(ENABLED_PREF, run);
+    const learn = async () => { engines = await SearchService.getVisibleEngines(); };
+    Services.obs.addObserver(() => void learn().catch(console.error), "browser-search-engine-modified");
     run();
+    last.then(learn).catch(console.error);
   },
 };

@@ -319,6 +319,7 @@
     refreshPrismDownloads();
     nameMode();
     addSecurityPanel().catch(error => console.error("Kuytu: the security panel did not open.", error));
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-site-search.sys.mjs").KuytuSiteSearch.attach(window);
     startGuards().catch(error => console.error("Kuytu: a protection did not start.", error));
     confirmBuiltinAddons().catch(error => console.error("Kuytu: add-on defaults were not saved.", error));
   }, { once: true });

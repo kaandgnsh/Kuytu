@@ -9,6 +9,12 @@
 - While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
 
 ### Added
+- Status page (`about:kuytu-durum`): tries each part of Kuytu when it opens, names the repair, and has a leak test for normal, private and Tor tabs.
+- Encrypted backup in one file, and a restore that shows its changes first, never deletes and adds nothing twice.
+- Sync over a folder of the user, encrypted, one file for each computer. Off by default. It works without trusting clocks and keeps both sides of a conflict.
+- Notice of a new Firefox ESR: a user timer looks once a day, and the status page can turn it off. `scripts/update-engine.py` brings the engine to a new point release and restores everything when a patch, the build or a check fails.
+- Keyboard navigation with link hints and scroll keys. Off by default, with a list of sites to leave out.
+- Search inside common sites from the address bar: type the name and press Tab.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.

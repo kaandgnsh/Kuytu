@@ -62,7 +62,7 @@
         const listener = (id, _change, tab) => {
           if (id === tabId && tab.status === 'complete' && tab.url === PAGE) end(resolve);
         };
-        const failed = ({ tabId: id, frameId }) => { if (id === tabId && frameId === 0) end(reject, new Error('The page did not open.')); };
+        const failed = ({ tabId: id, frameId, url }) => { if (id === tabId && frameId === 0 && url === PAGE) end(reject, new Error('The page did not open.')); };
         function end(settle, value) {
           clearTimeout(timer);
           browser.tabs.onUpdated.removeListener(listener);

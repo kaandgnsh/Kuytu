@@ -56,6 +56,8 @@
 - [x] HTTPS-Only, sertifika ve TLS ayar ekranı.
 - [x] Tor, vekil sunucu ve konteyner sekmelerindeki indirmelerin Prism'e gerçek bağlantıyla devredilmesini önleme.
 - [x] WebRTC'nin Tor ve vekil sunucu sekmelerinde gerçek adresi göstermesini önleme (boş çerçeveler dahil).
+- [x] Durum sayfası ve kullanıcının başlattığı sızıntı testi (adres, DNS, WebRTC).
+- [x] Tek dosyada şifreli yedek ve kullanıcının klasörü üzerinden sunucusuz eşitleme.
 - [x] Otomatik çerez reddi ve site istisnaları.
 - [x] Reklam/izleyici filtre listesi yönetimi (ayarlardan uBlock Origin listeleri).
 
@@ -109,6 +111,7 @@
 - [x] Yeni sekme ESR binary üzerinde yerleşik eklenti olarak denendi.
 - [x] Klasik/görsel yer imi görünümleri.
 - [x] Sekme notları (Firefox'un hazır özelliği, Kuytu'da açık).
+- [x] Klavyeyle gezinme (bağlantı harfleri ve kaydırma tuşları) ve adres çubuğundan site içinde arama.
 
 ### 4. Entegre araçlar
 
@@ -139,6 +142,7 @@
 - [x] İmzalı güncelleme metadata/paket zinciri.
 - [x] Otomatik indir-kur, onay iste, yalnızca bildir ve tamamen kapat seçenekleri.
 - [x] Başarısız güncellemede güvenli rollback.
+- [x] Yeni Firefox ESR bildirimi ve motoru güncelleyen komut. Gerçek derlemeyle henüz denenmedi.
 - [x] Arch paketi ve AUR dosyaları. Kuytu herkese açık yayımlanmayacağı için AUR'a yüklenmeyecek.
 - [x] AppImage.
 - [x] Flatpak.
