@@ -28,10 +28,12 @@
     const unlocked = new Map(); // id -> time of the last use. Never stored, so a restart locks.
 
     const publish = () => storage.set({ [UNLOCKED_KEY]: [...unlocked.keys()] });
-    const ready = storage.get(KEY).then((stored) => {
-      if (stored[KEY] && typeof stored[KEY] === 'object') options = stored[KEY];
-      return publish();
-    });
+    // Again after a backup or the sync wrote the options.
+    const load = async () => {
+      const { [KEY]: stored } = await storage.get(KEY);
+      options = stored && typeof stored === 'object' ? stored : {};
+    };
+    const ready = load().then(publish);
 
     async function change(id, values) {
       const next = { ...options[id], ...values };
@@ -98,7 +100,7 @@
     }
 
     return {
-      ready, publish, isLocked, setLock, removeLock, unlock, expire, setContainer,
+      ready, load, publish, isLocked, setLock, removeLock, unlock, expire, setContainer,
       hasLock: (id) => Boolean(lockOf(id)),
       idleMinutes: (id) => lockOf(id)?.idleMinutes,
       containerOf: (id) => (Object.hasOwn(options, id) ? options[id].cookieStoreId : undefined),
