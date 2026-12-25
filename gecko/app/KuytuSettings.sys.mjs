@@ -53,7 +53,7 @@ CustomizableUI.createWidget({
 });
 
 /** Return access to the settings that an add-on keeps in its own storage. */
-function addonStorage(id) {
+export function addonStorage(id) {
   // The same way in as the storage inspector of the developer tools.
   const use = async action => {
     const extension = WebExtensionPolicy.getByID(id)?.extension;
@@ -86,6 +86,7 @@ function addonStorage(id) {
   };
 }
 
+export const PanelSettings = addonStorage("kuytu@kuytu.local");
 export const NewTabSettings = addonStorage("newtab@kuytu-browser.local");
 export const PrismSettings = addonStorage("prism@prismdl.site");
 export const FilterSettings = addonStorage("uBlock0@raymondhill.net");

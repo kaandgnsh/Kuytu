@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import importlib.util
 import json
+import re
 import tempfile
 from pathlib import Path
 import unittest
@@ -98,6 +99,44 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         launcher = self.read("scripts/gecko-run.sh")
         self.assertIn('policies="$repo_root/gecko/distribution/policies.json"', launcher)
         self.assertIn('install -D -m 644 "$policies" "$distribution_dir/policies.json"', launcher)
+
+    def test_glass_bar_can_be_switched_off_and_stays_readable(self):
+        self.assertIn('pref("kuytu.ui.translucent", true);', self.read("gecko/branding/pref/kuytu.js"))
+        self.assertIn('if (strict) Services.prefs.getDefaultBranch("").setBoolPref("kuytu.ui.translucent", false);', self.read("gecko/app/KuytuLook.sys.mjs"))
+        css = self.read("gecko/profile/chrome/userChrome.css")
+        block = css.split('@media -moz-pref("kuytu.ui.translucent")', 1)[1]
+        condition = block.split("{", 1)[0]
+        for preference in ("prefers-reduced-transparency: reduce", "prefers-contrast: more", "forced-colors: active"):
+            self.assertIn(f"(not ({preference}))", condition)
+        self.assertIn(":root:not([privatebrowsingmode])", block)
+        for name in ("user.js", "strict.js"):
+            self.assertNotIn("kuytu.ui.translucent", self.read(f"gecko/profile/{name}"), "the choice of the user would be lost at the next start")
+        # Tabs on the side are in <sidebar-main>, an element without an id.
+        self.assertNotIn("#sidebar-main", css)
+
+        def layer(name):
+            values = re.search(rf"--kuytu-{name}: light-dark\(rgb\((.*?)\), rgb\((.*?)\)\)", block).groups()
+            return [[float(n) for n in re.findall(r"[\d.]+", value)] for value in values]
+
+        def luminance(color):
+            r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (value / 255 for value in color))
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+        def hexes(text):
+            return [[int(color[i:i + 2], 16) for i in (0, 2, 4)] for color in text]
+
+        text = hexes(re.search(r"--kuytu-text: light-dark\(#(\w{6}), #(\w{6})\)", css).groups())
+        muted = hexes(re.search(r"--kuytu-muted: light-dark\(#(\w{6}), #(\w{6})\)", block).groups())
+        selected = hexes(re.search(r"--tab-selected-textcolor: light-dark\(#(\w{6}), #(\w{6})\)", block).groups())
+        # A tab, a tab under the pointer, the selected tab, the toolbar and the address bar.
+        for layers, color in (((), muted), (("hover",), muted), (("pill",), selected), (("glass-bar",), text), (("glass-bar", "glass-field"), text)):
+            for scheme in (0, 1):
+                for desktop in (0, 255):
+                    below = [desktop] * 3
+                    for red, green, blue, alpha in [layer(name)[scheme] for name in ("glass", *layers)]:
+                        below = [c * alpha / 100 + b * (1 - alpha / 100) for c, b in zip((red, green, blue), below, strict=True)]
+                    low, high = sorted((luminance(below), luminance(color[scheme])))
+                    self.assertGreaterEqual((high + 0.05) / (low + 0.05), 4.5, (layers, scheme, desktop))
 
     def test_strict_policies_only_add_filter_lists(self):
         normal = json.loads(self.read("gecko/distribution/policies.json"))["policies"]

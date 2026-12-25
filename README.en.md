@@ -99,6 +99,12 @@ The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat
 
 ![A local model summarizes the open page](docs/images/kuytu-yapay-zeka.png)
 
+**Pages in your look.** Pages without a dark theme turn dark when the desktop is dark; pictures, videos and maps stay as they are, and a site with its own dark theme shows that one. Switch it off for one site or as a whole; the Strict profile starts without it, because a site can measure it. Right-click a page > Kuytu > Look of this site sets the font, the text size, your own CSS rules and the video speed (0.25x to 4x), and Kuytu remembers them per site. The tab bar and the toolbar are glass and let the desktop show through; Settings > Appearance switches that off. The search box in the settings finds a setting by its Turkish or English name.
+
+![A page without a dark theme of its own, with the look panel](docs/images/kuytu-koyu-sayfa.png)
+
+**Plasma.** One switch in Settings > Desktop lets KRunner find your open tabs and sends a page to a phone that is paired with KDE Connect. It is off by default and needs the package `plasma-browser-integration`. Private, Tor and proxy tabs and the Strict profile never report anything.
+
 **Ask about selected text:** right click > explain, translate or summarize. The menu names the service that gets the text; with the local model it stays on this computer. Text of a tab that uses Tor or a proxy is not sent to an outside service.
 
 **Memory** is off by default. When you turn it on, Kuytu keeps the text of pages that you read for at least 30 seconds, encrypted on this computer, and finds them with questions like “the Docker article I read last week” (Ctrl+Shift+F or `about:kuytu-hafiza`). The search knows Turkish word endings and needs no model. With an embedding model in Ollama it also searches by meaning, and the local model can answer from the pages with its sources. Models run completely on the graphics card or not at all, and not while a game or the battery mode is on. Private, Tor, proxy and temporary tabs, the strict and pentest modes, pages with a password or card field, the local network and the sites on the list (banks, mail, health, messengers) are never kept. Clearing the history clears these pages too.

@@ -1,5 +1,5 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kuytu • Ayarlar</title><link rel="stylesheet" href="styles.css"><script defer src="options.js"></script></head>
-<body class="settings"><header><div><h1 class="brand" data-i18n="pageTitle">Kuytu ayarları</h1><small data-i18n="subtitle">Güç, hareketler, video ve pentest</small></div><button id="lang" class="small">EN</button></header>
+<body class="settings"><header><div><h1 class="brand" data-i18n="pageTitle">Kuytu ayarları</h1><small data-i18n="subtitle">Güç ve pentest</small></div><button id="lang" class="small">EN</button></header>
 <main><section class="card">
 <h2 data-i18n="energyTitle">Otomatik güç tasarrufu</h2>
 <p data-i18n="energyHelp">Kuytu Linux pil/AC durumunu yerel olarak okur. Pildeyken hareket/animasyon yükünü azaltır ve uzun süredir kullanılmayan, sabitlenmemiş ve ses çalmayan sekmeleri uyutur.</p>
@@ -17,67 +17,6 @@
 </label>
 <p id="energy-settings-status" class="status" role="status" aria-live="polite"></p>
 <button id="save-energy" class="primary" type="button" data-i18n="saveEnergy">Güç ayarlarını kaydet</button>
-</section>
-<section class="card">
-<h2 data-i18n="gesturesTitle">Fare hareketleri</h2>
-<p data-i18n="gesturesHelp">Sağ tuşu basılı tutup yön çiz. Sağ/sol rocker hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarda kapalı kalır.</p>
-<label class="switch">
-  <span><b data-i18n="gesturesEnable">Fare ve rocker hareketlerini etkinleştir</b><small data-i18n="gesturesMap">← geri • → ileri • ↑ başa • ↓ sona • ↓→ sekmeyi kapat • ↑→ yeni sekme</small></span>
-  <input id="gestures-enabled" type="checkbox">
-</label>
-<div class="date-grid">
-  <div>
-    <label class="field-label" for="gesture-button" data-i18n="gestureButton">Hareket tuşu</label>
-    <select id="gesture-button">
-      <option value="right" data-i18n="gestureRight">Sağ tuş</option>
-      <option value="middle" data-i18n="gestureMiddle">Orta tuş</option>
-      <option value="left" data-i18n="gestureLeft">Sol tuş</option>
-    </select>
-  </div>
-  <div>
-    <label class="switch">
-      <span><b data-i18n="gestureWheel">Tekerlek hareketleri</b><small data-i18n="gestureWheelHelp">Seçili hareket tuşunu basılı tutarken tekerleği kullan.</small></span>
-      <input id="gesture-wheel" type="checkbox">
-    </label>
-  </div>
-</div>
-<label class="field-label" for="gesture-map" data-i18n="gestureMapLabel">Hareket eşlemeleri • her satıra bir kural</label>
-<textarea id="gesture-map" rows="7" spellcheck="false">L back
-R forward
-U scroll-top
-D scroll-bottom
-UD reload
-DU restore-tab
-DR close-tab
-UR new-tab
-UL previous-tab
-DL next-tab
-LR duplicate-tab</textarea>
-<p id="gesture-settings-status" class="status" role="status" aria-live="polite"></p>
-<button id="save-gestures" class="secondary" type="button" data-i18n="saveGestures">Hareket eşlemelerini kaydet</button>
-</section>
-<section class="card">
-<h2 data-i18n="sponsorTitle">YouTube SponsorBlock</h2>
-<p data-i18n="sponsorHelp">SponsorBlock topluluk segmentlerini otomatik atlar. REiN YT dâhil YouTube videolarında çalışır. Tam video kimliği gönderilmez; yalnızca dört karakterlik SHA-256 öneki sorgulanır. Ağ isteği için isteğe bağlı site etkinliği izni gerekir.</p>
-<label class="switch">
-  <span><b data-i18n="sponsorEnable">SponsorBlock'u etkinleştir</b><small data-i18n="sponsorConsent">Etkinleştirdiğinde SponsorBlock sunucusuna anonimleştirilmiş video hash önekiyle istek gider.</small></span>
-  <input id="sponsor-enabled" type="checkbox">
-</label>
-<div class="category-grid">
-  <label><input type="checkbox" class="sponsor-category" value="sponsor"> <span data-i18n="catSponsor">Sponsor</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="selfpromo"> <span data-i18n="catSelfpromo">Kendi tanıtımı</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="intro"> <span data-i18n="catIntro">Giriş</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="outro"> <span data-i18n="catOutro">Çıkış</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="interaction"> <span data-i18n="catInteraction">Abone ol / etkileşim</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="preview"> <span data-i18n="catPreview">Ön izleme</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="music_offtopic"> <span data-i18n="catMusic">Konu dışı müzik</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="filler"> <span data-i18n="catFiller">Dolgu</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="hook"> <span data-i18n="catHook">Hook</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="poi_highlight"> <span data-i18n="catPoi">Öne çıkan an</span></label>
-  <label><input type="checkbox" class="sponsor-category" value="exclusive_access"> <span data-i18n="catExclusive">Özel erişim tanıtımı</span></label>
-</div>
-<p id="sponsor-settings-status" class="status" role="status" aria-live="polite"></p>
-<button id="save-media-settings" class="primary" type="button" data-i18n="saveMedia">Medya ayarlarını kaydet</button>
 </section>
 <details id="pentest-settings" class="pentest-settings"><summary data-i18n="pentestGroup">Pentest ayarları</summary>
 <section class="card warning"><h2 data-i18n="safety">Yetkilendirme sınırı</h2><p data-i18n="safetyText">Kapsam kaydı teknik bir güvenlik önlemidir; hukuki izin yerine geçmez. Yalnızca sahibi olduğunuz veya açıkça test etme yetkiniz bulunan sistemleri ekleyin.</p></section>

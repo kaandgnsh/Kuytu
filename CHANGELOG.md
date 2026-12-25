@@ -10,6 +10,11 @@
 - Firefox sent the address and the name of each downloaded program to Google, although its check of dangerous sites and files cannot work without a Google key. This check is off, and the Firefox settings no longer claim a protection that is missing.
 
 ### Added
+- Dark pages: a page without a dark theme of its own turns dark when the desktop is dark. Pictures, videos, maps and canvases stay as they are. It can be switched off per site and as a whole, and is off in the Strict profile.
+- Look of this site: font, text size, own CSS rules and video speed (0.25x to 4x), remembered per site. Choices in a private window are never written to the disk.
+- The tab bar and the toolbar are frosted glass: the desktop behind them shows through, blurred by the window manager. One switch in Settings > Appearance turns it off. They stay opaque in private windows, in the Strict profile until it is switched on there, and when the desktop asks for less transparency.
+- KRunner finds the open tabs, and the context menu sends a page or a link to a phone over KDE Connect. One switch in Settings > Desktop, off by default. Private, Tor and proxy tabs and the Strict profile never report anything.
+- Search box in the settings page. It finds a setting by its Turkish or English text.
 - Client jobs are the start of the security panel: one record for client, targets, dates and permission, a folder that reads the result files of eleven tools, one list without duplicates, evidence with `Alt+Shift+K`, a work log, a report for the client in Turkish or English and a follow-up report with the changes. `kuytu is` does the same from the terminal.
 - Install tools: search in the package databases, one command for the selection, and the installation in the terminal of the user. The panel lists all security tools of the computer by category. The old command field gave no answer when only a tool without a package was missing.
 - Link room: opens a suspicious link in a closed browser without a window and reports what happened.
@@ -28,7 +33,6 @@
 - Memory (off by default): Kuytu keeps the text of pages that were really read, encrypted on this computer, and finds them again by words, by meaning or with a question to the local model. Private windows, Tor and proxy tabs, pages with a password or card field, banks, mail and health sites are never kept.
 - Read later with saved copies that open without a connection, and feeds (RSS, Atom) in the same panel.
 - Selected text can be translated, summarised or explained by the chosen AI service or by the local model. From a tab with Tor or a proxy nothing goes to an outside service.
-- The bar with the tabs is frosted glass: the desktop behind it shows through, blurred by the window manager. Settings > Appearance turns it off.
 - Every process of Kuytu has the name "Kuytu" in task managers.
 - Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows, the strict and pentest profile, and the Flatpak.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
@@ -53,6 +57,7 @@
 - `scripts/measure-performance.py` measures the start, the session restore and the memory use.
 
 ### Changed
+- Mouse gestures and SponsorBlock were there twice. Only the add-ons Gesturefy and SponsorBlock are left, because they can do more; Settings > Add-ons opens their settings. A profile that used the own version keeps its gestures and its categories: they move to the add-on. Two own gestures have no command there: the four-pane page and the archive, which stay in the context menu.
 - A site permission counts only in the container where it was given. The permissions from before stay for tabs without a container; inside a container the site asks again.
 - The security panel shows only the tabs that work in the current mode. The Repeater takes headers as lines, and installed tools come before the missing ones.
 - The import finds Firefox profiles in `~/.config/mozilla/firefox` too, and offers the profile in use first.

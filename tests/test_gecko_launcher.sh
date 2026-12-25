@@ -75,6 +75,14 @@ if [[ ! -e /usr/lib/mozilla/native-messaging-hosts/org.kuytu.daemon.json ]]; the
   grep -q '/bin/true' "$manifest"
 fi
 
+# The program of Plasma gets an entry for the Kuytu add-on only where it is installed.
+plasma_manifest="$test_home/.mozilla/native-messaging-hosts/org.kuytu.plasma.json"
+if [[ -x /usr/bin/plasma-browser-integration-host ]]; then
+  python3 -c 'import json, sys; entry = json.load(open(sys.argv[1])); assert entry["allowed_extensions"] == ["kuytu@kuytu.local"], entry' "$plasma_manifest"
+else
+  [[ ! -e "$plasma_manifest" ]]
+fi
+
 run_kuytu --mode strict https://example.org
 strict_profile="$config_home/kuytu/profiles/strict"
 cmp -s "$repo_root/gecko/distribution/policies-strict.json" "$data_home/kuytu/app/distribution/policies.json"

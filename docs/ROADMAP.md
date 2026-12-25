@@ -116,6 +116,12 @@
 - [x] Yeni sekme ESR binary üzerinde yerleşik eklenti olarak denendi.
 - [x] Klasik/görsel yer imi görünümleri.
 - [x] Sekme notları (Firefox'un hazır özelliği, Kuytu'da açık).
+- [x] Koyu teması olmayan sayfaları karartma: renkler CSS kurallarından hesaplanır, sayfaya süzgeç konmaz; site site ve tümden kapatılır, Sıkı profilde kapalıdır.
+- [x] Siteye özel yazı tipi, yazı boyutu, CSS kuralları ve video hızı.
+- [x] Cam üst çubuk; açık gelir, tek anahtarla kapanır. Gizli pencerede ve masaüstü daha az saydamlık isterse opaktır, Sıkı profilde kapalı başlar.
+- [x] KRunner'da sekme arama ve KDE Connect ile sayfa gönderme (`plasma-browser-integration` programıyla, varsayılan kapalı).
+- [x] Ayarlar sayfasında iki dilde arama.
+- [x] Fare hareketleri ve SponsorBlock'un ikinci kopyası kaldırıldı; eski ayarlar eklentilere taşınır.
 
 ### 4. Entegre araçlar
 
@@ -191,6 +197,10 @@
 | Dağıtımın Firefox 162 paketi | 1,4 s | 1,4 s | 427 MB |
 
 Firefox boş profille ölçüldü. Farkın nedeni motor değil, paketle gelen eklentiler: ikisi de boş profille ölçülünce eklentisiz Kuytu 1,3-1,5 saniyede açıldı ve yaklaşık 400 MB kullandı, Firefox 1,3-1,5 saniye ve 430 MB. Belleğin çoğu uBlock Origin'dir (yaklaşık 245 MB; yeni profilde filtre listelerini de hazırladığı için günlük kullanımda farklı olabilir). Bu yüzden saatler süren PGO derlemesi yapılmadı.
+
+**Koyu sayfalar ve cam çubuk (2026-12-25):** ayrı bir KWin oturumunda. Kendi koyu teması olmayan 14 gerçek sayfa karartıldı (Wikipedia, W3C, Debian, kernel.org, SQLite, Hacker News, Sözcü, Hepsiburada, Trendyol ve diğerleri), koyu teması olan beş site kendi temasıyla kaldı; resim, harita ve canvas renkleri değişmedi, açılışta beyaz an görülmedi. Wikipedia'nın uzun bir sayfasında kaydırma sırasında kare süresinin ortancası koyu ve açık hâlde 17 ms. Cam çubuğun yazıları beyaz ve siyah masaüstü önünde en az 4,5:1 (hesapla). Sekme araması (KRunner'ın sorduğu D-Bus arayüzünden) ve sayfayı telefona gönderme gerçek Plasma programıyla denendi; telefonun yerinde uydurma bir KDE Connect servisi vardı. Gizli sekme ikisinde de görünmedi. Bilinen sınırlar: stil dosyasının ayrı bir resim dosyasından aldığı koyu simgeler koyu kalır, saydam canvas grafiklerinin koyu yazısı değişmez.
+
+**Çift eklentiler (2026-12-25, 7 açılışın ortancası, boş profil):** ikisi birden 1,53 s ve 421 MB; yalnız Gesturefy ve SponsorBlock eklentileri 1,55 s ve 422 MB; yalnız Kuytu'nun kendi betikleri 1,44 s ve 367 MB. 20 sekmeyle fark ölçüm oynamasının içinde kaldı (409-429 MB). Eklentiler daha çok şey yaptığı için onlar kaldı.
 
 **Paketler (0.6.0, 2026-12-24):** Arch, deb, AppImage ve Flatpak üretildi. deb, temiz Debian ve Kali konteynerlerinde kuruldu, sayfa açtı ve kalıntısız kaldırıldı; aynı deneme Ubuntu 24.04 ve 22.04'te de geçti. Arch paketi temiz bir Arch konteynerine `pacman -U` ile kuruldu, sayfa açtı ve kalıntısız kaldırıldı. AppImage temiz bir Fedora konteynerinde, Flatpak bu bilgisayarda ayrı bir klasörde internetten sayfa açtı. Bu denemeler ekransız kipte yapıldı; Flatpak ayrıca pencereyle ve aynı profille iki kez açıldı. Penceresiz `--screenshot` komutu aynı profille ikinci kez çalışmaz: uBlock Origin pencere olmadan başlamaz ve istekler onu bekler. Değiştirilmemiş Firefox 162 de uBlock Origin ile aynı davranır.
 

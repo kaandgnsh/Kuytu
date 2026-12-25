@@ -3,6 +3,8 @@
 pref("kuytu.pasteGuard.enabled", true);
 pref("kuytu.addonGuard.enabled", true);
 pref("browser.tabs.notes.enabled", true);
+// Settings > Appearance. userChrome.css reads it; KuytuLook.sys.mjs turns it off for the strict profile.
+pref("kuytu.ui.translucent", true);
 // Settings > Cyber security: toolbar button, menu items and panel of the security tools.
 pref("kuytu.security.enabled", true);
 // Other programs can read window titles. A private window shows no page title.

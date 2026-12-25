@@ -325,6 +325,7 @@
   KuytuWorkspaceGuard.attach(window);
 
   window.addEventListener("load", () => {
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-look.sys.mjs").KuytuLook.watch(window);
     KuytuWorkspaceGuard.attachTabs(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-container-folders.sys.mjs").KuytuContainerFolders.attach(window);
     applyDefaultLayout();
@@ -343,6 +344,9 @@
     nameMode();
     addSecurityPanel().catch(error => console.error("Kuytu: the security panel did not open.", error));
     startGuards().catch(error => console.error("Kuytu: a protection did not start.", error));
+    SessionStore.promiseAllWindowsRestored
+      .then(() => ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-move.sys.mjs").moveOldSettings())
+      .catch(error => console.error("Kuytu: old add-on settings were not moved.", error));
     confirmBuiltinAddons().catch(error => console.error("Kuytu: add-on defaults were not saved.", error));
   }, { once: true });
 }
