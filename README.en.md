@@ -95,6 +95,10 @@ Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary 
 
 Kuytu ships workspaces, per-container proxy or Tor routes, disposable containers, its own settings page, a split view with up to four tabs, sites installed as apps with a window and a menu entry of their own, single-file page saving, the bundled Prism download manager, signed updates with rollback, import from Firefox and Chromium-based browsers, a one-step import from Brave, and a connection panel that routes a tab, a container or all private windows through Tor or a proxy.
 
+**Share a link as a QR code:** the address bar button, the page, link and tab context menus, or the main menu turns a shareable link into a QR code locally on this computer, with the full link to copy directly below it plus buttons to copy or save the image. Nothing leaves the computer, credentials in URLs are stripped, it works in private windows, and Settings > Appearance can turn it off.
+
+![Share a link as a QR code with the copyable address below it](docs/images/kuytu-qr-paylas.png)
+
 The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat and any service you add by address open and signed in at the same time. A model on this computer (Ollama, LM Studio, llama.cpp) chats in the same panel and can read the open page; the models of all these programs are in one list; nothing leaves the computer. The side bar can be on the left or on the right.
 
 ![A local model summarizes the open page](docs/images/kuytu-yapay-zeka.png)

@@ -71,6 +71,7 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Akışlar (RSS ve Atom):** Sayfanın akışı varsa adres çubuğunda simgesi çıkar. Yan panel yenilikleri yalnız metin olarak gösterir; resim ve betik yüklenmez. Saatte bir, profilin olağan bağlantısıyla sorulur; aralığı sen seçersin.
 - **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; “Açık sekmeleri yan yana aç…” açık sekmeleri listeler ve seçtiğin sırayla dizer; aradaki çizgiler fareyle ve klavyeyle taşınır.
 - **Siteyi uygulama olarak kurma:** Adres çubuğundaki düğme, sayfa menüsü veya ana menü açık siteyi uygulama menüsüne ekler. Uygulama kendi penceresinde, kendi simgesiyle açılır; adını ve konteynerini kurarken seçersin, oturumların tarayıcıyla ortaktır. Başka sitelere giden bağlantılar Kuytu penceresinde açılır; site dışına çıkan sayfada adres görünür. Ayarlar > Uygulamalar açar, yeniden adlandırır ve kaldırır. Yalnızca Normal profilde; Flatpak sürümünde yoktur.
+- **QR kodu ile bağlantı paylaşma:** Adres çubuğundaki düğme, sayfa/bağlantı/sekme sağ tık menüleri veya ana menü açık bağlantıyı bu bilgisayarda QR koduna çevirir; altında bağlantının tamamını tek tıkla kopyalama alanı ile resmi kopyalama ve kaydetme düğmeleri bulunur. Hiçbir veri ağa çıkmaz, kullanıcı adı/parola adreslerden temizlenir ve gizli pencerelerde de çalışır. Ayarlar > Görünüm'den kapatılabilir.
 - **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı. Bir sekmeyi yarı yarıya ötekinin üstüne getirip bekletmek ya da sağ tık > “Açık sekmelerden grup oluştur…” grup kurar (aynı komut boş sekme çubuğunun menüsünde ve tüm sekmeler listesinde de var); bir bağlantı veya yer imi “Grupta aç” ile doğrudan gruba gider; etikete çift tıklamak adını ve rengini değiştirir.
 - **Fare hareketleri ve sponsor atlama:** Paketle gelen Gesturefy ve SponsorBlock eklentileriyle çalışır; ayarlarına Ayarlar > Eklentiler'den ulaşırsın.
 - **Yapıştırma koruması:** Bir sayfa panoya zararlı bir komut koymak isterse kopyalama durur ve Kuytu nedenini söyleyip sorar. Elle kopyalama, betikler ve çerçeveler denetlenir; metin bilgisayardan çıkmaz.
@@ -96,6 +97,8 @@ Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapat
 ![Yapıştırma koruması bir komutu durduruyor](docs/images/kuytu-yapistirma-korumasi.png)
 
 ![Bir siteyi uygulama olarak kurma: ad ve konteyner seçimi](docs/images/kuytu-uygulama-kur.png)
+
+![Bağlantıyı QR kodu ve kopyalanabilir adresle paylaşma](docs/images/kuytu-qr-paylas.png)
 
 ### Yerel Siber Güvenlik Araçları
 
