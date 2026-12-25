@@ -26,6 +26,7 @@
 - The bar with the tabs is frosted glass: the desktop behind it shows through, blurred by the window manager. Settings > Appearance turns it off.
 - Every process of Kuytu has the name "Kuytu" in task managers.
 - Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows, the strict and pentest profile, and the Flatpak.
+- Share a link as a QR code from the address bar, page, link and tab context menus, or the main menu, with the full link to copy directly below it and buttons to copy or save the QR image. Generated locally without network requests, strips URL credentials, works in private windows, and can be switched off live in Settings > Appearance (`kuytu.share.enabled`).
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
