@@ -11,6 +11,7 @@
 const lazy = {};
 if (typeof ChromeUtils !== "undefined") {
   ChromeUtils.defineESModuleGetters(lazy, {
+    DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
     LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   });
 }
@@ -18,14 +19,16 @@ if (typeof ChromeUtils !== "undefined") {
 const RANGE_URL = "https://api.pwnedpasswords.com/range/";
 const AUTO_PREF = "kuytu.leakCheck.auto";
 const LAST_PREF = "kuytu.leakCheck.lastTime";
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+const WEEK_IN_SECONDS = 7 * 24 * 60 * 60;
 const NOTIFICATION = "kuytu-leak-check";
 
 /** Returns how often each hash ending of the answer was seen in leaks. */
 export function parseRange(answer) {
   const counts = new Map();
-  for (const line of answer.split("\n")) {
-    const [, suffix, count] = /^([0-9A-F]{35}):(\d+)\s*$/i.exec(line) ?? [];
+  for (const line of answer.trim().split(/\r?\n/)) {
+    const [, suffix, count] = /^([0-9A-F]{35}):(\d+)$/i.exec(line) ?? [];
+    // Anything else, such as the sign-in page of a network, must not look like "no leak".
+    if (!suffix) throw new Error("The leak service sent an unknown answer.");
     // Entries with the count 0 only hide the size of the answer.
     if (Number(count) > 0) counts.set(suffix.toUpperCase(), Number(count));
   }
@@ -62,42 +65,59 @@ function requestRange(prefix, isPrivate) {
 
 const say = (tr, en) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
 
-async function findSaved(isPrivate) {
-  const logins = (await lazy.LoginHelper.getAllUserFacingLogins()).filter(login => login.password);
+/** Checks each password once and marks the leaked ones in the password manager. */
+async function findLeaked(logins, isPrivate, onProgress = () => {}) {
   const leaks = new Map();
-  for (const { password } of logins) {
+  for (const [index, { password }] of logins.entries()) {
     if (!leaks.has(password)) leaks.set(password, await countLeaks(password, prefix => requestRange(prefix, isPrivate)));
+    onProgress(index + 1, logins.length);
   }
   const leaked = logins.filter(login => leaks.get(login.password));
   const known = new Set(await Services.logins.arePotentiallyVulnerablePasswords(leaked));
   for (const login of leaked) await Services.logins.addPotentiallyVulnerablePassword(login);
-  Services.prefs.setStringPref(LAST_PREF, String(Date.now()));
-  return {
-    checked: logins.length,
-    leaked: leaked.map(login => ({
-      guid: login.guid,
-      site: login.displayOrigin,
-      count: leaks.get(login.password),
-      isNew: !known.has(login.guid),
-    })),
-  };
+  return leaked.map(login => ({
+    guid: login.guid,
+    site: login.displayOrigin,
+    count: leaks.get(login.password),
+    isNew: !known.has(login.guid),
+  }));
 }
 
-async function checkQuietly() {
+const savedLogins = async () => (await lazy.LoginHelper.getAllUserFacingLogins()).filter(login => login.password);
+
+async function findSaved(isPrivate, onProgress) {
+  const logins = await savedLogins();
+  const leaked = await findLeaked(logins, isPrivate, onProgress);
+  Services.prefs.setStringPref(LAST_PREF, String(Date.now()));
+  return { checked: logins.length, leaked };
+}
+
+/** Checks without a click: all passwords, or only those with the given ids. */
+async function checkQuietly(guids = null) {
   // The question for the primary password must not come out of nowhere.
   if (!Services.prefs.getBoolPref(AUTO_PREF, false) || !Services.logins.isLoggedIn) return;
-  const sites = new Set((await findSaved(false)).leaked.filter(login => login.isNew).map(login => login.site));
+  const leaked = guids
+    ? await findLeaked((await savedLogins()).filter(login => guids.has(login.guid)), false)
+    : (await findSaved(false)).leaked;
+  const sites = new Set(leaked.filter(login => login.isNew).map(login => login.site));
   const win = Services.wm.getMostRecentWindow("navigator:browser");
   if (!sites.size || !win) return;
-  const box = win.gNotificationBox;
   const names = [...sites].slice(0, 3).join(", ") + (sites.size > 3 ? "…" : "");
-  await box.appendNotification(NOTIFICATION, {
-    label: say(`Kayıtlı parolalarından bazıları bilinen sızıntılarda geçiyor: ${names}`, `Some of your saved passwords appear in known leaks: ${names}`),
-    priority: box.PRIORITY_WARNING_HIGH,
+  await win.gNotificationBox.appendNotification(NOTIFICATION, {
+    label: say(`Bu sitelerde kayıtlı parolan bilinen sızıntılarda geçiyor: ${names}`, `Your saved password for these sites appears in known leaks: ${names}`),
+    priority: win.gNotificationBox.PRIORITY_WARNING_HIGH,
   }, [{
     label: say("Parolaları aç", "Open passwords"),
     callback: () => { lazy.LoginHelper.openPasswordManager(win, { entryPoint: "Preferences" }); },
   }]);
+}
+
+/** Returns the id of a login whose password is new, or null: a login changes with every use. */
+function changedLogin(subject, change) {
+  if (change === "addLogin") return subject.QueryInterface(Ci.nsILoginMetaInfo).guid;
+  if (change !== "modifyLogin") return null;
+  const [before, after] = [0, 1].map(index => subject.QueryInterface(Ci.nsIArray).queryElementAt(index, Ci.nsILoginMetaInfo));
+  return before.timePasswordChanged === after.timePasswordChanged ? null : after.guid;
 }
 
 export const KuytuLeakCheck = {
@@ -107,23 +127,29 @@ export const KuytuLeakCheck = {
   start() {
     if (this.started) return;
     this.started = true;
-    const { setTimeout, clearTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
-    let timer = null;
-    const plan = delay => {
-      clearTimeout(timer);
-      timer = setTimeout(() => checkQuietly().catch(error => console.error("Kuytu: the leak check failed.", error)), delay);
-    };
-    const isDue = () => Date.now() - Number(Services.prefs.getStringPref(LAST_PREF, "0")) > WEEK;
-    if (isDue()) plan(3 * 60 * 1000);
-    // shortcut: a new password checks all of them; check it alone if someone keeps thousands.
-    Services.obs.addObserver((_subject, _topic, change) => {
-      if (["addLogin", "modifyLogin"].includes(change)) plan(10 * 1000);
+    const report = error => console.error("Kuytu: the leak check failed.", error);
+    Cc["@mozilla.org/updates/timer-manager;1"].getService(Ci.nsIUpdateTimerManager)
+      .registerTimer("kuytu-leak-check", () => { checkQuietly().catch(report); }, WEEK_IN_SECONDS, true);
+
+    const changed = new Set();
+    const checkChanged = new lazy.DeferredTask(async () => {
+      const guids = new Set(changed);
+      changed.clear();
+      await checkQuietly(guids).catch(report);
+    }, 5000);
+    Services.obs.addObserver((subject, _topic, change) => {
+      const guid = changedLogin(subject, change);
+      if (guid) changed.add(guid);
+      if (changed.size) checkChanged.arm();
+      // Imported passwords do not come one by one.
+      if (change === "importLogins") checkQuietly().catch(report);
     }, "passwordmgr-storage-changed");
   },
 
   countLeaks: (password, isPrivate) => countLeaks(password, prefix => requestRange(prefix, isPrivate)),
   findSaved,
 
+  /** Time of the last complete check, or 0. */
   lastTime: () => Number(Services.prefs.getStringPref(LAST_PREF, "0")),
 
   open(win, guid) {

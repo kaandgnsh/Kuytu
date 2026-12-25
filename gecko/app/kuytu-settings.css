@@ -38,7 +38,7 @@ p { margin: 0 0 12px; color: var(--muted); }
 
 .group { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: clip; }
 .row { display: flex; align-items: center; gap: 16px; min-height: 52px; margin: 0; padding: 10px 16px; }
-.row + .row, #held:not(:empty) > li + li { border-top: 1px solid var(--border); }
+.row + .row, #held > li + li, #leaks > li { border-top: 1px solid var(--border); }
 label.row:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
 .row > :first-child { flex: 1; min-width: 0; }
 .row b, dt { font-weight: 500; }
@@ -48,7 +48,7 @@ dd { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
 .empty { margin: 0; padding: 14px 16px; }
 .group + p { margin: 8px 0 0; }
 
-button, select, input[type="search"] {
+button, select, input:is([type="search"], [type="password"]) {
   min-height: 32px; margin: 0; padding: 4px 14px; border: 1px solid var(--border); border-radius: 8px;
   background: var(--surface-2); color: var(--text); font: inherit;
 }
@@ -70,9 +70,9 @@ input[role="switch"]::before {
 input[role="switch"]:checked { border-color: AccentColor; background: AccentColor; }
 input[role="switch"]:checked::before { translate: 16px; background: AccentColorText; }
 
-#held { margin: 0; padding: 0; list-style: none; }
-#held > li { display: flex; align-items: center; gap: 8px; padding: 10px 16px; }
-#held p { flex: 1; min-width: 0; margin: 0; color: var(--text); overflow-wrap: anywhere; }
+:is(#held, #leaks) { margin: 0; padding: 0; list-style: none; }
+:is(#held, #leaks) > li { display: flex; align-items: center; gap: 8px; padding: 10px 16px; }
+#held p, #leaks p { flex: 1; min-width: 0; margin: 0; color: var(--text); overflow-wrap: anywhere; }
 
 #filter { width: 100%; margin-bottom: 8px; background: var(--surface); }
 #filter::placeholder { color: var(--muted); opacity: 1; }

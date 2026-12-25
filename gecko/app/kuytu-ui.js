@@ -264,6 +264,9 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-paste-guard.sys.mjs").KuytuPasteGuard.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-download-guard.sys.mjs").KuytuDownloadGuard.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-ai.sys.mjs").KuytuAI.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-lookalike.sys.mjs").KuytuLookalike.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-phishing-list.sys.mjs").KuytuPhishingList.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-leak-check.sys.mjs").KuytuLeakCheck.start();
     await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
   };
 
@@ -299,6 +302,7 @@
   window.addEventListener("load", () => {
     applyDefaultLayout();
     addPrivateWindowKey();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-panic.sys.mjs").KuytuPanic.addKey(window);
     countGroupTabs();
     addGroupEditing();
     renewPreparedPage();
