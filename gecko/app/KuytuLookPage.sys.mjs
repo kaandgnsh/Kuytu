@@ -172,6 +172,7 @@ function follow(window) {
       this.attributes = newSheet();
       this.seen = new Set();
       this.rules = [];
+      this.pictures = [];
       this.inlineCount = 0;
       ours.add(this.inline).add(this.attributes);
       this.added = [node];
@@ -247,6 +248,7 @@ function follow(window) {
       if (next.length !== adopted.length || next.some((sheet, i) => sheet !== adopted[i])) this.node.adoptedStyleSheets = next;
     }
 
+    /* Each selector names a tag outside :where(). Without one, the engine computes the style of the whole page again. */
     addOnce(sheet, selector, body) {
       const text = body && `${selector}{${body}}`;
       if (!text || this.seen.has(text)) return;
@@ -264,13 +266,18 @@ function follow(window) {
         if (start.nodeType === 1) this.updateElement(start);
         for (const element of start.querySelectorAll("[style], [bgcolor], font[color], body[text], svg, img")) this.updateElement(element);
       }
+      // Reading pictures takes time, so a few of them per frame.
+      for (const end = ChromeUtils.now() + 5; this.pictures.length && ChromeUtils.now() < end;) checkPicture(this, this.pictures.shift());
+      if (this.pictures.length) schedule();
       // A new rule makes the next measurement of an element slow, so all rules come last.
       for (const [sheet, text] of this.rules.splice(0)) sheet.insertRule(text, sheet.cssRules.length);
     }
 
     updateElement(element) {
+      const tag = window.CSS.escape(element.localName);
       const style = element.getAttribute("style");
-      if (style && COLORFUL.test(style) && !this.seen.has(style)) {
+      const key = `${tag} ${style}`;
+      if (style && COLORFUL.test(style) && !this.seen.has(key)) {
         if (this.inlineCount > MAX_INLINE) {
           // An animation writes a new value in each frame; only what is in use counts.
           this.inline.replaceSync("");
@@ -278,18 +285,18 @@ function follow(window) {
           this.inlineCount = 0;
           this.added.push(this.node);
         }
-        this.seen.add(style);
+        this.seen.add(key);
         this.inlineCount += 1;
         // Weaker than each !important of the page, stronger than all other rules, like a style attribute.
-        this.addOnce(this.inline, `:where([style=${quote(style)}])`, darkDeclarations(readStyle(element.style), element.localName, true));
+        this.addOnce(this.inline, `${tag}:where([style=${quote(style)}])`, darkDeclarations(readStyle(element.style), element.localName, true));
       }
-      for (const [name, property, tag] of [["bgcolor", "background-color", ""], ["color", "color", "font"], ["text", "color", "body"]]) {
-        const value = (!tag || element.localName === tag) && element.getAttribute(name);
+      for (const [name, property, only] of [["bgcolor", "background-color", tag], ["color", "color", "font"], ["text", "color", "body"]]) {
+        const value = tag === only && element.getAttribute(name);
         const color = value && parse(/^[\da-f]{6}$/i.test(value) ? `#${value}` : value.toLowerCase());
-        if (color) this.addOnce(this.attributes, `:where(${tag}[${name}=${quote(value)}])`, colors.longhand(property, `rgba(${color.join(", ")})`));
+        if (color) this.addOnce(this.attributes, `${tag}:where([${name}=${quote(value)}])`, colors.longhand(property, `rgba(${color.join(", ")})`));
       }
       if (element.localName === "svg") this.updateDrawing(element);
-      else if (element.localName === "img") checkPicture(this, element);
+      else if (element.localName === "img") this.pictures.push(element);
     }
 
     /* A small drawing is an icon with the color of the text. A large one is a picture. */
@@ -299,13 +306,13 @@ function follow(window) {
       const [, , width, height] = (box ?? "").split(/[\s,]+/).map(Number);
       const size = svg.getBoundingClientRect();
       if (!(size.width ? size.height <= 64 && size.width <= 320 : height <= 64 && width <= 320)) return;
-      const selector = box ? `svg[viewBox=${quote(box)}]` : svg.hasAttribute("width") ? `svg[width=${quote(svg.getAttribute("width"))}]` : "";
-      if (!selector) return;
-      this.addOnce(this.attributes, `:where(${selector})`, `fill:${colors.shade("text", "#000")}`);
+      const mark = box ? `[viewBox=${quote(box)}]` : svg.hasAttribute("width") ? `[width=${quote(svg.getAttribute("width"))}]` : "";
+      if (!mark) return;
+      this.addOnce(this.attributes, `svg:where(${mark})`, `fill:${colors.shade("text", "#000")}`);
       for (const part of [svg, ...svg.querySelectorAll("[fill], [stroke]")]) {
         for (const name of ["fill", "stroke"]) {
           const value = part.getAttribute(name);
-          if (value && parse(value.toLowerCase())) this.addOnce(this.attributes, `:where(${selector}[${name}=${quote(value)}], ${selector} [${name}=${quote(value)}])`, `${name}:${colors.shade("text", value.toLowerCase())}`);
+          if (value && parse(value.toLowerCase())) this.addOnce(this.attributes, `${window.CSS.escape(part.localName)}:where(svg${mark}, svg${mark} *):where([${name}=${quote(value)}])`, `${name}:${colors.shade("text", value.toLowerCase())}`);
         }
       }
     }
@@ -317,11 +324,11 @@ function follow(window) {
     const { width, height } = image;
     if (!image.complete || !image.naturalWidth || !width || height > 120 || width > 400 || width * height < 120
       || image.src.length > 4000 || /\.jpe?g($|\?)/i.test(image.src) || pictureChecks > 80) return;
-    const selector = `:where(img[src=${quote(image.getAttribute("src") ?? "")}])`;
+    const selector = `img:where([src=${quote(image.getAttribute("src") ?? "")}])`;
     if (root.seen.has(selector)) return;
     root.seen.add(selector);
     pictureChecks += 1;
-    const SIZE = 24;
+    const SIZE = 48;
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = SIZE;
     const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -335,6 +342,7 @@ function follow(window) {
     let clear = 0;
     let solid = 0;
     let dark = 0;
+    let black = 0;
     // A drawing has a few flat colors. A photo with round corners has many and must stay as it is.
     const tones = new Set();
     for (let i = 0; i < data.length; i += 4) {
@@ -342,10 +350,12 @@ function follow(window) {
       else if (data[i + 3] > 120) {
         solid += 1;
         tones.add((data[i] >> 5 << 6) | (data[i + 1] >> 5 << 3) | (data[i + 2] >> 5));
-        if (lightness([data[i], data[i + 1], data[i + 2]]) < 0.48) dark += 1;
+        const light = (0.2126 * data[i] ** 2 + 0.7152 * data[i + 1] ** 2 + 0.0722 * data[i + 2] ** 2) / 65025;
+        if (light < 0.125) dark += 1;
+        if (light < 0.05) black += 1;
       }
     }
-    if (clear > SIZE * SIZE * 0.15 && solid && dark / solid > 0.6 && tones.size <= 16) root.addOnce(root.attributes, selector, "filter:invert(1) hue-rotate(180deg)");
+    if (clear > SIZE * SIZE * 0.15 && (dark > solid * 0.6 || black > solid * 0.3) && tones.size <= 16) root.addOnce(root.attributes, selector, "filter:invert(1) hue-rotate(180deg)");
   }
 
   /* ---- When to work ---- */
@@ -393,12 +403,16 @@ function follow(window) {
     }
   }
 
-  /* A measurement before all style sheets are there would draw the page without them. */
+  /* A measurement before all style sheets are there would draw the page without them.
+   * Some links wait for a script or for another medium, and a blocked one never comes. */
+  const failed = new WeakSet();
   const sheetsMissing = () => document.readyState !== "complete"
-    && [...document.querySelectorAll('link[rel~="stylesheet" i]')].some((link) => !link.sheet && !link.disabled);
+    && [...document.querySelectorAll('link[rel~="stylesheet" i][href]')].some((link) => !link.sheet && !link.disabled
+      && !failed.has(link) && (!link.media || window.matchMedia(link.media).matches));
 
   function decide() {
-    if (!document.body) return;
+    // A timer can end after the user has left the page.
+    if (!document.body || !window.windowGlobalChild?.isCurrentGlobal) return;
     decided = true;
     const own = isDarkPage();
     if (own === ownTheme) return;
@@ -567,6 +581,12 @@ function follow(window) {
     if (!running || ownTheme) return;
     if (target.localName === "img") roots.get(document)?.added.push(target);
     if (/^(img|link|style)$/.test(target.localName)) schedule();
+  }, true);
+
+  document.addEventListener("error", ({ target }) => {
+    if (target.localName !== "link") return;
+    failed.add(target);
+    schedule();
   }, true);
 
   if (settings.site.font || settings.site.css) applyOwnSheet();
