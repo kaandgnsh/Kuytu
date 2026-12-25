@@ -30,7 +30,9 @@
   const search = () => {
     const query = fold(box.value).split(/\s+/).filter(Boolean);
     for (const unit of units) {
-      const hidden = !query.every(word => unit.words.includes(word));
+      // Other scripts also write into the rows, for example the state of a setting.
+      const now = `${unit.words} ${fold(unit.node.textContent)}`;
+      const hidden = !query.every(word => now.includes(word));
       hide(unit.node, hidden);
       if (unit.title) hide(unit.title, hidden);
     }

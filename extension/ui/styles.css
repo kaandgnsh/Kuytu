@@ -128,9 +128,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
 .quick-actions button{font-size:12px;min-height:36px}
 .quick-tools{margin-top:10px}
-.category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
-.category-grid label{display:flex;align-items:center;gap:7px;margin:0;padding:7px;border:1px solid var(--border);border-radius:7px;background:var(--bg);font-size:12px}
-.category-grid input{flex:none}
 
 /* Security Tools catalogue rows */
 .tool-entry{display:flex;align-items:center;gap:9px;margin:0;padding:6px 0}.tool-entry+.tool-entry{border-top:1px solid var(--border)}.tool-entry .entry-title{min-width:82px}.tool-entry .entry-meta{flex:1;margin:0}.tool-entry input{accent-color:var(--accent)}
@@ -173,6 +170,7 @@ body.popup>header,body.settings>header{display:flex;align-items:center;justify-c
 .stepper button{width:32px;padding:0;font-size:16px}
 .stepper output{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
 .plain{margin:0;padding:0;border:0;min-width:0}
+.plain>:is(label:not(.switch),details,button){display:block;margin-top:12px}
 .connection-links{display:grid;grid-auto-flow:column}
 .segmented{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 fieldset{margin:14px 0 0;padding:0;border:0}legend{padding:0;font-weight:650}

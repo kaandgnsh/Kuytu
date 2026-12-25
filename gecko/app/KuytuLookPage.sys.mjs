@@ -334,15 +334,17 @@ function follow(window) {
     let clear = 0;
     let solid = 0;
     let dark = 0;
+    // A drawing has a few flat colors. A photo with round corners has many and must stay as it is.
+    const tones = new Set();
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] < 40) clear += 1;
       else if (data[i + 3] > 120) {
         solid += 1;
-        const [l, a, b] = toOklab([data[i], data[i + 1], data[i + 2]]);
-        if (l < 0.45 && Math.hypot(a, b) < 0.06) dark += 1;
+        tones.add((data[i] >> 5 << 6) | (data[i + 1] >> 5 << 3) | (data[i + 2] >> 5));
+        if (lightness([data[i], data[i + 1], data[i + 2]]) < 0.48) dark += 1;
       }
     }
-    if (clear > SIZE * SIZE * 0.15 && solid && dark / solid > 0.75) root.addOnce(root.attributes, selector, "filter:invert(1) hue-rotate(180deg)");
+    if (clear > SIZE * SIZE * 0.15 && solid && dark / solid > 0.6 && tones.size <= 16) root.addOnce(root.attributes, selector, "filter:invert(1) hue-rotate(180deg)");
   }
 
   /* ---- When to work ---- */
@@ -391,6 +393,10 @@ function follow(window) {
     }
   }
 
+  /* A measurement before all style sheets are there would draw the page without them. */
+  const sheetsMissing = () => document.readyState !== "complete"
+    && [...document.querySelectorAll('link[rel~="stylesheet" i]')].some((link) => !link.sheet && !link.disabled);
+
   function decide() {
     if (!document.body) return;
     decided = true;
@@ -412,9 +418,7 @@ function follow(window) {
     planned = 0;
     if (!running) return;
     if (ownTheme) return;
-    // A measurement before all style sheets are there would draw the page without them.
-    waiting = document.readyState !== "complete"
-      && [...document.querySelectorAll('link[rel~="stylesheet" i]')].some((link) => !link.sheet && !link.disabled);
+    waiting = sheetsMissing();
     if (!roots.has(document)) roots.set(document, new Root(document));
     for (const [node, root] of roots) {
       if (node !== document && !node.host.isConnected) {
@@ -550,7 +554,7 @@ function follow(window) {
   window.addEventListener("pageshow", (event) => event.persisted && update());
   document.addEventListener("DOMContentLoaded", () => {
     watchTheme();
-    if (running && isPage) decide();
+    if (running && isPage && !sheetsMissing()) decide();
   });
   window.addEventListener("load", () => {
     if (!running) return;

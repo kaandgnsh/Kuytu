@@ -400,69 +400,6 @@ async function openSplitWorkspace(sourceTab) {
   return createRoutedTab(sourceTab, workspaceUrl);
 }
 
-async function handleGestureAction(action, sender) {
-  const tab = sender && sender.tab;
-  const allowed = new Set([
-    'back', 'forward', 'reload', 'restore-tab', 'close-tab',
-    'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab',
-    'zoom-in', 'zoom-out', 'zoom-reset', 'toggle-pin', 'mute-tab',
-    'unmute-tab', 'close-other-tabs', 'split-workspace', 'open-archive'
-  ]);
-  if (!allowed.has(action) || !tab || !Number.isInteger(tab.id)) {
-    return { ok: false, error: 'Invalid gesture action or source tab' };
-  }
-  try {
-    if (action === 'back' || action === 'forward') {
-      await browser.tabs.executeScript(tab.id, {
-        code: action === 'back' ? 'history.back();' : 'history.forward();'
-      });
-    } else if (action === 'reload') {
-      await browser.tabs.reload(tab.id);
-    } else if (action === 'close-tab') {
-      await browser.tabs.remove(tab.id);
-    } else if (action === 'new-tab') {
-      await createRoutedTab(tab, 'about:blank');
-    } else if (action === 'duplicate-tab') {
-      await createRoutedTab(tab, tab.url);
-    } else if (action === 'restore-tab') {
-      const entries = await browser.sessions.getRecentlyClosed({ maxResults: 1 });
-      if (entries.length) {
-        const entry = entries[0];
-        await browser.sessions.restore(entry.tab ? entry.tab.sessionId : entry.window.sessionId);
-      }
-    } else if (action === 'next-tab' || action === 'previous-tab') {
-      const tabs = (await browser.tabs.query({ windowId: tab.windowId })).sort((a, b) => a.index - b.index);
-      const index = tabs.findIndex((item) => item.id === tab.id);
-      if (index >= 0 && tabs.length > 1) {
-        const step = action === 'next-tab' ? 1 : -1;
-        const target = tabs[(index + step + tabs.length) % tabs.length];
-        await browser.tabs.update(target.id, { active: true });
-      }
-    } else if (action === 'zoom-in' || action === 'zoom-out' || action === 'zoom-reset') {
-      const currentZoom = await browser.tabs.getZoom(tab.id);
-      const nextZoom = action === 'zoom-reset'
-        ? 1
-        : Math.max(0.3, Math.min(5, currentZoom + (action === 'zoom-in' ? 0.1 : -0.1)));
-      await browser.tabs.setZoom(tab.id, Number(nextZoom.toFixed(2)));
-    } else if (action === 'toggle-pin') {
-      await browser.tabs.update(tab.id, { pinned: !tab.pinned });
-    } else if (action === 'mute-tab' || action === 'unmute-tab') {
-      await browser.tabs.update(tab.id, { muted: action === 'mute-tab' });
-    } else if (action === 'close-other-tabs') {
-      const others = (await browser.tabs.query({ windowId: tab.windowId }))
-        .filter((item) => item.id !== tab.id && !item.pinned);
-      if (others.length) await browser.tabs.remove(others.map((item) => item.id));
-    } else if (action === 'split-workspace') {
-      await openSplitWorkspace(tab);
-    } else if (action === 'open-archive') {
-      await openArchivePage('versions', tab.url, tab);
-    }
-    return { ok: true, action };
-  } catch (error) {
-    return { ok: false, error: String(error && error.message ? error.message : error) };
-  }
-}
-
 const archivePromptTargets = new Map();
 const archivePromptCooldown = new Map();
 const ARCHIVE_PROMPT_COOLDOWN_MS = 30000;
@@ -814,10 +751,6 @@ browser.alarms.onAlarm.addListener((alarm) => {
 browser.permissions.onRemoved.addListener((removed) => {
   const removedCollections = removed && Array.isArray(removed.data_collection)
     ? removed.data_collection : [];
-  if (removedCollections.includes('websiteActivity')) {
-    // SponsorBlock is opt-in and must stop querying as soon as its activity consent is revoked.
-    void browser.storage.local.set({ kuytu_sponsorblock_enabled: false }).catch(() => {});
-  }
   const revoked = removedCollections.includes('websiteActivity') || removedCollections.includes('websiteContent');
   if (revoked && nativePort) {
     // Stop collecting immediately when the user revokes the optional consent.
@@ -960,8 +893,6 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         }
         return { ok: true };
       });
-    case 'kuytu_gesture_action':
-      return handleGestureAction(msg.action, sender);
     case 'kuytu_open_split_workspace':
       return browser.tabs.get(Number(msg.tabId)).then((tab) => openSplitWorkspace(tab))
         .then((tab) => ({ ok: true, tabId: tab.id }))

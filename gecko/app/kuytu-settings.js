@@ -286,6 +286,19 @@ async function bindPlasma() {
   }
 }
 
+async function bindAddons() {
+  const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+  const { GESTURES, SPONSORBLOCK } = ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-move.sys.mjs");
+  for (const [button, id, page] of [["gestures", GESTURES, "gesturefy"], ["sponsorblock", SPONSORBLOCK, "sponsorblock"]]) {
+    const addon = await AddonManager.getAddonByID(id);
+    byId(button).textContent = addon ? text("Ayarları", "Settings") : text("Eklentiyi kur", "Get the add-on");
+    byId(button).addEventListener("click", () => {
+      if (addon && !addon.isActive) browserWindow().BrowserAddonUI.openAddonsMgr(`addons://detail/${encodeURIComponent(id)}`);
+      else browserWindow().openTrustedLinkIn(addon?.optionsURL ?? `https://addons.mozilla.org/firefox/addon/${page}/`, "tab");
+    });
+  }
+}
+
 function bindActions() {
   const openTab = (url, triggeringPrincipal) =>
     browserWindow().switchToTabHavingURI(url, true, { ignoreFragment: "whenComparing", triggeringPrincipal });
@@ -337,6 +350,7 @@ bindConnection();
 bindDownloads();
 bindModes();
 bindPlasma();
+bindAddons();
 bindActions();
 document.addEventListener("scroll", markSection, { passive: true });
 window.addEventListener("hashchange", markSection);

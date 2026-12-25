@@ -32,6 +32,7 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-dark-colors.sys.mjs"): ROOT / "gecko" / "app" / "KuytuDarkColors.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-look-page.sys.mjs"): ROOT / "gecko" / "app" / "KuytuLookPage.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-look.sys.mjs"): ROOT / "gecko" / "app" / "KuytuLook.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-addon-move.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAddonMove.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-ai.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAI.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-ai.html"): ROOT / "gecko" / "app" / "kuytu-ai.html",
     pathlib.Path("browser/base/content/kuytu-ai.css"): ROOT / "gecko" / "app" / "kuytu-ai.css",
