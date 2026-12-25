@@ -238,6 +238,8 @@ function bindActions() {
     browserWindow().switchToTabHavingURI(url, true, { ignoreFragment: "whenComparing", triggeringPrincipal });
   byId("all-settings").addEventListener("click", () =>
     openTab("about:preferences", Services.scriptSecurityManager.getSystemPrincipal()));
+  byId("open-reading").addEventListener("click", () =>
+    openTab("about:kuytu-hafiza", Services.scriptSecurityManager.getSystemPrincipal()));
   const kuytu = WebExtensionPolicy.getByID("kuytu@kuytu.local")?.extension;
   const blocker = WebExtensionPolicy.getByID("uBlock0@raymondhill.net")?.extension;
   for (const [id, page, extension] of [
