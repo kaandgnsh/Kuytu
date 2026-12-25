@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Adds to kuytu-settings.css, which holds the colors and the controls. */
-body { display: grid; place-content: center; min-height: 100vh; }
+body { display: grid; grid-template-columns: auto; place-content: center; min-height: 100vh; }
 main { width: min(560px, 100vw - 48px); }
 h1 { padding: 0; margin-bottom: 8px; }
 p { font-size: 15px; }

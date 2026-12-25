@@ -24,9 +24,9 @@ const like = query.get("like");
 const { site, label } = KuytuLookalike.siteOf(Services.io.newURI(url).asciiHost);
 const shown = label + site.slice(site.indexOf("."));
 
-byId("reason").textContent = like
-  ? text(`${shown} adı ${like} adına çok benziyor, ama bu ikisi aynı site değil.`, `The name ${shown} looks very much like ${like}, but they are not the same site.`)
-  : text("Sitenin adında iki farklı alfabenin birbirine benzeyen harfleri karışık kullanılmış.", "The name of the site mixes look-alike letters of two alphabets.");
+if (!like) byId("reason").textContent = text("Sitenin adında iki farklı alfabenin birbirine benzeyen harfleri karışık kullanılmış.", "The name of the site mixes look-alike letters of two alphabets.");
+else if (site !== shown) byId("reason").textContent = text(`Bu adreste ${like} adındaki harflere benzeyen başka harfler var. İkisi aynı site değil.`, `This address uses other letters that look like those of ${like}. They are not the same site.`);
+else byId("reason").textContent = text(`${shown} adı ${like} adına çok benziyor, ama bu ikisi aynı site değil.`, `The name ${shown} looks very much like ${like}, but they are not the same site.`);
 
 // The letters that a reader would not notice stand out.
 byId("site").append(...[...shown].map(char => {
