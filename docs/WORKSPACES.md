@@ -12,7 +12,7 @@
 
 ## Konteyner ve bağlantı
 
-Bir alan bir konteyner taşıyabilir. O alandayken açılan yeni sekmeler (Ctrl+T, adres çubuğundan yeni sekmede açma, yer imi, başka bir programdan gelen bağlantı) o konteynerde açılır. Konteynerli bir sekmenin açtığı bağlantı kendi sekmesinin konteynerinde kalır.
+Bir alan bir konteyner taşıyabilir. O alandayken açılan yeni sekmeler (Ctrl+T, adres çubuğundan yeni sekmede açma, yer imi, başka bir programdan gelen bağlantı) o konteynerde açılır. Konteynerli bir sekmenin açtığı bağlantı kendi sekmesinin konteynerinde kalır. Kuytu kapalıyken başka bir programdan tıklanan bağlantı, tarayıcıyı “Genel” alanda, konteynersiz açar; site kuralı varsa sayfa yine kendi konteynerine gider.
 
 Bağlantı (doğrudan, Tor ya da vekil sunucu) alana değil konteynere aittir: o konteynerin bütün sekmeleri, hangi alanda olurlarsa olsunlar, aynı yolu kullanır. Yol çalışmıyorsa sayfa açılmaz; doğrudan bağlantıya geçilmez. Bir alanın kullandığı konteyner silinemez. Konteyner başka bir yoldan silinirse alan konteynersiz kalır ve Kuytu bunu bildirir.
 

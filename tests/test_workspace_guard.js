@@ -49,7 +49,8 @@ const settle = () => new Promise(resolve => { setImmediate(resolve); });
     prefs: { getStringPref: () => pref, setStringPref: (_name, value) => { pref = value; } },
     wm: { getEnumerator: () => windows },
   };
-  const { KuytuWorkspaceGuard, containerFor, isLocked, summary } = await import("data:text/javascript," + encodeURIComponent(source));
+  globalThis.Ci = { nsIArray: class {}, nsIPropertyBag2: class { hasKey(name) { return name === "fromExternal"; } } };
+  const { KuytuWorkspaceGuard, clearState, containerFor, isLocked, summary } = await import("data:text/javascript," + encodeURIComponent(source));
 
   assert.deepEqual(summary({ a: { cookieStoreId: "firefox-container-12", lock }, b: { cookieStoreId: "firefox-default" } }),
     { a: { container: 12, lock: true }, b: { container: 0, lock: false } });
@@ -101,6 +102,11 @@ const settle = () => new Promise(resolve => { setImmediate(resolve); });
   assert.deepEqual([first.selected, first.extData[WINDOW_KEY], first.tabs.map(tab => !!tab.hidden)], [3, '"main"', [false, true, false, false]]);
   assert.deepEqual([second.selected, second.tabs.length, second.tabs[0].hidden, second.tabs[1].entries[0].url], [2, 2, true, "about:newtab"]);
   assert.deepEqual([third.selected, third.extData[WINDOW_KEY], third.tabs.map(tab => !!tab.hidden)], [1, '"bank"', [false, true]]);
+
+  // A link that starts the browser opens without a container, so not in a workspace that has one.
+  const link = { windows: [{ selected: 1, extData: { [WINDOW_KEY]: '"bank"' }, tabs: [{ extData: { [TAB_KEY]: '"bank"' } }, { hidden: true }] }] };
+  clearState(link, () => false, id => id === "bank");
+  assert.deepEqual([link.windows[0].selected, link.windows[0].extData[WINDOW_KEY], link.windows[0].tabs.map(tab => tab.hidden)], [2, '"main"', [true, false]]);
 
   assert.deepEqual(tabs.map(isLocked), [false, true, false, false]);
   listeners.SSWindowRestored();

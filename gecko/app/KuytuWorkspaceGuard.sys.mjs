@@ -52,18 +52,24 @@ export function isLocked(tab) {
   return !tab.pinned && isLockedId(parse(SessionStore.getCustomTabValue(tab, TAB_KEY)));
 }
 
-/** Change the stored session so that no locked tab is in front when it comes back. */
-export function clearState(state, isLockedWorkspace) {
+/* A link from another program that started the browser. Its page opens in the first tab, which has
+ * no container. */
+const startedWithLink = ([address, options] = []) => address instanceof Ci.nsIArray
+  || (options instanceof Ci.nsIPropertyBag2 && options.hasKey("fromExternal"));
+
+/** Change the stored session so that no locked tab is in front when it comes back, and no
+ * workspace that `mustLeave` names. */
+export function clearState(state, isLockedWorkspace, mustLeave = isLockedWorkspace) {
   for (const win of state.windows) {
     const workspaceOf = tab => parse(tab.extData?.[TAB_KEY]) ?? GENERAL;
     const locked = win.tabs.filter(tab => !tab.pinned && isLockedWorkspace(workspaceOf(tab)));
     for (const tab of locked) tab.hidden = true;
     const active = parse(win.extData?.[WINDOW_KEY]) ?? GENERAL;
-    if (!isLockedWorkspace(active) && !locked.includes(win.tabs[(win.selected || 1) - 1])) continue;
-    const shown = isLockedWorkspace(active) ? GENERAL : active;
+    if (!mustLeave(active) && !locked.includes(win.tabs[(win.selected || 1) - 1])) continue;
+    const shown = mustLeave(active) ? GENERAL : active;
     win.extData = { ...win.extData, [WINDOW_KEY]: JSON.stringify(shown) };
-    const own = win.tabs.filter(tab => !tab.pinned && workspaceOf(tab) === shown);
-    for (const tab of own) tab.hidden = false;
+    for (const tab of win.tabs) tab.hidden = !tab.pinned && workspaceOf(tab) !== shown;
+    const own = win.tabs.filter(tab => !tab.pinned && !tab.hidden);
     let next = own.toSorted((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
     if (!next) {
       next = {
@@ -139,12 +145,14 @@ function apply(window) {
 
 export const KuytuWorkspaceGuard = {
   /** Runs once, before the first window gets its tabs. */
-  start() {
+  start(window) {
     if (this.started) return;
     this.started = true;
     options = parse(Services.prefs.getStringPref(PREF, "{}")) ?? {};
+    const hasLink = startedWithLink(window.arguments);
+    const mustLeave = id => isLockedId(id) || (hasLink && !!options[id]?.container);
     SessionStartup.onceInitialized.then(() => {
-      if (SessionStartup.state?.windows) clearState(SessionStartup.state, isLockedId);
+      if (SessionStartup.state?.windows) clearState(SessionStartup.state, isLockedId, mustLeave);
     }).catch(console.error);
     ExtensionStorageIDB.addOnChangedListener(ADDON, changes => {
       if (changes[OPTIONS_KEY]) {
@@ -159,7 +167,7 @@ export const KuytuWorkspaceGuard = {
 
   /** Call this while the window loads: a tab must not start before the guard listens. */
   attach(window) {
-    this.start();
+    this.start(window);
     const turnAway = ({ target }) => {
       if (!isLocked(target)) return;
       if (target.selected) leave(window, target);
