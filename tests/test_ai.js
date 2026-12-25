@@ -13,13 +13,13 @@ const panel = fs.readFileSync(path.join(__dirname, "../gecko/app/kuytu-ai.js"), 
   const alerts = [];
   const sent = [];
   Object.assign(globalThis, {
-    fakeGenAI: { handleAskChat: async (...what) => { sent.push(what); }, chatProviders: new Map([
+    fakeGenAI: { handleAskChat: async (...what) => { sent.push(what); }, buildAskChatMenu: async (menu, { showItem }) => showItem(menu, true), chatProviders: new Map([
       ["https://claude.ai/new", { name: "Anthropic Claude", iconUrl: "a.svg" }],
       ["http://localhost:8080", { name: "localhost", hidden: true }],
     ]) },
     Services: {
       locale: { appLocaleAsBCP47: "tr" },
-      prefs: { getStringPref: (name, value) => prefs[name] ?? value, setStringPref: (name, value) => { prefs[name] = value; },
+      prefs: { getStringPref: (name, value) => prefs[name] ?? value, getBoolPref: (name, value) => prefs[name] ?? value, setStringPref: (name, value) => { prefs[name] = value; },
         getDefaultBranch: branch => ({ setStringPref: (name, value) => { defaults[branch + name] = value; } }) },
       prompt: { alert: (_window, _title, message) => { alerts.push(message); } },
     },
@@ -37,6 +37,15 @@ const panel = fs.readFileSync(path.join(__dirname, "../gecko/app/kuytu-ai.js"), 
   KuytuAI.start();
   const names = () => KuytuAI.services.map(([, { name, own }]) => (own ? `${name}*` : name));
   assert.deepEqual(names(), ["Anthropic Claude", "Yerel model"]);
+
+  // The switch for the menu counts also when a service is chosen.
+  const shown = async on => {
+    prefs["browser.ml.chat.menu"] = on;
+    let result;
+    await fakeGenAI.buildAskChatMenu("menu", { showItem: (_menu, show) => { result = show; } });
+    return result;
+  };
+  assert.deepEqual([await shown(false), await shown(true)], [false, true]);
   const added = KuytuAI.add("www.a.example");
   KuytuAI.add("https://www.a.example/");
   assert.deepEqual([names(), prefs["kuytu.ai.sites"]], [["Anthropic Claude", "Yerel model", "a.example*"], '["https://www.a.example/"]']);

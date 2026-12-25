@@ -7,12 +7,12 @@
  * are in gecko/branding/pref/kuytu.js; they are the values of the normal mode. */
 
 import { ExtensionParent } from "resource://gre/modules/ExtensionParent.sys.mjs";
+import { KuytuCookieBanners } from "chrome://browser/content/kuytu-cookie-banners.sys.mjs";
 import { KuytuFilterLists } from "chrome://browser/content/kuytu-filter-lists.sys.mjs";
 import { RoutingSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  CookieBannerParent: "resource://gre/actors/CookieBannerParent.sys.mjs",
   KuytuApps: "chrome://browser/content/kuytu-apps.sys.mjs",
   KuytuMemory: "chrome://browser/content/kuytu-memory.sys.mjs",
   KuytuWorkspaceGuard: "chrome://browser/content/kuytu-workspace-guard.sys.mjs",
@@ -445,22 +445,6 @@ async function linkPanel(oldProfile) {
   });
 }
 
-/** The engine chooses "reject" only on a banner that it can see. The cookie lists hide the banner
- * first, so while they are on it must not look at that: the site gets its answer in both cases. */
-function rejectHiddenBanners() {
-  const { lists } = FEATURES.find(({ id }) => id === "cookie-notices");
-  const { prototype } = lazy.CookieBannerParent;
-  const { receiveMessage } = prototype;
-  prototype.receiveMessage = async function (message) {
-    const answer = await receiveMessage.call(this, message);
-    if (answer?.rules?.length) {
-      const selected = await KuytuFilterLists.selected();
-      if (lists.some(list => selected?.has(list))) for (const rule of answer.rules) rule.skipPresenceVisibilityCheck = true;
-    }
-    return answer;
-  };
-}
-
 export const KuytuFeatures = {
   /** Runs once, before the first page loads. Features that this profile has not met get their state
    *  in its mode: all of them in a new profile, and later the ones that an update brings. */
@@ -481,7 +465,7 @@ export const KuytuFeatures = {
     this.set(Object.fromEntries(fresh.map(({ id }) => [id, preset[id]]))).catch(console.error);
     prefs.setStringPref(KNOWN_PREF, JSON.stringify(FEATURES.map(({ id }) => id)));
     KuytuFilterLists.start();
-    rejectHiddenBanners();
+    KuytuCookieBanners.start(FEATURES.find(({ id }) => id === "cookie-notices").lists);
     linkPanel(oldProfile).catch(console.error);
   },
 

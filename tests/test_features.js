@@ -14,16 +14,10 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
   const prefs = fakePrefs(profile.user);
   const watchers = [];
   const world = { locked: false, memory: [], memoryError: null };
-  class CookieBannerParent {
-    async receiveMessage({ name }) { return name === "GetClickRules" ? { rules: [{ target: "#no", skipPresenceVisibilityCheck: false }] } : undefined; }
-  }
-  world.bannerRule = async () => (await new CookieBannerParent().receiveMessage({ name: "GetClickRules" })).rules[0].skipPresenceVisibilityCheck;
-  world.otherMessage = () => new CookieBannerParent().receiveMessage({ name: "Detected" });
   Object.assign(globalThis, {
     Services: { prefs, env: { get: name => (name === "KUYTU_MODE" ? mode : "") } },
     WebExtensionPolicy: { getByID: () => ({ extension: {} }) },
     ChromeUtils: { defineESModuleGetters: lazy => Object.assign(lazy, {
-      CookieBannerParent,
       KuytuApps: { obstacle: apps },
       KuytuMemory: { settings: { usable: mode !== "private" }, enable: async on => {
         if (world.memoryError) throw world.memoryError;
@@ -34,6 +28,7 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
   });
   const module = await loadModule("KuytuFeatures.sys.mjs", {
     "ExtensionParent.sys.mjs": { ExtensionParent: { apiManager: { on() {}, off() {} } } },
+    "kuytu-cookie-banners.sys.mjs": { KuytuCookieBanners: { start: lists => { world.bannerLists = lists; } } },
     "kuytu-filter-lists.sys.mjs": { KuytuFilterLists: {
       start() {}, running: blocker, watch: () => () => {},
       selected: async () => (blocker ? new Set(profile.lists) : null),
@@ -81,6 +76,8 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
   // Everything that the parallel work brought has a switch of its own.
   for (const id of ["list-phishing", "lookalike", "leak-check", "panic-key", "memory", "read-later", "feeds", "ask-selection",
     "site-containers", "workspace-locks", "tor-bridges", "site-apps", "cookie-banners"]) assert.ok(FEATURES.some(feature => feature.id === id), id);
+
+  assert.deepEqual(world.bannerLists, ["fanboy-cookiemonster", "ublock-cookies-easylist"]);
 
   // A new normal profile holds no value of its own except lists and the note of what it knows.
   assert.deepEqual(Object.keys(fresh.user), ["kuytu.features.known"]);
@@ -133,12 +130,6 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
       assert.equal(here.current(await here.states()), to, `${from} to ${to}`);
     }
   }
-
-  // A banner that the cookie lists hide is still rejected. Without the lists only a visible one is.
-  run = await start({});
-  assert.deepEqual([await run.world.bannerRule(), await run.world.otherMessage()], [true, undefined]);
-  await run.features.set({ "cookie-notices": "off" });
-  assert.equal(await run.world.bannerRule(), false);
 
   // The languages of the user survive the English switch.
   const languages = { user: { "intl.accept_languages": "de, en" } };

@@ -310,6 +310,7 @@
     KuytuWorkspaceGuard.attachTabs(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-container-folders.sys.mjs").KuytuContainerFolders.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-cleaner.sys.mjs").KuytuCookieCleaner.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-banners.sys.mjs").KuytuCookieBanners.attach(window);
     applyDefaultLayout();
     addPrivateWindowKey();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-panic.sys.mjs").KuytuPanic.addKey(window);

@@ -48,11 +48,9 @@ pref("ui.context_menus.after_mouseup", true);
 // Alt key of the Prism add-on ("let the browser download this") had no effect.
 pref("browser.altClickSave", true);
 
-// Reject cookie banners where a site offers that choice; do nothing otherwise. The panel behind the
-// shield shows it and turns it off for one site.
+// Reject cookie banners where a site offers that choice; do nothing otherwise.
 pref("cookiebanners.service.mode", 1);
 pref("cookiebanners.service.mode.privateBrowsing", 1);
-pref("cookiebanners.ui.desktop.enabled", true);
 pref("privacy.trackingprotection.enabled", true);
 pref("privacy.fingerprintingProtection", true);
 pref("privacy.globalprivacycontrol.enabled", true);
