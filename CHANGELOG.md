@@ -10,6 +10,12 @@
 - Firefox sent the address and the name of each downloaded program to Google, although its check of dangerous sites and files cannot work without a Google key. This check is off, and the Firefox settings no longer claim a protection that is missing.
 
 ### Added
+- Status page (`about:kuytu-durum`): tries each part of Kuytu when it opens, names the repair, and has a leak test for normal, private and Tor tabs.
+- Encrypted backup in one file, also with container download folders, reading list, feeds, site apps, looks of sites, the connection of normal windows, the Tor choice of a tab and Tor bridges, and a restore that shows its changes first, never deletes and adds nothing twice. The text of the memory, client jobs and the tabs of locked workspaces stay out.
+- Sync over a folder of the user, encrypted, one file for each computer. Off by default. It works without trusting clocks and keeps both sides of a conflict.
+- Notice of a new Firefox ESR: a user timer looks once a day, and the status page can turn it off. `scripts/update-engine.py` brings the engine to a new point release and restores everything when a patch, the build or a check fails.
+- Keyboard navigation with link hints and scroll keys. Off by default, with a list of sites to leave out.
+- Search inside common sites from the address bar: type the name and press Tab.
 - Dark pages: a page without a dark theme of its own turns dark when the desktop is dark. Pictures, videos, maps and canvases stay as they are. It can be switched off per site and as a whole, and is off in the Strict profile.
 - Look of this site: font, text size, own CSS rules and video speed (0.25x to 4x), remembered per site. Choices in a private window are never written to the disk.
 - The tab bar and the toolbar are frosted glass: the desktop behind them shows through, blurred by the window manager. One switch in Settings > Appearance turns it off. They stay opaque in private windows, in the Strict profile until it is switched on there, and when the desktop asks for less transparency.

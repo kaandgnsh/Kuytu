@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* Registers about:kuytu, the settings page of Kuytu, and the toolbar button of the security
- * panel. Reads and writes the settings that the new tab and Prism add-ons keep in their own
- * storage. */
+/* Registers the pages of Kuytu (about:kuytu, about:kuytu-durum, about:kuytu-yedek) and the
+ * toolbar button of the security panel. Reads and writes the settings that the new tab and Prism
+ * add-ons keep in their own storage. */
 
 import { CustomizableUI } from "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs";
 import { ExtensionStorageIDB } from "resource://gre/modules/ExtensionStorageIDB.sys.mjs";
@@ -42,6 +42,8 @@ export function registerAboutPage(name, id, page) {
   );
 }
 registerAboutPage("kuytu", "{8d5f0f2c-6a1b-4a53-9f0e-2b7a4c1d9e36}", "chrome://browser/content/kuytu-settings.html");
+registerAboutPage("kuytu-durum", "{3c1e6b1a-0d5e-4c0b-8a43-5e0f7d2b9a11}", "chrome://browser/content/kuytu-status.html");
+registerAboutPage("kuytu-yedek", "{b7a90f54-2f0c-4f1d-9c36-71c8e5d4a022}", "chrome://browser/content/kuytu-backup.html");
 
 const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
 CustomizableUI.createWidget({

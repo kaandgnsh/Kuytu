@@ -93,6 +93,20 @@ export const KuytuLook = {
     update();
   },
 
+  /** The saved settings of all sites for the backup, or null where nothing is saved. */
+  pack() {
+    return strict ? null : structuredClone(saved());
+  },
+
+  /** Take the settings of one site from a backup. */
+  restore(host, values) {
+    const site = Object.fromEntries(Object.entries(values).filter(([key, value]) => VALID[key]?.(value)));
+    if (strict || !Object.keys(site).length) return;
+    saved()[host] = site;
+    file.saveSoon();
+    update();
+  },
+
   /** How many sites have settings of their own. */
   get count() {
     return Object.keys(saved()).length + Object.keys(temporary).length;

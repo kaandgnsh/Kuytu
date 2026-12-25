@@ -223,7 +223,7 @@ export const KuytuApps = {
     if (browser.currentURI.prePath !== url.prePath) {
       throw new Error(text("Sayfa bu arada değişti. Yeniden dene.", "The page changed in the meantime. Try again."));
     }
-    const { taskbarTab: app, created } = await lazy.TaskbarTabs.findOrCreateTaskbarTab(url, userContextId, {
+    return this.create(url, userContextId, {
       browser,
       createdForUrl: url,
       manifest: {
@@ -234,6 +234,11 @@ export const KuytuApps = {
         icons: manifest?.icons?.map(icon => ({ ...icon, sizes: icon.sizes?.join(" "), purpose: icon.purpose?.join(" ") })),
       },
     });
+  },
+
+  /** Register an app and wait for its menu entry. */
+  async create(url, userContextId, details) {
+    const { taskbarTab: app, created } = await lazy.TaskbarTabs.findOrCreateTaskbarTab(url, userContextId, details);
     if (created) {
       await this.pinned;
       if (!app.shortcutRelativePath) {
@@ -242,6 +247,28 @@ export const KuytuApps = {
       }
     }
     return app;
+  },
+
+  /** All apps with their icons, for the backup. */
+  async pack() {
+    if (this.obstacle) return [];
+    return Promise.all((await getList()).toJSON().taskbarTabs.map(async ({ id, name, startUrl, scopes, userContextId }) => ({
+      name, startUrl, scope: new URL(scopes[0]?.prefix ?? "/", startUrl).href, userContextId,
+      icon: await IOUtils.read(iconPath({ id })).then(bytes => bytes.toBase64(), () => null),
+    })));
+  },
+
+  /** Install an app of a backup again. The icon comes from the file, so nothing is loaded. */
+  async unpack({ name, startUrl, scope, icon }, userContextId) {
+    const url = Services.io.newURI(startUrl);
+    if (!url.schemeIs("https")) throw new Error("Only a page with encryption can be an app.");
+    return this.create(url, userContextId, {
+      createdForUrl: url,
+      manifest: {
+        name: cleanName(name) || url.asciiHost, start_url: startUrl, scope,
+        icons: icon ? [{ src: `data:image/png;base64,${icon}`, sizes: "256x256", type: "image/png" }] : [],
+      },
+    });
   },
 
   /** The app of the page in the selected tab, whether it can become one, and the tab. */

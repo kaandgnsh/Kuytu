@@ -40,6 +40,10 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 ![Ayarlar sayfası](docs/images/kuytu-ayarlar.png)
 
+![Durum sayfası](docs/images/kuytu-durum.png)
+
+![Yedek ve eşitleme](docs/images/kuytu-yedek.png)
+
 ![Koyu teması olmayan bir sayfa ve bu sitenin görünümü paneli](docs/images/kuytu-koyu-sayfa.png)
 
 ![Gizli pencerede Tor bağlantısı](docs/images/kuytu-gizli-baglanti.png)
@@ -64,6 +68,11 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner. Sayfaya sağ tık > “Bu siteyi hep şurada aç” ile site her zaman kendi konteynerinde açılır. Her konteynerin kendi indirme klasörü (Ayarlar > İndirmeler) ve kendi site izinleri vardır.
 - **Bağlantı:** Araç çubuğundaki düğme (gizli pencerede “Tor kapalı” / “Tor açık” yazar) Tor'a veya kendi proxy'ne bağlar, bağlantıyı keser, durumu ve isteğe bağlı olarak çıkış adresini gösterir. Gizli pencerelerin ve normal pencerelerin bağlantısı ayrıdır; bir sekme veya konteyner de Tor kullanabilir. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve bağlantı kesilince durdurur. Bağlantı koparsa sayfa açılmaz, doğrudan bağlantıya geçilmez. İstersen gizli pencereler hep Tor ile açılır. Tor'u engelleyen ağlarda Snowflake, obfs4 veya kendi köprü satırların kullanılır (Ayarlar > Bağlantı > Tor köprüleri); `lyrebird` ya da `snowflake-client` paketi kurulu değilse Kuytu adını söyler.
 - **Ayarlar:** Ana menü > Ayarlar veya Ctrl+, görünümü, ana ekranı, korumaları, site izinlerini, bağlantıyı, kipleri ve veri aktarımını tek sayfada toplar. Üstteki arama kutusu ayarları Türkçe ve İngilizce adıyla bulur.
+- **Durum sayfası:** Ana menü > Kuytu durumu; Tor, vekil sunucu, uBlock Origin, Prism, yerel modeller, korumalar, parolalar, DRM ve motorun o an çalışıp çalışmadığını dener, düzeltmenin yolunu yanında gösterir. Sızıntı testi bir normal, bir gizli ve bir Tor sekmesinin ağda hangi adresle, hangi DNS'le ve WebRTC'de neyle göründüğünü karşılaştırır; hangi hizmetlere soracağını önce söyler.
+- **Şifreli yedek:** Ayarlar, çalışma alanları, konteynerler, yer imleri, ana ekran, açık sekmeler, okuma listesi, akışlar ve site uygulamaları parolanla şifrelenmiş tek dosyada (AES-256-GCM, PBKDF2). Kayıtlı parolalar yalnızca onaylarsan eklenir. Okuma hafızasının metni ve müşteri işleri dosyaya girmez; hafızayı yeni bilgisayarda yeniden açarsın. Kilitli bir çalışma alanının sekmeleri de girmez. Geri yüklemeden önce neyin ekleneceğini ve değişeceğini görürsün; hiçbir şey silinmez ve ikinci kez eklenmez.
+- **Kendi klasörünle eşitleme:** Syncthing, USB bellek ya da ağ klasörü üzerinden, hesap ve sunucu olmadan. Yer imleri, çalışma alanları, konteynerler ve ayarlar şifreli dosyalarla eşitlenir; parola, çerez ve geçmiş asla. İki bilgisayarda birden değişen şey kaybolmaz.
+- **Klavyeyle gezinme:** Kapalı gelir. `f` bağlantılarda harf gösterir, `F` yeni sekmede açar, `j k d u gg G` kaydırır. İstemediğin siteleri yazabilirsin.
+- **Site içinde arama:** Adres çubuğuna YouTube, GitHub ya da Vikipedi gibi bir site adı yaz, Tab'a bas ve orada ara.
 - **Yapay zekâ paneli:** Claude, ChatGPT, Copilot, Gemini, Le Chat ve adresini yazdığın her servis yan panelde aynı anda açık ve oturumlu kalır; simgeye basmak aralarında geçer. Bu bilgisayardaki model (Ollama, LM Studio, llama.cpp) de aynı panelde sohbet eder ve açık sayfayı okur; hepsinin modelleri tek listededir; hiçbir şey internete gitmez.
 - **Seçili metni sor:** Metni seç, sağ tıkla: açıkla, çevir ya da özetle. Menü, metni hangi servisin alacağını adıyla yazar; yerel model seçiliyse metin bu bilgisayarda kalır. Tor ya da vekil sunucu kullanan bir sekmenin metni dış servise gönderilmez.
 - **Hafıza:** Kapalı gelir. Açınca Kuytu, en az 30 saniye okuduğun sayfaların metnini bu bilgisayarda şifreli saklar ve “geçen hafta okuduğum Docker yazısı” gibi sorularla bulur (Ctrl+Shift+F ya da `about:kuytu-hafiza`). Arama Türkçe ekleri tanır ve model istemez; Ollama'da bir gömme modeli varsa anlamına göre de arar, yerel model bulunan sayfalardan kaynaklarıyla yanıt verir. Modeller yalnız tamamen ekran kartında çalışır; oyun ya da pil kipi açıkken yüklenmez. Gizli, Tor, vekil sunucu ve geçici sekmeler, sıkı ve pentest kipleri, parola ya da kart alanı olan sayfalar, yerel ağ ve listedeki siteler (banka, posta, sağlık, mesajlaşma) hiç saklanmaz. Geçmişi silmek o sayfaları hafızadan da siler.
@@ -87,9 +96,9 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Sağ tık menüleri:** Kısa ve sıralı; seyrek kullanılanlar “Diğer” altında durur, Mozilla hizmetleri yer almaz, eklentilerin girişleri kalır. Ayarlar > Görünüm > “Kuytu sağ tık menüleri” kapatılınca Firefox'un tam menüleri hemen geri gelir. Kuytu'nun ekledikleri: grupta aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
 - **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı profil HTTPS-Only kullanır ve uBlock Origin'de daha çok filtre listesi açar.
 - **Gizlilik:** Mozilla telemetrisi, deneyleri, çökme bildirimi ve güncelleyicisi yoktur. Çerez bildirimleri, site izin veriyorsa reddedilir.
-- **Veri aktarımı:** Ayarlar > Veri aktarımı; Firefox ve Chromium tabanlı tarayıcılardan yer imi, geçmiş, çerez, parola ve açık sekmeler. “Brave'den her şeyi aktar” hepsini, sekme grupları ve form kayıtlarıyla birlikte tek adımda alır. Kartlar (güvenlik kodu hariç), site yakınlaştırmaları ve indirme listesi de gelir. Firefox parolaları doğrudan profilden okunur; ana parola varsa sorulur.
+- **Veri aktarımı:** Ayarlar > Verilerin; Firefox ve Chromium tabanlı tarayıcılardan yer imi, geçmiş, çerez, parola ve açık sekmeler. “Brave'den her şeyi aktar” hepsini, sekme grupları ve form kayıtlarıyla birlikte tek adımda alır. Kartlar (güvenlik kodu hariç), site yakınlaştırmaları ve indirme listesi de gelir. Firefox parolaları doğrudan profilden okunur; ana parola varsa sorulur.
 - **İndirmeler:** Prism indirme yöneticisi paketle gelir. Prism çalışmazsa indirme tarayıcıda kalır; Tor, vekil sunucu ve konteyner sekmelerindeki indirmeler ise gerçek IP adresin görünmesin diye her zaman tarayıcıda kalır. Prism'in süren indirmeleri tarayıcının indirme panelinde görünür; oradan duraklatılır, sürdürülür ve iptal edilir. Bunun için Prism'de Ayarlar > MCP & CLI iznini bir kez aç.
-- **Güncellemeler:** İmzalı; davranışı seçilebilir ve geri alınabilir. Ayrıntı: [Güncelleme ve Paketler](docs/UPDATES.md).
+- **Güncellemeler:** İmzalı; davranışı seçilebilir ve geri alınabilir. Kuytu, motoru için yeni bir Firefox ESR çıkınca haber verir; `python3 scripts/update-engine.py` kaynağı indirir, yamaları dener, derler, denetler ve kurar. Ayrıntı: [Güncelleme ve Paketler](docs/UPDATES.md).
 - İlk kurulumda AMO üzerinden kurulacak eklentiler: **uBlock Origin**, **SponsorBlock**, **Gesturefy**, **Web Archives**, **Rein: Remove YouTube Suggestions**, **Prism Download Manager**.
 
 Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapatabilir veya kaldırabilirsin. İmza denetimi açık kalır. İlk açılışta internet bağlantısı gerekir. Kuytu bu eklentilerin geliştiricisi değildir.
@@ -150,7 +159,7 @@ Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshar
 - Yapıştırma koruması bilinen saldırı kalıplarını tanır, her zararlı komutu yakalayamaz. Eklenti bekçisi, sahibi ve yetkileri aynı kalan bir kod değişikliğini göremez. Benzer ad uyarısı az yanlış uyarı verecek biçimde ayarlıdır, her taklidi tanımaz.
 - Hafıza, sayfa sana görünürken okuduğu metni saklar; sonradan açılan bir giriş penceresini önceden bilemez. Oturum açıkken anahtarlığa erişebilen başka bir program hafızayı da açabilir. “Sonra oku” yazıları ve akışlar yer imleri gibi şifresiz durur.
 - Tor, IP adresini gizler; tarayıcının parmak izini Tor Browser kadar eşitlemez. Daha güçlü koruma için Sıkı profili kullan.
-- DRM kapalı gelir; korumalı bir video açınca Kuytu sorar. Kapsamlı gizlilik sızıntısı testi ve bağımsız güvenlik denetimi yoktur.
+- DRM kapalı gelir; korumalı bir video açınca Kuytu sorar. Sızıntı testi yalnızca adresi, DNS'i ve WebRTC'yi denetler. Bağımsız güvenlik denetimi yoktur.
 
 Aşağıdaki eski Qt prototipinin özellik listesi Gecko sürümünün özelliği olarak değerlendirilmemelidir.
 

@@ -3,6 +3,9 @@
 pref("kuytu.pasteGuard.enabled", true);
 pref("kuytu.addonGuard.enabled", true);
 pref("browser.tabs.notes.enabled", true);
+pref("kuytu.keys.enabled", false);
+pref("kuytu.siteSearch.enabled", true);
+pref("kuytu.sync.enabled", false);
 // Settings > Appearance. userChrome.css reads it; KuytuLook.sys.mjs turns it off for the strict profile.
 pref("kuytu.ui.translucent", true);
 // Settings > Cyber security: toolbar button, menu items and panel of the security tools.

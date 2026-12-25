@@ -16,6 +16,18 @@ Davranış `off` değilse Kuytu açılırken günde en fazla bir kez GitHub yay�
 
 Sistem paketleri (Arch, AppImage, Flatpak) bu güncelleyiciyi içermez; kendi paket yöneticileriyle güncellenir.
 
+## Motorun güncellenmesi
+
+Kullanıcı kurulumu bir systemd kullanıcı zamanlayıcısı (`kuytu-upstream.timer`) ekler. Günde bir kez `product-details.mozilla.org/1.0/firefox_versions.json` indirilir ve `gecko/UPSTREAM.lock` ile karşılaştırılır; başka bilgi gönderilmez. Yeni bir Firefox ESR varsa masaüstü bildirimi ve tarayıcıda bir çubuk çıkar, durum sayfası (`about:kuytu-durum`) güvenlik duyurularına bağlantı verir. Günlük denetim aynı sayfadan kapanır; kaldırma betiği zamanlayıcıyı da siler.
+
+```bash
+python3 scripts/check-upstream.py             # şimdi bak (çıkış kodu 3: yeni sürüm var)
+python3 scripts/update-engine.py --dry-run    # kaynağı indir, yamaları dene, hiçbir dosyayı değiştirme
+python3 scripts/update-engine.py              # hepsini yap
+```
+
+`update-engine.py` yalnızca aynı ana sürümün nokta güncellemelerini kurar. Sırası: etiketli kaynağı indirir; `gecko/patches` yamalarını dosyalara dokunmadan yeni sürümde dener ve uymayan yamanın adını yazıp durur; kilidi ve belgelerdeki sürümü yükseltir; yaklaşık yüzdeyi göstererek derler; testleri çalıştırır; Kuytu kapalıysa kurar. Derleme ya da bir denetim başarısız olursa kaynak ağacı ve depo eski hâline döner. Derleme kaydı `build-reports/engine-update.log` dosyasındadır. Depodaki sürüm değişikliğini kendin gözden geçirip kaydedersin.
+
 ## Yeni sürüm hazırlama
 
 1. `gecko/VERSION` numarasını artır ve `bash scripts/gecko-build.sh` ile derleyip kur.

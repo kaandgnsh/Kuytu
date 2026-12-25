@@ -1,0 +1,8 @@
+[Unit]
+Description=Look for a new Firefox ESR for the engine of Kuytu
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env python3 "@SCRIPT@" --daily
+# 3: there is a new version. That is an answer, not a failure.
+SuccessExitStatus=3

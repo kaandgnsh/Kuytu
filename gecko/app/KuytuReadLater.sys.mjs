@@ -105,6 +105,21 @@ export const KuytuReadLater = {
     return IOUtils.readJSON(this.articlePath(item.id)).catch(() => null);
   },
 
+  /** The list with its saved articles, for the backup. */
+  pack() {
+    return Promise.all(this.items.map(async ({ url, title, added, read }) => ({ url, title, added, read, article: await this.articleOf(url) })));
+  },
+
+  /** Add pages of a backup. What is in the list stays as it is. */
+  async unpack(saved) {
+    for (const { url, title, added, read, article } of saved) {
+      const address = cleanAddress(url);
+      if (address && !this.find(address)) Object.assign(await this.add({ url: address, title, article }), { added, read });
+    }
+    this.file.data.items = this.items.toSorted((a, b) => b.added - a.added);
+    this.changed();
+  },
+
   async remove(id) {
     this.file.data.items = this.items.filter(item => item.id !== id);
     this.changed();

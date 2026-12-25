@@ -129,6 +129,11 @@ Settings > Protections controls these features:
 
 - **Clipboard check.** A page that puts a harmful command on the clipboard is stopped, and Kuytu asks you. The text never leaves the computer.
 - **Add-on update check.** An update waits when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.
+- **Status page.** Main menu > Kuytu status tries Tor, proxy, uBlock Origin, Prism, local models, protections, passwords, DRM and the engine at that moment and offers the repair. Its leak test compares what the network sees of a normal, a private and a Tor tab, and names the services that it asks before it starts.
+- **Encrypted backup.** One file with settings, workspaces, containers, bookmarks, open tabs, reading list, feeds and site apps, saved passwords only on request. The text of the memory, client jobs and the tabs of locked workspaces stay out. A restore shows first what it adds and changes, and never deletes.
+- **Sync over your own folder.** Syncthing, a USB stick or a network folder, without an account or a server. Never passwords, cookies or history.
+- **Keyboard navigation** (off by default) and **search inside a site** from the address bar with Tab.
+- **Engine updates.** Kuytu tells about a new Firefox ESR. `python3 scripts/update-engine.py` fetches it, tries the patches, builds, checks and installs it.
 - **Dangerous sites.** Kuytu adds a list of known phishing sites to uBlock Origin once; if you turn it off, it stays off. The Google check of Firefox needs a key, so it is off here and sends nothing about your downloads.
 - **Look-alike names.** Kuytu asks before it loads a page whose name imitates a well-known site or one that you visit often (`paypa1.com`, letters of another alphabet, `turkiye.gov.tr.example.com`). The names are compared on this computer. It is tuned for few false alarms and does not know every fake.
 - **Leaked passwords.** Compares one password, or all saved ones, with Have I Been Pwned. Only the first five characters of the SHA-1 hash are sent, over the connection of the window. The weekly check is off until you turn it on.

@@ -20,6 +20,11 @@ host="$HOME/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"
 if grep -qF "$data_home/kuytu/runtime/" "$host" 2>/dev/null; then rm -f -- "$host"; fi
 prism_host="$HOME/.mozilla/native-messaging-hosts/dev.prism.host.json"
 if grep -qF "$data_home/kuytu/runtime/" "$prism_host" 2>/dev/null; then rm -f -- "$prism_host"; fi
+units="${XDG_CONFIG_HOME:-${HOME}/.config}/systemd/user"
+if [[ "$HOME" == "$(getent passwd "$(id -u)" | cut -d: -f6)" ]] && command -v systemctl >/dev/null 2>&1; then
+  systemctl --user disable --now kuytu-upstream.timer 2>/dev/null || true
+fi
+rm -f -- "$units/kuytu-upstream.service" "$units/kuytu-upstream.timer"
 # Each start of another Kuytu install writes this file again.
 rm -f -- "$HOME/.mozilla/native-messaging-hosts/org.kuytu.plasma.json"
 for item in runtime app previous next outgoing unpack download .lock; do

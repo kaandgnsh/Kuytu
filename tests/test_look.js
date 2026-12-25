@@ -58,10 +58,17 @@ const tab = (host, isPrivate = false) => ({ isPrivate, currentURI: { host, schem
   KuytuLook.change(tab('a.example'), { size: 1, dark: null });
   assert.deepEqual(file.data.sites, {}, 'a site without a choice leaves no record');
 
+  KuytuLook.restore('c.example', { size: 1.5, speed: 9, more: 1 });
+  KuytuLook.restore('d.example', { css: ' ' });
+  assert.deepEqual(KuytuLook.pack(), { 'c.example': { size: 1.5 } }, 'a backup brings only valid values');
+  assert.deepEqual(shared.value.sites, KuytuLook.pack(), 'and they count at once');
+
   const strict = await load('strict');
   assert.equal(strict.KuytuLook.mode, 'off', 'dark pages change what a page can measure');
   assert.equal(strict.prefs['kuytu.ui.translucent'], false);
   strict.KuytuLook.change(tab('a.example'), { speed: 2 });
+  strict.KuytuLook.restore('c.example', { speed: 2 });
+  assert.equal(strict.KuytuLook.pack(), null, 'the strict profile keeps no list of sites');
   assert.equal(strict.file.saves, 0);
   assert.equal(strict.shared.value.accent, null);
   assert.deepEqual(strict.shared.value.sites, { 'a.example': { speed: 2 } });

@@ -231,6 +231,9 @@ let started = false;
 
 export const KuytuPasteGuard = {
   pref: ENABLED_PREF,
+  get running() {
+    return started;
+  },
   start() {
     if (started) return;
     started = true;

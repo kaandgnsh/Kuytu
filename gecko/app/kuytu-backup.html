@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; object-src 'none'">
+  <meta name="viewport" content="width=device-width">
+  <title>Yedek ve eşitleme</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-page.css">
+  <script src="chrome://browser/content/kuytu-page.js" defer></script>
+  <script src="chrome://browser/content/kuytu-backup.js" defer></script>
+</head>
+<body class="page">
+  <main>
+    <header>
+      <h1 data-en="Backup and sync">Yedek ve eşitleme</h1>
+      <button id="open-settings" data-en="Settings">Ayarlar</button>
+    </header>
+
+    <section aria-labelledby="backup-title">
+      <h2 id="backup-title" data-en="Make a backup">Yedek al</h2>
+      <p data-en="One encrypted file with your settings, workspaces, containers, bookmarks, home page, open tabs, reading list, feeds and site apps. History, cookies, the memory of read pages, client jobs and private windows are not in it.">Ayarların, çalışma alanların, konteynerlerin, yer imlerin, ana ekranın, açık sekmelerin, okuma listen, akışların ve site uygulamaların şifreli tek bir dosyada. Geçmiş, çerezler, okuma hafızası, müşteri işleri ve gizli pencereler dosyaya girmez.</p>
+      <form id="backup-form" class="group">
+        <div class="row"><label for="backup-password"><b data-en="Password for the file">Dosyanın parolası</b>
+          <small data-en="At least 8 characters. Nobody can open the file without it, not even you.">En az 8 karakter. Bu parola olmadan dosyayı kimse açamaz, sen de.</small></label>
+          <input id="backup-password" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div class="row"><label for="backup-repeat"><b data-en="Password again">Parola yeniden</b></label>
+          <input id="backup-repeat" type="password" autocomplete="new-password" required></div>
+        <label class="row"><span><b data-en="Include saved passwords">Kayıtlı parolaları da ekle</b>
+          <small data-en="Also the logins of your proxies. You are asked before it happens.">Vekil sunucularının giriş bilgileri de eklenir. Önce onayın istenir.</small></span>
+          <input id="backup-logins" type="checkbox" role="switch"></label>
+        <div class="row"><span></span><button id="backup-save" class="primary" data-en="Save backup…">Yedeği kaydet…</button></div>
+      </form>
+      <p id="backup-status" class="note" role="status"></p>
+    </section>
+
+    <section aria-labelledby="restore-title">
+      <h2 id="restore-title" data-en="Restore a backup">Yedeği geri yükle</h2>
+      <p data-en="First you see what is in the file. A restore only adds and never deletes; what you already have is not doubled.">Önce dosyada ne olduğunu görürsün. Geri yükleme yalnızca ekler, hiçbir şeyi silmez; sende olan ikinci kez eklenmez.</p>
+      <form id="open-form" class="group">
+        <div class="row"><div><b data-en="Backup file">Yedek dosyası</b><small id="restore-file" data-en="No file chosen">Dosya seçilmedi</small></div>
+          <button id="restore-choose" type="button" data-en="Choose…">Seç…</button></div>
+        <div class="row"><label for="restore-password"><b data-en="Password of the file">Dosyanın parolası</b></label>
+          <input id="restore-password" type="password" autocomplete="off" required></div>
+        <div class="row"><span></span><button id="restore-open" data-en="Show what is inside">İçindekileri göster</button></div>
+      </form>
+      <p id="open-status" class="note" role="status"></p>
+      <form id="restore-form" hidden>
+        <h3 id="restore-date"></h3>
+        <div id="restore-parts" class="group"></div>
+        <p></p>
+        <div class="actions">
+          <button id="restore-cancel" type="button" data-en="Cancel">Vazgeç</button>
+          <button id="restore-run" class="primary" data-en="Restore">Geri yükle</button>
+        </div>
+      </form>
+      <p id="restore-status" class="note" role="status"></p>
+    </section>
+
+    <section id="sync" aria-labelledby="sync-title">
+      <h2 id="sync-title" data-en="Sync over your own folder">Kendi klasörünle eşitle</h2>
+      <p data-en="Keeps bookmarks, workspaces, containers and settings alike on your computers. Choose a folder that you share yourself, for example with Syncthing, a USB stick or a network folder. The files are encrypted; there is no account and no server. Passwords, cookies and history are never synced.">Yer imlerini, çalışma alanlarını, konteynerleri ve ayarları bilgisayarlarında aynı tutar. Kendi paylaştığın bir klasör seç: Syncthing, USB bellek ya da ağ klasörü olabilir. Dosyalar şifrelidir; hesap da sunucu da yoktur. Parolalar, çerezler ve geçmiş asla eşitlenmez.</p>
+      <p id="sync-impossible" class="note" hidden data-en="This temporary profile is deleted when it closes, so it cannot be synced.">Bu geçici profil kapanınca silinir, bu yüzden eşitlenemez.</p>
+      <form id="sync-setup" class="group" hidden>
+        <div class="row"><div><b data-en="Folder">Klasör</b><small id="sync-folder" data-en="No folder chosen">Klasör seçilmedi</small></div>
+          <button id="sync-choose" type="button" data-en="Choose…">Seç…</button></div>
+        <div class="row"><label for="sync-password"><b data-en="Password of the sync">Eşitleme parolası</b>
+          <small data-en="At least 8 characters and the same on all your computers.">En az 8 karakter ve bütün bilgisayarlarında aynı.</small></label>
+          <input id="sync-password" type="password" autocomplete="off" minlength="8" required></div>
+        <div class="row"><span></span><button id="sync-start" class="primary" data-en="Turn on">Aç</button></div>
+      </form>
+      <div id="sync-on" hidden>
+        <div class="group">
+          <div class="row"><div><b id="sync-state"></b><small id="sync-where"></small></div>
+            <div class="actions">
+              <button id="sync-now" data-en="Sync now">Şimdi eşitle</button>
+              <button id="sync-stop" data-en="Turn off">Kapat</button>
+            </div></div>
+          <div id="sync-deletions" class="row" hidden><div><b id="sync-deletions-text"></b>
+            <small data-en="Nothing was changed on your other computers yet.">Diğer bilgisayarlarında henüz hiçbir şey değişmedi.</small></div>
+            <div class="actions">
+              <button id="sync-undo" data-en="Bring them back">Geri getir</button>
+              <button id="sync-send" data-en="Delete everywhere">Her yerde sil</button>
+            </div></div>
+        </div>
+        <h3 data-en="Your other computers">Diğer bilgisayarların</h3>
+        <ul id="sync-computers" class="group"></ul>
+        <div id="sync-lost" hidden>
+          <h3 data-en="Changed on two computers at once">İki bilgisayarda birden değişenler</h3>
+          <p data-en="The later change was kept. You can take the other one instead.">Sonraki değişiklik kaldı. İstersen diğerini alabilirsin.</p>
+          <ul id="sync-lost-list" class="group"></ul>
+        </div>
+      </div>
+      <p id="sync-status" class="note" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

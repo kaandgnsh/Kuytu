@@ -107,6 +107,11 @@ const siteRules = KuytuSiteRules.create({
   sameRoute: (details, cookieStoreId) => KuytuRouting.keepsRoute(details, cookieStoreId, routingState),
 });
 siteRules.listen();
+const dataTransfer = KuytuDataTransfer.create({
+  browser, state: () => routingState, store: workspaceStore, workspaceTabs, workspaceOptions, siteRules, containers, connection,
+  energy: { get: () => energySettings(), set: (value) => setEnergySaverSettings(value) },
+});
+const leakTest = KuytuLeakTest.create({ browser, connection, setTor: openThroughTor });
 
 // The add-on speaks Turkish until this choice is made; an English browser makes it once.
 void browser.storage.local.get('kuytu_ui_lang').then(({ kuytu_ui_lang: chosen }) => (
@@ -978,6 +983,20 @@ async function refreshTorHealth(force = false) {
   }
 }
 
+/* The leak test sends one tab through Tor. Its route is set first, so nothing goes out directly. */
+async function openThroughTor(tabId) {
+  routingState.tabTorOverrides[tabId] = true;
+  await saveRoutingState();
+  if (!await refreshTorHealth(true)) return false;
+  // A Tor that Kuytu has just started needs some seconds; only that one tells how far it is.
+  for (let seconds = 0; seconds < 60; seconds += 1) {
+    const { data } = await callDaemon('tor_status', { port: routingState.torPort });
+    if (!Number.isInteger(data.bootstrap) || data.bootstrap === 100) return true;
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+  return false;
+}
+
 async function newIdentity(details) {
   const info = details && typeof details === 'object' ? details : {};
   const key = info.cookieStoreId || 'firefox-default';
@@ -1140,6 +1159,13 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return connection.setBridges(msg.bridges);
     case 'kuytu_private_default':
       return connection.setDefault(msg.route);
+    case 'kuytu_leak_test':
+      return leakTest.measure(msg.kind);
+    // These two come from the backup and the sync of the browser.
+    case 'kuytu_data_read':
+      return routingReady.then(() => dataTransfer.read());
+    case 'kuytu_data_write':
+      return routingReady.then(() => dataTransfer.write(msg.changes));
     case 'kuytu_download_video':
       return downloadVideo(sender.tab, msg.url);
     case 'kuytu_set_scope':
