@@ -98,5 +98,9 @@ function fakeBrowser() {
   assert.equal((await workspaces.add(1, '  ')).ok, false);
   assert.equal((await workspaces.switchTo(1, 'missing')).ok, false);
   assert.equal((await workspaces.list(9)).available, false);
+
+  // The window of an installed site has no workspaces.
+  await browser.sessions.setWindowValue(5, 'kuytu_app', 'true');
+  assert.equal((await workspaces.list(5)).available, false);
   console.log('workspace tab tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });

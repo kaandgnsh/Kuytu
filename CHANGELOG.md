@@ -9,6 +9,7 @@
 - While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
 
 ### Added
+- Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows, the strict and pentest profile, and the Flatpak.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.

@@ -1,0 +1,65 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The window of an installed site, and the panel that installs one. */
+:root[taskbartab]:not([chromehidden~="toolbar"]) { min-width: 360px !important; }
+
+/* On its own site the address bar keeps only the button for site information, which also
+   holds the questions about camera, location and notifications. */
+:root[taskbartab]:not([kuytu-offsite]) {
+  #urlbar-container { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+  #urlbar { position: static !important; width: auto !important; }
+  #urlbar .urlbar-background, .urlbar-input-box, #page-action-buttons, .urlbar-page-action { display: none !important; }
+}
+:root[taskbartab] {
+  #customizableui-special-spring1, #customizableui-special-spring2, #taskbar-tabs-button,
+  #kuytu-appmenu-vertical-tabs, #kuytu-appmenu-security, #kuytu-appmenu-import { display: none !important; }
+}
+#kuytu-app-page {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: center;
+  padding-inline: 8px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  :root[kuytu-offsite] & { display: none; }
+}
+
+#kuytu-app-panel {
+  form { display: flex; flex-direction: column; width: 320px; padding: 16px; box-sizing: border-box; }
+  h2 { margin: 0 0 8px; font-size: 1.15em; font-weight: 600; }
+  p { margin: 0; overflow-wrap: anywhere; }
+  label { margin: 12px 0 4px; font-weight: 600; }
+  input, select, button {
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 10px;
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    color: inherit;
+    font: inherit;
+  }
+  option { background: Menu; color: MenuText; }
+  button { flex: 1; font-weight: 600; }
+  button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); }
+  button.primary { border-color: AccentColor; background: AccentColor; color: AccentColorText; }
+  button.primary:hover:not(:disabled) { background: color-mix(in srgb, AccentColor 88%, AccentColorText); }
+  button:disabled { opacity: .5; }
+  :focus-visible { outline: 2px solid AccentColor; outline-offset: 2px; }
+  div { display: flex; gap: 8px; margin-top: 16px; }
+}
+#kuytu-app-site {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  img { width: 24px; height: 24px; }
+}
+#kuytu-app-note, #kuytu-app-error { font-size: .93em; }
+#kuytu-app-note { margin-top: 12px !important; opacity: .8; }
+#kuytu-app-error { font-weight: 600; }
+#kuytu-app-error:not(:empty) { margin-top: 8px !important; }

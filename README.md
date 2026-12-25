@@ -52,6 +52,7 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Ayarlar:** Ana menü > Ayarlar veya Ctrl+, görünümü, ana ekranı, korumaları, site izinlerini, bağlantıyı, kipleri ve veri aktarımını tek sayfada toplar.
 - **Yapay zekâ paneli:** Claude, ChatGPT, Copilot, Gemini, Le Chat ve adresini yazdığın her servis yan panelde aynı anda açık ve oturumlu kalır; simgeye basmak aralarında geçer. Bu bilgisayardaki model (Ollama, LM Studio, llama.cpp) de aynı panelde sohbet eder ve açık sayfayı okur; hepsinin modelleri tek listededir; hiçbir şey internete gitmez.
 - **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; aradaki çizgiler fareyle ve klavyeyle taşınır.
+- **Siteyi uygulama olarak kurma:** Adres çubuğundaki düğme, sayfa menüsü veya ana menü açık siteyi uygulama menüsüne ekler. Uygulama kendi penceresinde, kendi simgesiyle açılır; adını ve konteynerini kurarken seçersin, oturumların tarayıcıyla ortaktır. Başka sitelere giden bağlantılar Kuytu penceresinde açılır; site dışına çıkan sayfada adres görünür. Ayarlar > Uygulamalar açar, yeniden adlandırır ve kaldırır. Yalnızca Normal profilde; Flatpak sürümünde yoktur.
 - **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı. Bir sekmeyi yarı yarıya ötekinin üstüne getirip bekletmek ya da sağ tık > Sekmeyi yeni gruba ekle grup kurar; etikete çift tıklamak adını ve rengini değiştirir.
 - **Fare hareketleri:** Paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma.
 - **Yapıştırma koruması:** Bir sayfa panoya zararlı bir komut koymak isterse kopyalama durur ve Kuytu nedenini söyleyip sorar. Elle kopyalama, betikler ve çerçeveler denetlenir; metin bilgisayardan çıkmaz.
@@ -377,7 +378,7 @@ Depo dizininden:
 bash uninstall.sh
 ```
 
-Bu işlem Kuytu uygulama/runtime dosyalarını ve uygulama menüsündeki girdiyi kaldırır. **Kullanıcı profillerini, indirmeleri ve Firefox kaynak/derleme dizinini silmez.** Profilleri ayrıca silmek istersen önce yedek al, sonra `~/.config/kuytu/profiles/` dizinini kendin kaldır.
+Bu işlem Kuytu uygulama/runtime dosyalarını ve uygulama menüsündeki girdileri (uygulama olarak kurulan siteler dahil) kaldırır. **Kullanıcı profillerini, indirmeleri ve Firefox kaynak/derleme dizinini silmez.** Profilleri ayrıca silmek istersen önce yedek al, sonra `~/.config/kuytu/profiles/` dizinini kendin kaldır.
 
 ## Sorun giderme
 

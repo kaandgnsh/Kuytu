@@ -13,6 +13,7 @@
   <script src="chrome://browser/content/kuytu-settings.js" defer></script>
   <script src="chrome://browser/content/kuytu-protections.js" defer></script>
   <script src="chrome://browser/content/kuytu-permissions.js" defer></script>
+  <script src="chrome://browser/content/kuytu-app-list.js" defer></script>
 </head>
 <body>
   <nav aria-labelledby="title">
@@ -23,6 +24,7 @@
     <a href="#permissions" data-en="Site permissions">Site izinleri</a>
     <a href="#connection" data-en="Connection">Bağlantı</a>
     <a href="#downloads" data-en="Downloads">İndirmeler</a>
+    <a href="#apps" data-en="Apps">Uygulamalar</a>
     <a href="#security" data-en="Cyber security">Siber güvenlik</a>
     <a href="#modes" data-en="Modes">Kipler</a>
     <a href="#data" data-en="Import">Veri aktarımı</a>
@@ -176,6 +178,15 @@
         </div>
       </div>
       <p id="downloads-note" data-en="Downloads of Tor, proxy and container tabs always stay in the browser, because Prism would fetch them over your plain connection.">Tor, vekil sunucu ve konteyner sekmelerindeki indirmeler her zaman tarayıcıda kalır; çünkü Prism onları senin açık bağlantınla indirirdi.</p>
+    </section>
+
+    <section id="apps" aria-labelledby="apps-title">
+      <h2 id="apps-title" data-en="Apps">Uygulamalar</h2>
+      <div class="group">
+        <ul id="app-list"></ul>
+        <p id="apps-empty" class="empty" hidden data-en="No site is installed as an app. Open a site and choose “Install this site as an app” in the address bar, the page menu or the main menu.">Uygulama olarak kurulu site yok. Bir site açıp adres çubuğundan, sayfa menüsünden veya ana menüden “Bu siteyi uygulama olarak kur” seçeneğini kullan.</p>
+      </div>
+      <p id="apps-status" class="status" role="status"></p>
     </section>
 
     <section id="security" aria-labelledby="security-title">

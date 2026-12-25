@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const read = (name) => fs.readFileSync(path.join(__dirname, '../gecko', name), 'utf8');
 const html = read('app/kuytu-settings.html');
-const scripts = ['app/kuytu-settings.js', 'app/kuytu-protections.js', 'app/kuytu-permissions.js'].map(read);
+const scripts = ['app/kuytu-settings.js', 'app/kuytu-protections.js', 'app/kuytu-permissions.js', 'app/kuytu-app-list.js'].map(read);
 const newTabPage = read('newtab/newtab.html');
 const newTabScripts = read('newtab/artwork.js') + read('newtab/newtab.js');
 const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1]);

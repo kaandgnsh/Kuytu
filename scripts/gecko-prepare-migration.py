@@ -28,6 +28,9 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-addon-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAddonGuard.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-download-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuDownloadGuard.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-prism.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPrism.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-apps.sys.mjs"): ROOT / "gecko" / "app" / "KuytuApps.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-apps.css"): ROOT / "gecko" / "app" / "kuytu-apps.css",
+    pathlib.Path("browser/base/content/kuytu-app-list.js"): ROOT / "gecko" / "app" / "kuytu-app-list.js",
     pathlib.Path("browser/base/content/kuytu-ai.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAI.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-ai.html"): ROOT / "gecko" / "app" / "kuytu-ai.html",
     pathlib.Path("browser/base/content/kuytu-ai.css"): ROOT / "gecko" / "app" / "kuytu-ai.css",
@@ -41,6 +44,15 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-migration-dialog.xhtml"): ROOT / "gecko" / "app" / "kuytu-migration-dialog.xhtml",
     pathlib.Path("browser/base/content/kuytu-migration-dialog.js"): ROOT / "gecko" / "app" / "kuytu-migration-dialog.js",
 }
+# Lines of the chrome manifest: the engine calls these functions at that moment.
+MANIFEST_LINES = [
+    f"%  category {category} chrome://browser/content/kuytu-apps.sys.mjs KuytuApps.{function}"
+    for category, function in (
+        ("browser-before-ui-startup", "start"),
+        ("browser-window-load", "initAppWindow"),
+        ("browser-window-delayed-startup", "initWindow"),
+    )
+]
 MARKER = "kuytu-migration-entrypoint"
 
 
@@ -99,7 +111,7 @@ def main() -> int:
     jar_original = jar_manifest.read_text(encoding="utf-8")
     jar_entries = [
         f"        content/browser/{relative.name} (content/{relative.name})" for relative in SOURCE_MODULES
-    ]
+    ] + MANIFEST_LINES
     if MARKER in jar_original:
         marker_line = re.search(
             rf"^# {re.escape(MARKER)}: local Kuytu migration modules\s*$",

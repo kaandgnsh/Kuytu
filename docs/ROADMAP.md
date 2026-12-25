@@ -97,6 +97,7 @@
 - [x] Firefox yerel konteyner sekmeleri etkinleştirildi.
 - [x] Klasik yatay sekme düzeni için Kuytu tasarımı.
 - [x] İsteğe bağlı dikey sekme düzeni ve daraltılabilir panel.
+- [x] Siteyi uygulama olarak kurma: kendi penceresi, simgesi ve menü girdisi; ad ve konteyner seçimi; ayarlarda liste. Flatpak'ta yok, çünkü menü girdisi yazamaz.
 - [x] Sekme grupları için özel renk/isim/yönetim akışı. Firefox grup menüsüyle.
 - [x] Sağ tık menüsünde “Sekme grubunda aç”.
 - [x] Çalışma alanları: kaydetme, değiştirme, yeniden adlandırma ve silme.
