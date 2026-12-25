@@ -114,7 +114,7 @@ try {
 return { ...window.kuytuRoom, final: tab.currentURI.spec.slice(0, 2000), title: tab.contentTitle.slice(0, 300), picture, failed: tab.currentURI.spec !== "about:blank" && windowGlobal.documentURI.schemeIs("about") ? windowGlobal.documentURI.spec.match(/^about:\w+\?e=([\w-]+)/)?.[1] ?? "" : "" };
 """
 PAGE = r"""
-const facts = { passwords: [], frames: [], fields: document.querySelectorAll("input:not([type=hidden])").length };
+const facts = { blank: location.href === "about:blank", passwords: [], frames: [], fields: document.querySelectorAll("input:not([type=hidden])").length };
 const host = value => { try { return new URL(value, location.href).host; } catch (_error) { return ""; } };
 for (const input of [...document.querySelectorAll("input[type=password]")].slice(0, 10)) facts.passwords.push(host(input.form?.action || location.href));
 facts.frames = [...new Set([...document.querySelectorAll("iframe[src]")].map(frame => host(frame.src)).filter(name => name && name !== location.host))].slice(0, 20);
@@ -250,10 +250,18 @@ def visit(url: str, *, tor_port: int | None = None, program: pathlib.Path | None
                 busy = remote.script("return gBrowser.selectedBrowser.webProgress.isLoadingDocument || window.kuytuRoom.downloads.some(entry => entry.state === 'running');")
                 quiet = 0 if busy else quiet + 0.5
             result = remote.script(RESULT)
-            try:
-                result["page"] = remote.script(PAGE, "content")
-            except (OSError, RuntimeError):
-                result["page"] = {"passwords": [], "frames": [], "fields": 0}
+            result["page"] = None  # Not read. It must not look like a page that asks for nothing.
+            for _attempt in range(3):
+                try:
+                    page = remote.script(PAGE, "content")
+                    if page.pop("blank") and result["final"] != "about:blank":
+                        raise RuntimeError("This is the empty page from before the visit")
+                    result["page"] = page
+                    break
+                except RuntimeError:  # The page moved on while it was read.
+                    time.sleep(1)
+                except OSError:
+                    break
             for entry in result["downloads"]:
                 path = downloads / pathlib.PurePath(entry["name"]).name
                 if entry["state"] == "done" and path.is_file() and not path.is_symlink():

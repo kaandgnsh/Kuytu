@@ -13,7 +13,7 @@ const ROOM_TEXT = {
     roomBad: 'Bu bir web adresi değil.', roomBusy: 'Odada başka bir bağlantı açık; bitmesini bekle.', roomNoTor: 'Tor kurulu değil.', roomTorDown: 'Tor ağına bağlanılamadı.',
     roomResult: 'Odada ne oldu?', roomFinal: 'Açılan sayfa', roomTitle: 'Başlık: {title}', roomSteps: 'Yönlendirmeler', roomNoSteps: 'Yönlendirme yok.', roomCertificate: 'Sertifika', roomDownloads: 'İndirme denemeleri', roomPicture: 'Odadaki sayfanın görüntüsü',
     roomCert: '{host}: {days} gün önce verilmiş, veren {issuer}, bitiş {until}', roomNoCert: 'Sayfa HTTPS ile açılmadı.', roomDownload: '{name} · {size} KB · SHA-256 {hash}', roomDownloadStopped: '{name} · tamamlanmadı', roomDownloadLarge: '{name} · 50 MB’tan büyük olduğu için durduruldu',
-    sign_password: 'Parola istiyor; form {hosts} adresine gidiyor.', sign_passwordOther: 'Parola istiyor, ama form başka bir adrese gidiyor: {hosts}.', sign_otherHost: 'Başka bir siteye götürdü: {host}.', sign_young: 'Sertifika yalnızca {days} gün önce verilmiş; yeni kurulmuş bir site olabilir.',
+    sign_unread: 'Sayfanın içi okunamadı; parola isteyip istemediği bilinmiyor.', sign_password: 'Parola istiyor; form {hosts} adresine gidiyor.', sign_passwordOther: 'Parola istiyor, ama form başka bir adrese gidiyor: {hosts}.', sign_otherHost: 'Başka bir siteye götürdü: {host}.', sign_young: 'Sertifika yalnızca {days} gün önce verilmiş; yeni kurulmuş bir site olabilir.',
     sign_plain: 'Bağlantı şifresiz.', sign_ip: 'Alan adı yerine IP adresiyle açılıyor.', sign_puny: 'Adreste benzer görünen yabancı harfler olabilir: {host}.', sign_download: 'Kendiliğinden dosya indirmeye çalıştı.', sign_local: 'Yerel ağa erişmeye çalıştı; engellendi: {hosts}.', sign_failed: 'Sayfa açılmadı ({error}).', sign_status: 'Sunucu {status} hatası verdi.', sign_slow: 'Sayfa bir dakikada bitmedi; özet eksik olabilir.',
     roomNoSigns: 'Göze çarpan bir işaret yok.', roomNoProof: 'Bu özet bağlantının zararsız olduğunu kanıtlamaz; site odayı tanıyıp farklı davranmış olabilir.', roomCopy: 'Raporu kopyala', roomCopied: 'Rapor kopyalandı.', roomVia: '{route}, {time}',
   },
@@ -24,7 +24,7 @@ const ROOM_TEXT = {
     roomBad: 'This is not a web address.', roomBusy: 'Another link is open in the room; wait until it has ended.', roomNoTor: 'Tor is not installed.', roomTorDown: 'The Tor network could not be reached.',
     roomResult: 'What happened in the room?', roomFinal: 'Page that opened', roomTitle: 'Title: {title}', roomSteps: 'Redirects', roomNoSteps: 'No redirect.', roomCertificate: 'Certificate', roomDownloads: 'Download attempts', roomPicture: 'Picture of the page in the room',
     roomCert: '{host}: issued {days} days ago by {issuer}, ends {until}', roomNoCert: 'The page did not open with HTTPS.', roomDownload: '{name} · {size} KB · SHA-256 {hash}', roomDownloadStopped: '{name} · did not finish', roomDownloadLarge: '{name} · stopped because it is larger than 50 MB',
-    sign_password: 'Asks for a password; the form goes to {hosts}.', sign_passwordOther: 'Asks for a password, but the form goes to another address: {hosts}.', sign_otherHost: 'Led to another site: {host}.', sign_young: 'The certificate was issued only {days} days ago; the site may be new.',
+    sign_unread: 'The content of the page could not be read; whether it asks for a password is not known.', sign_password: 'Asks for a password; the form goes to {hosts}.', sign_passwordOther: 'Asks for a password, but the form goes to another address: {hosts}.', sign_otherHost: 'Led to another site: {host}.', sign_young: 'The certificate was issued only {days} days ago; the site may be new.',
     sign_plain: 'The connection is not encrypted.', sign_ip: 'Uses an IP address instead of a domain name.', sign_puny: 'The address may contain foreign letters that look alike: {host}.', sign_download: 'Tried to download a file by itself.', sign_local: 'Tried to reach the local network; this was blocked: {hosts}.', sign_failed: 'The page did not open ({error}).', sign_status: 'The server answered with error {status}.', sign_slow: 'The page did not finish within a minute; the summary may be incomplete.',
     roomNoSigns: 'Nothing stands out.', roomNoProof: 'This summary does not prove that the link is harmless; the site may have recognised the room and behaved differently.', roomCopy: 'Copy the report', roomCopied: 'Report copied.', roomVia: '{route}, {time}',
   },
@@ -41,9 +41,10 @@ const siteOf = (host) => (/^[\d.:[\]]+$/.test(host) ? host : host.replace(/:\d+$
 function roomSigns(room, now = Date.now()) {
   const signs = [];
   const last = hostOf(room.final) || hostOf(room.url);
-  const passwords = [...new Set(room.page.passwords)];
+  const passwords = [...new Set(room.page?.passwords)];
   if (room.failed) signs.push(['sign_failed', { error: room.failed }]);
   if (room.downloads.length) signs.push(['sign_download', {}]);
+  if (!room.page && !room.failed && !room.downloads.length) signs.push(['sign_unread', {}]);
   if (passwords.length) signs.push([passwords.some((host) => siteOf(host) !== siteOf(last)) ? 'sign_passwordOther' : 'sign_password', { hosts: passwords.join(', ') }]);
   if (room.blocked.length) signs.push(['sign_local', { hosts: room.blocked.join(', ') }]);
   if (siteOf(last) !== siteOf(hostOf(room.url))) signs.push(['sign_otherHost', { host: last }]);

@@ -62,6 +62,7 @@ for (const [, what] of watch.matchAll(/"what": "([\w-]+)"/g)) assert.ok(all['wat
   const room = (values) => ({ url: 'https://a.example/x', final: 'https://a.example/', steps: [{ status: 200, url: '' }], blocked: [], downloads: [], failed: '', slow: false, page: { passwords: [] }, certificate: { from: 0 }, ...values });
   const signs = (values) => roomSigns(room(values), 200 * 86400000).map(([key]) => key.slice(5));
   assert.deepEqual(signs({}), []);
+  assert.deepEqual(signs({ page: null }), ['unread'], 'a page that was not read is not called clean');
   assert.deepEqual(signs({ page: { passwords: ['login.a.example'] } }), ['password']);
   assert.deepEqual(signs({ final: 'http://1.2.3.4/', certificate: null, page: { passwords: ['evil.example'] } }), ['passwordOther', 'otherHost', 'ip', 'plain']);
   assert.deepEqual(signs({ certificate: { from: 195 * 86400000 }, blocked: ['192.168.1.1'], downloads: [{}], slow: true }), ['download', 'local', 'young', 'slow']);
