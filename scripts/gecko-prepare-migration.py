@@ -29,16 +29,37 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-permissions.js"): ROOT / "gecko" / "app" / "kuytu-permissions.js",
     pathlib.Path("browser/base/content/kuytu-protections.js"): ROOT / "gecko" / "app" / "kuytu-protections.js",
     pathlib.Path("browser/base/content/kuytu-paste-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPasteGuard.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-lookalike.sys.mjs"): ROOT / "gecko" / "app" / "KuytuLookalike.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-lookalike.html"): ROOT / "gecko" / "app" / "kuytu-lookalike.html",
+    pathlib.Path("browser/base/content/kuytu-lookalike.css"): ROOT / "gecko" / "app" / "kuytu-lookalike.css",
+    pathlib.Path("browser/base/content/kuytu-lookalike.js"): ROOT / "gecko" / "app" / "kuytu-lookalike.js",
+    pathlib.Path("browser/base/content/kuytu-phishing-list.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPhishingList.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-phishing-list-child.js"): ROOT / "gecko" / "app" / "kuytu-phishing-list-child.js",
+    pathlib.Path("browser/base/content/kuytu-leak-check.sys.mjs"): ROOT / "gecko" / "app" / "KuytuLeakCheck.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-panic.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPanic.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-addon-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAddonGuard.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-download-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuDownloadGuard.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-workspace-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuWorkspaceGuard.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-container-folders.sys.mjs"): ROOT / "gecko" / "app" / "KuytuContainerFolders.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-container-folders.js"): ROOT / "gecko" / "app" / "kuytu-container-folders.js",
     pathlib.Path("browser/base/content/kuytu-prism.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPrism.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-apps.sys.mjs"): ROOT / "gecko" / "app" / "KuytuApps.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-apps.css"): ROOT / "gecko" / "app" / "kuytu-apps.css",
+    pathlib.Path("browser/base/content/kuytu-app-list.js"): ROOT / "gecko" / "app" / "kuytu-app-list.js",
     pathlib.Path("browser/base/content/kuytu-ai.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAI.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-ai.html"): ROOT / "gecko" / "app" / "kuytu-ai.html",
     pathlib.Path("browser/base/content/kuytu-ai.css"): ROOT / "gecko" / "app" / "kuytu-ai.css",
     pathlib.Path("browser/base/content/kuytu-ai.js"): ROOT / "gecko" / "app" / "kuytu-ai.js",
+    pathlib.Path("browser/base/content/kuytu-reading.sys.mjs"): ROOT / "gecko" / "app" / "KuytuReading.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-reading.html"): ROOT / "gecko" / "app" / "kuytu-reading.html",
+    pathlib.Path("browser/base/content/kuytu-reading.css"): ROOT / "gecko" / "app" / "kuytu-reading.css",
+    pathlib.Path("browser/base/content/kuytu-reading.js"): ROOT / "gecko" / "app" / "kuytu-reading.js",
+    pathlib.Path("browser/base/content/kuytu-reading-ui.js"): ROOT / "gecko" / "app" / "kuytu-reading-ui.js",
+    pathlib.Path("browser/base/content/kuytu-page-child.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPageChild.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-memory.sys.mjs"): ROOT / "gecko" / "app" / "KuytuMemory.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-memory-search.sys.mjs"): ROOT / "gecko" / "app" / "KuytuMemorySearch.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-read-later.sys.mjs"): ROOT / "gecko" / "app" / "KuytuReadLater.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-feeds.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFeeds.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-chromium-sessions.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumSessions.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-chromium-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuChromiumCookies.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-firefox-cookies.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFirefoxCookies.sys.mjs",
@@ -48,6 +69,15 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-migration-dialog.xhtml"): ROOT / "gecko" / "app" / "kuytu-migration-dialog.xhtml",
     pathlib.Path("browser/base/content/kuytu-migration-dialog.js"): ROOT / "gecko" / "app" / "kuytu-migration-dialog.js",
 }
+# Lines of the chrome manifest: the engine calls these functions at that moment.
+MANIFEST_LINES = [
+    f"%  category {category} chrome://browser/content/kuytu-apps.sys.mjs KuytuApps.{function}"
+    for category, function in (
+        ("browser-before-ui-startup", "start"),
+        ("browser-window-load", "initAppWindow"),
+        ("browser-window-delayed-startup", "initWindow"),
+    )
+]
 MARKER = "kuytu-migration-entrypoint"
 
 
@@ -106,7 +136,7 @@ def main() -> int:
     jar_original = jar_manifest.read_text(encoding="utf-8")
     jar_entries = [
         f"        content/browser/{relative.name} (content/{relative.name})" for relative in SOURCE_MODULES
-    ]
+    ] + MANIFEST_LINES
     if MARKER in jar_original:
         marker_line = re.search(
             rf"^# {re.escape(MARKER)}: local Kuytu migration modules\s*$",

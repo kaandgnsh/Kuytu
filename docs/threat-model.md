@@ -51,3 +51,13 @@ The operator-attestation checkbox is a local self-declaration stored by the daem
 ## Passive finding data minimisation
 
 Passive findings are summary data, not raw forensic traffic. Before a finding is written to SQLite, its URL, title and evidence detail are run through the common secret/PII redaction function and length-capped. Legacy finding records are redacted again at read time. Raw HTTP flow capture remains a separate forensic dataset with its own explicit redacted export/detail views; operators should treat the local capture database as sensitive and protect the profile/state directory accordingly.
+
+## Reading memory, saved articles and feeds
+
+- The memory is off until the user turns it on and works only in the normal profile. It never stores private windows, Tor, proxy and temporary tabs, pages with a password or payment field in any frame, this computer, the local network or sites on the block list. When a check gives no answer, the page is not stored.
+- Each page is one AES-256-GCM file with a random start value; its name is an HMAC of the address and part of the seal. The keys are wrapped with the secret that the engine keeps in the system keyring. Without a keyring the memory stays off. The folder still shows how many pages exist, their size and when they were read.
+- A program that runs as the same user while the keyring is open can get the key, as it can for saved passwords.
+- The text of pages, feeds and answers is untrusted. The panel shows it as text only. A model gets it between two random lines, named as data, without any tool. This lowers the risk of instructions hidden in a page, but a model can still repeat what such a page says; links open only when the user clicks.
+- The memory talks only to Ollama on `127.0.0.1:11434`. A model that is not completely on the graphics card is unloaded and not used.
+- Feeds are read by a small scanner without entity expansion, with limits for size, time and entries. Requests carry no cookies and no referrer and use the connection of the profile. The strict and pentest profiles ask only after a click.
+- Saved articles and the list of feeds are not encrypted, like bookmarks.

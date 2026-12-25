@@ -4,7 +4,7 @@
 
 "use strict";
 
-/* about:kuytu. kuytu-protections.js and kuytu-permissions.js fill their own sections. */
+/* about:kuytu. kuytu-protections.js, kuytu-permissions.js and kuytu-app-list.js fill their own sections. */
 
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs"
@@ -238,6 +238,8 @@ function bindActions() {
     browserWindow().switchToTabHavingURI(url, true, { ignoreFragment: "whenComparing", triggeringPrincipal });
   byId("all-settings").addEventListener("click", () =>
     openTab("about:preferences", Services.scriptSecurityManager.getSystemPrincipal()));
+  byId("open-reading").addEventListener("click", () =>
+    openTab("about:kuytu-hafiza", Services.scriptSecurityManager.getSystemPrincipal()));
   const kuytu = WebExtensionPolicy.getByID("kuytu@kuytu.local")?.extension;
   const blocker = WebExtensionPolicy.getByID("uBlock0@raymondhill.net")?.extension;
   for (const [id, page, extension] of [

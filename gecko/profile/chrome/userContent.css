@@ -40,3 +40,9 @@
     .sticky-header { background: light-dark(#ebebed, #161617) !important; }
   }
 }
+
+/* The settings of Firefox for dangerous sites have no effect without a Google key.
+ * The page of Kuytu offers what works. */
+@-moz-document url-prefix("about:preferences") {
+  [groupid="browsingProtection"] { display: none !important; }
+}

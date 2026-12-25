@@ -14,6 +14,7 @@
   <script src="chrome://browser/content/kuytu-protections.js" defer></script>
   <script src="chrome://browser/content/kuytu-permissions.js" defer></script>
   <script src="chrome://browser/content/kuytu-container-folders.js" defer></script>
+  <script src="chrome://browser/content/kuytu-app-list.js" defer></script>
 </head>
 <body>
   <nav aria-labelledby="title">
@@ -24,6 +25,7 @@
     <a href="#permissions" data-en="Site permissions">Site izinleri</a>
     <a href="#connection" data-en="Connection">Bağlantı</a>
     <a href="#downloads" data-en="Downloads">İndirmeler</a>
+    <a href="#apps" data-en="Apps">Uygulamalar</a>
     <a href="#security" data-en="Cyber security">Siber güvenlik</a>
     <a href="#modes" data-en="Modes">Kipler</a>
     <a href="#data" data-en="Import">Veri aktarımı</a>
@@ -35,6 +37,11 @@
         <div><b data-en="All browser settings">Tüm tarayıcı ayarları</b>
           <small data-en="Startup, search engine, passwords, downloads, language and everything else">Açılış, arama motoru, parolalar, indirmeler, dil ve diğer her şey</small></div>
         <button id="all-settings" data-en="Open">Aç</button>
+      </div>
+      <div class="row">
+        <div><b data-en="Reading and memory">Okuma ve hafıza</b>
+          <small data-en="Read later, feeds and an encrypted memory of the pages that you read">Sonra okunacaklar, akışlar ve okuduğun sayfaların şifreli hafızası</small></div>
+        <button id="open-reading" data-en="Open">Aç</button>
       </div>
     </div>
 
@@ -101,6 +108,12 @@
         <label class="row"><span><b data-en="Check copied commands">Kopyalanan komutları denetle</b>
           <small data-en="Stops a page that puts a harmful command on the clipboard and asks you. The text is checked on this computer. No check finds every attack.">Panoya zararlı bir komut koyan sayfayı durdurur ve sana sorar. Metin bu bilgisayarda denetlenir. Hiçbir denetim her saldırıyı yakalamaz.</small></span>
           <input type="checkbox" role="switch" data-pref="kuytu.pasteGuard.enabled"></label>
+        <label class="row"><span><b data-en="Block phishing sites">Oltalama sitelerini engelle</b>
+          <small id="phishing-state" data-en="Adds a list of known phishing sites to uBlock Origin. The list is checked on this computer and does not know every site. The Google check of Firefox does not work in this browser.">uBlock Origin’e bilinen oltalama sitelerinin listesini ekler. Liste bu bilgisayarda denetlenir ve her siteyi bilmez. Firefox’un Google denetimi bu tarayıcıda çalışmaz.</small></span>
+          <input id="phishing-list" type="checkbox" role="switch" disabled></label>
+        <label class="row"><span><b data-en="Warn about look-alike names">Benzer adlı siteler için uyar</b>
+          <small data-en="Asks before a page whose name imitates a well-known site or one that you visit often. The names are compared on this computer.">Adı tanınmış bir siteyi ya da sık açtığın bir siteyi taklit eden sayfadan önce sorar. Adlar bu bilgisayarda karşılaştırılır.</small></span>
+          <input type="checkbox" role="switch" data-pref="kuytu.lookalike.enabled"></label>
         <label class="row"><span><b data-en="Watch add-on updates">Eklenti güncellemelerini izle</b>
           <small data-en="Holds an update when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.">Eklentinin sahibi değişmişse ya da eklenti sessizce güçlü bir yetki istiyorsa güncellemeyi bekletir. Eski sürüm çalışmayı sürdürür.</small></span>
           <input type="checkbox" role="switch" data-pref="kuytu.addonGuard.enabled"></label>
@@ -122,6 +135,46 @@
         <ul id="held"></ul>
       </div>
       <p id="held-status" class="status" role="status"></p>
+
+      <h3 data-en="Leaked passwords">Sızan parolalar</h3>
+      <p data-en="Your password never leaves this computer. Kuytu sends only the first five characters of its SHA-1 hash to api.pwnedpasswords.com (Have I Been Pwned), over the connection of this window. The service returns every leaked hash that starts with them, and Kuytu compares them here.">Parolan bu bilgisayardan çıkmaz. Kuytu yalnızca parolanın SHA-1 özetinin ilk beş karakterini, bu pencerenin bağlantısı üzerinden api.pwnedpasswords.com adresine (Have I Been Pwned) gönderir. Hizmet bu karakterlerle başlayan sızmış özetlerin hepsini yollar, karşılaştırma burada yapılır.</p>
+      <div class="group">
+        <form id="leak-form" class="row">
+          <label for="leak-password"><b data-en="Check one password">Bir parolayı denetle</b></label>
+          <input id="leak-password" type="password" autocomplete="off" required>
+          <button data-en="Check">Denetle</button>
+        </form>
+        <div class="row">
+          <div><b data-en="Check saved passwords">Kayıtlı parolaları denetle</b>
+            <small id="leak-last"></small></div>
+          <button id="leak-saved" data-en="Check all">Hepsini denetle</button>
+        </div>
+        <label class="row"><span><b data-en="Check saved passwords automatically">Kayıtlı parolaları kendiliğinden denetle</b>
+          <small data-en="Once a week and after you save a new password, over the connection of normal windows. Kuytu tells you when it finds a leaked one.">Haftada bir ve yeni parola kaydettiğinde, normal pencerelerin bağlantısıyla. Sızmış bir parola bulursa haber verir.</small></span>
+          <input id="leak-auto" type="checkbox" role="switch" data-pref="kuytu.leakCheck.auto" data-default="false"></label>
+        <ul id="leaks"></ul>
+      </div>
+      <p id="leak-status" role="status"></p>
+
+      <h3 data-en="Panic key">Acil kapatma</h3>
+      <div class="group">
+        <label class="row"><span><b data-en="Close and delete with Ctrl+Alt+Shift+Q">Ctrl+Alt+Shift+Q ile kapat ve sil</b>
+          <small data-en="Closes all windows of this profile at once and deletes the traces below. The shortcut does not ask, and nothing can be brought back.">Bu profilin bütün pencerelerini bir anda kapatır ve aşağıdaki izleri siler. Kısayol sormaz ve silinenler geri gelmez.</small></span>
+          <input type="checkbox" role="switch" data-pref="kuytu.panic.enabled" data-default="false"></label>
+        <div class="row">
+          <div><b data-en="Deleted">Silinenler</b>
+            <small data-en="History, cookies and sign-ins, cache, site data, the record of open and closed tabs, the download list, form and search entries. Running downloads stop.">Geçmiş, çerezler ve açık oturumlar, önbellek, site verileri, açık ve kapatılmış sekmelerin kaydı, indirme listesi, form ve arama girdileri. Süren indirmeler durur.</small></div>
+        </div>
+        <div class="row">
+          <div><b data-en="Kept">Kalanlar</b>
+            <small data-en="Bookmarks, passwords, downloaded files, site permissions, tab notes, add-ons with their settings, records of the security panel.">Yer imleri, parolalar, indirilmiş dosyalar, site izinleri, sekme notları, eklentiler ve ayarları, güvenlik panelinin kayıtları.</small></div>
+        </div>
+        <div class="row">
+          <div><b data-en="Close and delete now">Şimdi kapat ve sil</b>
+            <small data-en="Does the same once and asks first.">Aynısını bir kez yapar ve önce sorar.</small></div>
+          <button id="panic-now" data-en="Close and delete…">Kapat ve sil…</button>
+        </div>
+      </div>
     </section>
 
     <section id="permissions" aria-labelledby="permissions-title">
@@ -194,6 +247,15 @@
       <h3 id="container-folders-title" data-en="Folders of the containers">Konteynerlerin klasörleri</h3>
       <div id="container-folders" class="group" role="group" aria-labelledby="container-folders-title"></div>
       <p id="container-folders-note" data-en="A container with its own folder also starts there when you choose the place of a file yourself.">Kendi klasörü olan bir konteyner, dosyanın yerini sen seçerken de o klasörden başlar.</p>
+    </section>
+
+    <section id="apps" aria-labelledby="apps-title">
+      <h2 id="apps-title" data-en="Apps">Uygulamalar</h2>
+      <div class="group">
+        <ul id="app-list"></ul>
+        <p id="apps-empty" class="empty" hidden data-en="No site is installed as an app. Open a site and choose “Install this site as an app” in the address bar, the page menu or the main menu.">Uygulama olarak kurulu site yok. Bir site açıp adres çubuğundan, sayfa menüsünden veya ana menüden “Bu siteyi uygulama olarak kur” seçeneğini kullan.</p>
+      </div>
+      <p id="apps-status" class="status" role="status"></p>
     </section>
 
     <section id="security" aria-labelledby="security-title">

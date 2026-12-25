@@ -1,0 +1,636 @@
+diff --git a/widget/gtk/nsWaylandDisplay.cpp b/widget/gtk/nsWaylandDisplay.cpp
+index 2e90d2fb32b9..c23bc5cccfff 100644
+--- a/widget/gtk/nsWaylandDisplay.cpp
++++ b/widget/gtk/nsWaylandDisplay.cpp
+@@ -855,6 +855,10 @@ static void global_registry_handler(void* data, wl_registry* registry,
+     auto* appMenuManager = WaylandRegistryBind<org_kde_kwin_appmenu_manager>(
+         registry, id, &org_kde_kwin_appmenu_manager_interface, MIN(version, 2));
+     display->SetAppMenuManager(appMenuManager);
++  } else if (iface.EqualsLiteral("ext_background_effect_manager_v1")) {
++    auto* manager = WaylandRegistryBind<ext_background_effect_manager_v1>(
++        registry, id, &ext_background_effect_manager_v1_interface, 1);
++    display->SetBackgroundEffectManager(manager);
+   } else if (iface.EqualsLiteral("wl_seat") &&
+              version >= WL_POINTER_RELEASE_SINCE_VERSION) {
+     auto* seat = WaylandRegistryBind<wl_seat>(
+diff --git a/widget/gtk/nsWaylandDisplay.h b/widget/gtk/nsWaylandDisplay.h
+index 714f247ac674..1dd144d684b1 100644
+--- a/widget/gtk/nsWaylandDisplay.h
++++ b/widget/gtk/nsWaylandDisplay.h
+@@ -12,6 +12,7 @@
+ #include "mozilla/widget/fractional-scale-v1-client-protocol.h"
+ #include "mozilla/widget/gtk-primary-selection-client-protocol.h"
+ #include "mozilla/widget/idle-inhibit-unstable-v1-client-protocol.h"
++#include "mozilla/widget/ext-background-effect-v1-client-protocol.h"
+ #include "mozilla/widget/kde-appmenu-client-protocol.h"
+ #include "mozilla/widget/linux-dmabuf-unstable-v1-client-protocol.h"
+ #include "mozilla/widget/primary-selection-unstable-v1-client-protocol.h"
+@@ -81,6 +82,9 @@ class nsWaylandDisplay {
+   zwp_linux_dmabuf_v1* GetDmabuf() { return mDmabuf; };
+   xdg_activation_v1* GetXdgActivation() { return mXdgActivation; };
+   org_kde_kwin_appmenu_manager* GetAppMenuManager() { return mAppMenuManager; }
++  ext_background_effect_manager_v1* GetBackgroundEffectManager() {
++    return mBackgroundEffectManager;
++  }
+   wp_fractional_scale_manager_v1* GetFractionalScaleManager() {
+     return mFractionalScaleManager;
+   }
+@@ -123,6 +127,9 @@ class nsWaylandDisplay {
+   void SetDmabuf(zwp_linux_dmabuf_v1* aDmabufFeedback, int aVersion);
+   void SetXdgActivation(xdg_activation_v1* aXdgActivation);
+   void SetAppMenuManager(org_kde_kwin_appmenu_manager* appMenuManager);
++  void SetBackgroundEffectManager(ext_background_effect_manager_v1* aManager) {
++    mBackgroundEffectManager = aManager;
++  }
+   void SetFractionalScaleManager(wp_fractional_scale_manager_v1* aManager) {
+     mFractionalScaleManager = aManager;
+   }
+@@ -223,6 +230,7 @@ class nsWaylandDisplay {
+   zwp_linux_dmabuf_v1* mDmabuf = nullptr;
+   xdg_activation_v1* mXdgActivation = nullptr;
+   org_kde_kwin_appmenu_manager* mAppMenuManager = nullptr;
++  ext_background_effect_manager_v1* mBackgroundEffectManager = nullptr;
+   wp_fractional_scale_manager_v1* mFractionalScaleManager = nullptr;
+   xx_fractional_scale_manager_v2* mFractionalScaleManagerV2 = nullptr;
+   wp_color_manager_v1* mColorManager = nullptr;
+diff --git a/widget/gtk/nsWindow.cpp b/widget/gtk/nsWindow.cpp
+index 63a03097115b..93bbc7667bd0 100644
+--- a/widget/gtk/nsWindow.cpp
++++ b/widget/gtk/nsWindow.cpp
+@@ -5092,8 +5092,107 @@ void nsWindow::UpdateOpaqueRegionInternal() {
+     }
+ #endif
+   }
++#ifdef MOZ_WAYLAND
++  UpdateBackgroundBlur();
++#endif
++}
++
++#ifdef MOZ_WAYLAND
++void nsWindow::ClearBackgroundBlur() {
++  MozClearPointer(mBackgroundBlur, ext_background_effect_surface_v1_destroy);
++  MozClearPointer(mBackgroundBlurRegion, cairo_region_destroy);
++  mBackgroundBlurSurface = nullptr;
+ }
+ 
++// Ask the compositor to blur what is behind the translucent parts of the
++// window: the window with its round corners, without the opaque region.
++void nsWindow::UpdateBackgroundBlur() {
++  if (!GdkIsWaylandDisplay() || mWindowType != WindowType::TopLevel ||
++      !mIsMapped) {
++    return;
++  }
++  auto* manager = WaylandDisplayGet()->GetBackgroundEffectManager();
++  auto* compositor = WaylandDisplayGet()->GetCompositor();
++  GdkWindow* window = GetToplevelGdkWindow();
++  wl_surface* surface =
++      window ? gdk_wayland_window_get_wl_surface(window) : nullptr;
++  if (!manager || !compositor || !surface) {
++    return;
++  }
++
++  // GDK makes a new surface when a hidden window is shown again.
++  if (surface != mBackgroundBlurSurface) {
++    ClearBackgroundBlur();
++  }
++
++  cairo_region_t* region = cairo_region_create();
++  auto releaseRegion = MakeScopeExit([&] { cairo_region_destroy(region); });
++
++  if (mIsTransparent && Preferences::GetBool("kuytu.ui.translucent", false)) {
++    GdkPoint offset{0, 0};
++    gdk_window_get_position(mGdkWindow, &offset.x, &offset.y);
++    const int width = gdk_window_get_width(mGdkWindow);
++    const int height = gdk_window_get_height(mGdkWindow);
++    const int radius =
++        DoDrawTilebarCorners()
++            ? std::clamp(LookAndFeel::GetInt(LookAndFeel::IntID::TitlebarRadius),
++                         0, std::min(width, height) / 2)
++            : 0;
++    const int bottomRadius =
++        StaticPrefs::widget_gtk_rounded_bottom_corners_enabled() ? radius : 0;
++
++    cairo_rectangle_int_t rect{offset.x, offset.y + radius, width,
++                               height - radius - bottomRadius};
++    cairo_region_union_rectangle(region, &rect);
++    for (int row = 0; row < radius; row++) {
++      const double distance = radius - row - 0.5;
++      const int inset =
++          int(ceil(radius - sqrt(radius * radius - distance * distance)));
++      rect = {offset.x + inset, offset.y + row, width - 2 * inset, 1};
++      cairo_region_union_rectangle(region, &rect);
++      if (bottomRadius) {
++        rect.y = offset.y + height - 1 - row;
++        cairo_region_union_rectangle(region, &rect);
++      }
++    }
++
++    AutoReadLock lock(mOpaqueRegionLock);
++    for (auto iter = mOpaqueRegion.RectIter(); !iter.Done(); iter.Next()) {
++      auto opaque = DevicePixelsToGdkRectRoundIn(iter.Get());
++      rect = {opaque.x + offset.x, opaque.y + offset.y, opaque.width,
++              opaque.height};
++      cairo_region_subtract_rectangle(region, &rect);
++    }
++  }
++
++  const bool isEmpty = cairo_region_is_empty(region);
++  if (mBackgroundBlurRegion ? cairo_region_equal(region, mBackgroundBlurRegion)
++                            : isEmpty) {
++    return;
++  }
++
++  if (!mBackgroundBlur) {
++    mBackgroundBlur =
++        ext_background_effect_manager_v1_get_background_effect(manager, surface);
++    mBackgroundBlurSurface = surface;
++  }
++  wl_region* blurRegion = wl_compositor_create_region(compositor);
++  for (int i = 0; i < cairo_region_num_rectangles(region); i++) {
++    cairo_rectangle_int_t rect;
++    cairo_region_get_rectangle(region, i, &rect);
++    wl_region_add(blurRegion, rect.x, rect.y, rect.width, rect.height);
++  }
++  ext_background_effect_surface_v1_set_blur_region(mBackgroundBlur, blurRegion);
++  wl_region_destroy(blurRegion);
++
++  MozClearPointer(mBackgroundBlurRegion, cairo_region_destroy);
++  mBackgroundBlurRegion = cairo_region_reference(region);
++
++  // The region becomes active when GDK commits its surface.
++  gdk_window_invalidate_rect(window, nullptr, false);
++}
++#endif
++
+ bool nsWindow::IsChromeWindowTitlebar() {
+   return mDrawInTitlebar && mPiPType != PiPType::MediaPiP &&
+          mWindowType == WindowType::TopLevel;
+@@ -7429,6 +7528,9 @@ void nsWindow::OnMap() {
+   }
+ 
+   RefreshWindowClass();
++#ifdef MOZ_WAYLAND
++  UpdateBackgroundBlur();
++#endif
+ 
+   if (GdkIsX11Display()) {
+     if (CompositorBridgeChild* remoteRenderer = GetRemoteRenderer()) {
+@@ -7447,6 +7549,7 @@ void nsWindow::OnUnmap() {
+   if (AsWayland()) {
+     AsWayland()->ClearPipResources();
+   }
++  ClearBackgroundBlur();
+ #endif
+ 
+   {
+diff --git a/widget/gtk/nsWindow.h b/widget/gtk/nsWindow.h
+index 18df35031e6c..047b6f9fafd8 100644
+--- a/widget/gtk/nsWindow.h
++++ b/widget/gtk/nsWindow.h
+@@ -616,6 +616,13 @@ class nsWindow : public nsIWidget {
+   void* mEGLWindow = nullptr;
+ #ifdef MOZ_WAYLAND
+   RefPtr<mozilla::widget::WaylandSurface> mSurface;
++
++  // Kuytu: blur of the desktop behind the translucent parts of the window.
++  void UpdateBackgroundBlur();
++  void ClearBackgroundBlur();
++  struct ext_background_effect_surface_v1* mBackgroundBlur = nullptr;
++  struct wl_surface* mBackgroundBlurSurface = nullptr;
++  cairo_region_t* mBackgroundBlurRegion = nullptr;
+ #endif
+   RefPtr<gfxImageSurface> mDragPopupSurface;
+   LayoutDeviceIntRegion mDragPopupSurfaceRegion;
+diff --git a/widget/gtk/wayland/ext-background-effect-v1-client-protocol.h b/widget/gtk/wayland/ext-background-effect-v1-client-protocol.h
+new file mode 100644
+index 000000000000..a9a2840dfb1c
+--- /dev/null
++++ b/widget/gtk/wayland/ext-background-effect-v1-client-protocol.h
+@@ -0,0 +1,321 @@
++/* Generated by wayland-scanner 1.26.0 */
++
++#ifndef EXT_BACKGROUND_EFFECT_V1_CLIENT_PROTOCOL_H
++#define EXT_BACKGROUND_EFFECT_V1_CLIENT_PROTOCOL_H
++
++#include <stdint.h>
++#include <stddef.h>
++#include "wayland-client.h"
++
++#ifdef  __cplusplus
++extern "C" {
++#endif
++
++/**
++ * @page page_ext_background_effect_v1 The ext_background_effect_v1 protocol
++ * @section page_ifaces_ext_background_effect_v1 Interfaces
++ * - @subpage page_iface_ext_background_effect_manager_v1 - background effect factory
++ * - @subpage page_iface_ext_background_effect_surface_v1 - background effects for a surface
++ * @section page_copyright_ext_background_effect_v1 Copyright
++ * <pre>
++ *
++ * Copyright (C) 2015 Martin Gräßlin
++ * Copyright (C) 2015 Marco Martin
++ * Copyright (C) 2020 Vlad Zahorodnii
++ * Copyright (C) 2024 Xaver Hugl
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a
++ * copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation
++ * the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the
++ * Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice (including the next
++ * paragraph) shall be included in all copies or substantial portions of the
++ * Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
++ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
++ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ * </pre>
++ */
++struct ext_background_effect_manager_v1;
++struct ext_background_effect_surface_v1;
++struct wl_region;
++struct wl_surface;
++
++#ifndef EXT_BACKGROUND_EFFECT_MANAGER_V1_INTERFACE
++#define EXT_BACKGROUND_EFFECT_MANAGER_V1_INTERFACE
++/**
++ * @page page_iface_ext_background_effect_manager_v1 ext_background_effect_manager_v1
++ * @section page_iface_ext_background_effect_manager_v1_desc Description
++ *
++ * This protocol provides a way to improve visuals of translucent surfaces
++ * by applying effects like blur to the background behind them.
++ *
++ * Warning! The protocol described in this file is currently in the testing
++ * phase. Backward compatible changes may be added together with the
++ * corresponding interface version bump. Backward incompatible changes can
++ * only be done by creating a new major version of the extension.
++ * @section page_iface_ext_background_effect_manager_v1_api API
++ * See @ref iface_ext_background_effect_manager_v1.
++ */
++/**
++ * @defgroup iface_ext_background_effect_manager_v1 The ext_background_effect_manager_v1 interface
++ *
++ * This protocol provides a way to improve visuals of translucent surfaces
++ * by applying effects like blur to the background behind them.
++ *
++ * Warning! The protocol described in this file is currently in the testing
++ * phase. Backward compatible changes may be added together with the
++ * corresponding interface version bump. Backward incompatible changes can
++ * only be done by creating a new major version of the extension.
++ */
++extern const struct wl_interface ext_background_effect_manager_v1_interface;
++#endif
++#ifndef EXT_BACKGROUND_EFFECT_SURFACE_V1_INTERFACE
++#define EXT_BACKGROUND_EFFECT_SURFACE_V1_INTERFACE
++/**
++ * @page page_iface_ext_background_effect_surface_v1 ext_background_effect_surface_v1
++ * @section page_iface_ext_background_effect_surface_v1_desc Description
++ *
++ * The background effect object provides a way to specify a region behind
++ * a surface that should have background effects like blur applied.
++ *
++ * If the wl_surface associated with the ext_background_effect_surface_v1
++ * object has been destroyed, this object becomes inert.
++ * @section page_iface_ext_background_effect_surface_v1_api API
++ * See @ref iface_ext_background_effect_surface_v1.
++ */
++/**
++ * @defgroup iface_ext_background_effect_surface_v1 The ext_background_effect_surface_v1 interface
++ *
++ * The background effect object provides a way to specify a region behind
++ * a surface that should have background effects like blur applied.
++ *
++ * If the wl_surface associated with the ext_background_effect_surface_v1
++ * object has been destroyed, this object becomes inert.
++ */
++extern const struct wl_interface ext_background_effect_surface_v1_interface;
++#endif
++
++#ifndef EXT_BACKGROUND_EFFECT_MANAGER_V1_ERROR_ENUM
++#define EXT_BACKGROUND_EFFECT_MANAGER_V1_ERROR_ENUM
++enum ext_background_effect_manager_v1_error {
++	/**
++	 * the surface already has a background effect object
++	 */
++	EXT_BACKGROUND_EFFECT_MANAGER_V1_ERROR_BACKGROUND_EFFECT_EXISTS = 0,
++};
++#endif /* EXT_BACKGROUND_EFFECT_MANAGER_V1_ERROR_ENUM */
++
++#ifndef EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_ENUM
++#define EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_ENUM
++enum ext_background_effect_manager_v1_capability {
++	/**
++	 * the compositor supports applying blur
++	 */
++	EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_BLUR = 1,
++};
++#endif /* EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_ENUM */
++
++/**
++ * @ingroup iface_ext_background_effect_manager_v1
++ * @struct ext_background_effect_manager_v1_listener
++ */
++struct ext_background_effect_manager_v1_listener {
++	/**
++	 * capabilities of the compositor
++	 *
++	 * This event advertises the background effects the compositor
++	 * can apply. It is sent when the global is bound, and every time
++	 * the capabilities change. The flags argument is a bitfield
++	 * containing the complete set of current capabilities. A value of
++	 * zero indicates that no background effects are available.
++	 *
++	 * If the blur capability is not advertised, the compositor will
++	 * not apply blur, even if a blur region was previously set.
++	 * @param flags currently available background effects
++	 */
++	void (*capabilities)(void *data,
++			     struct ext_background_effect_manager_v1 *ext_background_effect_manager_v1,
++			     uint32_t flags);
++};
++
++/**
++ * @ingroup iface_ext_background_effect_manager_v1
++ */
++static inline int
++ext_background_effect_manager_v1_add_listener(struct ext_background_effect_manager_v1 *ext_background_effect_manager_v1,
++					      const struct ext_background_effect_manager_v1_listener *listener, void *data)
++{
++	return wl_proxy_add_listener((struct wl_proxy *) ext_background_effect_manager_v1,
++				     (void (**)(void)) listener, data);
++}
++
++#define EXT_BACKGROUND_EFFECT_MANAGER_V1_DESTROY 0
++#define EXT_BACKGROUND_EFFECT_MANAGER_V1_GET_BACKGROUND_EFFECT 1
++
++/**
++ * @ingroup iface_ext_background_effect_manager_v1
++ */
++#define EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITIES_SINCE_VERSION 1
++
++/**
++ * @ingroup iface_ext_background_effect_manager_v1
++ */
++#define EXT_BACKGROUND_EFFECT_MANAGER_V1_DESTROY_SINCE_VERSION 1
++/**
++ * @ingroup iface_ext_background_effect_manager_v1
++ */
++#define EXT_BACKGROUND_EFFECT_MANAGER_V1_GET_BACKGROUND_EFFECT_SINCE_VERSION 1
++
++/** @ingroup iface_ext_background_effect_manager_v1 */
++static inline void
++ext_background_effect_manager_v1_set_user_data(struct ext_background_effect_manager_v1 *ext_background_effect_manager_v1, void *user_data)
++{
++	wl_proxy_set_user_data((struct wl_proxy *) ext_background_effect_manager_v1, user_data);
++}
++
++/** @ingroup iface_ext_background_effect_manager_v1 */
++static inline void *
++ext_background_effect_manager_v1_get_user_data(struct ext_background_effect_manager_v1 *ext_background_effect_manager_v1)
++{
++	return wl_proxy_get_user_data((struct wl_proxy *) ext_background_effect_manager_v1);
++}
++
++static inline uint32_t
++ext_background_effect_manager_v1_get_version(struct ext_background_effect_manager_v1 *ext_background_effect_manager_v1)
++{
++	return wl_proxy_get_version((struct wl_proxy *) ext_background_effect_manager_v1);
++}
++
++/**
++ * @ingroup iface_ext_background_effect_manager_v1
++ *
++ * Informs the server that the client will no longer be using this
++ * protocol object. Existing objects created by this object are not
++ * affected.
++ */
++static inline void
++ext_background_effect_manager_v1_destroy(struct ext_background_effect_manager_v1 *ext_background_effect_manager_v1)
++{
++	wl_proxy_marshal_flags((struct wl_proxy *) ext_background_effect_manager_v1,
++			 EXT_BACKGROUND_EFFECT_MANAGER_V1_DESTROY, NULL, wl_proxy_get_version((struct wl_proxy *) ext_background_effect_manager_v1), WL_MARSHAL_FLAG_DESTROY);
++}
++
++/**
++ * @ingroup iface_ext_background_effect_manager_v1
++ *
++ * Instantiate an interface extension for the given wl_surface to add
++ * effects like blur for the background behind it.
++ *
++ * If the given wl_surface already has a ext_background_effect_surface_v1
++ * object associated, the background_effect_exists protocol error will be
++ * raised.
++ */
++static inline struct ext_background_effect_surface_v1 *
++ext_background_effect_manager_v1_get_background_effect(struct ext_background_effect_manager_v1 *ext_background_effect_manager_v1, struct wl_surface *surface)
++{
++	struct wl_proxy *id;
++
++	id = wl_proxy_marshal_flags((struct wl_proxy *) ext_background_effect_manager_v1,
++			 EXT_BACKGROUND_EFFECT_MANAGER_V1_GET_BACKGROUND_EFFECT, &ext_background_effect_surface_v1_interface, wl_proxy_get_version((struct wl_proxy *) ext_background_effect_manager_v1), 0, NULL, surface);
++
++	return (struct ext_background_effect_surface_v1 *) id;
++}
++
++#ifndef EXT_BACKGROUND_EFFECT_SURFACE_V1_ERROR_ENUM
++#define EXT_BACKGROUND_EFFECT_SURFACE_V1_ERROR_ENUM
++enum ext_background_effect_surface_v1_error {
++	/**
++	 * the associated surface has been destroyed
++	 */
++	EXT_BACKGROUND_EFFECT_SURFACE_V1_ERROR_SURFACE_DESTROYED = 0,
++};
++#endif /* EXT_BACKGROUND_EFFECT_SURFACE_V1_ERROR_ENUM */
++
++#define EXT_BACKGROUND_EFFECT_SURFACE_V1_DESTROY 0
++#define EXT_BACKGROUND_EFFECT_SURFACE_V1_SET_BLUR_REGION 1
++
++
++/**
++ * @ingroup iface_ext_background_effect_surface_v1
++ */
++#define EXT_BACKGROUND_EFFECT_SURFACE_V1_DESTROY_SINCE_VERSION 1
++/**
++ * @ingroup iface_ext_background_effect_surface_v1
++ */
++#define EXT_BACKGROUND_EFFECT_SURFACE_V1_SET_BLUR_REGION_SINCE_VERSION 1
++
++/** @ingroup iface_ext_background_effect_surface_v1 */
++static inline void
++ext_background_effect_surface_v1_set_user_data(struct ext_background_effect_surface_v1 *ext_background_effect_surface_v1, void *user_data)
++{
++	wl_proxy_set_user_data((struct wl_proxy *) ext_background_effect_surface_v1, user_data);
++}
++
++/** @ingroup iface_ext_background_effect_surface_v1 */
++static inline void *
++ext_background_effect_surface_v1_get_user_data(struct ext_background_effect_surface_v1 *ext_background_effect_surface_v1)
++{
++	return wl_proxy_get_user_data((struct wl_proxy *) ext_background_effect_surface_v1);
++}
++
++static inline uint32_t
++ext_background_effect_surface_v1_get_version(struct ext_background_effect_surface_v1 *ext_background_effect_surface_v1)
++{
++	return wl_proxy_get_version((struct wl_proxy *) ext_background_effect_surface_v1);
++}
++
++/**
++ * @ingroup iface_ext_background_effect_surface_v1
++ *
++ * Informs the server that the client will no longer be using this protocol
++ * object. The effect regions will be removed on the next commit.
++ */
++static inline void
++ext_background_effect_surface_v1_destroy(struct ext_background_effect_surface_v1 *ext_background_effect_surface_v1)
++{
++	wl_proxy_marshal_flags((struct wl_proxy *) ext_background_effect_surface_v1,
++			 EXT_BACKGROUND_EFFECT_SURFACE_V1_DESTROY, NULL, wl_proxy_get_version((struct wl_proxy *) ext_background_effect_surface_v1), WL_MARSHAL_FLAG_DESTROY);
++}
++
++/**
++ * @ingroup iface_ext_background_effect_surface_v1
++ *
++ * This request sets the region of the surface that will have its
++ * background blurred.
++ *
++ * The blur region is specified in the surface-local coordinates, and
++ * clipped by the compositor to the surface size.
++ *
++ * The initial value for the blur region is empty. Setting the pending
++ * blur region has copy semantics, and the wl_region object can be
++ * destroyed immediately. A NULL wl_region removes the effect.
++ *
++ * The blur region is double-buffered state, and will be applied on
++ * the next wl_surface.commit.
++ *
++ * The blur algorithm is subject to compositor policies.
++ *
++ * If the associated surface has been destroyed, the surface_destroyed
++ * error will be raised.
++ */
++static inline void
++ext_background_effect_surface_v1_set_blur_region(struct ext_background_effect_surface_v1 *ext_background_effect_surface_v1, struct wl_region *region)
++{
++	wl_proxy_marshal_flags((struct wl_proxy *) ext_background_effect_surface_v1,
++			 EXT_BACKGROUND_EFFECT_SURFACE_V1_SET_BLUR_REGION, NULL, wl_proxy_get_version((struct wl_proxy *) ext_background_effect_surface_v1), 0, region);
++}
++
++#ifdef  __cplusplus
++}
++#endif
++
++#endif
+diff --git a/widget/gtk/wayland/ext-background-effect-v1-protocol.c b/widget/gtk/wayland/ext-background-effect-v1-protocol.c
+new file mode 100644
+index 000000000000..4f4107cca0ff
+--- /dev/null
++++ b/widget/gtk/wayland/ext-background-effect-v1-protocol.c
+@@ -0,0 +1,80 @@
++/* Generated by wayland-scanner 1.26.0 */
++
++/*
++ * Copyright (C) 2015 Martin Gräßlin
++ * Copyright (C) 2015 Marco Martin
++ * Copyright (C) 2020 Vlad Zahorodnii
++ * Copyright (C) 2024 Xaver Hugl
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a
++ * copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation
++ * the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the
++ * Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice (including the next
++ * paragraph) shall be included in all copies or substantial portions of the
++ * Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
++ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
++ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ */
++
++#include <stdbool.h>
++#include <stdlib.h>
++#include <stdint.h>
++#include "wayland-util.h"
++
++#ifndef __has_attribute
++# define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
++#endif
++
++#if (__has_attribute(visibility) || defined(__GNUC__) && __GNUC__ >= 4)
++#define WL_PRIVATE __attribute__ ((visibility("hidden")))
++#else
++#define WL_PRIVATE
++#endif
++
++extern const struct wl_interface ext_background_effect_surface_v1_interface;
++extern const struct wl_interface wl_region_interface;
++extern const struct wl_interface wl_surface_interface;
++
++static const struct wl_interface *ext_background_effect_v1_types[] = {
++	NULL,
++	&ext_background_effect_surface_v1_interface,
++	&wl_surface_interface,
++	&wl_region_interface,
++};
++
++static const struct wl_message ext_background_effect_manager_v1_requests[] = {
++	{ "destroy", "", ext_background_effect_v1_types + 0 },
++	{ "get_background_effect", "no", ext_background_effect_v1_types + 1 },
++};
++
++static const struct wl_message ext_background_effect_manager_v1_events[] = {
++	{ "capabilities", "u", ext_background_effect_v1_types + 0 },
++};
++
++WL_PRIVATE const struct wl_interface ext_background_effect_manager_v1_interface = {
++	"ext_background_effect_manager_v1", 1,
++	2, ext_background_effect_manager_v1_requests,
++	1, ext_background_effect_manager_v1_events,
++};
++
++static const struct wl_message ext_background_effect_surface_v1_requests[] = {
++	{ "destroy", "", ext_background_effect_v1_types + 0 },
++	{ "set_blur_region", "?o", ext_background_effect_v1_types + 3 },
++};
++
++WL_PRIVATE const struct wl_interface ext_background_effect_surface_v1_interface = {
++	"ext_background_effect_surface_v1", 1,
++	2, ext_background_effect_surface_v1_requests,
++	0, NULL,
++};
++
+diff --git a/widget/gtk/wayland/moz.build b/widget/gtk/wayland/moz.build
+index fd6fa5822db9..43575986c0f0 100644
+--- a/widget/gtk/wayland/moz.build
++++ b/widget/gtk/wayland/moz.build
+@@ -8,6 +8,7 @@ with Files("**"):
+ SOURCES += [
+     "color-management-v1-protocol.c",
+     "color-representation-v1-protocol.c",
++    "ext-background-effect-v1-protocol.c",
+     "fractional-scale-v1-protocol.c",
+     "gtk-primary-selection-protocol.c",
+     "idle-inhibit-unstable-v1-protocol.c",
+@@ -29,6 +30,7 @@ SOURCES += [
+ EXPORTS.mozilla.widget += [
+     "color-management-v1-client-protocol.h",
+     "color-representation-v1-client-protocol.h",
++    "ext-background-effect-v1-client-protocol.h",
+     "fractional-scale-v1-client-protocol.h",
+     "gtk-primary-selection-client-protocol.h",
+     "idle-inhibit-unstable-v1-client-protocol.h",
