@@ -98,7 +98,7 @@
       createMenus(english) {
         if (!devices.size) return;
         const title = english ? 'Send to phone' : 'Telefona gönder';
-        const options = { contexts: ['page', 'link'], targetUrlPatterns: ['http://*/*', 'https://*/*'] };
+        const options = { contexts: ['page', 'link'] };
         const names = [...devices].map(([id, name]) => [id, name.replace(/&/g, '&&')]);
         if (names.length === 1) {
           browser.contextMenus.create({ ...options, id: `${MENU}:${names[0][0]}`, title: `${title}: ${names[0][1]}` });
@@ -109,9 +109,9 @@
       },
 
       /* A private or Tor page must not reach the phone, which would open it over its own connection. */
-      showMenus(tab) {
+      showMenus(tab, link) {
         const ids = devices.size > 1 ? [MENU] : [...devices.keys()].map((id) => `${MENU}:${id}`);
-        return Promise.all(ids.map((id) => browser.contextMenus.update(id, { visible: mayTell(tab) }))).then(() => ids.length > 0);
+        return Promise.all(ids.map((id) => browser.contextMenus.update(id, { visible: mayTell(tab) && (!link || /^https?:/.test(link)) }))).then(() => ids.length > 0);
       },
 
       /* Returns whether the click was on one of these items. */

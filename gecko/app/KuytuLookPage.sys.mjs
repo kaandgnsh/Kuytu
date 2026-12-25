@@ -187,6 +187,8 @@ function follow(window) {
       this.rules = [];
       this.pictures = [];
       this.questions = [];
+      this.open = [];
+      this.pause = 500;
       this.measured = newSheet();
       this.inlineCount = 0;
       ours.add(this.inline).add(this.attributes).add(this.measured);
@@ -270,20 +272,20 @@ function follow(window) {
         for (const one of node.selector.match(SELECTORS) ?? []) {
           const pseudo = one.match(PSEUDO)?.[1];
           const base = one.replace(PSEUDO, (all, name, at) => (/(^|[\s>+~])$/.test(one.slice(0, at)) ? "*" : ""));
-          this.questions.push({ kind: node.question, selector: one.trim(), base, pseudo: pseudo && `::${pseudo}`, wait: 250, next: 0 });
+          this.questions.push({ kind: node.question, selector: one.trim(), base, pseudo: pseudo && `::${pseudo}` });
         }
       }
       // A nested rule has a selector that is valid only inside its parent.
       if (!node.selector) node.children?.forEach((child) => this.ask(child));
     }
 
-    /* The dark declaration that the elements of a rule need, or null if there is no such element yet. */
+    /* The dark declaration that the elements of a rule need, or null if there is no such element yet, and whether all of them need it. */
     answer({ kind, base, pseudo }) {
       let found;
       try {
         found = this.node.querySelectorAll(base);
       } catch (error) {
-        return "";
+        return ["", false];
       }
       const votes = new Map();
       for (let i = 0; i < Math.min(found.length, 12); i++) {
@@ -300,31 +302,29 @@ function follow(window) {
         }
         votes.set(dark, (votes.get(dark) ?? 0) + 1);
       }
-      if (!found.length) return null;
+      if (!found.length) return [null, false];
       // A stronger rule sets the color of a special icon. Different backgrounds come from a variable of each element.
-      if (kind === "lost") return votes.size === 1 ? [...votes.keys()][0] : "";
-      return [...votes].sort((a, b) => b[1] - a[1])[0][0];
+      if (kind === "lost") return [votes.size === 1 ? [...votes.keys()][0] : "", false];
+      return [[...votes].sort((a, b) => b[1] - a[1])[0][0], votes.size === 1];
     }
 
-    /* shortcut: an element that enters the page more than 16 seconds after its rule is not measured; watch added nodes per rule if menus need it. */
-    updateMeasured() {
-      const now = ChromeUtils.now();
-      this.questions = this.questions.filter((question) => {
-        if (question.next > now) return true;
-        const dark = this.answer(question);
-        if (dark === null) {
-          question.next = now + question.wait;
-          question.wait *= 2;
-          return question.wait <= 16000;
-        }
-        this.addOnce(this.measured, question.selector, dark);
-        return false;
-      });
-      if (!this.questions.length || this.timer) return;
+    updateMeasured(end, grown) {
+      while (this.questions.length && ChromeUtils.now() < end) {
+        const question = this.questions.shift();
+        const [dark, all] = this.answer(question);
+        if (dark === null) this.open.push(question);
+        // The color of an icon can be in a rule with a stronger selector than the one of its mask.
+        else this.addOnce(this.measured, all && question.kind === "mask" ? `${question.base.trim()}:not(#_)${question.pseudo ?? ""}` : question.selector, dark);
+      }
+      if (this.questions.length) schedule();
+      if (!grown || this.timer || !(this.open.length + this.questions.length)) return;
+      // A menu can enter the page later. To ask again takes time, so the pauses become longer.
       this.timer = window.setTimeout(() => {
         this.timer = 0;
+        this.pause = Math.min(this.pause * 2, 8000);
+        this.questions.push(...this.open.splice(0));
         schedule();
-      }, Math.max(50, Math.min(...this.questions.map(({ next }) => next)) - now));
+      }, this.pause);
     }
 
     /* Each selector names a tag outside :where(). Without one, the engine computes the style of the whole page again. */
@@ -345,9 +345,10 @@ function follow(window) {
         if (start.nodeType === 1) this.updateElement(start);
         for (const element of start.querySelectorAll("[style], [bgcolor], font[color], body[text], svg, img")) this.updateElement(element);
       }
-      this.updateMeasured();
-      // Reading pictures takes time, so a few of them per frame.
-      for (const end = ChromeUtils.now() + 5; this.pictures.length && ChromeUtils.now() < end;) checkPicture(this, this.pictures.shift());
+      // Measuring and reading pictures take time, so a part of it per frame.
+      const end = ChromeUtils.now() + 6;
+      this.updateMeasured(end, added.size > 0);
+      while (this.pictures.length && ChromeUtils.now() < end) checkPicture(this, this.pictures.shift());
       if (this.pictures.length) schedule();
       // A new rule makes the next measurement of an element slow, so all rules come last.
       for (const [sheet, text] of this.rules.splice(0)) sheet.insertRule(text, sheet.cssRules.length);
@@ -452,6 +453,8 @@ function follow(window) {
   let planned = 0;
   let waiting = false;
 
+  // A timer can end after the user has left the page.
+  const isShown = () => window.windowGlobalChild?.isCurrentGlobal;
   const wanted = () => isPage && (settings.site.dark ?? (settings.mode !== "off" && scheme.matches));
 
   /* Whether the page itself is dark, measured without the dark sheets. */
@@ -491,8 +494,7 @@ function follow(window) {
       && !failed.has(link) && (!link.media || window.matchMedia(link.media).matches));
 
   function decide() {
-    // A timer can end after the user has left the page.
-    if (!document.body || !window.windowGlobalChild?.isCurrentGlobal) return;
+    if (!document.body || !isShown()) return;
     decided = true;
     const own = isDarkPage();
     if (own === ownTheme) return;
@@ -510,7 +512,7 @@ function follow(window) {
 
   function work() {
     planned = 0;
-    if (!running) return;
+    if (!running || !isShown()) return;
     if (ownTheme) return;
     waiting = sheetsMissing();
     // First, because a page with its own dark theme needs no dark sheets.
@@ -646,7 +648,11 @@ function follow(window) {
   }
 
   scheme.addEventListener("change", update);
-  window.addEventListener("pageshow", (event) => event.persisted && update());
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    update();
+    schedule();
+  });
   document.addEventListener("DOMContentLoaded", () => {
     watchTheme();
     if (running && isPage && !sheetsMissing()) decide();

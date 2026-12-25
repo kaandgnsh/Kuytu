@@ -54,6 +54,11 @@ const plasma = create({ browser, mayTell: (tab) => !tab.incognito, renewMenus: (
   assert.deepEqual([menus.at(-1).id, menus.at(-1).title], ['kuytu-phone:abc', 'Send to phone: A && B']);
   await plasma.showMenus(tabs[1]);
   assert.deepEqual(menus.at(-1), { id: 'kuytu-phone:abc', visible: false });
+  assert.equal(menus.some((menu) => menu.targetUrlPatterns), false, 'an item with a target pattern never shows on a page itself');
+  await plasma.showMenus(tabs[0]);
+  assert.equal(menus.at(-1).visible, true);
+  await plasma.showMenus(tabs[0], 'mailto:a@example.org');
+  assert.equal(menus.at(-1).visible, false);
 
   const count = port.sent.length;
   assert.equal(plasma.onClick({ menuItemId: 'kuytu-archive-save' }, tabs[0]), false);

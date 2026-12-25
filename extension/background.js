@@ -615,12 +615,13 @@ async function rebuildContextMenus() {
     });
     await createTabGroupMenus(english);
     plasma.createMenus(english);
-    browser.contextMenus.create({
-      id: 'kuytu-disposable',
-      title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç',
-      contexts: ['page', 'link'],
-      targetUrlPatterns: ['http://*/*', 'https://*/*']
-    });
+    // An item with a pattern for the target never shows on a page itself, so the page has its own item.
+    for (const [id, contexts, pattern] of [['kuytu-disposable', ['link'], 'targetUrlPatterns'], ['kuytu-disposable-page', ['page'], 'documentUrlPatterns']]) {
+      browser.contextMenus.create({
+        id, contexts, [pattern]: ['http://*/*', 'https://*/*'],
+        title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç',
+      });
+    }
     browser.contextMenus.create({
       id: 'kuytu-look',
       title: english ? 'Look of this site…' : 'Bu sitenin görünümü…',
@@ -676,8 +677,8 @@ const plasma = KuytuPlasma.create({
   renewMenus: () => { void installArchiveContextMenus(); },
 });
 void routingReady.then(() => plasma.listen()).catch((error) => console.error('the desktop integration did not start.', error));
-browser.contextMenus.onShown.addListener(async (_info, tab) => {
-  if (tab && await plasma.showMenus(tab)) await browser.contextMenus.refresh();
+browser.contextMenus.onShown.addListener(async ({ linkUrl }, tab) => {
+  if (tab && await plasma.showMenus(tab, linkUrl)) await browser.contextMenus.refresh();
 });
 const siteInfo = KuytuSiteInfo.listen(browser);
 let textToDecode = null;
@@ -720,7 +721,7 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
       .finally(() => browser.browserAction.setPopup({ tabId: tab.id, popup: null }));
     return;
   }
-  if (info.menuItemId === 'kuytu-disposable') {
+  if (['kuytu-disposable', 'kuytu-disposable-page'].includes(info.menuItemId)) {
     void containers.openDisposable(info.linkUrl || info.pageUrl).catch(report);
     return;
   }
