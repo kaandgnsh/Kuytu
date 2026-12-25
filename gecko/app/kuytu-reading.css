@@ -42,7 +42,7 @@ button.danger { color: var(--danger); }
 .entry:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 .entry > .open:hover b { text-decoration: underline; }
 .entry.read b { color: var(--muted); font-weight: 400; }
-.entry .passage { margin-top: 4px; }
+.entry .passage { display: -webkit-box; margin-top: 4px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 8; }
 mark { border-radius: 3px; background: color-mix(in srgb, AccentColor 28%, transparent); color: var(--text); }
 
 details > summary { padding: 8px 2px; border-radius: 8px; cursor: default; font-weight: 500; }
