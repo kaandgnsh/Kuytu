@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Kuytu",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Gizlilik odaklı yönlendirme, web arşivleri ve otomatik güç tasarrufu.",
   "author": "kaandgnsh",
   "browser_specific_settings": {

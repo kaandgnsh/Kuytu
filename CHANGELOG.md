@@ -1,12 +1,8 @@
 # Changelog
 
-## 0.6.0 — in development (not stable)
+## 0.7.0 — in development (not stable)
 
 ### Security
-- Prism fetched the downloads of Tor, proxy and container tabs over the plain connection, so the site saw the real IP address. These downloads now stay in the browser. This covers automatic downloads, the video button and the Prism menu.
-- A page in a Tor or proxy tab could find the real IP address with WebRTC in a blank frame. Such a frame now follows the connection of its page.
-- The online certificate check (OCSP) told the issuer of a certificate which site was open, unencrypted and outside the proxy of the tab. It is off; the revocation lists on this computer answer instead.
-- While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
 - Firefox sent the address and the name of each downloaded program to Google, although its check of dangerous sites and files cannot work without a Google key. This check is off, and the Firefox settings no longer claim a protection that is missing.
 
 ### Added
@@ -46,6 +42,33 @@
 - Every process of Kuytu has the name "Kuytu" in task managers.
 - Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows and the Flatpak.
 - Share a link as a QR code from the address bar, page, link and tab context menus, or the main menu, with the full link to copy directly below it and buttons to copy or save the QR image. Generated locally without network requests, strips URL credentials, works in private windows, and can be switched off live in Settings > Appearance (`kuytu.share.enabled`).
+
+### Changed
+- Mouse gestures and SponsorBlock were there twice. Only the add-ons Gesturefy and SponsorBlock are left, because they can do more; Settings > Add-ons opens their settings. A profile that used the own version keeps its gestures and its categories: they move to the add-on. Two own gestures have no command there: the four-pane page and the archive, which stay in the context menu.
+- Kuytu no longer sets preferences at every start, so every choice stays. The defaults are part of the browser, and existing profiles are moved once without losing a value. Search suggestions are off by default, but no longer locked.
+- A site permission counts only in the container where it was given. The permissions from before stay for tabs without a container; inside a container the site asks again.
+
+### Fixed
+- An open security panel answered the messages of other pages of the add-on, so a second panel or the connection page could say that the helper program was not running.
+- Ctrl+Tab goes to the last used tab in new profiles. The setting for it had a name that Firefox does not know. Existing profiles keep the order from left to right; a switch changes it.
+- “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
+- On a site with a service worker, a tab with Tor loaded the page itself over the direct connection. Requests of service workers, shared workers and content scripts of add-ons now use the Tor of the tab that they work for.
+- A link opened in a new tab or window from a tab with Tor used the direct connection. The new tab now uses Tor as well, and its first request waits until this is known. The choice also stays with the tab after a restart; before, it could move to another tab.
+- “Open in a disposable container” used the direct connection for a link in a Tor or proxy tab. The new tab now keeps the connection of its page. The item also appears on the page itself.
+- The text on buttons in the accent color was hard to read with some wallpapers. It is now black or white, whichever is clearer.
+- The panel and the menu entries of Kuytu stayed Turkish in an English browser.
+- The new tab page stayed Turkish when Kuytu ran in English. Its Wikipedia search now uses the English Wikipedia in that case.
+- The label of a tab group stayed in the tab bar when its tabs were in another workspace.
+
+## 0.6.0
+
+### Security
+- Prism fetched the downloads of Tor, proxy and container tabs over the plain connection, so the site saw the real IP address. These downloads now stay in the browser. This covers automatic downloads, the video button and the Prism menu.
+- A page in a Tor or proxy tab could find the real IP address with WebRTC in a blank frame. Such a frame now follows the connection of its page.
+- The online certificate check (OCSP) told the issuer of a certificate which site was open, unencrypted and outside the proxy of the tab. It is off; the revocation lists on this computer answer instead.
+- While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
+
+### Added
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
@@ -68,25 +91,12 @@
 - `scripts/measure-performance.py` measures the start, the session restore and the memory use.
 
 ### Changed
-- Mouse gestures and SponsorBlock were there twice. Only the add-ons Gesturefy and SponsorBlock are left, because they can do more; Settings > Add-ons opens their settings. A profile that used the own version keeps its gestures and its categories: they move to the add-on. Two own gestures have no command there: the four-pane page and the archive, which stay in the context menu.
-- Kuytu no longer sets preferences at every start, so every choice stays. The defaults are part of the browser, and existing profiles are moved once without losing a value. Search suggestions are off by default, but no longer locked.
-- A site permission counts only in the container where it was given. The permissions from before stay for tabs without a container; inside a container the site asks again.
 - The security panel shows only the tabs that work in the current mode. The Repeater takes headers as lines, and installed tools come before the missing ones.
 - The import finds Firefox profiles in `~/.config/mozilla/firefox` too, and offers the profile in use first.
 - A scan target can be a host name or an IP address without `http://`.
 - The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
-- An open security panel answered the messages of other pages of the add-on, so a second panel or the connection page could say that the helper program was not running.
-- Ctrl+Tab goes to the last used tab in new profiles. The setting for it had a name that Firefox does not know. Existing profiles keep the order from left to right; a switch changes it.
-- “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
-- On a site with a service worker, a tab with Tor loaded the page itself over the direct connection. Requests of service workers, shared workers and content scripts of add-ons now use the Tor of the tab that they work for.
-- A link opened in a new tab or window from a tab with Tor used the direct connection. The new tab now uses Tor as well, and its first request waits until this is known. The choice also stays with the tab after a restart; before, it could move to another tab.
-- “Open in a disposable container” used the direct connection for a link in a Tor or proxy tab. The new tab now keeps the connection of its page. The item also appears on the page itself.
-- The text on buttons in the accent color was hard to read with some wallpapers. It is now black or white, whichever is clearer.
-- The panel and the menu entries of Kuytu stayed Turkish in an English browser.
-- The new tab page stayed Turkish when Kuytu ran in English. Its Wikipedia search now uses the English Wikipedia in that case.
-- The label of a tab group stayed in the tab bar when its tabs were in another workspace.
 - Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.
 - The Open button of Wireshark, Burp Suite and ZAP in the panel worked only once.
 - The import from Edge and Opera asked for a password in the keyring under a name that these browsers do not use on Linux.
