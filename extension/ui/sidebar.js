@@ -128,7 +128,7 @@ let certificateReady = false;
 let lastEngagementStatus = { active: false, reason: 'No authorization record loaded' };
 
 function t(key, values = {}) {
-  return (TEXT[language][key] || SITE_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+  return (TEXT[language][key] || SITE_TEXT[language][key] || JOB_TEXT[language][key] || INSTALL_TEXT[language][key] || WATCH_TEXT[language][key] || ROOM_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
 }
 function showMessage(message, error = false) {
   $('message').textContent = message || '';
@@ -165,6 +165,8 @@ function localise() {
     node.textContent = t(node.dataset.i18n);
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-alt]').forEach((node) => { node.alt = t(node.dataset.i18nAlt); });
+  document.querySelectorAll('[data-i18n-label]').forEach((node) => { node.setAttribute('aria-label', t(node.dataset.i18nLabel)); });
   localiseTools();
   $('lang').textContent = language === 'tr' ? 'EN' : 'TR';
 }
@@ -192,8 +194,16 @@ function displayTime(timestamp) {
   const value = Number(timestamp);
   return Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleString() : '—';
 }
-const PANES = ['site', 'traffic', 'findings', 'repeater', 'scanner', 'decoder', 'tools'];
+const MORE_PANES = ['traffic', 'findings', 'repeater', 'scanner', 'tools', 'install', 'room'];
+const PANES = ['job', 'site', 'decoder', ...MORE_PANES];
+function showMore(shown) {
+  $('more-tabs').hidden = !shown;
+  $('tab-more').setAttribute('aria-expanded', String(shown));
+  $('tab-more').classList.toggle('active', shown);
+}
 function setPane(name) {
+  if ($(name + '-pane').hidden) showMessage('');
+  showMore(MORE_PANES.includes(name));
   for (const pane of PANES) {
     $(pane + '-pane').hidden = pane !== name;
     $('tab-' + pane).classList.toggle('active', pane === name);
@@ -399,6 +409,7 @@ async function loadFindings() {
 async function openFlow(flowId) {
   try {
     const flow = await daemon('capture_get', { flow_id: String(flowId), redact: true });
+    $('flow-detail').dataset.id = String(flowId);
     $('flow-title').textContent = (flow.method || 'HTTP') + ' ' + (flow.url || '');
     $('flow-meta').textContent = t('flowMeta', {
       method: flow.method || '—',
@@ -930,46 +941,18 @@ async function refreshTools() {
       list.appendChild(warning);
     }
     const rowOf = (tool) => {
-      const row = make('label', 'tool-entry');
-      if (!tool.installed) {
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.value = tool.id;
-        checkbox.disabled = !tool.package;
-        checkbox.className = 'tool-select';
-        row.append(checkbox);
-      }
+      const row = make('div', 'tool-entry');
       row.append(make('strong', 'entry-title', tool.id),
-        make('span', 'entry-meta', [daemonText(tool.category), tool.version, !tool.installed && !tool.package && tr('Paketi yok')].filter(Boolean).join(' · ')));
-      if (tool.window && tool.installed) {
+        make('span', 'entry-meta', [daemonText(tool.category), tool.version].filter(Boolean).join(' · ')));
+      if (tool.window) {
         row.appendChild(labButton(tr('Aç'), 'secondary', () => daemon('tool_open', { tool: tool.id })));
       }
       return row;
     };
-    const tools = result.tools || [];
-    const missing = tools.filter((tool) => !tool.installed);
-    $('tools-missing').replaceChildren(...missing.map(rowOf));
-    $('tools-missing-title').textContent = t('missingTools', { count: missing.length });
-    $('tools-missing-group').hidden = !missing.length;
-    list.append(...tools.filter((tool) => tool.installed).map(rowOf));
+    list.append(...(result.tools || []).filter((tool) => tool.installed).map(rowOf));
   } catch (error) {
     $('tools-platform').textContent = t('loadError', { error: error.message || error });
   }
-}
-
-async function makeToolsInstallPlan() {
-  const selected = Array.from(document.querySelectorAll('.tool-select:checked')).map(node => node.value);
-  if (!selected.length) { showMessage(tr('Önce kurulacak araçları seç.'), true); return; }
-  try {
-    const result = await daemon('tools_install_plan', { tools: selected });
-    $('tools-install-command').hidden = false;
-    $('tools-install-command').textContent = [
-      result.command ? result.command.join(' ') : (result.note || tr('Seçilen araçlar zaten kurulu.')),
-      ...(result.warnings || []).map(daemonText)
-    ].join('\n\n');
-    $('tools-install-copy').hidden = !result.command;
-    showMessage(tr('Kurulum komutu önizlendi; otomatik çalıştırılmadı.'));
-  } catch (error) { showMessage(error.message || String(error), true); }
 }
 
 async function probeSecuritySsh() {
@@ -996,16 +979,6 @@ async function probeSecuritySsh() {
   }
 }
 
-async function copyToolsInstallCommand() {
-  const command = $('tools-install-command').textContent.split('\n\n')[0];
-  if (!command) return;
-  try {
-    await navigator.clipboard.writeText(command);
-    showMessage(tr('Kurulum komutu panoya kopyalandı; otomatik çalıştırılmadı.'));
-  } catch (error) {
-    showMessage(tr('Panoya kopyalanamadı: ') + (error.message || String(error)), true);
-  }
-}
 
 async function previewToolAssist() {
   try {
@@ -1076,7 +1049,7 @@ async function copyHydraCommand() {
 async function refreshAll() {
   showMessage('');
   await refreshStatus();
-  await Promise.all([refreshSite(), ...(lastState.mode === 'pentest' ? [loadTraffic(true), loadFindings(), refreshScans()] : [])]);
+  await Promise.all([refreshSite(), refreshJob(true), ...(lastState.mode === 'pentest' ? [loadTraffic(true), loadFindings(), refreshScans()] : [])]);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -1106,6 +1079,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (capturing && offset <= pageSize) await Promise.all([loadTraffic(true), loadFindings()]);
     }, 400);
   });
+  $('tab-job').addEventListener('click', () => { setPane('job'); void refreshJob(); });
+  $('tab-more').addEventListener('click', () => showMore($('more-tabs').hidden));
   $('tab-site').addEventListener('click', () => { setPane('site'); void refreshSite(); });
   $('tab-decoder').addEventListener('click', () => { setPane('decoder'); $('decoder-input').focus(); });
   $('tab-traffic').addEventListener('click', () => setPane('traffic'));
@@ -1127,8 +1102,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('lab-network-create').addEventListener('click', createLabNetwork);
   $('lab-network-remove').addEventListener('click', removeLabNetwork);
 
-  $('tools-install-plan').addEventListener('click', makeToolsInstallPlan);
-  $('tools-install-copy').addEventListener('click', copyToolsInstallCommand);
   $('security-ssh-probe').addEventListener('click', probeSecuritySsh);
   $('tool-assist-preview').addEventListener('click', previewToolAssist);
   $('tool-assist-copy').addEventListener('click', copyToolAssistCommand);
@@ -1147,5 +1120,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('export-findings-json').addEventListener('click', () => exportFindings('json'));
   $('export-findings-html').addEventListener('click', () => exportFindings('html'));
   startSitePanes();
+  startJobPane();
+  startInstallPane();
+  startWatchPane();
+  startRoomPane();
   await refreshAll();
+  if (jobView?.open) setPane('job');
+  void loadProfile().catch(console.error);
 });

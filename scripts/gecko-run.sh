@@ -20,6 +20,8 @@ Usage: kuytu [--mode normal|strict|pentest] [--private] [--new-window | --privat
                   New window of the profile, also when its browser is already open
   --update [mode notify|ask|auto|off | rollback]
                   Update now, or change how updates work
+  is [durum | ekle FILE ... | klasor]
+                  Client job: show it, add result files, print its folder
 EOF
 }
 
@@ -28,6 +30,10 @@ if [[ "${1:-}" == --update ]]; then
   shift
   [[ -f "$updater" ]] || { echo 'This Kuytu is not a user install; update it the way it was installed.' >&2; exit 1; }
   exec python3 "$updater" "$@"
+fi
+if [[ "${1:-}" == is ]]; then
+  shift
+  exec python3 "$repo_root/daemon/kuytu_is.py" "$@"
 fi
 
 mode="normal"

@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!DOCTYPE issues [
+<!ELEMENT issues (issue*)>
+<!ATTLIST issues burpVersion CDATA "">
+<!ATTLIST issues exportTime CDATA "">
+<!ELEMENT issue (serialNumber, type, name, host, path, location, severity, confidence, issueBackground?, remediationBackground?, references?, vulnerabilityClassifications?, issueDetail?, requestresponse*)>
+<!ELEMENT host (#PCDATA)>
+<!ATTLIST host ip CDATA "">
+]>
+<issues burpVersion="2026.11" exportTime="Fri Dec 25 05:20:00 TRT 2026">
+  <issue>
+    <serialNumber>1</serialNumber><type>2097920</type><name>Cross-site scripting (reflected)</name>
+    <host ip="203.0.113.10">https://shop.example</host><path><![CDATA[/search]]></path><location><![CDATA[/search [q parameter]]]></location>
+    <severity>High</severity><confidence>Certain</confidence>
+    <issueBackground><![CDATA[<p>Reflected cross-site scripting vulnerabilities arise when data is copied from a request.</p>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>Output should be HTML-encoded.</p>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://portswigger.net/web-security/cross-site-scripting">Web Security Academy</a></li></ul>]]></references>
+    <issueDetail><![CDATA[The value of the <b>q</b> request parameter is copied into the HTML document.]]></issueDetail>
+    <requestresponse><request base64="false"><![CDATA[GET /search?q=x HTTP/1.1
+Cookie: PHPSESSID=verysecretsession]]></request></requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>2</serialNumber><type>5244416</type><name>Strict transport security not enforced</name>
+    <host ip="203.0.113.10">https://shop.example</host><path><![CDATA[/]]></path><location><![CDATA[/]]></location>
+    <severity>Low</severity><confidence>Certain</confidence>
+  </issue>
+</issues>

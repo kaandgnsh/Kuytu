@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE niktoscans PUBLIC "SYSTEM" "/usr/share/nikto/templates/nikto.dtd">
+
+<niktoscans>
+  <niktoscan hoststest="0" options="-host shop.example -port 80 -nossl -Tuning 2b -nocheck -ask no -nointeractive -timeout 5 -maxtime 40s -Format xml -o nikto.xml" version="2.6.1" scanstart="Fri Dec 25 04:38:17 2026" scanend="Fri Dec 25 04:38:18 2026" scanelapsed="0" nxmlversion="1.2">
+    <scandetails targetip="shop.example" targethostname="shop.example" targetport="80" targetbanner="" starttime="2026-12-25 04:38:18" sitename="http://shop.example/" siteip="http://shop.example/" hostheader="shop.example" errors="0" checks="1435">
+      <item id="000029" method="GET">
+        <description>/: Cookie PHPSESSID created without the httponly flag.</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references>https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies</references>
+      </item>
+      <item id="000287" method="GET">
+        <description>/: Retrieved x-powered-by header: PHP/7.4.3.</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references></references>
+      </item>
+      <item id="013587" method="GET">
+        <description>/: Suggested security header missing: content-security-policy.</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references>https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP</references>
+      </item>
+      <item id="013587" method="GET">
+        <description>/: Suggested security header missing: referrer-policy.</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references>https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy</references>
+      </item>
+      <item id="013587" method="GET">
+        <description>/: Suggested security header missing: permissions-policy.</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references>https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy</references>
+      </item>
+      <item id="013587" method="GET">
+        <description>/: Suggested security header missing: strict-transport-security.</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references>https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security</references>
+      </item>
+      <item id="013587" method="GET">
+        <description>/: Suggested security header missing: x-content-type-options.</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references>https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options</references>
+      </item>
+      <item id="600625" method="HEAD">
+        <description>PHP/7.4.3 appears to be outdated (current is at least 8.5.8).</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references></references>
+      </item>
+      <item id="600575" method="HEAD">
+        <description>nginx/1.18.0 appears to be outdated (current is at least 1.31.3).</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references></references>
+      </item>
+      <item id="007226" method="GET">
+        <description>/.env: .env file found. The .env file may contain credentials.</description>
+        <uri>/.env</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references></references>
+      </item>
+      <item id="007342" method="GET">
+        <description>/: X-Frame-Options header is deprecated and was replaced with the Content-Security-Policy HTTP header with the frame-ancestors directive.</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references>https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options</references>
+      </item>
+      <item id="007352" method="GET">
+        <description>/: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type.</description>
+        <uri>/</uri>
+        <namelink></namelink>
+        <iplink></iplink>
+        <references>https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/</references>
+      </item>
+      <statistics elapsed="4" itemsfound="12" itemstested="1435" endtime="2026-12-25 04:38:22" />
+    </scandetails>
+  </niktoscan>
+</niktoscans>

@@ -99,18 +99,6 @@ class SecurityToolsTests(unittest.TestCase):
             self.daemon.hydra_lab_helper({"host": "localhost", "service": "telnet"})
 
 
-    def test_blackarch_missing_repository_is_reported_in_install_plan(self):
-        inventory = {
-            "supported": True, "family": "arch", "package_manager": "pacman",
-            "blackarch_repo_configured": False,
-            "tools": [{"id": "nmap", "package": "nmap", "installed": False}],
-        }
-        with mock.patch.object(self.daemon, "tools_inventory", return_value=inventory):
-            result = self.daemon.tools_install_plan({"tools": ["nmap"]})
-        self.assertEqual(result["command"][:3], ["sudo", "pacman", "-S"])
-        self.assertTrue(result["warnings"])
-        self.assertIn("BlackArch repository", result["warnings"][0])
-
     def test_ssh_probe_detects_blackarch_without_running_security_tools(self):
         fake_output = (
             "---KUYTU_OS_RELEASE---\n"
@@ -199,11 +187,6 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertTrue(hydra["data"]["preview_only"])
         self.assertTrue(guide["ok"])
         self.assertEqual(guide["data"]["tool"], "nmap")
-
-    def test_install_plan_rejects_unknown_tool(self):
-        with self.assertRaises(ValueError):
-            self.daemon.tools_install_plan({"tools": ["not-a-real-tool"]})
-
 
     def test_docker_lab_preflight_is_read_only_and_reports_security_options(self):
         payload = {
@@ -344,8 +327,9 @@ class SecurityToolsTests(unittest.TestCase):
         self.assertEqual([arch[name] for name in ("dig", "docker", "wireshark", "testssl", "greenbone")],
                          ["bind", "docker", "wireshark-qt", "testssl.sh", None])
         with mock.patch.object(self.daemon, "tools_inventory", return_value=inventory):
-            with self.assertRaisesRegex(ValueError, "No package"):
-                self.daemon.tools_install_plan({"tools": ["greenbone"]})
+            answer = self.daemon.handle({"id": 1, "cmd": "packages_plan", "params": {"packages": ["greenbone"]}})
+        self.assertIsNone(answer["data"]["command"])
+        self.assertEqual(answer["data"]["left_out"][0]["reason"], "elsewhere")
 
     def test_docker_lab_preflight_reports_missing_cli_without_running_commands(self):
         with mock.patch("kuytu_daemon.shutil.which", return_value=None), \
