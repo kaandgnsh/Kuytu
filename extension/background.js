@@ -17,7 +17,7 @@ const connection = KuytuConnection.create({
   browser, state: () => routingState, save: () => saveRoutingState(), refreshTor: () => refreshTorHealth(true), stopTor, callDaemon,
 });
 const dataTransfer = KuytuDataTransfer.create({
-  browser, state: () => routingState, store: workspaceStore, workspaceTabs, containers,
+  browser, state: () => routingState, store: workspaceStore, workspaceTabs, containers, connection,
   energy: { get: () => energySettings(), set: (value) => setEnergySaverSettings(value) },
 });
 const leakTest = KuytuLeakTest.create({ browser, connection, setTor: openThroughTor });

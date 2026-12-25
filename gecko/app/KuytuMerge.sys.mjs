@@ -5,7 +5,7 @@
 /* How the data of several computers comes together. No browser code, so it runs in the tests.
  *
  * All data is a flat map of items: "bookmark:<guid>", "order:<folder guid>", "container:<id>",
- * "workspace:<id>", "pref:<name>", "addon:<key>", "newtab:<key>". An item of the sync is
+ * "site:<host>", "workspace:<id>", "pref:<name>", "addon:<key>", "newtab:<key>". An item of the sync is
  * { v: { <device>: <counter> }, at: <ms>, value }; a deleted one has no value. `v` counts the
  * changes of each computer, so "newer" never depends on a clock: a change made after seeing
  * another one always wins. `at` only orders two changes that did not know each other. */
@@ -189,7 +189,21 @@ export function rename(values, names) {
     const kind = kindOf(id);
     if (kind === "order") result[`order:${guidOf(id.slice(6))}`] = value && value.map(guidOf);
     else if (kind === "bookmark" && value) result[nameOf(id)] = { ...value, parent: guidOf(value.parent) };
-    else result[nameOf(id)] = value;
+    // A workspace and a site name the container that they open in.
+    else result[nameOf(id)] = value?.container ? { ...value, container: nameOf(value.container) } : value;
+  }
+  return result;
+}
+
+/** A newer Kuytu can store more about an item than this one. Such a field is not deleted, only
+ * unknown here, so it is taken from the last sync. `fields` is { kind: [names] }. */
+export function keepNewFields(values, items, fields) {
+  const result = { ...values };
+  for (const [id, value] of Object.entries(values)) {
+    const known = fields[kindOf(id)];
+    if (!known || !live(items[id])) continue;
+    const others = Object.entries(items[id].value).filter(([name]) => !known.includes(name) && !Object.hasOwn(value, name));
+    if (others.length) result[id] = { ...Object.fromEntries(others), ...value };
   }
   return result;
 }

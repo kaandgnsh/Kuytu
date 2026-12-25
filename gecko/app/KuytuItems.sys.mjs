@@ -20,7 +20,7 @@ const OWN_PREFS = [
   "browser.ctrlTab.recentlyUsedOrder", "browser.tabs.notes.enabled", "browser.tabs.warnOnCloseOtherTabs",
   "browser.uidensity", "browser.urlbar.trimURLs", "cookiebanners.service.mode", "cookiebanners.service.mode.privateBrowsing",
   "intl.locale.requested", "kuytu.addonGuard.enabled", "kuytu.ai.localAddress", "kuytu.ai.localModel", "kuytu.ai.sites",
-  "kuytu.keys.enabled", "kuytu.keys.excluded", "kuytu.pasteGuard.enabled", "kuytu.siteSearch.enabled", "kuytu.upstream.notice",
+  "kuytu.keys.enabled", "kuytu.keys.excluded", "kuytu.pasteGuard.enabled", "kuytu.siteSearch.enabled",
   "privacy.exposeContentTitleInWindow", "privacy.fingerprintingProtection", "security.tls.version.min",
   "sidebar.position_start", "sidebar.verticalTabs",
 ];
@@ -70,22 +70,34 @@ function readFolder(node, items) {
   }
 }
 
-/** Return { values, knows }: all items of this profile, and whether this version of Kuytu
- * understands an id. Throws when a part cannot be read: a missing part is not a deleted one.
- * `logins` keeps the user name and the password of proxies. */
-export async function readItems({ logins = false } = {}) {
+/** A route without the login of its proxy. */
+export function withoutLogin({ proxy, ...route }) {
+  if (!proxy) return route;
+  const { username, password, ...rest } = proxy;
+  return { ...route, proxy: rest };
+}
+
+/** Return { values, knows, fields }: all items of this profile, whether this version of Kuytu
+ * understands an id, and the fields that it can store. Throws when a part cannot be read: a
+ * missing part is not a deleted one. `logins` keeps the user name and the password of proxies,
+ * `locks` the locks of workspaces. */
+export async function readItems({ logins = false, locks = false } = {}) {
   const names = prefNames();
   const values = {};
   for (const name of names) {
     if (Services.prefs.prefHasUserValue(name)) values[`pref:${name}`] = readPref(name);
   }
   const addon = await askAddon({ type: "kuytu_data_read" });
-  for (const [key, value] of Object.entries(addon.settings)) values[`addon:${key}`] = value;
-  for (const { id, name, color } of addon.workspaces) values[`workspace:${id}`] = { name, color };
-  for (const { id, route, ...looks } of addon.containers) {
-    const { username, password, ...proxy } = route.proxy ?? {};
-    values[`container:${id}`] = { ...looks, route: route.proxy && !logins ? { ...route, proxy } : route };
+  const route = value => (logins ? value : withoutLogin(value));
+  for (const [key, value] of Object.entries(addon.settings)) values[`addon:${key}`] = key === "privateDefault" ? route(value) : value;
+  const placed = ({ container, ...value }) => ({ ...value, ...(container && { container: `container:${container}` }) });
+  for (const [id, { options, ...value }] of addon.workspaces) {
+    const { lock, ...more } = options;
+    const kept = locks && lock ? { ...more, lock } : more;
+    values[`workspace:${id}`] = placed({ ...value, ...(Object.keys(kept).length && { options: kept }) });
   }
+  for (const [id, value] of addon.containers) values[`container:${id}`] = { ...value, route: route(value.route) };
+  for (const [host, value] of addon.sites) values[`site:${host}`] = placed(value);
   for (const [key, value] of Object.entries(await NewTabSettings.get(NEWTAB_KEYS))) values[`newtab:${key}`] = value;
   const tree = await PlacesUtils.promiseBookmarksTree(Bookmarks.rootGuid);
   for (const root of tree.children) if (ROOTS.includes(root.guid)) readFolder(root, values);
@@ -96,9 +108,10 @@ export async function readItems({ logins = false } = {}) {
     if (kind === "pref") return names.has(name);
     if (kind === "addon") return addon.known.includes(name);
     if (kind === "newtab") return NEWTAB_KEYS.includes(name);
-    return ["workspace", "container", "bookmark", "order"].includes(kind);
+    return ["workspace", "container", "site", "bookmark", "order"].includes(kind);
   };
-  return { values, knows };
+  const fields = { workspace: ["name", "color", "pinned", "options", "container"], container: ["name", "color", "icon", "route"], site: ["container"] };
+  return { values, knows, fields };
 }
 
 function bookmarkInfo(guid, { type, title, url, added, keyword, tags }) {
@@ -194,7 +207,9 @@ export async function writeItems(changes, before) {
       // An empty value makes the page use its default.
       else if (kind === "newtab") await NewTabSettings.set({ [name]: value });
       else if (kind === "addon") forAddon.push({ id, change: { kind: "setting", id: name, value } });
-      else if (kind === "workspace" || kind === "container") forAddon.push({ id, change: { kind, id: name, value } });
+      else if (["workspace", "container", "site"].includes(kind)) {
+        forAddon.push({ id, change: { kind, id: name, value: value?.container ? { ...value, container: value.container.slice(10) } : value } });
+      }
     } catch (error) {
       console.error(`Kuytu: ${id} was not written.`, error);
       failed.add(id);

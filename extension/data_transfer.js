@@ -5,9 +5,17 @@
 'use strict';
 
 /* Reads and writes what this add-on owns for the backup and the sync of the browser:
- * its settings, the workspaces and the containers with their connection. */
+ * its settings, the workspaces, the containers with their connection and the sites that belong
+ * to a container. What other files store about a workspace is taken as it is, so a field that
+ * is added there later goes along without a change here. */
 (function (root) {
   const { cleanRoute } = root.KuytuContainers || require('./containers.js');
+
+  // { workspace id: { cookieStoreId, lock, … } } and { host: cookieStoreId }
+  const OPTIONS = 'kuytu_workspace_options_v1';
+  const SITE_RULES = 'kuytu_site_rules_v1';
+  // What a workspace holds only on this computer. Its open tabs are a part of their own.
+  const LOCAL_FIELDS = ['id', 'tabs', 'selectedTabIndex', 'createdAt', 'lastUsedAt'];
 
   // Without the state of this computer, and without SponsorBlock, which needs a consent.
   const SETTINGS = [
@@ -15,20 +23,39 @@
     'kuytu_sponsorblock_categories', 'kuytu_sleep_tabs_enabled',
   ];
 
-  function create({ browser, state, store, workspaceTabs, containers, energy }) {
+  /* A file without logins leaves the login that this computer has for the same proxy. */
+  function keepLogin(route, old) {
+    const { proxy } = route;
+    if (!proxy || proxy.username || !old || !['type', 'host', 'port'].every((key) => proxy[key] === old[key])) return route;
+    return { ...route, proxy: old };
+  }
+
+  function create({ browser, state, store, workspaceTabs, containers, connection, energy }) {
+    const stored = async (key) => (await browser.storage.local.get({ [key]: {} }))[key];
+
     async function read() {
       const { workspaces } = await store.load();
+      const options = await stored(OPTIONS);
       const { mode, lowBatteryPercent, idleDiscard } = energy.get();
-      const { containerRoutes = {}, disposableContainers = {} } = state();
+      const { containerRoutes = {}, disposableContainers = {}, privateDefault } = state();
+      const own = (await browser.contextualIdentities.query({})).filter(({ cookieStoreId }) => !Object.hasOwn(disposableContainers, cookieStoreId));
+      const exists = (id) => own.some(({ cookieStoreId }) => cookieStoreId === id);
       return {
-        known: [...SETTINGS, 'energy'],
-        settings: { ...await browser.storage.local.get(SETTINGS), energy: { mode, lowBatteryPercent, idleDiscard } },
-        workspaces: workspaces.map(({ id, name, color }) => ({ id, name, color })),
-        containers: (await browser.contextualIdentities.query({}))
-          .filter(({ cookieStoreId }) => !Object.hasOwn(disposableContainers, cookieStoreId))
-          .map(({ cookieStoreId, name, color, icon }) => ({
-            id: cookieStoreId, name, color, icon, route: containerRoutes[cookieStoreId] || { kind: 'direct' },
-          })),
+        known: [...SETTINGS, 'energy', 'privateDefault'],
+        settings: {
+          ...await browser.storage.local.get(SETTINGS),
+          energy: { mode, lowBatteryPercent, idleDiscard },
+          ...(privateDefault && { privateDefault }),
+        },
+        workspaces: workspaces.map((workspace) => {
+          const { cookieStoreId, ...more } = options[workspace.id] || {};
+          const value = Object.fromEntries(Object.entries(workspace).filter(([key]) => !LOCAL_FIELDS.includes(key)));
+          return [workspace.id, { ...value, options: more, ...(exists(cookieStoreId) && { container: cookieStoreId }) }];
+        }),
+        containers: own.map(({ cookieStoreId, name, color, icon }) => [cookieStoreId, {
+          name, color, icon, route: containerRoutes[cookieStoreId] || { kind: 'direct' },
+        }]),
+        sites: Object.entries(await stored(SITE_RULES)).filter(([, id]) => exists(id)).map(([host, container]) => [host, { container }]),
       };
     }
 
@@ -47,39 +74,67 @@
       let storeId = id;
       if (current) await browser.contextualIdentities.update(id, looks);
       else storeId = (await browser.contextualIdentities.create(looks)).cookieStoreId;
-      // The sync carries no login of a proxy; the one on this computer stays.
-      const old = state().containerRoutes?.[storeId]?.proxy;
-      if (route.proxy && old && !value.route.proxy.username
-        && old.type === route.proxy.type && old.host === route.proxy.host && old.port === route.proxy.port) {
-        route.proxy = old;
-      }
-      await containers.setRoute(storeId, route);
+      await containers.setRoute(storeId, keepLogin(route, state().containerRoutes?.[storeId]?.proxy));
       return storeId;
     }
 
-    async function writeOne({ kind, id, value }) {
-      if (kind === 'container') return writeContainer(id, value);
-      if (kind === 'workspace') {
-        const { ok } = value ? await store.put(id, value) : await workspaceTabs.remove(id);
+    async function writeWorkspace(id, value, container) {
+      const all = await stored(OPTIONS);
+      if (!value) {
+        const { ok } = await workspaceTabs.remove(id);
         return ok ? id : null;
       }
-      if (kind !== 'setting') return null;
+      const { options = {}, container: _container, ...fields } = value;
+      if (!(await store.put(id, fields)).ok) return null;
+      // The sync carries no lock; the one on this computer stays.
+      const next = { ...(all[id]?.lock && { lock: all[id].lock }), ...options, ...(container && { cookieStoreId: container }) };
+      if (Object.keys(next).length || all[id]) await browser.storage.local.set({ [OPTIONS]: { ...all, [id]: next } });
+      return id;
+    }
+
+    async function writeSite(host, container) {
+      const { [host]: _old, ...rules } = await stored(SITE_RULES);
+      await browser.storage.local.set({ [SITE_RULES]: container ? { ...rules, [host]: container } : rules });
+      return host;
+    }
+
+    async function writeSetting(id, value) {
       if (id === 'energy') await energy.set(value || {});
-      else if (!SETTINGS.includes(id)) return null;
+      else if (id === 'privateDefault') {
+        const route = cleanRoute(value || { kind: 'direct' });
+        if (!route) return null;
+        await connection.setDefault(keepLogin(route, state().privateDefault?.proxy));
+      } else if (!SETTINGS.includes(id)) return null;
       else if (value === null) await browser.storage.local.remove(id);
       else await browser.storage.local.set({ [id]: value });
       return id;
     }
 
-    /* Returns the id of each written item; null when it could not be written. A new container
-     * gets its id from the browser. */
+    /* `changes` is [{ kind, id, value }], null deletes. Returns the id of each written item, or
+     * null when it could not be written. A new container gets its id from the browser. */
     async function write(changes) {
-      const ids = [];
-      for (const change of changes) {
-        ids.push(await writeOne(change).catch((error) => {
-          console.error(`${change.kind} was not written.`, error);
+      const ids = new Array(changes.length).fill(null);
+      const given = {};
+      const existing = new Set((await browser.contextualIdentities.query({})).map(({ cookieStoreId }) => cookieStoreId));
+      async function one({ kind, id, value }) {
+        if (kind === 'container') {
+          given[id] = await writeContainer(id, value);
+          return given[id];
+        }
+        if (kind === 'setting') return writeSetting(id, value);
+        const container = value?.container && (given[value.container] ?? (existing.has(value.container) ? value.container : null));
+        // Without its container the pages would open with another login and another connection.
+        if (value?.container && !container) return null;
+        if (kind === 'workspace') return writeWorkspace(id, value, container);
+        return kind === 'site' && (!value || container) ? writeSite(id, container) : null;
+      }
+      // The others point to the containers.
+      const order = [...changes.keys()].sort((a, b) => (changes[b].kind === 'container') - (changes[a].kind === 'container'));
+      for (const index of order) {
+        ids[index] = await one(changes[index]).catch((error) => {
+          console.error(`${changes[index].kind} was not written.`, error);
           return null;
-        }));
+        });
       }
       return ids;
     }

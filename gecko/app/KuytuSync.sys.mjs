@@ -9,7 +9,7 @@
 
 import { clearInterval, setInterval, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { deriveKey, digest, seal, unseal } from "chrome://browser/content/kuytu-vault.sys.mjs";
-import { difference, kindOf, mergeStates, noteChanges, pair, rename, stable } from "chrome://browser/content/kuytu-merge.sys.mjs";
+import { difference, keepNewFields, kindOf, mergeStates, noteChanges, pair, rename, stable } from "chrome://browser/content/kuytu-merge.sys.mjs";
 import { readItems, writeItems } from "chrome://browser/content/kuytu-items.sys.mjs";
 
 const lazy = {};
@@ -207,9 +207,9 @@ class Sync {
     if (files.some(file => file.own && file.digest !== state.written)) state.device = newId();
 
     const joins = !state.items && others.length > 0;
-    const { values, knows } = await readItems();
+    const { values, knows, fields } = await readItems();
     this.#nameItems(state, values, others);
-    const shared = rename(values, state.names);
+    const shared = keepNewFields(rename(values, state.names), state.items ?? {}, fields);
     const noted = noteChanges(state.items ?? {}, shared, state.device, { now: Date.now(), joins, knows });
     let mine = noted.items;
     if (noted.deleted > MANY && noted.deleted > Object.keys(shared).filter(id => kindOf(id) === "bookmark").length && deletions !== "send") {

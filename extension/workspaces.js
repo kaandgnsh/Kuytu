@@ -183,11 +183,11 @@
         });
       },
       /* Adds a workspace of a backup or of another computer under its own id, or changes it. */
-      async put(id, { name, color }) {
+      async put(id, fields) {
         return enqueue((next) => {
           const old = next.workspaces.find((item) => item.id === id);
           const workspace = normalizeWorkspace(
-            { createdAt: clock(), ...old, id, name, color }, next.workspaces.length, clock());
+            { createdAt: clock(), ...old, ...fields, id }, next.workspaces.length, clock());
           if (!workspace || (!old && next.workspaces.length >= MAX_WORKSPACES)) return false;
           if (old) Object.assign(old, workspace);
           else next.workspaces.push(workspace);

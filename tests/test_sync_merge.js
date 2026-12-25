@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 
 (async () => {
-  const { difference, lostParents, mergeItem, mergeStates, noteChanges, pair, rename, stable } = await import("../gecko/app/KuytuMerge.sys.mjs");
+  const { difference, keepNewFields, lostParents, mergeItem, mergeStates, noteChanges, pair, rename, stable } = await import("../gecko/app/KuytuMerge.sys.mjs");
   const link = (title, parent = "toolbar_____", url = `https://example.org/${title}`) => ({ type: "bookmark", parent, title, url });
   const folder = (title, parent = "toolbar_____") => ({ type: "folder", parent, title });
 
@@ -159,6 +159,11 @@ const assert = require("node:assert/strict");
   const noted = noteChanges(newer, {}, "b", { now: 1, knows: () => false });
   assert.deepEqual(noted.items, newer);
   assert.deepEqual(difference(newer, {}, () => false), {});
+  // The same for a new field of a known item. A known field that is gone was deleted.
+  const stored = { "workspace:w": { v: { a: 1 }, at: 1, value: { name: "Work", container: "container:1", mood: "calm" } } };
+  const fields = { workspace: ["name", "container"] };
+  assert.deepEqual(keepNewFields({ "workspace:w": { name: "Job" } }, stored, fields), { "workspace:w": { name: "Job", mood: "calm" } });
+  assert.deepEqual(keepNewFields({ "workspace:w": { name: "Job" } }, {}, fields), { "workspace:w": { name: "Job" } });
   assert.equal(noteChanges({ "bookmark:x": { v: { a: 1 }, at: 1, value: link("x") } }, {}, "a", { now: 1 }).deleted, 1);
 
   // A folder that is gone and folders that were moved into each other.
@@ -182,6 +187,7 @@ const assert = require("node:assert/strict");
   assert.equal(renamed["bookmark:f2"].parent, "f1");
   assert.deepEqual(renamed["order:f1"], ["f2", "l3"]);
   assert.deepEqual(renamed["order:toolbar_____"], ["f1"]);
+  assert.deepEqual(rename({ "site:a.example": { container: "container:firefox-container-6" } }, names), { "site:a.example": { container: "container:77" } });
   // Two equal bookmarks in one folder stay two.
   assert.equal(Object.keys(pair({ "bookmark:p": link("x"), "bookmark:q": link("x") }, { "bookmark:r": link("x") })).length, 1);
   console.log("sync merge tests passed");

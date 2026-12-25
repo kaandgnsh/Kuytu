@@ -11,7 +11,7 @@ import { SessionStore } from "resource:///modules/sessionstore/SessionStore.sys.
 import { VaultError, deriveKey, seal, unseal } from "chrome://browser/content/kuytu-vault.sys.mjs";
 import { kindOf, pair, rename, stable } from "chrome://browser/content/kuytu-merge.sys.mjs";
 import { NewTabSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
-import { readItems, writeItems } from "chrome://browser/content/kuytu-items.sys.mjs";
+import { readItems, withoutLogin, writeItems } from "chrome://browser/content/kuytu-items.sys.mjs";
 
 const KIND = "backup";
 const MAX_FILE = 256 * 1024 * 1024;
@@ -21,14 +21,9 @@ const ADDON = "kuytu@kuytu.local";
 const TAB_WORKSPACE = `extension:${ADDON}:kuytu_workspace`;
 const WINDOW_WORKSPACE = `extension:${ADDON}:kuytu_active_workspace`;
 export const PARTS = ["settings", "workspaces", "containers", "bookmarks", "newtab", "tabs", "logins"];
-const PART_OF = { pref: "settings", addon: "settings", workspace: "workspaces", container: "containers", bookmark: "bookmarks", order: "bookmarks", newtab: "newtab" };
+const PART_OF = { pref: "settings", addon: "settings", workspace: "workspaces", container: "containers", site: "containers", bookmark: "bookmarks", order: "bookmarks", newtab: "newtab" };
 
 const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
-/** A route as it is stored without the login of its proxy. */
-const noLogin = ({ proxy, ...route }) => {
-  const { username, password, ...rest } = proxy ?? {};
-  return proxy ? { ...route, proxy: rest } : route;
-};
 const isWeb = url => typeof url === "string" && /^https?:\/\//.test(url) && URL.canParse(url);
 
 /** The windows that belong to the backup, as the session store describes them. */
@@ -59,7 +54,7 @@ export const KuytuBackup = {
   /** Return the text of a new backup file. `logins` also stores the saved passwords and the
    * logins of proxies; ask the user first. */
   async create(password, { logins = false } = {}) {
-    const { values } = await readItems({ logins });
+    const { values } = await readItems({ logins, locks: true });
     // On another computer the number of a container can belong to another one.
     const mark = Services.uuid.generateUUID().toString().slice(1, 9);
     const names = Object.fromEntries(Object.keys(values).filter(id => kindOf(id) === "container")
@@ -96,7 +91,7 @@ export const KuytuBackup = {
   /** Compare a decrypted backup with this profile. Returns what a restore would do, for each
    * part { total, added: [names], changed: [names] }, and the changes for restore(). */
   async plan(data) {
-    const { values, knows } = await readItems({ logins: true });
+    const { values, knows } = await readItems({ logins: true, locks: true });
     const names = pair(values, data.items);
     const items = rename(data.items, Object.fromEntries(Object.entries(names).map(([local, id]) => [id, local])));
     const parts = Object.fromEntries(PARTS.map(part => [part, { total: 0, added: [], changed: [] }]));
@@ -112,7 +107,9 @@ export const KuytuBackup = {
       } else if (kind === "bookmark" || kind === "workspace" || stable(value) === stable(values[id])) {
         // What this profile has stays as it is.
         continue;
-      } else if (kind === "container" && [values[id].route, noLogin(values[id].route)].some(route => stable(route) === stable(value.route))) {
+      } else if (kind === "container" && [values[id].route, withoutLogin(values[id].route)].some(route => stable(route) === stable(value.route))) {
+        continue;
+      } else if (id === "addon:privateDefault" && stable(value) === stable(withoutLogin(values[id]))) {
         continue;
       } else {
         part.changed.push(label);
