@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PREF_RE = re.compile(r'^\s*user_pref\("([^"]+)",\s*(.+)\);\s*(?://.*)?$')
+PREF_RE = re.compile(r'^\s*pref\("([^"]+)",\s*(.+?)(?:,\s*locked)?\);\s*(?://.*)?$')
 
 
 def check(condition: bool, message: str) -> None:
@@ -86,19 +86,19 @@ class NewTabHTMLContract(HTMLParser):
 
 def main() -> int:
     profile = ROOT / "gecko/profile"
-    normal = read_preferences(profile / "user.js")
-    strict = read_preferences(profile / "strict.js")
+    normal = read_preferences(ROOT / "gecko/branding/pref/kuytu.js")
+    features = (ROOT / "gecko/app/KuytuFeatures.sys.mjs").read_text(encoding="utf-8")
     policy = json.loads((ROOT / "gecko/distribution/policies.json").read_text(encoding="utf-8"))
 
-    check(bool(normal), "normal profile preferences parse without duplicates")
-    check(bool(strict), "strict profile preferences parse without duplicates")
-    check(strict.get("privacy.resistFingerprinting") is True,
-          "strict profile enables resistFingerprinting")
+    check(bool(normal), "product defaults parse without duplicates")
+    check(re.search(r'id: "resist-fingerprinting",.*modes: \["off", "on", "off"\]', features) is not None,
+          "the preset of the strict mode turns on resistFingerprinting")
+    check(not list(profile.glob("*.js")), "no user.js takes back the choices of the user at every start")
     check(normal.get("privacy.globalprivacycontrol.enabled") is True,
-          "normal profile enables Global Privacy Control")
+          "Global Privacy Control is on by default")
     check(normal.get("browser.tabs.loadInBackground") is True,
           "new tabs load in the background")
-    check(normal.get("browser.ctrlTab.recentlyUsedOrder") is True,
+    check(normal.get("browser.ctrlTab.sortByRecentlyUsed") is True,
           "Ctrl+Tab uses recently used order")
     policies = policy.get("policies", {})
     engines = policies.get("SearchEngines", {})
@@ -107,8 +107,10 @@ def main() -> int:
     engine_names = {item.get("Name") for item in engines.get("Add", [])}
     check(engine_names == {"DuckDuckGo (AI olmadan)", "Brave Search", "Startpage"},
           "all three additional search engines are declared")
-    check(policies.get("SearchSuggestEnabled") is False,
-          "search suggestions are disabled by distribution policy")
+    check(normal.get("browser.search.suggest.enabled") is False
+          and normal.get("browser.urlbar.suggest.searches") is False
+          and "SearchSuggestEnabled" not in policies,
+          "search suggestions are off by default, and the user can turn them on")
     extensions = policies.get("ExtensionSettings", {})
     for addon_id in ("uBlock0@raymondhill.net", "sponsorBlocker@ajay.app"):
         check(extensions.get(addon_id, {}).get("installation_mode") == "normal_installed",

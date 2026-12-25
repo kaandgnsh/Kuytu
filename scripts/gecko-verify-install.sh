@@ -19,14 +19,21 @@ pass "Executable exists"
 [[ "$installed" == "$expected" ]] || fail "Installed build commit does not match runtime lock"
 pass "Installed build matches locked ESR commit"
 
-for file in user.js chrome/userChrome.css chrome/userContent.css; do
+for file in chrome/userChrome.css chrome/userContent.css; do
   [[ -f "$config_home/kuytu/profiles/default/$file" ]] || fail "Default profile missing $file"
 done
 pass "Default profile configuration exists"
 
-[[ -f "$config_home/kuytu/profiles/strict/user.js" ]] || fail "Strict profile config missing"
-grep -q 'privacy.resistFingerprinting", true' "$config_home/kuytu/profiles/strict/user.js" || fail "Strict profile hardening prefs missing"
-[[ -f "$config_home/kuytu/profiles/pentest/user.js" ]] || fail "Pentest profile config missing"
+for mode in strict pentest; do
+  [[ -f "$config_home/kuytu/profiles/$mode/chrome/userChrome.css" ]] || fail "The $mode profile is missing"
+done
+# The defaults and the presets of the modes are in the browser itself.
+for name in defaults/preferences/firefox-branding.js chrome/browser/content/browser/kuytu-features.sys.mjs; do
+  [[ -f "$app_dir/browser/omni.ja" ]] || break # A build that was not packaged.
+  python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).getinfo(sys.argv[2])' "$app_dir/browser/omni.ja" "$name" 2>/dev/null ||
+    fail "The browser has no $name"
+done
+[[ -f "$runtime/scripts/kuytu_profile_move.py" ]] || fail "The runtime cannot move old profiles"
 pass "Strict and pentest profiles are provisioned separately"
 
 desktop="$data_home/applications/kuytu.desktop"

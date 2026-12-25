@@ -11,8 +11,7 @@ data_home="$tmp/data"
 config_home="$tmp/config"
 mkdir -p "$test_home" "$data_home/kuytu/app/distribution" "$data_home/kuytu/runtime/scripts" "$data_home/kuytu/runtime/gecko/profile/chrome" "$data_home/kuytu/runtime/gecko/distribution" "$config_home"
 cp "$repo_root/scripts/gecko-run.sh" "$data_home/kuytu/runtime/scripts/gecko-run.sh"
-cp "$repo_root/gecko/profile/user.js" "$data_home/kuytu/runtime/gecko/profile/user.js"
-cp "$repo_root"/gecko/profile/{strict,pentest}.js "$data_home/kuytu/runtime/gecko/profile/"
+cp "$repo_root/scripts/kuytu_profile_move.py" "$data_home/kuytu/runtime/scripts/"
 cp "$repo_root/gecko/profile/chrome/userChrome.css" "$data_home/kuytu/runtime/gecko/profile/chrome/userChrome.css"
 cp "$repo_root/gecko/profile/chrome/userContent.css" "$data_home/kuytu/runtime/gecko/profile/chrome/userContent.css"
 cp "$repo_root/gecko/UPSTREAM.lock" "$data_home/kuytu/runtime/gecko/UPSTREAM.lock"
@@ -30,7 +29,7 @@ for arg in "$@"; do
   if [[ "$previous" == "--profile" ]]; then profile="$arg"; fi
   previous="$arg"
 done
-[[ -f "$profile/user.js" ]] || { echo "Profile config missing at launch: $profile" >&2; exit 9; }
+[[ -f "$profile/chrome/userChrome.css" ]] || { echo "Profile config missing at launch: $profile" >&2; exit 9; }
 printf '%s\n' "profile-config=present" >> "${KUYTU_TEST_ARGS}"
 exit 0
 MOCK
@@ -49,16 +48,21 @@ grep -q -- '--profile' "$tmp/args"
 grep -q "$normal_profile" "$tmp/args"
 [[ "$(stat -c %a "$normal_profile")" == 700 ]] || { echo "other accounts can read the profile" >&2; exit 1; }
 grep -q 'https://example.org' "$tmp/args"
-[[ -f "$normal_profile/user.js" ]]
+# The defaults are in the browser; a user.js would take back the choices of the user at every start.
+[[ ! -e "$normal_profile/user.js" ]]
 
 # An update refreshes an untouched profile file and keeps an edited one.
 printf '\n/* new release */\n' >> "$data_home/kuytu/runtime/gecko/profile/chrome/userChrome.css"
-printf '\n// new release\n' >> "$data_home/kuytu/runtime/gecko/profile/user.js"
-printf '\n// mine\n' >> "$normal_profile/user.js"
+printf '\n/* new release */\n' >> "$data_home/kuytu/runtime/gecko/profile/chrome/userContent.css"
+printf '\n/* mine */\n' >> "$normal_profile/chrome/userContent.css"
+# A user.js of the user is not touched, even with a line that Kuytu once shipped.
+echo 'user_pref("geo.enabled", false);' > "$normal_profile/user.js"
 run_kuytu --mode normal
 grep -q 'new release' "$normal_profile/chrome/userChrome.css"
-grep -q 'mine' "$normal_profile/user.js"
-! grep -q 'new release' "$normal_profile/user.js"
+grep -q 'mine' "$normal_profile/chrome/userContent.css"
+! grep -q 'new release' "$normal_profile/chrome/userContent.css"
+[[ "$(cat "$normal_profile/user.js")" == 'user_pref("geo.enabled", false);' ]]
+rm "$normal_profile/user.js"
 
 # An AppImage mount moves on every start: a dead daemon path is replaced, a working one kept.
 if [[ ! -e /usr/lib/mozilla/native-messaging-hosts/org.kuytu.daemon.json ]]; then
@@ -77,8 +81,9 @@ fi
 
 run_kuytu --mode strict https://example.org
 strict_profile="$config_home/kuytu/profiles/strict"
-cmp -s "$repo_root/gecko/distribution/policies-strict.json" "$data_home/kuytu/app/distribution/policies.json"
-grep -q 'privacy.resistFingerprinting' "$strict_profile/user.js"
+# The mode is a preset of the browser, not other files: the same policies, and no user.js.
+cmp -s "$repo_root/gecko/distribution/policies.json" "$data_home/kuytu/app/distribution/policies.json"
+[[ ! -e "$strict_profile/user.js" ]]
 grep -q -- '--profile' "$tmp/args"
 grep -q "$strict_profile" "$tmp/args"
 grep -q 'https://example.org' "$tmp/args"
@@ -92,10 +97,21 @@ pentest_profile="$config_home/kuytu/profiles/pentest"
 grep -q -- '--profile' "$tmp/args"
 grep -q "$pentest_profile" "$tmp/args"
 [[ "$pentest_profile" != "$normal_profile" && "$pentest_profile" != "$strict_profile" ]]
-[[ -f "$pentest_profile/user.js" ]]
-! grep -q 'privacy.resistFingerprinting' "$pentest_profile/user.js"
-grep -q 'allow_hijacking_localhost' "$pentest_profile/user.js"
-! grep -q 'allow_hijacking_localhost' "$normal_profile/user.js"
+grep -qx 'mode-env=pentest' "$tmp/args"
+[[ ! -e "$pentest_profile/user.js" ]]
+
+# A profile of Kuytu 0.6: what the user had turned off stays off, and user.js goes once.
+rm -r "$pentest_profile"
+mkdir -p "$pentest_profile/.kuytu-shipped"
+printf 'user_pref("privacy.trackingprotection.enabled", true);\nuser_pref("network.proxy.allow_hijacking_localhost", true);\n' \
+  | tee "$pentest_profile/.kuytu-shipped/user.js" > "$pentest_profile/user.js"
+echo 'user_pref("network.proxy.allow_hijacking_localhost", true);' > "$pentest_profile/prefs.js"
+run_kuytu --mode pentest
+[[ ! -e "$pentest_profile/user.js" ]]
+grep -qx 'user_pref("privacy.trackingprotection.enabled", false);' "$pentest_profile/prefs.js"
+cp "$pentest_profile/prefs.js" "$tmp/prefs"
+run_kuytu --mode pentest
+cmp "$tmp/prefs" "$pentest_profile/prefs.js"
 
 run_kuytu --private https://example.org
 private_profile="$(awk 'previous == "--profile" {print; exit} {previous=$0}' "$tmp/args")"

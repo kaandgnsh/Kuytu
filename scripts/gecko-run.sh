@@ -83,14 +83,7 @@ fi
 [[ ! -x "$(dirname "$binary")/kuytu" ]] || binary="$(dirname "$binary")/kuytu"
 
 distribution_dir="$(dirname "$binary")/distribution"
-# The strict profile also turns on more uBlock Origin filter lists.
 policies="$repo_root/gecko/distribution/policies.json"
-[[ "$mode" != strict ]] || policies="$repo_root/gecko/distribution/policies-strict.json"
-# A read-only package brings a second application folder with the strict policies.
-if [[ "$mode" == strict && ! -w "$(dirname "$binary")" && -x "$(dirname "$binary")-strict/${binary##*/}" ]]; then
-  binary="$(dirname "$binary")-strict/${binary##*/}"
-  distribution_dir="$(dirname "$binary")/distribution"
-fi
 if ! same "$policies" "$distribution_dir/policies.json"; then
   # A system package is read-only and already holds the standard policies.
   if [[ -w "$(dirname "$binary")" ]]; then
@@ -140,16 +133,18 @@ fi
 mkdir -p "$profile_dir/chrome"
 # Cookies and passwords are for this account only.
 chmod 700 "$profile_dir"
+# Up to 0.6 a copy of user.js in the profile took back the choices of the user at every start.
+moved="$profile_dir/.kuytu-shipped/user-js-moved"
+if [[ ! -e "$moved" ]] && { [[ ! -e "$profile_dir/user.js" ]] || python3 "$repo_root/scripts/kuytu_profile_move.py" "$profile_dir" "$mode"; }; then
+  install -D -m 644 /dev/null "$moved"
+fi
 # Updates replace these files only while the user has not edited them: the last
 # shipped copy is kept beside the profile files for that comparison.
-for file in user.js chrome/userChrome.css chrome/userContent.css; do
+for file in chrome/userChrome.css chrome/userContent.css; do
   target="$profile_dir/$file"
   shipped="$profile_dir/.kuytu-shipped/${file##*/}"
   if [[ ! -e "$target" ]] || same "$target" "$shipped"; then
     install -D -m 644 "$repo_root/gecko/profile/$file" "$target"
-    if [[ "$file" == user.js && "$mode" != normal ]]; then
-      cat "$repo_root/gecko/profile/$mode.js" >> "$target"
-    fi
     install -D -m 644 "$target" "$shipped"
   fi
 done

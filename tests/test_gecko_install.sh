@@ -32,7 +32,7 @@ for arg in "$@"; do
   [[ "$previous" != "--profile" ]] || profile="$arg"
   previous="$arg"
 done
-[[ -f "$profile/user.js" ]] || { echo "Profile user.js missing: $profile" >&2; exit 10; }
+[[ -f "$profile/chrome/userChrome.css" && ! -e "$profile/user.js" ]] || { echo "Profile files missing or user.js there: $profile" >&2; exit 10; }
 [[ -f "$(dirname "$0")/distribution/policies.json" ]] || { echo "Kuytu policies missing" >&2; exit 11; }
 exit 0
 MOCK

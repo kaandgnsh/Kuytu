@@ -22,7 +22,7 @@ output_dir="${1:-$repo_root/release}"
 [[ -f "$runtime/gecko/UPSTREAM.lock" ]] || { echo "Runtime upstream lock missing." >&2; exit 1; }
 runtime_commit="$(awk -F': ' '/^release_commit: / {print $2; exit}' "$runtime/gecko/UPSTREAM.lock")"
 [[ "$runtime_commit" == "$commit" ]] || { echo "Runtime lock does not match installed binary." >&2; exit 1; }
-for required in gecko/distribution/policies.json gecko/profile/user.js gecko/profile/strict.js gecko/profile/pentest.js gecko/profile/chrome/userChrome.css gecko/profile/chrome/userContent.css scripts/gecko-run.sh; do
+for required in gecko/distribution/policies.json gecko/profile/chrome/userChrome.css gecko/profile/chrome/userContent.css scripts/gecko-run.sh scripts/kuytu_profile_move.py; do
   [[ -f "$runtime/$required" ]] || { echo "Required runtime file missing: $required" >&2; exit 1; }
 done
 [[ -f "$repo_root/icon/kuytu.svg" && -d "$repo_root/icon/png" && -f "$repo_root/LICENSE" ]] || { echo "Kuytu icon or license missing." >&2; exit 1; }
@@ -125,14 +125,7 @@ fi
 for profile in default strict pentest; do
   target="$config_home/kuytu/profiles/$profile"
   mkdir -p "$target/chrome"
-  if [[ ! -e "$target/user.js" ]]; then
-    install -m 644 "$root/runtime/gecko/profile/user.js" "$target/user.js"
-    if [[ "$profile" != default ]]; then
-      cat "$root/runtime/gecko/profile/$profile.js" >> "$target/user.js"
-    fi
-    # gecko-run.sh compares this copy to see whether the user edited the file.
-    install -D -m 644 "$target/user.js" "$target/.kuytu-shipped/user.js"
-  fi
+  # gecko-run.sh compares the copies in .kuytu-shipped to see whether the user edited a file.
   for css in chrome/userChrome.css chrome/userContent.css; do
     if [[ ! -e "$target/$css" ]]; then
       install -D -m 644 "$root/runtime/gecko/profile/$css" "$target/$css"
