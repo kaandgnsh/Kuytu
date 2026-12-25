@@ -46,9 +46,9 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 - **Yeni sekme:** Wikimedia Commons'tan rastgele tablo, manzara, mimari veya doğa görseli, sekme açılmadan hazırlanır; tam ekran görsel; üstte, ortada, altta ya da gizli arama çubuğu; sitelerin kendi logolarıyla kısayollar; isteğe bağlı görsel yer imleri. Ayrıntı: [Yeni Sekme](docs/NEW_TAB.md).
 - **Görünüm:** Vurgu rengi masaüstünden gelir; açık ve koyu tema; Türkçe ve İngilizce menüler; isteğe bağlı dikey sekmeler (ana menü); yan panel solda ya da sağda.
-- **Çalışma alanları:** Sekmeleri ayrı alanlarda tutar, geçişte gizler ve oturumla geri yükler. Ayrıntı: [Çalışma Alanları](docs/WORKSPACES.md).
-- **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner.
-- **Bağlantı:** Araç çubuğundaki düğme (gizli pencerede “Tor kapalı” / “Tor açık” yazar) Tor'a veya kendi proxy'ne bağlar, bağlantıyı keser, durumu ve isteğe bağlı olarak çıkış adresini gösterir. Gizli pencerelerin ve normal pencerelerin bağlantısı ayrıdır; bir sekme veya konteyner de Tor kullanabilir. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve bağlantı kesilince durdurur. Bağlantı koparsa sayfa açılmaz, doğrudan bağlantıya geçilmez. İstersen gizli pencereler hep Tor ile açılır.
+- **Çalışma alanları:** Sekmeleri ayrı alanlarda tutar, geçişte gizler ve oturumla geri yükler. Bir alan konteyner ve bağlantı taşıyabilir; yeni sekmeleri orada açılır. Parolayla kilitlenen alanın sekmeleri ekrandan ve sekme listelerinden kaybolur; kilit diskteki profili şifrelemez. Ayrıntı: [Çalışma Alanları](docs/WORKSPACES.md).
+- **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner. Sayfaya sağ tık > “Bu siteyi hep şurada aç” ile site her zaman kendi konteynerinde açılır. Her konteynerin kendi indirme klasörü (Ayarlar > İndirmeler) ve kendi site izinleri vardır.
+- **Bağlantı:** Araç çubuğundaki düğme (gizli pencerede “Tor kapalı” / “Tor açık” yazar) Tor'a veya kendi proxy'ne bağlar, bağlantıyı keser, durumu ve isteğe bağlı olarak çıkış adresini gösterir. Gizli pencerelerin ve normal pencerelerin bağlantısı ayrıdır; bir sekme veya konteyner de Tor kullanabilir. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve bağlantı kesilince durdurur. Bağlantı koparsa sayfa açılmaz, doğrudan bağlantıya geçilmez. İstersen gizli pencereler hep Tor ile açılır. Tor'u engelleyen ağlarda Snowflake, obfs4 veya kendi köprü satırların kullanılır (Ayarlar > Bağlantı > Tor köprüleri); `lyrebird` ya da `snowflake-client` paketi kurulu değilse Kuytu adını söyler.
 - **Ayarlar:** Ana menü > Ayarlar veya Ctrl+, görünümü, ana ekranı, korumaları, site izinlerini, bağlantıyı, kipleri ve veri aktarımını tek sayfada toplar.
 - **Yapay zekâ paneli:** Claude, ChatGPT, Copilot, Gemini, Le Chat ve adresini yazdığın her servis yan panelde aynı anda açık ve oturumlu kalır; simgeye basmak aralarında geçer. Bu bilgisayardaki model (Ollama, LM Studio, llama.cpp) de aynı panelde sohbet eder ve açık sayfayı okur; hepsinin modelleri tek listededir; hiçbir şey internete gitmez.
 - **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; aradaki çizgiler fareyle ve klavyeyle taşınır.
@@ -104,7 +104,9 @@ Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshar
 
 ### Sınırlar
 
-- Gecko'da konteynere özel DNS yoktur: proxy veya Tor seçilen konteyner adresleri proxy'de çözer, doğrudan bağlananlar ortak DNS'i kullanır. Konteyner başına indirme klasörü de yoktur.
+- Gecko'da konteynere özel DNS yoktur: proxy veya Tor seçilen konteyner adresleri proxy'de çözer, doğrudan bağlananlar ortak DNS'i kullanır.
+- Site izinleri konteynere özeldir. Bu sürümden önce verilen izinler silinmez, ama yalnızca konteynersiz sekmelerde geçerlidir; site konteynerde yeniden sorar.
+- Çalışma alanı kilidi geçmişi, yer imlerini, son kapatılan sekmeleri ve sabit sekmeleri gizlemez.
 - Yapıştırma koruması bilinen saldırı kalıplarını tanır, her zararlı komutu yakalayamaz. Eklenti bekçisi, sahibi ve yetkileri aynı kalan bir kod değişikliğini göremez.
 - Tor, IP adresini gizler; tarayıcının parmak izini Tor Browser kadar eşitlemez. Daha güçlü koruma için Sıkı profili kullan.
 - DRM kapalı gelir; korumalı bir video açınca Kuytu sorar. Kapsamlı gizlilik sızıntısı testi ve bağımsız güvenlik denetimi yoktur.

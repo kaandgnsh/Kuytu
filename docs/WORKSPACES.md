@@ -1,37 +1,47 @@
-# Kuytu çalışma alanları — veri sözleşmesi v1
+# Kuytu çalışma alanları
 
-**Durum:** Şema ve saf JavaScript durum çekirdeği depoda; Node regresyon testleri CI'a bağlandı. Gecko sekme API'lerine ve arayüze henüz bağlanmadı; gerçek çalışma zamanı doğrulaması yapılmadı.
+**Durum:** Çalışma alanları tarayıcıya bağlı ve kullanımda. Alan listesi `extension/workspaces.js`, sekmelerle bağı `extension/workspace_tabs.js`, konteyner ve kilit `extension/workspace_options.js`, tarayıcı arayüzündeki parça `gecko/app/KuytuWorkspaceGuard.sys.mjs` içindedir. Neyin gerçek tarayıcıda denendiği aşağıdaki “Denenenler” bölümünde yazar.
 
-## Amaç
+## Nasıl çalışır
 
-Çalışma alanı, sekmeleri ve gezinme bağlamı metaverisini düzenleyen bir katmandır. Her çalışma alanı adı, rengi, sekme listesi ve seçili sekme indeksini taşır. Şema: [workspaces-v1.schema.json](../gecko/app/workspaces-v1.schema.json). Örnek: [workspaces.example.json](../gecko/app/workspaces.example.json).
+- Alan değiştirmek sekmeleri kapatmaz, yeniden yüklemez ve taşımaz: öteki alanların sekmelerini gizler, seçilenlerinkini gösterir. Bu yüzden doldurulmuş bir form kaybolmaz. Tek istisna kilitlenen alandır; onun sekmeleri bellekten çıkar.
+- Her sekme alanını Gecko'nun oturum kaydında taşır (`sessions.setTabValue`). Oturum geri yüklenince ya da kapatılan sekme yeniden açılınca alan da geri gelir. Her pencerenin kendi açık alanı vardır.
+- Sabit sekmeler bütün alanlarda görünür. Gizli pencerelerde çalışma alanı yoktur.
+- “Genel” alan silinemez, kilitlenemez ve konteyner taşımaz: başka yeri olmayan sekmeler oraya gelir. Silinen bir alanın sekmeleri de oraya geçer.
+- Alanlar Kuytu düğmesinin panelinden seçilir ve eklenir. Ad, konteyner, bağlantı ve kilit “Konteyner, bağlantı ve kilit” sayfasındadır.
 
-## Güvenlik sınırları
+## Konteyner ve bağlantı
 
-- Bu dosya çerez, parola, oturum belirteci, HTTP kimlik doğrulama verisi veya site depolaması içermez.
-- Gerçek oturum verisi Gecko profilinde kalır. Çalışma alanı kaydı yalnızca URL, görünen başlık, container identity numarası ve sabitlenmiş durumu saklar.
-- `extension/workspaces.js`, HTTP(S) dışı adresleri, URL içine gömülü kullanıcı/parolaları ve token/auth/session/code/secret/password/API-key benzeri sorgu veya fragment içeren URL'leri kaydetmez; güvenli olmayan URL sekme kaydından atlanır.
-- Container ID'nin varlığı veya aynı kalacağı garanti edilmez. Yükleme sırasında Gecko'da yeniden doğrulanmalı; geçersiz kimlik varsayılan konteynere sessizce yönlendirilmemeli.
-- Çalışma alanı değiştirmek sekmeleri taşımak/yeniden açmak anlamına gelebilir. Kaydedilmemiş form verisi kaybı için kullanıcıya uyarı/geri alma akışı gerekir.
-- Daha yeni veya bozuk şema sürümü yüklenirken hata verilir; store bu verinin üzerine yazmayı reddeder. Kullanıcıya yedek/kurtarma arayüzü henüz eklenmedi.
+Bir alan bir konteyner taşıyabilir. O alandayken açılan yeni sekmeler (Ctrl+T, adres çubuğundan yeni sekmede açma, yer imi, başka bir programdan gelen bağlantı) o konteynerde açılır. Konteynerli bir sekmenin açtığı bağlantı kendi sekmesinin konteynerinde kalır.
 
-## Davranış sözleşmesi
+Bağlantı (doğrudan, Tor ya da vekil sunucu) alana değil konteynere aittir: o konteynerin bütün sekmeleri, hangi alanda olurlarsa olsunlar, aynı yolu kullanır. Yol çalışmıyorsa sayfa açılmaz; doğrudan bağlantıya geçilmez. Bir alanın kullandığı konteyner silinemez. Konteyner başka bir yoldan silinirse alan konteynersiz kalır ve Kuytu bunu bildirir.
 
-1. En az bir çalışma alanı bulunur; aktif kimlik listede bulunmalıdır.
-2. Çalışma alanı kimlikleri benzersiz ve kararlı olmalıdır.
-3. selectedTabIndex, sekme listesi boş değilse geçerli aralıkta olmalıdır.
-4. Silinen aktif çalışma alanında kullanıcıya başka bir alan seçtirilir; son çalışma alanı silinemez.
-5. Yeni çalışma alanı oluşturma, yeniden adlandırma, renk değiştirme, sabitleme, silme ve sıralama desteklenmelidir.
-6. Uygulama yeniden başladığında son aktif alan ve sekme sırası geri yüklenmelidir.
-7. Gizli pencerelerin sekmeleri kalıcı çalışma alanı dosyasına yazılmamalıdır.
-8. Tek kullanımlık konteyner sekmeleri oturum sonrasında geri yüklenmemelidir.
+Bir “Bu siteyi hep şurada aç” kuralı alanın konteynerinden önce gelir.
 
-## Durum çekirdeği
+## Kilit
 
-`extension/workspaces.js` şu işlemleri saf bir durum katmanı olarak sağlar: yükleme/normalleştirme, alan oluşturma, yeniden adlandırma, renk ve sabitleme değiştirme, aktif alanı seçme, son sabitlenmemiş alanı silme, sıralama ve sekme metaverisini kaydetme. Depolama adaptörü `browser.storage.local` ile uyumludur; çekirdek henüz tarayıcı arayüzünden çağrılmıyor.
+Kilitli bir alanın sekmeleri gizlenir ve bellekten çıkar. Sekme çubuğunda, sekme listesinde, sekme gruplarında, Ctrl+Tab'de ve adres çubuğunun açık sekme önerilerinde görünmez; başka bir yoldan seçilirse tarayıcı başka bir sekmeye geçer. Alan, seçilen süre kullanılmayınca ve Kuytu her açıldığında yeniden kilitlenir.
 
-`tests/test_workspaces.js` şu güvenlik ve veri davranışlarını kapsar: URL protokol/kimlik bilgisi/token filtreleme, yinelenen kimlikleri ayıklama, seçili sekme indeksini sınırlama, özel pencere sekmelerini kaydetmeme, sabitli/son çalışma alanını silmeme, yeniden sıralama ve gelecek şema sürümünü ezmeme.
+- Parolanın kendisi saklanmaz. Saklanan: 16 baytlık rastgele tuz ve PBKDF2-SHA-512 özeti (600.000 yineleme). Unutulan parola geri alınamaz.
+- **Kilit şifreleme değildir.** Sekmeleri bu ekranın başındaki kişilerden gizler; diskteki profili şifrelemez. Dosyalarını okuyabilen biri oturum kaydında adresleri bulabilir.
+- Kilit geçmişi, yer imlerini, son kapatılan sekmeleri ve sabit sekmeleri gizlemez. Adres çubuğu geçmişteki bir sayfayı yine önerebilir.
+- Boşta kalma süresi dakikada bir denetlenir; kilit en çok bir dakika geç gelir.
 
-## Gecko entegrasyon kapısı
+## Veri sözleşmesi (v1)
 
-Bu sözleşme tek başına sekme yönetimi sağlamaz. Uygulama, Gecko'nun browser window/tab APIs ve contextual identities katmanına bağlanmalı; açma, kapama, taşıma, crash restore ve container identity geçerliliği gerçek ESR build üzerinde test edilmelidir.
+Şema: [workspaces-v1.schema.json](../gecko/app/workspaces-v1.schema.json). Örnek: [workspaces.example.json](../gecko/app/workspaces.example.json).
+
+| Yer | İçerik |
+|---|---|
+| `storage.local` › `kuytu_workspaces_v1` | Alanların kimliği, adı, rengi ve sırası |
+| `storage.local` › `kuytu_workspace_options_v1` | Alanın konteyneri; kilidin tuzu, özeti ve süresi |
+| `storage.local` › `kuytu_workspaces_unlocked` | O anda açık olan kilitli alanlar; her açılışta boşaltılır |
+| `kuytu.workspaces.options` tercihi | Konteyner numarası ve kilit var/yok bilgisi; ilk pencere açılırken okunur, parola verisi içermez |
+| Gecko oturum kaydı | Hangi sekmenin hangi alanda olduğu ve pencerenin açık alanı |
+
+- Bu kayıtlarda çerez, parola, oturum belirteci veya site verisi yoktur.
+- Daha yeni ya da bozuk şema sürümü yüklenirken hata verilir ve verinin üzerine yazılmaz.
+- Şemadaki sekme listesi (`tabs`) bugün kullanılmaz: sekmeleri Gecko'nun oturum kaydı tutar. `saveTabs` çekirdekte durur; HTTP(S) dışı adresleri, adrese gömülü kullanıcı adı ve parolayı ve token/auth/session/code/secret/password/API-key benzeri parametre taşıyan adresleri kaydetmez.
+- Renk, sabitleme ve sıralama çekirdekte vardır, arayüzde yoktur.
+- Tek kullanımlık konteynerin sekmeleri, konteyner silindiği için oturumdan sonra geri gelmez; bir alana ya da site kuralına bağlanamazlar.
+

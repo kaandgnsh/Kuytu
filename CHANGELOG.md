@@ -9,6 +9,12 @@
 - While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
 
 ### Added
+- Always open a site in its container, from the page menu or the container settings. The request is cancelled before it leaves, and the page opens in a tab of the container. Forms, private windows and disposable containers are left alone. A tab with Tor or a proxy only moves to a container with the same connection.
+- A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.
+- A workspace can carry a container and with it a connection. New tabs and links from other programs open there. If the connection is down, the page does not open.
+- A workspace can be locked with a password. Its tabs are unloaded and leave the tab bar, the tab lists, Ctrl+Tab and the suggestions of open tabs. It locks after a chosen idle time and at every start. The lock hides tabs from people at this screen; it does not encrypt the profile.
+- Tor bridges for networks that block Tor: Snowflake, obfs4 or own bridge lines. Kuytu then starts its own Tor and never falls back to one without a bridge. Not tested against a real bridge yet.
+- Workspaces can be renamed.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
@@ -31,12 +37,14 @@
 - `scripts/measure-performance.py` measures the start, the session restore and the memory use.
 
 ### Changed
+- A site permission counts only in the container where it was given. The permissions from before stay for tabs without a container; inside a container the site asks again.
 - The security panel shows only the tabs that work in the current mode. The Repeater takes headers as lines, and installed tools come before the missing ones.
 - The import finds Firefox profiles in `~/.config/mozilla/firefox` too, and offers the profile in use first.
 - A scan target can be a host name or an IP address without `http://`.
 - The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
+- “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
 - Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.
 - The Open button of Wireshark, Burp Suite and ZAP in the panel worked only once.
 - The import from Edge and Opera asked for a password in the keyring under a name that these browsers do not use on Linux.
