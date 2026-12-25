@@ -60,6 +60,7 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Sonra oku:** Ctrl+Shift+L, sayfanın ya da sekmenin sağ tık menüsü yazıyı kaydeder; okuma süresiyle listelenir ve internet olmadan okuma görünümünde açılır.
 - **Akışlar (RSS ve Atom):** Sayfanın akışı varsa adres çubuğunda simgesi çıkar. Yan panel yenilikleri yalnız metin olarak gösterir; resim ve betik yüklenmez. Saatte bir, profilin olağan bağlantısıyla sorulur; aralığı sen seçersin.
 - **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; aradaki çizgiler fareyle ve klavyeyle taşınır.
+- **Siteyi uygulama olarak kurma:** Adres çubuğundaki düğme, sayfa menüsü veya ana menü açık siteyi uygulama menüsüne ekler. Uygulama kendi penceresinde, kendi simgesiyle açılır; adını ve konteynerini kurarken seçersin, oturumların tarayıcıyla ortaktır. Başka sitelere giden bağlantılar Kuytu penceresinde açılır; site dışına çıkan sayfada adres görünür. Ayarlar > Uygulamalar açar, yeniden adlandırır ve kaldırır. Yalnızca Normal profilde; Flatpak sürümünde yoktur.
 - **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı. Bir sekmeyi yarı yarıya ötekinin üstüne getirip bekletmek ya da sağ tık > Sekmeyi yeni gruba ekle grup kurar; etikete çift tıklamak adını ve rengini değiştirir.
 - **Fare hareketleri:** Paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma.
 - **Yapıştırma koruması:** Bir sayfa panoya zararlı bir komut koymak isterse kopyalama durur ve Kuytu nedenini söyleyip sorar. Elle kopyalama, betikler ve çerçeveler denetlenir; metin bilgisayardan çıkmaz.
@@ -83,6 +84,8 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapatabilir veya kaldırabilirsin. İmza denetimi açık kalır. İlk açılışta internet bağlantısı gerekir. Kuytu bu eklentilerin geliştiricisi değildir.
 
 ![Yapıştırma koruması bir komutu durduruyor](docs/images/kuytu-yapistirma-korumasi.png)
+
+![Bir siteyi uygulama olarak kurma: ad ve konteyner seçimi](docs/images/kuytu-uygulama-kur.png)
 
 ### Yerel Siber Güvenlik Araçları
 
@@ -392,7 +395,7 @@ Depo dizininden:
 bash uninstall.sh
 ```
 
-Bu işlem Kuytu uygulama/runtime dosyalarını ve uygulama menüsündeki girdiyi kaldırır. **Kullanıcı profillerini, indirmeleri ve Firefox kaynak/derleme dizinini silmez.** Profilleri ayrıca silmek istersen önce yedek al, sonra `~/.config/kuytu/profiles/` dizinini kendin kaldır.
+Bu işlem Kuytu uygulama/runtime dosyalarını ve uygulama menüsündeki girdileri (uygulama olarak kurulan siteler dahil) kaldırır. **Kullanıcı profillerini, indirmeleri ve Firefox kaynak/derleme dizinini silmez.** Profilleri ayrıca silmek istersen önce yedek al, sonra `~/.config/kuytu/profiles/` dizinini kendin kaldır.
 
 ## Sorun giderme
 

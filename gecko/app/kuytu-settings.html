@@ -14,6 +14,7 @@
   <script src="chrome://browser/content/kuytu-protections.js" defer></script>
   <script src="chrome://browser/content/kuytu-permissions.js" defer></script>
   <script src="chrome://browser/content/kuytu-container-folders.js" defer></script>
+  <script src="chrome://browser/content/kuytu-app-list.js" defer></script>
 </head>
 <body>
   <nav aria-labelledby="title">
@@ -24,6 +25,7 @@
     <a href="#permissions" data-en="Site permissions">Site izinleri</a>
     <a href="#connection" data-en="Connection">Bağlantı</a>
     <a href="#downloads" data-en="Downloads">İndirmeler</a>
+    <a href="#apps" data-en="Apps">Uygulamalar</a>
     <a href="#security" data-en="Cyber security">Siber güvenlik</a>
     <a href="#modes" data-en="Modes">Kipler</a>
     <a href="#data" data-en="Import">Veri aktarımı</a>
@@ -242,6 +244,15 @@
       <h3 id="container-folders-title" data-en="Folders of the containers">Konteynerlerin klasörleri</h3>
       <div id="container-folders" class="group" role="group" aria-labelledby="container-folders-title"></div>
       <p id="container-folders-note" data-en="A container with its own folder also starts there when you choose the place of a file yourself.">Kendi klasörü olan bir konteyner, dosyanın yerini sen seçerken de o klasörden başlar.</p>
+    </section>
+
+    <section id="apps" aria-labelledby="apps-title">
+      <h2 id="apps-title" data-en="Apps">Uygulamalar</h2>
+      <div class="group">
+        <ul id="app-list"></ul>
+        <p id="apps-empty" class="empty" hidden data-en="No site is installed as an app. Open a site and choose “Install this site as an app” in the address bar, the page menu or the main menu.">Uygulama olarak kurulu site yok. Bir site açıp adres çubuğundan, sayfa menüsünden veya ana menüden “Bu siteyi uygulama olarak kur” seçeneğini kullan.</p>
+      </div>
+      <p id="apps-status" class="status" role="status"></p>
     </section>
 
     <section id="security" aria-labelledby="security-title">

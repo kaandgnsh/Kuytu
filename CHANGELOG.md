@@ -20,6 +20,12 @@
 - Warning before a page whose name imitates a well-known site or one that the user visits often. The names are compared on this computer.
 - Settings > Protections: check one password or all saved ones against known leaks. Only five characters of the hash are sent.
 - Panic key (Ctrl+Alt+Shift+Q, off by default): closes all windows and deletes the traces of browsing.
+- Memory (off by default): Kuytu keeps the text of pages that were really read, encrypted on this computer, and finds them again by words, by meaning or with a question to the local model. Private windows, Tor and proxy tabs, pages with a password or card field, banks, mail and health sites are never kept.
+- Read later with saved copies that open without a connection, and feeds (RSS, Atom) in the same panel.
+- Selected text can be translated, summarised or explained by the chosen AI service or by the local model. From a tab with Tor or a proxy nothing goes to an outside service.
+- The bar with the tabs is frosted glass: the desktop behind it shows through, blurred by the window manager. Settings > Appearance turns it off.
+- Every process of Kuytu has the name "Kuytu" in task managers.
+- Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows, the strict and pentest profile, and the Flatpak.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.

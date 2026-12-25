@@ -4,7 +4,7 @@
 
 "use strict";
 
-/* about:kuytu. kuytu-protections.js and kuytu-permissions.js fill their own sections. */
+/* about:kuytu. kuytu-protections.js, kuytu-permissions.js and kuytu-app-list.js fill their own sections. */
 
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs"

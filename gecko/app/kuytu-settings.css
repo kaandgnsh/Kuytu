@@ -74,6 +74,11 @@ input[role="switch"]:checked::before { translate: 16px; background: AccentColorT
 :is(#held, #leaks) > li { display: flex; align-items: center; gap: 8px; padding: 10px 16px; }
 #held p, #leaks p { flex: 1; min-width: 0; margin: 0; color: var(--text); overflow-wrap: anywhere; }
 
+#app-list { margin: 0; padding: 0; list-style: none; }
+#app-list .row { gap: 8px; }
+#app-list canvas { width: 32px; height: 32px; margin-inline-end: 8px; flex: none; }
+#app-list div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
 #filter { width: 100%; margin-bottom: 8px; background: var(--surface); }
 #filter::placeholder { color: var(--muted); opacity: 1; }
 #permission-list { max-height: 420px; overflow: auto; }
