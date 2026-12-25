@@ -178,7 +178,8 @@ def host_of(value: Any) -> tuple[str, int | None]:
         if "://" not in text:
             text = f"//[{text}]" if text.count(":") > 1 and not text.startswith("[") else f"//{text}"
         parsed = urllib.parse.urlsplit(text)
-        return (parsed.hostname or "").rstrip(".").lower()[:253], parsed.port
+        host = (parsed.hostname or "").rstrip(".").lower()
+        return (host, parsed.port) if re.fullmatch(r"[\w.:-]{1,253}", host) else ("", None)
     except ValueError:
         return "", None
 

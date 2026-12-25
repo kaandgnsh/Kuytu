@@ -49,6 +49,7 @@ if str(DAEMON_DIR) not in sys.path:
     sys.path.insert(0, str(DAEMON_DIR))
 
 import proxy_addon  # noqa: E402
+import job_api  # noqa: E402
 import lab_images  # noqa: E402
 import tool_jobs  # noqa: E402
 from scope import host_in_scope  # noqa: E402
@@ -67,7 +68,7 @@ AUDITED_COMMANDS = {
     "scan_start": ("targets", "profile"), "tool_start": ("tool", "targets", "ssh"), "scan_stop": ("job_id",),
     "scan_stop_all": (), "tool_open": ("tool",), "repeater_send": ("method", "url"), "authz_test": ("flow_id",),
     "lab_target_download": ("target",), "lab_target_start": ("target",), "lab_target_stop": ("target",),
-    "lab_target_delete": ("target",),
+    "lab_target_delete": ("target",), "job_save": ("client", "targets", "date_to"), "job_open": ("id",), "job_archive": ("id",),
 }
 # Kuytu never asks for a password, never accepts an unknown host key and opens no other channel.
 SSH_OPTIONS = [f"-o{option}" for option in (
@@ -638,6 +639,7 @@ class KuytuDaemon:
         job["reason"] = reason
         job["finished_at"] = utc_now_iso()
         job["imported_findings"] = self._import_nuclei_results(job)
+        job_api.keep_output(self, job)
         if job.get("proc") and job["proc"].stdin:
             job["proc"].stdin.close()
         self._audit("job_finished", job=job["id"], tool=job.get("engine"), ssh=job.get("ssh"), status=status,
@@ -2059,6 +2061,11 @@ class KuytuDaemon:
         return {"active": True, "reason": None, "engagement": record}
 
     def set_engagement(self, params: dict[str, Any]) -> dict[str, Any]:
+        record = self.write_engagement(params)
+        job_api.adopt(self, record)
+        return record
+
+    def write_engagement(self, params: dict[str, Any], job: str = "") -> dict[str, Any]:
         scope = params.get("scope", [])
         authoriser = str(params.get("authoriser", "")).strip()
         date_from = str(params.get("date_from", "")).strip() or datetime.date.today().isoformat()
@@ -2095,6 +2102,7 @@ class KuytuDaemon:
             "date_from": start_date.isoformat(),
             "date_to": end_date.isoformat(),
             "created_at": utc_now_iso(),
+            **({"job": job} if job else {}),
         }
         temporary = self.engagement_path.with_suffix(".json.tmp")
         temporary.write_text(json.dumps(rec, indent=2), encoding="utf-8")
@@ -2930,6 +2938,8 @@ class KuytuDaemon:
                 data = self.tools_inventory()
             elif cmd == "tools_install_plan":
                 data = self.tools_install_plan(params)
+            elif cmd in job_api.COMMANDS:
+                data = job_api.COMMANDS[cmd](self, params)
             elif cmd == "ssh_hosts":
                 data = self.ssh_hosts()
             elif cmd == "ssh_environment_probe":

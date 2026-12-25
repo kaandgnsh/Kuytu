@@ -1,0 +1,127 @@
+[
+ {
+  "id": "service",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "INFO",
+  "finding": "HTTP"
+ },
+ {
+  "id": "SSLv3",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "OK",
+  "finding": "not offered"
+ },
+ {
+  "id": "TLS1",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "LOW",
+  "finding": "offered (deprecated)"
+ },
+ {
+  "id": "TLS1_1",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "LOW",
+  "finding": "offered (deprecated)"
+ },
+ {
+  "id": "TLS1_2",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "OK",
+  "finding": "offered"
+ },
+ {
+  "id": "cert_signatureAlgorithm",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "MEDIUM",
+  "finding": "SHA1 with RSA"
+ },
+ {
+  "id": "cert_keySize",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "MEDIUM",
+  "finding": "RSA 1024 bits (exponent is 65537)"
+ },
+ {
+  "id": "cert_chain_of_trust",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "CRITICAL",
+  "finding": "failed (self signed)."
+ },
+ {
+  "id": "cert_expirationStatus",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "OK",
+  "finding": "short-lived cert (8 days)"
+ },
+ {
+  "id": "cert_notAfter",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "OK",
+  "finding": "2027-01-03 01:35"
+ },
+ {
+  "id": "HSTS",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "LOW",
+  "finding": "not offered"
+ },
+ {
+  "id": "banner_server",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "INFO",
+  "finding": "nginx/1.18.0"
+ },
+ {
+  "id": "cookie_secure",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "INFO",
+  "finding": "0/1 at '/' marked as secure"
+ },
+ {
+  "id": "heartbleed",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "OK",
+  "cve": "CVE-2014-0160",
+  "cwe": "CWE-119",
+  "finding": "not vulnerable, no heartbeat extension"
+ },
+ {
+  "id": "BEAST",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "LOW",
+  "cve": "CVE-2011-3389",
+  "cwe": "CWE-20",
+  "finding": "VULNERABLE -- but also supports higher protocols  TLSv1.1 TLSv1.2 (likely mitigated)"
+ },
+ {
+  "id": "RC4",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "OK",
+  "cve": "CVE-2013-2566 CVE-2015-2808",
+  "cwe": "CWE-310",
+  "finding": "not vulnerable"
+ },
+ {
+  "id": "scanTime",
+  "ip": "shop.example/203.0.113.10",
+  "port": "443",
+  "severity": "INFO",
+  "finding": "41"
+ }
+]

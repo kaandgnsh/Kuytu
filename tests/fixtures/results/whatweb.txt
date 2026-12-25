@@ -1,0 +1,1 @@
+http://shop.example/ [200 OK] Cookies[PHPSESSID], Country[RESERVED][ZZ], HTTPServer[nginx/1.18.0], IP[shop.example], JQuery[1.8.0], PHP[7.4.3], Script, Title[Example shop], Apache[2.2.1], X-Powered-By[PHP/7.4.3], nginx[1.18.0]
