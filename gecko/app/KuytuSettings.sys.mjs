@@ -42,7 +42,7 @@ CustomizableUI.createWidget({
   id: "kuytu-security-button",
   defaultArea: CustomizableUI.AREA_NAVBAR,
   label: turkish ? "Güvenlik paneli" : "Security panel",
-  tooltiptext: turkish ? "Güvenlik paneli: trafik, bulgular, Repeater, tarama, araçlar" : "Security panel: traffic, findings, Repeater, scans, tools",
+  tooltiptext: turkish ? "Güvenlik paneli: müşteri işleri, sonuç dosyaları, rapor, araçlar" : "Security panel: client jobs, result files, report, tools",
   onCommand: event => event.target.ownerDocument.getElementById("kuytu-security-panel").doCommand(),
 });
 
@@ -82,3 +82,8 @@ function addonStorage(id) {
 
 export const NewTabSettings = addonStorage("newtab@kuytu-browser.local");
 export const PrismSettings = addonStorage("prism@prismdl.site");
+
+// The add-on cannot read preferences, and it owns the items in the menu of a page.
+Services.prefs.addObserver("kuytu.security.enabled", (_subject, _topic, pref) => {
+  addonStorage("kuytu@kuytu.local").set({ kuytu_security_enabled: Services.prefs.getBoolPref(pref, true) }).catch(console.error);
+});

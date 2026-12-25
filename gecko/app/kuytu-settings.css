@@ -92,3 +92,5 @@ tbody tr { border-top: 1px solid var(--border); }
   h1 { flex-basis: 100%; margin-bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* The rest of this section belongs to the tools that the switch hides. */
+#security:has(#security-enabled:not(:checked)) div.row { display: none; }

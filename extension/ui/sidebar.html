@@ -11,6 +11,7 @@
   <script defer src="weak_libraries.js"></script>
   <script defer src="site.js"></script>
   <script defer src="job.js"></script>
+  <script defer src="install.js"></script>
   <script defer src="sidebar.js"></script>
 </head>
 <body class="workspace">
@@ -26,6 +27,7 @@
     <button id="tab-repeater" class="nav-button pentest-only" type="button" data-i18n="repeater">Repeater</button>
     <button id="tab-scanner" class="nav-button pentest-only" type="button" data-i18n="scanCenter">Tarama</button>
     <button id="tab-tools" class="nav-button" type="button" data-i18n="toolsTab">Araçlar</button>
+    <button id="tab-install" class="nav-button" type="button" data-i18n="installTab">Araç kur</button>
   </nav>
   <p id="daemon-state" class="connection" role="status" hidden></p>
 
@@ -417,21 +419,42 @@
       </section>
     </section>
 
+    <section id="install-pane" hidden>
+      <div class="section-head"><div>
+        <h1 data-i18n="installTab">Araç kur</h1>
+        <p data-i18n="installIntro">Paket depolarında ara, seç, kur. Kurulum kendi terminalinde çalışır; parolayı oraya yazarsın, Kuytu görmez.</p>
+      </div></div>
+      <label class="field-label" for="install-word" data-i18n="installSearch">Araç ara</label>
+      <input id="install-word" type="search" maxlength="64" autocomplete="off" spellcheck="false" data-i18n-placeholder="installPlaceholder">
+      <p id="install-note" class="privacy-note" role="status"></p>
+      <div id="install-choice" class="panel" hidden>
+        <h2 id="install-count"></h2>
+        <pre id="install-command"></pre>
+        <ul id="install-left" class="privacy-note"></ul>
+        <p id="install-old" class="privacy-note" hidden></p>
+        <div class="job-head">
+          <button id="install-start" class="primary" type="button" data-i18n="installStart">Kur</button>
+          <button id="tools-install-copy" class="secondary" type="button" data-i18n="installCopy">Komutu kopyala</button>
+        </div>
+        <p id="install-state" class="job-text" role="status"></p>
+      </div>
+      <div id="install-results" class="panel-list"></div>
+      <section class="panel">
+        <h2 id="install-missing-title"></h2>
+        <div id="install-missing"></div>
+      </section>
+      <details class="panel site-section" open><summary><span data-i18n="toolsThere">Bu bilgisayardaki araçlar</span><span id="install-there-count" class="count"></span></summary><div id="install-there-list" class="site-list"></div></details>
+      <details id="install-data" class="panel site-section" hidden><summary><span data-i18n="toolsData">Listeler ve şablonlar</span><span id="install-data-count" class="count"></span></summary><div id="install-data-list" class="site-list"></div></details>
+    </section>
+
     <section id="tools-pane" hidden>
       <div class="section-head">
-        <div><h1>Güvenlik araçları</h1><p>Kali Linux / BlackArch / Arch / Debian araçlarını algılar. Kurulum komutları yalnızca önizlenir.</p></div>
+        <div><h1>Güvenlik araçları</h1><p>Kuytu’nun kullandığı kurulu araçlar. Öbürleri ve kurulum “Araç kur” sekmesinde.</p></div>
         <button id="refresh-tools" class="secondary" type="button">Yenile</button>
       </div>
       <div class="panel scan-panel">
         <p id="tools-platform" class="scope-hint">Dağıtım algılanıyor…</p>
         <div id="tools-list" class="entry-list" aria-live="polite"></div>
-        <details id="tools-missing-group" class="site-section" hidden>
-          <summary id="tools-missing-title"></summary>
-          <div id="tools-missing" class="entry-list"></div>
-          <button id="tools-install-plan" class="secondary full" type="button">Seçili eksik araçlar için kurulum komutu oluştur</button>
-          <pre id="tools-install-command" hidden></pre>
-          <button id="tools-install-copy" class="secondary full" type="button" hidden>Kurulum komutunu kopyala</button>
-        </details>
       </div>
       <div class="panel scan-panel">
         <h2>Alıştırma hedefleri</h2>

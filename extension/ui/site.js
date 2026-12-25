@@ -42,7 +42,7 @@ const SITE_TEXT = {
     decoderInput:'Metin',decoderResults:'Çözülmüş hâli',decoderNothing:'Tanınan bir kodlama yok.',decoderKind:'Bu bir özet (hash) olabilir: {kind}. Özet geri çözülemez.',
     decoderEncode:'Kodla ve özetini al',decoderCopy:'Kopyala',decoderAgain:'Yeniden çöz',decoderDates:'Verildi: {iat} · Biter: {exp}',decoderExpired:'süresi dolmuş',decoderUnsigned:'İmzasız: alg değeri none',decoderBinary:'İkili',
     sendToRepeater:'Repeater’a gönder',copyCurl:'cURL olarak kopyala',curlCopied:'Kopyalandı. Komut oturum bilgilerini içerebilir; paylaşmadan önce bak.',binaryBody:'Bu isteğin gövdesi metin değil; Repeater’a gövdesiz aktarıldı.',
-    trafficSearch:'Ara: adres, yöntem veya durum',trafficHideStatic:'Görsel, yazı tipi ve stil dosyalarını gizle',missingTools:'Kurulu olmayanlar ({count})'
+    trafficSearch:'Ara: adres, yöntem veya durum',trafficHideStatic:'Görsel, yazı tipi ve stil dosyalarını gizle'
   },
   en: {
     siteTab:'This site',decoderTab:'Decoder',siteRefresh:'Refresh',siteNotWeb:'This tab shows no web site. Open one; the check starts by itself.',
@@ -78,7 +78,7 @@ const SITE_TEXT = {
     decoderInput:'Text',decoderResults:'Decoded',decoderNothing:'No known encoding.',decoderKind:'This can be a hash: {kind}. A hash cannot be decoded.',
     decoderEncode:'Encode and hash',decoderCopy:'Copy',decoderAgain:'Decode again',decoderDates:'Issued: {iat} · Ends: {exp}',decoderExpired:'expired',decoderUnsigned:'Unsigned: alg is none',decoderBinary:'Binary',
     sendToRepeater:'Send to Repeater',copyCurl:'Copy as cURL',curlCopied:'Copied. The command can hold session data; look at it before you share it.',binaryBody:'The body of this request is not text; it went to the Repeater without a body.',
-    trafficSearch:'Search: address, method or status',trafficHideStatic:'Hide images, fonts and styles',missingTools:'Not installed ({count})'
+    trafficSearch:'Search: address, method or status',trafficHideStatic:'Hide images, fonts and styles'
   }
 };
 

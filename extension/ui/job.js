@@ -197,6 +197,7 @@ function renderJob() {
     $(`job-${name}-list`).replaceChildren(...issues.map(findingRow));
   }
   $('job-inbox').textContent = open.inbox.replace(jobView.home, '~');
+  if (toolsHome) renderOptions(); else void refreshInstall();
 
   $('job-evidence-count').textContent = open.evidence.length || '';
   $('job-evidence-list').replaceChildren(...(open.evidence.length ? open.evidence.map(evidenceRow) : [make('p', 'privacy-note', t('evidenceNone'))]));

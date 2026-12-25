@@ -128,7 +128,7 @@ let certificateReady = false;
 let lastEngagementStatus = { active: false, reason: 'No authorization record loaded' };
 
 function t(key, values = {}) {
-  return (TEXT[language][key] || SITE_TEXT[language][key] || JOB_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+  return (TEXT[language][key] || SITE_TEXT[language][key] || JOB_TEXT[language][key] || INSTALL_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
 }
 function showMessage(message, error = false) {
   $('message').textContent = message || '';
@@ -193,7 +193,7 @@ function displayTime(timestamp) {
   const value = Number(timestamp);
   return Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleString() : '—';
 }
-const MORE_PANES = ['traffic', 'findings', 'repeater', 'scanner', 'tools'];
+const MORE_PANES = ['traffic', 'findings', 'repeater', 'scanner', 'tools', 'install'];
 const PANES = ['job', 'site', 'decoder', ...MORE_PANES];
 function showMore(shown) {
   $('more-tabs').hidden = !shown;
@@ -939,46 +939,18 @@ async function refreshTools() {
       list.appendChild(warning);
     }
     const rowOf = (tool) => {
-      const row = make('label', 'tool-entry');
-      if (!tool.installed) {
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.value = tool.id;
-        checkbox.disabled = !tool.package;
-        checkbox.className = 'tool-select';
-        row.append(checkbox);
-      }
+      const row = make('div', 'tool-entry');
       row.append(make('strong', 'entry-title', tool.id),
-        make('span', 'entry-meta', [daemonText(tool.category), tool.version, !tool.installed && !tool.package && tr('Paketi yok')].filter(Boolean).join(' · ')));
-      if (tool.window && tool.installed) {
+        make('span', 'entry-meta', [daemonText(tool.category), tool.version].filter(Boolean).join(' · ')));
+      if (tool.window) {
         row.appendChild(labButton(tr('Aç'), 'secondary', () => daemon('tool_open', { tool: tool.id })));
       }
       return row;
     };
-    const tools = result.tools || [];
-    const missing = tools.filter((tool) => !tool.installed);
-    $('tools-missing').replaceChildren(...missing.map(rowOf));
-    $('tools-missing-title').textContent = t('missingTools', { count: missing.length });
-    $('tools-missing-group').hidden = !missing.length;
-    list.append(...tools.filter((tool) => tool.installed).map(rowOf));
+    list.append(...(result.tools || []).filter((tool) => tool.installed).map(rowOf));
   } catch (error) {
     $('tools-platform').textContent = t('loadError', { error: error.message || error });
   }
-}
-
-async function makeToolsInstallPlan() {
-  const selected = Array.from(document.querySelectorAll('.tool-select:checked')).map(node => node.value);
-  if (!selected.length) { showMessage(tr('Önce kurulacak araçları seç.'), true); return; }
-  try {
-    const result = await daemon('tools_install_plan', { tools: selected });
-    $('tools-install-command').hidden = false;
-    $('tools-install-command').textContent = [
-      result.command ? result.command.join(' ') : (result.note || tr('Seçilen araçlar zaten kurulu.')),
-      ...(result.warnings || []).map(daemonText)
-    ].join('\n\n');
-    $('tools-install-copy').hidden = !result.command;
-    showMessage(tr('Kurulum komutu önizlendi; otomatik çalıştırılmadı.'));
-  } catch (error) { showMessage(error.message || String(error), true); }
 }
 
 async function probeSecuritySsh() {
@@ -1005,16 +977,6 @@ async function probeSecuritySsh() {
   }
 }
 
-async function copyToolsInstallCommand() {
-  const command = $('tools-install-command').textContent.split('\n\n')[0];
-  if (!command) return;
-  try {
-    await navigator.clipboard.writeText(command);
-    showMessage(tr('Kurulum komutu panoya kopyalandı; otomatik çalıştırılmadı.'));
-  } catch (error) {
-    showMessage(tr('Panoya kopyalanamadı: ') + (error.message || String(error)), true);
-  }
-}
 
 async function previewToolAssist() {
   try {
@@ -1138,8 +1100,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('lab-network-create').addEventListener('click', createLabNetwork);
   $('lab-network-remove').addEventListener('click', removeLabNetwork);
 
-  $('tools-install-plan').addEventListener('click', makeToolsInstallPlan);
-  $('tools-install-copy').addEventListener('click', copyToolsInstallCommand);
   $('security-ssh-probe').addEventListener('click', probeSecuritySsh);
   $('tool-assist-preview').addEventListener('click', previewToolAssist);
   $('tool-assist-copy').addEventListener('click', copyToolAssistCommand);
@@ -1159,6 +1119,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('export-findings-html').addEventListener('click', () => exportFindings('html'));
   startSitePanes();
   startJobPane();
+  startInstallPane();
   await refreshAll();
   if (jobView?.open) setPane('job');
   void loadProfile().catch(console.error);

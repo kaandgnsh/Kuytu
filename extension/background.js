@@ -208,6 +208,7 @@ function ensureNativePort() {
 // The access test waits for up to eight answers of the target. Docker can need many seconds for its
 // own start, and the daemon answers one request after the other.
 const SLOW_COMMANDS = {
+  packages_home: 60000, packages_search: 40000, packages_plan: 40000, packages_install: 40000, packages_state: 30000,
   job_home: 60000, job_upload: 60000, job_report: 60000,
   authz_test: 90000, tool_policies: 60000, tool_start: 60000, scan_start: 60000, scan_stop: 60000,
   lab_environment_status: 60000, lab_network_status: 60000, lab_network_create: 60000, lab_target_list: 60000,
