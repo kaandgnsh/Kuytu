@@ -64,7 +64,7 @@ sudo pacman -S librsvg
 
 Eklenti ve betikle yapılamayan değişiklikler `gecko/patches/` altındadır. `scripts/gecko-prepare-patches.sh` bunları derlemeden önce uygular; uygulanmış olanı atlar, uymayanda durur ve hangi dosyaların geri alınacağını yazar.
 
-- `ai-panel.patch`: yan paneldeki yapay zekâ servislerinin adresini, konteynerini ve yetkilerini Kuytu'nun paneline bağlar.
+- `ai-panel.patch`: yan panelde birden çok yapay zekâ servisi açık kalabilir ve izin soruları panel yeniden açılınca da çalışır.
 - `clipboard-write-check.patch`: sayfanın pano yazısını, yazılmadan önce yapıştırma korumasına bildirir.
 - `glass-background-blur.patch`: Wayland'de saydam pencerenin arkasını pencere yöneticisine bulanıklaştırtır.
 - `newtab-preload.patch`: yeni sekme sayfasını önceden hazırlar, böylece görsel hemen gelir.
