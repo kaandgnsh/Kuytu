@@ -47,6 +47,8 @@ async function closeWindows() {
 
 async function deleteTraces() {
   await Promise.all([dropDownloads(), Sanitizer.sanitize(ITEMS)]);
+  // Firefox notes each site that the user clicked on, and keeps the notes of sites that had cookies.
+  Services.perms.removeByType("storageAccessAPI");
   // The cache deletes files that were in use later, and the browser ends before that.
   await IOUtils.remove(PathUtils.join(PathUtils.localProfileDir, "cache2"), { recursive: true, ignoreAbsent: true });
 }

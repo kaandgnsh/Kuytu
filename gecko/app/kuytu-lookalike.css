@@ -13,6 +13,6 @@ dl { margin: 20px 0; }
 dd { font-size: 17px; color: var(--text); overflow-wrap: anywhere; }
 mark { background: none; color: var(--danger); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin: 24px 0 8px; }
-.primary { border-color: AccentColor; background: AccentColor; color: AccentColorText; }
+.primary { border-color: AccentColor; background: AccentColor; color: contrast-color(AccentColor); }
 .primary:hover:not(:disabled) { background: color-mix(in srgb, AccentColor 88%, var(--text)); }
 small { text-align: end; }

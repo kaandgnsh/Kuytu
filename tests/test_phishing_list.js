@@ -38,7 +38,7 @@ function fakeExtension(blocker) {
       removeMessageListener: name => toParent.delete(name),
       sendAsyncMessage: (name, data) => send(toChild, name, data),
       loadFrameScript: () => vm.runInNewContext(child, {
-        content: { wrappedJSObject: { "\u00b5Block": blocker } },
+        content: { wrappedJSObject: { "\u00b5Block": blocker }, setTimeout: run => setTimeout(run, 1) },
         Cu: { cloneInto: value => value },
         addMessageListener: (name, listener) => toChild.set(name, listener),
         removeMessageListener: name => toChild.delete(name),
@@ -99,6 +99,21 @@ async function start(blocker, prefs, mode = "normal") {
   console.error = error;
   assert.deepEqual(without.selectedFilterLists, ["easylist"]);
   assert.equal(old[PREF], undefined);
+
+  // The page of the blocker loads before its start script has run.
+  const early = {};
+  const starting = fakeBlocker(["easylist"]);
+  const { availableFilterLists } = starting;
+  Object.assign(starting, { isReadyPromise: undefined, availableFilterLists: {} });
+  setTimeout(() => {
+    starting.isReadyPromise = new Promise(resolve => setTimeout(() => {
+      starting.availableFilterLists = availableFilterLists;
+      resolve();
+    }, 3));
+  }, 5);
+  await start(starting, early);
+  assert.deepEqual(starting.selectedFilterLists, ["easylist", LIST]);
+  assert.equal(early[PREF], true);
 
   // The first start of a profile: the blocker arrives later. Other add-ons do not count.
   const late = {};
