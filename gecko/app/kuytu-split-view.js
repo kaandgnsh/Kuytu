@@ -19,6 +19,14 @@
     else gBrowser.addTabSplitView([base, ...tabs], { insertBefore: base });
   };
 
+  /** Put these tabs into a new split view, in this order. A tab leaves its old one. */
+  const openTogether = tabs => {
+    for (const tab of tabs) if (tab.pinned) gBrowser.unpinTab(tab);
+    gBrowser.addTabSplitView(tabs, { insertBefore: tabs[0] });
+    if (!tabs.includes(gBrowser.selectedTab)) gBrowser.selectedTab = tabs[0];
+  };
+  window.KuytuSplitView = { MAX_PANES, open: openTogether };
+
   /** Open the page that lists the open tabs in a new pane; the tab picked there replaces it. */
   const addPane = split => {
     const tab = gBrowser.addTrustedTab("about:opentabs");
