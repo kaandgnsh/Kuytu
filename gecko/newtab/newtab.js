@@ -301,7 +301,8 @@ async function populateSearchEngines() {
   const select = $("search-engine");
   while (select.options.length > 1) select.remove(1);
   try {
-    const engines = await browser.search.get();
+    // The sites of the address bar (KuytuSiteSearch) are no engines for the whole web.
+    const engines = (await browser.search.get()).filter(({ alias }) => !alias?.startsWith("@"));
     for (const engine of engines) { const option = document.createElement("option"); option.value = "engine:" + engine.name; option.textContent = engine.name; select.append(option); }
   } catch (error) { console.warn("Kuytu search engine list unavailable", error); }
   for (const option of Array.from(select.options)) { if (option.value.startsWith("engine:") && /wikipedia/i.test(option.textContent)) option.remove(); }

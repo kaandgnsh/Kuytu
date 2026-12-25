@@ -99,7 +99,9 @@
       button("kuytu-appmenu-security", turkish ? "Güvenlik paneli" : "Security panel", () =>
         document.getElementById("kuytu-security-panel").doCommand()),
       button("kuytu-appmenu-import", turkish ? "Başka tarayıcıdan veri aktar…" : "Import from another browser…", () =>
-        document.getElementById("kuytu-import-browser-data").doCommand())
+        document.getElementById("kuytu-import-browser-data").doCommand()),
+      button("kuytu-appmenu-backup", turkish ? "Yedek ve eşitleme" : "Backup and sync", () => openPage("about:kuytu-yedek")),
+      button("kuytu-appmenu-status", turkish ? "Kuytu durumu" : "Kuytu status", () => openPage("about:kuytu-durum"))
     );
   };
 
@@ -123,6 +125,8 @@
     ignoreFragment: section ? "whenComparingAndReplace" : "whenComparing",
     triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
   });
+
+  const openPage = url => switchToTabHavingURI(url, true, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
 
   // "Settings" opens the Kuytu page. A caller that names a pane still gets the Firefox page.
   const openFirefoxSettings = window.openPreferences;
@@ -264,6 +268,10 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-paste-guard.sys.mjs").KuytuPasteGuard.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-download-guard.sys.mjs").KuytuDownloadGuard.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-ai.sys.mjs").KuytuAI.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-keys.sys.mjs").KuytuKeys.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-site-search.sys.mjs").KuytuSiteSearch.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-sync.sys.mjs").KuytuSync.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-upstream.sys.mjs").KuytuUpstream.start();
     await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
   };
 

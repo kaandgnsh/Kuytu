@@ -176,6 +176,10 @@ async function checkOwners() {
 export const KuytuAddonGuard = {
   pref: ENABLED_PREF,
 
+  get running() {
+    return !!store;
+  },
+
   async start() {
     if (store) return;
     store = new lazy.JSONFile({

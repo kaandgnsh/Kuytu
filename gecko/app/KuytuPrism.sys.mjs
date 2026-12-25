@@ -127,6 +127,14 @@ export class PrismDownloads {
     return this.allowed;
   }
 
+  /** What works right now, also before Prism answered its add-on for the first time. */
+  async status() {
+    const extension = WebExtensionPolicy.getByID("prism@prismdl.site")?.extension;
+    if (!extension) return { addon: false };
+    this.#tool ??= (await NativeManifests.lookupManifest("stdio", "dev.prism.host", { extension }))?.manifest.path;
+    return { addon: true, installed: !!this.#tool && await IOUtils.exists(this.#tool), open: await isPrismOpen(), allowed: await this.check() };
+  }
+
   /** Change something in Prism. A list that was asked for earlier is then out of date. */
   async command(...args) {
     this.#changes++;

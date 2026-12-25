@@ -13,19 +13,21 @@
   <script src="chrome://browser/content/kuytu-settings.js" defer></script>
   <script src="chrome://browser/content/kuytu-protections.js" defer></script>
   <script src="chrome://browser/content/kuytu-permissions.js" defer></script>
+  <script src="chrome://browser/content/kuytu-navigation.js" defer></script>
 </head>
 <body>
   <nav aria-labelledby="title">
     <h1 id="title" data-en="Settings">Ayarlar</h1>
     <a href="#appearance" data-en="Appearance">Görünüm</a>
     <a href="#home" data-en="Home page">Ana ekran</a>
+    <a href="#keyboard" data-en="Keyboard">Klavye</a>
     <a href="#protections" data-en="Protections">Korumalar</a>
     <a href="#permissions" data-en="Site permissions">Site izinleri</a>
     <a href="#connection" data-en="Connection">Bağlantı</a>
     <a href="#downloads" data-en="Downloads">İndirmeler</a>
     <a href="#security" data-en="Cyber security">Siber güvenlik</a>
     <a href="#modes" data-en="Modes">Kipler</a>
-    <a href="#data" data-en="Import">Veri aktarımı</a>
+    <a href="#data" data-en="Your data">Verilerin</a>
     <a href="#about" data-en="About">Hakkında</a>
   </nav>
   <main>
@@ -34,6 +36,11 @@
         <div><b data-en="All browser settings">Tüm tarayıcı ayarları</b>
           <small data-en="Startup, search engine, passwords, downloads, language and everything else">Açılış, arama motoru, parolalar, indirmeler, dil ve diğer her şey</small></div>
         <button id="all-settings" data-en="Open">Aç</button>
+      </div>
+      <div class="row">
+        <div><b data-en="Status">Durum</b>
+          <small data-en="Shows what works right now and what needs a repair, with a leak test for Tor, proxy and private tabs">Şu an neyin çalıştığını, neyin onarım istediğini gösterir; Tor, vekil sunucu ve gizli sekmeler için sızıntı testi de orada</small></div>
+        <button id="open-status" data-en="Open">Aç</button>
       </div>
     </div>
 
@@ -89,6 +96,21 @@
           <input type="checkbox" role="switch" data-part="bookmarks"></label>
       </div>
       <p id="home-status" class="status" role="status"></p>
+    </section>
+
+    <section id="keyboard" aria-labelledby="keyboard-title">
+      <h2 id="keyboard-title" data-en="Keyboard and address bar">Klavye ve adres çubuğu</h2>
+      <div class="group">
+        <label class="row"><span><b data-en="Browse with the keyboard">Klavyeyle gezin</b>
+          <small data-en="f shows letters on links and fields; type them to open one, F opens a new tab. j and k scroll, d and u scroll a page, gg and G go to the top and the end. Off in text fields.">f, bağlantı ve alanlarda harfler gösterir; harfleri yazınca açılır, F yeni sekmede açar. j ve k kaydırır, d ve u sayfa sayfa kaydırır, gg başa, G sona gider. Yazı alanlarında çalışmaz.</small></span>
+          <input id="keys-enabled" type="checkbox" role="switch"></label>
+        <div class="row"><label for="keys-excluded"><b data-en="Not on these sites">Şu sitelerde çalışmasın</b>
+          <small data-en="For sites with their own shortcuts. Separate them with commas; subdomains count too.">Kendi kısayolları olan siteler için. Virgülle ayır; alt alan adları da sayılır.</small></label>
+          <input id="keys-excluded" type="text" spellcheck="false" autocomplete="off"></div>
+        <label class="row"><span><b data-en="Search inside a site">Site içinde ara</b>
+          <small data-en="Type the name of a site such as YouTube in the address bar, press Tab and search there. You change the list in the search settings of the browser.">Adres çubuğuna YouTube gibi bir site adı yaz, Tab'a bas ve orada ara. Listeyi tarayıcının arama ayarlarında değiştirirsin.</small></span>
+          <input id="site-search" type="checkbox" role="switch"></label>
+      </div>
     </section>
 
     <section id="protections" aria-labelledby="protections-title">
@@ -233,12 +255,22 @@
     </section>
 
     <section id="data" aria-labelledby="data-title">
-      <h2 id="data-title" data-en="Import">Veri aktarımı</h2>
+      <h2 id="data-title" data-en="Your data">Verilerin</h2>
       <div class="group">
         <div class="row">
           <div><b data-en="Import from another browser">Başka tarayıcıdan aktar</b>
             <small data-en="Bookmarks, history, cookies, passwords and open tabs from Brave, Chrome, Firefox and others">Brave, Chrome, Firefox ve diğerlerinden yer imleri, geçmiş, çerezler, parolalar ve açık sekmeler</small></div>
           <button id="import-data" data-en="Import…">Aktar…</button>
+        </div>
+        <div class="row">
+          <div><b data-en="Encrypted backup">Şifreli yedek</b>
+            <small data-en="Settings, workspaces, containers, bookmarks and open tabs in one file, saved passwords only if you want">Ayarlar, çalışma alanları, konteynerler, yer imleri ve açık sekmeler tek dosyada; kayıtlı parolalar yalnızca istersen</small></div>
+          <button id="open-backup" data-en="Open">Aç</button>
+        </div>
+        <div class="row">
+          <div><b data-en="Sync over your own folder">Kendi klasörünle eşitle</b>
+            <small data-en="Keeps your computers alike without an account or a server">Bilgisayarlarını hesap ve sunucu olmadan aynı tutar</small></div>
+          <button id="open-sync" data-en="Open">Aç</button>
         </div>
       </div>
     </section>

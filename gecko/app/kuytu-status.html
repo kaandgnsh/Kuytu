@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; object-src 'none'">
+  <meta name="viewport" content="width=device-width">
+  <title>Durum</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-page.css">
+  <script src="chrome://browser/content/kuytu-page.js" defer></script>
+  <script src="chrome://browser/content/kuytu-status.js" defer></script>
+</head>
+<body class="page">
+  <main>
+    <header>
+      <h1 data-en="Status">Durum</h1>
+      <button id="open-settings" data-en="Settings">Ayarlar</button>
+      <button id="check-all" class="primary" data-en="Check again">Yeniden denetle</button>
+    </header>
+    <p id="summary" role="status"></p>
+
+    <section aria-labelledby="connection-title">
+      <h2 id="connection-title" data-en="Connection">Bağlantı</h2>
+      <ul id="connection" class="group"></ul>
+    </section>
+
+    <section id="leaks" aria-labelledby="leaks-title">
+      <h2 id="leaks-title" data-en="Leak test">Sızıntı testi</h2>
+      <p data-en="Opens a normal, a private and a Tor tab for a moment and looks at what the network sees: address, DNS and WebRTC. It asks these services, and they see the address of each tab: am.i.mullvad.net (address and DNS), check.torproject.org (Tor only) and stun.cloudflare.com (WebRTC). Nothing is asked before you start.">Kısa süreliğine bir normal, bir gizli ve bir Tor sekmesi açar; ağın ne gördüğüne bakar: adres, DNS ve WebRTC. Şu hizmetlere sorar ve her sekmenin adresini onlar görür: am.i.mullvad.net (adres ve DNS), check.torproject.org (yalnızca Tor) ve stun.cloudflare.com (WebRTC). Sen başlatmadan hiçbir şey sorulmaz.</p>
+      <ul id="leak-results" class="group"></ul>
+      <p></p>
+      <div class="actions"><button id="leak-start" data-en="Start the test">Testi başlat</button></div>
+    </section>
+
+    <section aria-labelledby="protection-title">
+      <h2 id="protection-title" data-en="Protection">Koruma</h2>
+      <ul id="protection" class="group"></ul>
+    </section>
+
+    <section aria-labelledby="programs-title">
+      <h2 id="programs-title" data-en="Programs">Programlar</h2>
+      <ul id="programs" class="group"></ul>
+    </section>
+
+    <section id="engine" aria-labelledby="engine-title">
+      <h2 id="engine-title" data-en="Engine">Motor</h2>
+      <ul id="engine-list" class="group"></ul>
+      <p></p>
+      <div class="group">
+        <label class="row"><span><b data-en="Look for a new engine once a day">Günde bir kez yeni motora bak</b>
+          <small data-en="Your computer downloads the public version list from product-details.mozilla.org. Nothing about you is sent, but Mozilla sees your address.">Bilgisayarın herkese açık sürüm listesini product-details.mozilla.org adresinden indirir. Seninle ilgili bir bilgi gönderilmez, ama Mozilla adresini görür.</small></span>
+          <input id="daily" type="checkbox" role="switch"></label>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
