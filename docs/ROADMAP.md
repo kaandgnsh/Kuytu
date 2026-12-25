@@ -111,7 +111,7 @@
 - [x] Sekme notları (Firefox'un hazır özelliği, Kuytu'da açık).
 - [x] Koyu teması olmayan sayfaları karartma: renkler CSS kurallarından hesaplanır, sayfaya süzgeç konmaz; site site ve tümden kapatılır, Sıkı profilde kapalıdır.
 - [x] Siteye özel yazı tipi, yazı boyutu, CSS kuralları ve video hızı.
-- [x] İsteğe bağlı saydam üst çubuk; masaüstü daha az saydamlık isterse ve gizli pencerede opak kalır.
+- [x] Cam üst çubuk; açık gelir, tek anahtarla kapanır. Gizli pencerede ve masaüstü daha az saydamlık isterse opaktır, Sıkı profilde kapalı başlar.
 - [x] KRunner'da sekme arama ve KDE Connect ile sayfa gönderme (`plasma-browser-integration` programıyla, varsayılan kapalı).
 - [x] Ayarlar sayfasında iki dilde arama.
 - [x] Fare hareketleri ve SponsorBlock'un ikinci kopyası kaldırıldı; eski ayarlar eklentilere taşınır.

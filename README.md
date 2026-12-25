@@ -50,7 +50,7 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Görünüm:** Vurgu rengi masaüstünden gelir; açık ve koyu tema; Türkçe ve İngilizce menüler; isteğe bağlı dikey sekmeler (ana menü); yan panel solda ya da sağda.
 - **Koyu sayfalar:** Koyu teması olmayan sayfaları, sistem teması koyuysa karartır; resimlere, videolara ve haritalara dokunmaz. Koyu teması olan site kendininkini gösterir. Site site kapatılır; Ayarlar > Görünüm'den hep açılır ya da tümden kapatılır. Sıkı profilde kapalı gelir, çünkü site bunu ölçebilir.
 - **Bu sitenin görünümü:** Sayfaya sağ tık > Kuytu > Bu sitenin görünümü; yazı tipi, yazı boyutu, kendi CSS kuralların ve 0,25-4 kat video hızı. Kuytu her siteyi ayrı hatırlar; gizli pencerede seçtiklerin diske yazılmaz.
-- **Saydam üst çubuk:** İsteğe bağlı; sekme ve araç çubuğunun arkasından masaüstü hafifçe görünür. Sayfalar ve gizli pencereler saydam olmaz.
+- **Cam üst çubuk:** Sekme ve araç çubuğunun arkasından masaüstü görünür. Sayfalar ve gizli pencereler saydam olmaz; Sıkı profilde kapalı başlar. Ayarlar > Görünüm'den kapatılır.
 - **Plasma:** Tek anahtarla KRunner açık sekmelerini bulur, sayfaya sağ tıklayınca KDE Connect ile eşli telefona gönderilir. Kapalı gelir; `plasma-browser-integration` paketi gerekir. Gizli, Tor ve vekil sunucu sekmeleri ile Sıkı profil hiçbir şey bildirmez.
 - **Çalışma alanları:** Sekmeleri ayrı alanlarda tutar, geçişte gizler ve oturumla geri yükler. Ayrıntı: [Çalışma Alanları](docs/WORKSPACES.md).
 - **Konteynerler:** Konteyner başına doğrudan bağlantı, proxy veya Tor; proxy düşerse doğrudan bağlantıya geçilmez. Son sekmesi kapanınca verileriyle silinen tek kullanımlık konteyner.

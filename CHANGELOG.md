@@ -11,7 +11,7 @@
 ### Added
 - Dark pages: a page without a dark theme of its own turns dark when the desktop is dark. Pictures, videos, maps and canvases stay as they are. It can be switched off per site and as a whole, and is off in the Strict profile.
 - Look of this site: font, text size, own CSS rules and video speed (0.25x to 4x), remembered per site. Choices in a private window are never written to the disk.
-- Translucent top bar as an option in Settings > Appearance. It stays opaque in private windows and when the desktop asks for less transparency.
+- The tab bar and the toolbar are glass: the desktop shows through them. One switch in Settings > Appearance turns it off. They stay opaque in private windows, in the Strict profile until it is switched on there, and when the desktop asks for less transparency.
 - KRunner finds the open tabs, and the context menu sends a page or a link to a phone over KDE Connect. One switch in Settings > Desktop, off by default. Private, Tor and proxy tabs and the Strict profile never report anything.
 - Search box in the settings page. It finds a setting by its Turkish or English text.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.

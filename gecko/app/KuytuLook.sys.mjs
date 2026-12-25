@@ -164,6 +164,8 @@ ChromeUtils.registerWindowActor("KuytuLook", {
   allFrames: true,
   messageManagerGroups: ["browsers"],
 });
+// The strict profile starts with an opaque window; the switch in the settings still works there.
+if (strict) Services.prefs.getDefaultBranch("").setBoolPref("kuytu.ui.translucent", false);
 Services.prefs.addObserver(MODE_PREF, update);
 Services.obs.addObserver(() => {
   temporary = {};

@@ -99,7 +99,7 @@ The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat
 
 ![A local model summarizes the open page](docs/images/kuytu-yapay-zeka.png)
 
-**Pages in your look.** Pages without a dark theme turn dark when the desktop is dark; pictures, videos and maps stay as they are, and a site with its own dark theme shows that one. Switch it off for one site or as a whole; the Strict profile starts without it, because a site can measure it. Right-click a page > Kuytu > Look of this site sets the font, the text size, your own CSS rules and the video speed (0.25x to 4x), and Kuytu remembers them per site. The top bar can be translucent (Settings > Appearance). The search box in the settings finds a setting by its Turkish or English name.
+**Pages in your look.** Pages without a dark theme turn dark when the desktop is dark; pictures, videos and maps stay as they are, and a site with its own dark theme shows that one. Switch it off for one site or as a whole; the Strict profile starts without it, because a site can measure it. Right-click a page > Kuytu > Look of this site sets the font, the text size, your own CSS rules and the video speed (0.25x to 4x), and Kuytu remembers them per site. The tab bar and the toolbar are glass and let the desktop show through; Settings > Appearance switches that off. The search box in the settings finds a setting by its Turkish or English name.
 
 ![A page without a dark theme of its own, with the look panel](docs/images/kuytu-koyu-sayfa.png)
 
