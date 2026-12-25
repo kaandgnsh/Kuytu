@@ -1,0 +1,75 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Colors, buttons and the header come from kuytu-ai.css. */
+:root { --control: light-dark(#85858c, #7d7d85); }
+#tabs { display: flex; flex: 1; gap: 2px; min-width: 0; }
+#tabs [role="tab"] { width: auto; min-width: 0; padding-inline: 12px; color: var(--muted); }
+#tabs [aria-selected="true"] { color: var(--text); font-weight: 600; }
+:root.in-tab header, :root.in-tab main { width: min(100%, 760px); margin-inline: auto; }
+:root.in-tab body { overflow-y: auto; }
+:root.in-tab main { overflow: visible; }
+
+main { flex: 1; min-height: 0; padding: 12px; overflow-y: auto; scrollbar-gutter: stable; }
+section, #search-area { display: flex; flex-direction: column; gap: 12px; }
+section > *, #search-area > * { flex: none; margin: 0; }
+.line > input { flex: 1; }
+h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+small { display: block; }
+b { font-weight: 500; }
+.status { color: var(--danger); }
+p:empty { display: none; }
+#save { flex: none; }
+#later-filter { flex: 0 1 auto; margin-inline-end: auto; }
+
+.group { margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); list-style: none; overflow: clip; }
+.group:empty { display: none; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 14px; }
+.row > :first-child { flex: 1; min-width: 0; }
+.row > select { flex: 0 1 auto; max-width: 50%; }
+.group > * + * { border-top: 1px solid var(--border); }
+.row.actions { flex-wrap: wrap; gap: 8px; }
+.row.actions > * { flex: 1 1 auto; }
+.row.stack { flex-direction: column; align-items: stretch; }
+.row.stack > * { flex: none; }
+button.danger { color: var(--danger); }
+
+/* An entry of a list: the button with the title takes the free room. */
+.entry { display: flex; align-items: flex-start; gap: 4px; padding: 6px 6px 6px 0; }
+.entry > .open { flex: 1; min-width: 0; padding: 4px 8px 4px 14px; border-color: transparent; background-color: transparent; text-align: start; overflow-wrap: anywhere; }
+.entry > .open:hover { background-color: transparent; }
+.entry:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.entry > .open:hover b { text-decoration: underline; }
+.entry.read b { color: var(--muted); font-weight: 400; }
+.entry .passage { display: -webkit-box; margin-top: 4px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 8; }
+mark { border-radius: 3px; background: color-mix(in srgb, AccentColor 28%, transparent); color: var(--text); }
+
+details > summary { padding: 8px 2px; border-radius: 8px; cursor: default; font-weight: 500; }
+#memory-settings > .group { margin-bottom: 12px; }
+#feed-list { display: flex; flex-direction: column; gap: 8px; }
+#feed-list:empty { display: none; }
+#feed-list > details > summary { padding: 12px 14px; overflow-wrap: anywhere; }
+#feed-list summary span { margin-inline-start: 6px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+#feed-list ul { margin: 0; padding: 0; border-top: 1px solid var(--border); list-style: none; }
+#feed-list li + li { border-top: 1px solid var(--border); }
+#feed-list .actions { border-top: 1px solid var(--border); }
+
+#answer { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+#answer-text { user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; }
+#meaning-note code { user-select: all; }
+#stop-answer { margin-top: 10px; }
+
+input[type="search"] { min-width: 0; min-height: 32px; margin: 0; padding: 4px 12px; border: 1px solid var(--border); border-radius: 8px; background-color: var(--surface); color: var(--text); font: inherit; }
+input[role="switch"] {
+  appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0;
+  border: 1.5px solid var(--control); border-radius: 11px; background: transparent; transition: background-color 150ms;
+}
+input[role="switch"]::before {
+  content: ""; position: absolute; inset: 3px auto auto 3px; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--control); transition: translate 150ms;
+}
+input[role="switch"]:checked { border-color: AccentColor; background: AccentColor; }
+input[role="switch"]:checked::before { translate: 16px; background: AccentColorText; }
+input[role="switch"]:disabled { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

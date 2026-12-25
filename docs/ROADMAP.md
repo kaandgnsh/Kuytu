@@ -52,6 +52,7 @@
 - [x] Standart/sıkı/özel parmak izi koruma ayarları. Normal profilde FPP, Sıkı profilde RFP.
 - [x] Yapıştırma koruması: sayfanın panoya koyduğu komut motor içinde, yazılmadan önce denetlenir.
 - [x] Eklenti bekçisi: sahibi değişen veya sessizce güçlü yetki isteyen güncelleme bekletilir.
+- [x] Anahtarsız oltalama listesi, benzer ad uyarısı, sızan parola denetimi ve acil kapatma.
 - [x] Sayfa adını göstermeyen pencere başlığı; gizli pencerelerde ve Sıkı profilde varsayılan.
 - [x] HTTPS-Only, sertifika ve TLS ayar ekranı.
 - [x] Tor, vekil sunucu ve konteyner sekmelerindeki indirmelerin Prism'e gerçek bağlantıyla devredilmesini önleme.
@@ -98,6 +99,7 @@
 - [x] Firefox yerel konteyner sekmeleri etkinleştirildi.
 - [x] Klasik yatay sekme düzeni için Kuytu tasarımı.
 - [x] İsteğe bağlı dikey sekme düzeni ve daraltılabilir panel.
+- [x] Siteyi uygulama olarak kurma: kendi penceresi, simgesi ve menü girdisi; ad ve konteyner seçimi; ayarlarda liste. Flatpak'ta yok, çünkü menü girdisi yazamaz.
 - [x] Sekme grupları için özel renk/isim/yönetim akışı. Firefox grup menüsüyle.
 - [x] Sağ tık menüsünde “Sekme grubunda aç”.
 - [x] Çalışma alanları: kaydetme, değiştirme, yeniden adlandırma ve silme.
@@ -125,6 +127,15 @@
 - [x] Gecko ESR üzerinde indirme devri, fail-open, Alt bypass, çerez aktarımı ve çift indirme denemeleri.
 - [x] İndirmeler varsayılan olarak Prism'e gider; ayarlardan tarayıcı indirmesine dönülebilir.
 - [x] Video üzerinde isteğe bağlı indirme kontrolü; yalnızca desteklenen kaynaklarda.
+
+### 4A. Okuma ve hafıza
+
+- [x] Okunan sayfaların isteğe bağlı, şifreli hafızası; Türkçe ekleri tanıyan arama, saklanmayacaklar listesi, süre ve boyut sınırı.
+- [x] Ollama'daki gömme modeliyle anlamına göre arama ve yerel modelin kaynaklı yanıtı; yalnız tamamen ekran kartında.
+- [x] Seçili metni açıklama, çevirme ve özetleme; yerel modelle ya da adı menüde yazan servisle.
+- [x] Çevrimdışı açılan “Sonra oku” listesi.
+- [x] RSS ve Atom akışları: yalnız metin, sessiz yenileme.
+- Firefox'un anlamsal geçmiş araması kullanılmadı (karar: 2026-12-25): modeli Türkçe bilmez, işlemcide çalışır, yalnız başlıkları arar ve dizini şifresizdir.
 
 ### 5. Performans ve güç yönetimi
 

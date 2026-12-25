@@ -45,9 +45,12 @@
     const visited = new Set(); // Tabs that have a page in their history.
     const moves = new Map(); // tabId -> { count, at }
 
-    const ready = Promise.all([browser.storage.local.get(KEY), routingReady]).then(([stored]) => {
-      if (stored[KEY] && typeof stored[KEY] === 'object') rules = stored[KEY];
-    });
+    // Again after a backup or the sync wrote the rules.
+    const load = async () => {
+      const { [KEY]: stored } = await browser.storage.local.get(KEY);
+      rules = stored && typeof stored === 'object' ? stored : {};
+    };
+    const ready = Promise.all([load(), routingReady]);
     const save = () => browser.storage.local.set({ [KEY]: rules });
 
     /* The container that must open this address, or null when the tab is right as it is.
@@ -164,7 +167,7 @@
       browser.contextualIdentities.onRemoved.addListener(({ contextualIdentity }) => { void dropContainer(contextualIdentity.cookieStoreId); });
     }
 
-    return { listen, onRequest, set, open, targetFor, dropContainer, list: () => ready.then(() => ({ ...rules })) };
+    return { listen, load, onRequest, set, open, targetFor, dropContainer, list: () => ready.then(() => ({ ...rules })) };
   }
 
   root.KuytuSiteRules = { create, cleanHost, match };

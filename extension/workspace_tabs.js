@@ -69,7 +69,9 @@
 
     async function isUsable(windowId) {
       const win = await browser.windows.get(windowId);
-      return win.type === 'normal' && !win.incognito;
+      // KuytuApps marks the window of an installed site; it keeps its one tab.
+      return win.type === 'normal' && !win.incognito
+        && !(await browser.sessions.getWindowValue(windowId, 'kuytu_app'));
     }
 
     async function list(windowId) {

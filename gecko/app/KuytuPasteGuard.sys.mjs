@@ -169,8 +169,8 @@ async function review(win, blocked) {
 
 async function warn(windowGlobal, blocked) {
   const browser = windowGlobal.browsingContext.top.embedderElement;
-  const win = browser?.ownerGlobal?.gBrowser
-    ? browser.ownerGlobal
+  const win = browser?.documentGlobal?.gBrowser
+    ? browser.documentGlobal
     : Services.wm.getMostRecentWindow("navigator:browser");
   if (!win) return;
   const inTab = win.gBrowser.getTabForBrowser?.(browser);

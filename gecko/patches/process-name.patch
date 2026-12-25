@@ -1,0 +1,37 @@
+diff --git a/ipc/glue/ProcessUtils_linux.cpp b/ipc/glue/ProcessUtils_linux.cpp
+index 9baf543452d9..5439e8adf1bf 100644
+--- a/ipc/glue/ProcessUtils_linux.cpp
++++ b/ipc/glue/ProcessUtils_linux.cpp
+@@ -12,8 +12,9 @@ namespace mozilla {
+ 
+ namespace ipc {
+ 
+-void SetThisProcessName(const char* aName) {
+-  prctl(PR_SET_NAME, (unsigned long)aName, 0uL, 0uL, 0uL);
++void SetThisProcessName(const char*) {
++  // Kuytu: one name in every task manager. about:processes shows the roles.
++  prctl(PR_SET_NAME, (unsigned long)"Kuytu", 0uL, 0uL, 0uL);
+ }
+ 
+ }  // namespace ipc
+diff --git a/toolkit/xre/nsAppRunner.cpp b/toolkit/xre/nsAppRunner.cpp
+index 6153d33b8e96..07f07e465ab2 100644
+--- a/toolkit/xre/nsAppRunner.cpp
++++ b/toolkit/xre/nsAppRunner.cpp
+@@ -5,6 +5,7 @@
+ #include "mozilla/dom/ContentParent.h"
+ #include "mozilla/dom/ContentChild.h"
+ #include "mozilla/ipc/GeckoChildProcessHost.h"
++#include "mozilla/ipc/ProcessUtils.h"
+ 
+ #include "mozilla/AppShutdown.h"
+ #include "mozilla/Assertions.h"
+@@ -6342,6 +6343,8 @@ int XREMain::XRE_main(int argc, char* argv[], const BootstrapConfig& aConfig) {
+ 
+ #ifndef XP_LINUX
+   NS_SetCurrentThreadName("MainThread");
++#else
++  mozilla::ipc::SetThisProcessName("Kuytu");
+ #endif
+ 
+   AUTO_BASE_PROFILER_LABEL("XREMain::XRE_main (around Gecko Profiler)", OTHER);
