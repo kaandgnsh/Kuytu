@@ -615,13 +615,12 @@ async function rebuildContextMenus() {
     });
     await createTabGroupMenus(english);
     plasma.createMenus(english);
-    // An item with a pattern for the target never shows on a page itself, so the page has its own item.
-    for (const [id, contexts, pattern] of [['kuytu-disposable', ['link'], 'targetUrlPatterns'], ['kuytu-disposable-page', ['page'], 'documentUrlPatterns']]) {
-      browser.contextMenus.create({
-        id, contexts, [pattern]: ['http://*/*', 'https://*/*'],
-        title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç',
-      });
-    }
+    browser.contextMenus.create({
+      id: 'kuytu-disposable',
+      title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç',
+      contexts: ['page', 'link'],
+      targetUrlPatterns: ['http://*/*', 'https://*/*']
+    });
     browser.contextMenus.create({
       id: 'kuytu-look',
       title: english ? 'Look of this site…' : 'Bu sitenin görünümü…',
@@ -721,7 +720,7 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
       .finally(() => browser.browserAction.setPopup({ tabId: tab.id, popup: null }));
     return;
   }
-  if (['kuytu-disposable', 'kuytu-disposable-page'].includes(info.menuItemId)) {
+  if (info.menuItemId === 'kuytu-disposable') {
     void containers.openDisposable(info.linkUrl || info.pageUrl).catch(report);
     return;
   }
