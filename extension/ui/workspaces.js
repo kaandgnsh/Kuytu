@@ -31,6 +31,16 @@ async function change(message, done) {
   return render();
 }
 
+function nameFields({ id, name }) {
+  const input = make('input', { type: 'text', value: name, maxLength: 48, required: true });
+  const form = make('form', { className: 'fields' }, field(say('Ad', 'Name'), input), button(say('Yeniden adlandır', 'Rename'), name, { type: 'submit' }));
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void change({ type: 'kuytu_workspace_rename', id, name: input.value }, say(`Alanın adı artık ${input.value}.`, `The workspace is now called ${input.value}.`));
+  });
+  return [form];
+}
+
 function identityFields(item, containers) {
   const { id, name } = item;
   const select = labelled('select', `${say('Yeni sekmelerin konteyneri', 'Container of new tabs')}: ${name}`, {});
@@ -103,7 +113,7 @@ async function render() {
   // The general workspace takes the tabs that have no other place, so it has no lock and no container.
   $('workspaces').replaceChildren(...data.workspaces.filter((item) => item.id !== 'main').map((item) => make('li', { className: 'card' },
     make('h2', {}, item.name, make('span', { className: 'count', textContent: item.locked ? say('Kilitli', 'Locked') : say(`${item.tabCount} sekme`, `${item.tabCount} tabs`) })),
-    ...(item.locked ? unlockFields(item) : [...identityFields(item, containers), ...lockFields(item)]))));
+    ...(item.locked ? unlockFields(item) : [...nameFields(item), ...identityFields(item, containers), ...lockFields(item)]))));
   return undefined;
 }
 

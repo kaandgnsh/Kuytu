@@ -8,7 +8,8 @@ const NATIVE_HOST_NAME = 'org.kuytu.daemon';
 const STORAGE_KEY = 'kuytu_routing_state_v1';
 
 const workspaceOptions = KuytuWorkspaceOptions.create({ storage: browser.storage.local });
-const workspaceTabs = KuytuWorkspaceTabs.create(browser, KuytuWorkspaces.createStore(browser.storage.local), workspaceOptions);
+const workspaceStore = KuytuWorkspaces.createStore(browser.storage.local);
+const workspaceTabs = KuytuWorkspaceTabs.create(browser, workspaceStore, workspaceOptions);
 workspaceTabs.listen();
 
 let routingState = KuytuRouting.defaultRoutingState();
@@ -1021,6 +1022,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return workspaceTabs.switchTo(msg.windowId, msg.id);
     case 'kuytu_workspace_add':
       return workspaceTabs.add(msg.windowId, msg.name, msg.stay);
+    case 'kuytu_workspace_rename':
+      return workspaceStore.update(msg.id, { name: msg.name }).then(({ ok }) => ({ ok }));
     case 'kuytu_workspace_remove':
       return workspaceTabs.remove(msg.id);
     case 'kuytu_workspace_lock':

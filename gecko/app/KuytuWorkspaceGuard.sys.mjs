@@ -34,6 +34,9 @@ const parse = value => {
   }
 };
 
+/* The add-on hands its values over in a packed form. */
+const unpack = value => (value?.deserialize ? value.deserialize(globalThis, true) : value);
+
 /** What the browser needs to know from the data of the add-on. */
 export function summary(stored) {
   return Object.fromEntries(Object.entries(stored ?? {}).map(([id, { cookieStoreId, lock }]) => [id, {
@@ -145,10 +148,10 @@ export const KuytuWorkspaceGuard = {
     }).catch(console.error);
     ExtensionStorageIDB.addOnChangedListener(ADDON, changes => {
       if (changes[OPTIONS_KEY]) {
-        options = summary(changes[OPTIONS_KEY].newValue);
+        options = summary(unpack(changes[OPTIONS_KEY].newValue));
         Services.prefs.setStringPref(PREF, JSON.stringify(options));
       }
-      if (changes[UNLOCKED_KEY]) unlocked = new Set(changes[UNLOCKED_KEY].newValue);
+      if (changes[UNLOCKED_KEY]) unlocked = new Set(unpack(changes[UNLOCKED_KEY].newValue));
       if (!changes[OPTIONS_KEY] && !changes[UNLOCKED_KEY]) return;
       for (const window of Services.wm.getEnumerator("navigator:browser")) apply(window);
     });

@@ -71,7 +71,7 @@
       const place = (await browser.windows.get(tab.windowId)).type === 'normal'
         ? { windowId: tab.windowId, index: tab.index + 1, pinned: replace && tab.pinned }
         : {};
-      const opener = replace ? await browser.tabs.get(tab.openerTabId ?? -1).catch(() => null) : tab;
+      const opener = !replace ? tab : tab.openerTabId && await browser.tabs.get(tab.openerTabId).catch(() => null);
       if (opener && opener.windowId === place.windowId) place.openerTabId = opener.id;
       const created = await browser.tabs.create({ url, cookieStoreId, active: tab.active, ...place });
       // Two sites can send the visitor to each other. The new tab carries the count on.
@@ -89,7 +89,7 @@
       }
     }
 
-    async function onRequest(details) {
+    async function decide(details) {
       await ready;
       // The data of a form cannot be sent again from another tab.
       if (details.method !== 'GET' || details.tabId < 0) return {};
@@ -112,6 +112,18 @@
       const same = String(tab.url).split('#')[0] === details.url.split('#')[0];
       await open(tab, details.url, target, same || !visited.has(tab.id), count);
       return { cancel: true };
+    }
+
+    /* A mistake here must not open the page in the wrong container. */
+    async function onRequest(details) {
+      try {
+        return await decide(details);
+      } catch (error) {
+        console.error('a site was not opened in its container.', error);
+        void notify('Site kendi konteynerinde açılamadı; başka bir konteynerde de açılmadı. Yeniden dene.',
+          'The site could not open in its container, and it was not opened in another one. Try again.');
+        return { cancel: true };
+      }
     }
 
     async function set(site, cookieStoreId) {

@@ -39,7 +39,9 @@ function setup({ rules = {}, state = defaultRoutingState(), disposable = [] } = 
     tabs: {
       onRemoved: on('tabRemoved'),
       query: async () => [],
-      get: async (id) => { const tab = tabs.find((item) => item.id === id); if (!tab) throw new Error('no tab'); return { ...tab }; },
+      // Firefox checks the arguments before it returns a promise.
+      get: (id) => { if (!(id >= 0)) throw new TypeError('tabs.get'); return browser.tabs.find(id); },
+      find: async (id) => { const tab = tabs.find((item) => item.id === id); if (!tab) throw new Error('no tab'); return { ...tab }; },
       create: async (data) => {
         const tab = { id: nextId++, windowId: 1, url: 'about:blank', groupId: -1, cookieStoreId: 'firefox-default', active: false, ...data };
         tab.wanted = data.url;
@@ -174,6 +176,18 @@ function setup({ rules = {}, state = defaultRoutingState(), disposable = [] } = 
     const tab = await browser.tabs.create({ windowId: 7 });
     assert.equal(await load(tab, 'https://example.org/'), true);
     assert.deepEqual(tabs.map((item) => [item.windowId, item.cookieStoreId]), [[1, 'c1']]);
+  }
+
+  // The tab of the container cannot open: the page does not open in the wrong one instead.
+  {
+    const { browser, messages, load, tabs } = setup({ rules: { 'example.org': 'c1' } });
+    const tab = await browser.tabs.create({});
+    browser.tabs.create = async () => { throw new Error('refused'); };
+    const { error } = console;
+    console.error = () => {};
+    assert.equal(await load(tab, 'https://example.org/'), true);
+    console.error = error;
+    assert.deepEqual([tabs.length, messages.length], [1, 1]);
   }
 
   // Rules that must not exist.

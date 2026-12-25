@@ -123,7 +123,7 @@ const settle = () => new Promise(resolve => { setImmediate(resolve); });
   window.timers.forEach(run => run());
 
   // The right password shows them again, and a new lock takes the window away from them.
-  storageChanged({ kuytu_workspaces_unlocked: { newValue: ["diary"] } });
+  storageChanged({ kuytu_workspaces_unlocked: { newValue: { deserialize: () => ["diary"] } } });
   assert.equal(isLocked(tabs[1]), false);
   assert.equal(registered.includes("https://diary.example/"), true);
   Object.assign(tabs[1], { hidden: false });
