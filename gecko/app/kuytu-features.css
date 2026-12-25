@@ -1,0 +1,32 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The section "Özellikler" of about:kuytu. Colors and rows come from kuytu-settings.css. */
+
+#features .note:empty, #features-done:empty { display: none; }
+#features .note { color: var(--text); }
+#features .fits { color: var(--muted); }
+#features h3 { margin-top: 24px; }
+#features-done { margin: 8px 0 0; }
+#preset-now { font-weight: 600; }
+
+#mode-preview { padding: 14px 16px; border-top: 1px solid var(--border); background: var(--bg); }
+#mode-preview + .row { border-top: 1px solid var(--border); }
+#preview-list { margin: 8px 0 14px; padding: 0; list-style: none; }
+#preview-list li { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; }
+#preview-list li > :last-child { flex: none; color: var(--muted); }
+
+#features input[type="text"] {
+  flex: 0 1 260px; min-width: 0; min-height: 32px; padding: 4px 10px; border: 1px solid var(--control); border-radius: 8px;
+  background: var(--surface); color: var(--text); font: inherit;
+}
+#features input[type="text"]::placeholder { color: var(--muted); opacity: 1; }
+
+@media (width < 560px) {
+  #modes .row { flex-wrap: wrap; }
+  #modes .row > :first-child { flex-basis: 100%; }
+  #features .sites { flex-wrap: wrap; }
+  #features .sites > :first-child, #features .sites input { flex-basis: 100%; }
+  #preview-list li { display: block; }
+}

@@ -10,10 +10,12 @@
   <title>Ayarlar</title>
   <link rel="icon" href="chrome://branding/content/icon32.png">
   <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-features.css">
   <script src="chrome://browser/content/kuytu-settings.js" defer></script>
   <script src="chrome://browser/content/kuytu-protections.js" defer></script>
   <script src="chrome://browser/content/kuytu-permissions.js" defer></script>
   <script src="chrome://browser/content/kuytu-container-folders.js" defer></script>
+  <script src="chrome://browser/content/kuytu-features.js" defer></script>
 </head>
 <body>
   <nav aria-labelledby="title">
@@ -25,7 +27,7 @@
     <a href="#connection" data-en="Connection">Bağlantı</a>
     <a href="#downloads" data-en="Downloads">İndirmeler</a>
     <a href="#security" data-en="Cyber security">Siber güvenlik</a>
-    <a href="#modes" data-en="Modes">Kipler</a>
+    <a href="#features" data-en="Features">Özellikler</a>
     <a href="#data" data-en="Import">Veri aktarımı</a>
     <a href="#about" data-en="About">Hakkında</a>
   </nav>
@@ -155,7 +157,7 @@
           <button id="open-containers" data-en="Open">Aç</button>
         </div>
         <label class="row"><span><b data-en="HTTPS only">Yalnızca HTTPS</b>
-          <small data-en="Asks before a page opens without encryption. Strict mode always does this.">Şifresiz açılacak sayfadan önce sana sorar. Sıkı kip bunu her zaman yapar.</small></span>
+          <small data-en="Asks before a page opens without encryption.">Şifresiz açılacak sayfadan önce sana sorar.</small></span>
           <select id="https-only">
             <option value="all" data-en="In all windows">Bütün pencerelerde</option>
             <option value="private" data-en="In private windows">Gizli pencerelerde</option>
@@ -209,42 +211,61 @@
         </div>
         <div class="row" id="security-mode">
           <div><b data-en="Pentest mode">Pentest kipi</b>
-            <small data-en="Capture, Repeater and scans run only there, in a profile of its own.">Yakalama, Repeater ve tarama yalnızca burada, ayrı bir profilde çalışır.</small></div>
+            <small data-en="Capture, Repeater and scans in a window with a profile of its own. To use them in this window, switch them on under Features.">Yakalama, Repeater ve tarama kendi profili olan ayrı bir pencerede. Bu pencerede kullanmak için Özellikler'den aç.</small></div>
           <button id="open-pentest" data-en="Open">Aç</button>
         </div>
       </div>
     </section>
 
-    <section id="modes" aria-labelledby="modes-title">
-      <h2 id="modes-title" data-en="Modes">Kipler</h2>
-      <p data-en="Each mode has its own history, logins and settings, and opens in its own window.">Her kipin geçmişi, oturumları ve ayarları ayrıdır; ayrı pencerede açılır.</p>
-      <div class="group">
+    <section id="features" aria-labelledby="features-title">
+      <h2 id="features-title" data-en="Features">Özellikler</h2>
+      <p data-en="Every feature can be switched on and off in every mode, and your choice stays. A mode is a preset of these switches: apply it to this window, whose history and sign-ins stay, or open it as a separate window with its own history, sign-ins and settings.">Her özellik her kipte açılıp kapanır ve seçimin kalır. Kip, bu anahtarların hazır ayarıdır: Burada uygularsan bu pencerenin geçmişi ve oturumları kalır. Ayrı pencere ise kendi geçmişi, oturumları ve ayarlarıyla açılır.</p>
+      <div class="group" id="modes">
+        <div class="row" tabindex="-1">
+          <div><b data-en="This window">Bu pencere</b>
+            <small id="preset-about"></small></div>
+          <strong id="preset-now"></strong>
+        </div>
         <div class="row" data-mode="normal">
           <div><b>Normal</b>
             <small data-en="For every day.">Günlük kullanım için.</small></div>
-          <span class="current" data-en="Open now" hidden>Şu an açık</span>
-          <button data-en="Open">Aç</button>
+          <span class="fits" data-en="In use" hidden>Uygulanıyor</span>
+          <button class="use" aria-expanded="false" aria-controls="mode-preview" data-en="Apply here…">Burada uygula…</button>
+          <button class="open" data-en="Separate window">Ayrı pencere</button>
         </div>
         <div class="row" data-mode="strict">
           <div><b data-en="Strict">Sıkı</b>
             <small data-en="Stronger privacy. Some sites may not work.">Daha güçlü gizlilik. Bazı siteler çalışmayabilir.</small></div>
-          <span class="current" data-en="Open now" hidden>Şu an açık</span>
-          <button data-en="Open">Aç</button>
+          <span class="fits" data-en="In use" hidden>Uygulanıyor</span>
+          <button class="use" aria-expanded="false" aria-controls="mode-preview" data-en="Apply here…">Burada uygula…</button>
+          <button class="open" data-en="Separate window">Ayrı pencere</button>
         </div>
         <div class="row" data-mode="pentest">
           <div><b>Pentest</b>
             <small data-en="Security tests you have permission for, with the scan tools.">İzinli güvenlik testleri için, tarama araçlarıyla.</small></div>
-          <span class="current" data-en="Open now" hidden>Şu an açık</span>
-          <button data-en="Open">Aç</button>
+          <span class="fits" data-en="In use" hidden>Uygulanıyor</span>
+          <button class="use" aria-expanded="false" aria-controls="mode-preview" data-en="Apply here…">Burada uygula…</button>
+          <button class="open" data-en="Separate window">Ayrı pencere</button>
         </div>
         <div class="row" data-mode="private">
           <div><b data-en="Private">Gizli</b>
             <small data-en="A temporary profile that is deleted when you close it.">Kapatınca silinen geçici profil.</small></div>
-          <span class="current" data-en="Open now" hidden>Şu an açık</span>
-          <button data-en="Open">Aç</button>
+          <button class="open" data-en="Separate window">Ayrı pencere</button>
+        </div>
+        <div id="mode-preview" role="group" aria-labelledby="preview-title" hidden>
+          <b id="preview-title"></b>
+          <ul id="preview-list"></ul>
+          <button id="preview-apply" data-en="Apply">Uygula</button>
+          <button id="preview-cancel" data-en="Cancel">Vazgeç</button>
+        </div>
+        <div class="row" id="restart-row" hidden>
+          <div><b data-en="A change needs a restart">Bir değişiklik yeniden başlatma istiyor</b></div>
+          <button id="restart" data-en="Restart Kuytu">Kuytu'yu yeniden başlat</button>
         </div>
       </div>
-      <p id="modes-status" class="status" role="status"></p>
+      <p id="features-status" class="status" role="status"></p>
+      <p id="features-done" role="status"></p>
+      <div id="feature-groups"></div>
     </section>
 
     <section id="data" aria-labelledby="data-title">

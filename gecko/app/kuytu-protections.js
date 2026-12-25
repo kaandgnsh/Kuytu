@@ -16,8 +16,8 @@ function bindSwitch(box) {
   box.addEventListener("change", () => Services.prefs.setBoolPref(pref, box.checked !== Boolean(inverted)));
   Services.prefs.addObserver(pref, show);
   window.addEventListener("unload", () => Services.prefs.removeObserver(pref, show), { once: true });
-  // A policy can lock the value, and the profile of the strict mode sets the title again at every start.
-  box.disabled = Services.prefs.prefIsLocked(pref) || (Boolean(inverted) && Services.env.get("KUYTU_MODE") === "strict");
+  // A policy can lock the value.
+  box.disabled = Services.prefs.prefIsLocked(pref);
   show();
 }
 
