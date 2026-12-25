@@ -80,7 +80,9 @@ async function checkTor() {
 const checkConnection = scope => async () => {
   const { route, privateDefault } = await askAddon({ type: "kuytu_connection_get", scope });
   const { kind, proxy } = scope === "private" && route.kind === "direct" ? privateDefault ?? route : route;
-  if (kind === "direct") return none(text("Doğrudan bağlantı: siteler senin adresini görür.", "Direct connection: sites see your own address."), CONNECTION);
+  if (kind === "direct") {
+    return { ...none(text("Tor ya da vekil sunucu seçili değil; siteler senin adresini görür.", "No Tor and no proxy is chosen; sites see your own address."), CONNECTION), word: text("Doğrudan", "Direct") };
+  }
   if (kind === "tor") {
     const { reachable, bootstrap } = await torStatus();
     return reachable && (bootstrap ?? 100) === 100
@@ -96,14 +98,14 @@ const checkConnection = scope => async () => {
     : bad(text(`Vekil sunucu ${address} yanıt vermiyor. Sayfalar açılmaz; doğrudan bağlantıya geçilmez.`, `The proxy ${address} does not answer. Pages do not open; there is no fallback to a direct connection.`), CONNECTION);
 };
 
-/** The time when uBlock Origin wrote its oldest list, read from its own storage. */
+/** How long ago uBlock Origin renewed a list that is in use, read from its own storage. */
 async function blockerListAge() {
   const extension = WebExtensionPolicy.getByID(BLOCKER).extension;
   const principal = ExtensionStorageIDB.getStoragePrincipal(extension);
   const storage = await ExtensionStorageIDB.open(principal);
-  const { assetCacheRegistry: registry } = await storage.get(["assetCacheRegistry"]);
-  const times = Object.values(registry ?? {}).map(({ writeTime }) => writeTime).filter(Boolean);
-  return times.length ? Date.now() - Math.min(...times) : null;
+  const { availableFilterLists: lists } = await storage.get(["availableFilterLists"]);
+  const newest = Math.max(0, ...Object.values(lists ?? {}).filter(({ off }) => !off).map(({ writeTime }) => writeTime || 0));
+  return newest ? Date.now() - newest : null;
 }
 
 async function checkBlocker() {
@@ -117,8 +119,8 @@ async function checkBlocker() {
   const days = Math.floor(age / DAY);
   const when = days < 1 ? text("bugün", "today") : text(`${days} gün önce`, `${days} days ago`);
   return age > OLD_LISTS
-    ? bad(text(`Açık, ama en eski listesi ${when} yenilendi. Listeler sayfasında “Şimdi güncelle”ye bas.`, `It is on, but its oldest list was renewed ${when}. Press “Update now” on the page of the lists.`), lists)
-    : ok(text(`Açık. En eski listesi ${when} yenilendi.`, `It is on. Its oldest list was renewed ${when}.`), lists);
+    ? bad(text(`Açık, ama listeleri en son ${when} yenilendi. Listeler sayfasında “Şimdi güncelle”ye bas.`, `It is on, but its lists were last renewed ${when}. Press “Update now” on the page of the lists.`), lists)
+    : ok(text(`Açık. Listeleri en son ${when} yenilendi.`, `It is on. Its lists were last renewed ${when}.`), lists);
 }
 
 async function checkPasteGuard() {
@@ -239,10 +241,10 @@ const GROUPS = {
 const NEEDS_DAEMON = new Set(["tor", "normal", "private"]);
 const states = new Map();
 
-function fill(row, name, { state, detail, actions = [], lines = [] }) {
+function fill(row, name, { state, word = WORDS[state], detail, actions = [], lines = [] }) {
   const sign = document.createElement("span");
   sign.className = `state ${state}`;
-  sign.textContent = WORDS[state];
+  sign.textContent = word;
   const about = document.createElement("div");
   const title = document.createElement("b");
   title.textContent = name;
@@ -313,8 +315,7 @@ const leakRows = new Map(TABS.map(([kind, name]) => {
   const row = document.createElement("li");
   row.className = "row";
   row.id = `leak-${kind}`;
-  fill(row, name, { state: "none", detail: text("Henüz denenmedi.", "Not tried yet.") });
-  row.querySelector(".state").textContent = text("Denenmedi", "Not tried");
+  fill(row, name, { state: "none", word: text("Denenmedi", "Not tried") });
   byId("leak-results").append(row);
   return [kind, row];
 }));
@@ -359,9 +360,8 @@ async function runLeakTest() {
     if (seen.route.kind === "direct") direct ??= seen;
     const result = judge(seen, direct);
     const lines = explainLeaks(seen, result);
-    fill(leakRows.get(kind), name, { state: result.state, lines, actions: result.state === "bad" ? [CONNECTION] : [] });
-    if (result.state === "ok") leakRows.get(kind).querySelector(".state").textContent = text("Sızıntı yok", "No leak");
-    if (result.state === "bad") leakRows.get(kind).querySelector(".state").textContent = text("Sızıntı var", "Leak");
+    const word = { ok: text("Sızıntı yok", "No leak"), bad: text("Sızıntı var", "Leak") }[result.state];
+    fill(leakRows.get(kind), name, { state: result.state, word, lines, actions: result.state === "bad" ? [CONNECTION] : [] });
   }
   byId("leak-start").disabled = false;
 }
