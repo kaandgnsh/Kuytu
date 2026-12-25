@@ -202,6 +202,7 @@ function showMore(shown) {
   $('tab-more').classList.toggle('active', shown);
 }
 function setPane(name) {
+  if ($(name + '-pane').hidden) showMessage('');
   showMore(MORE_PANES.includes(name));
   for (const pane of PANES) {
     $(pane + '-pane').hidden = pane !== name;

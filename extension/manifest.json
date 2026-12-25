@@ -110,7 +110,7 @@
       "run_at": "document_idle"
     }
   ],
-  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'self' https://check.torproject.org https://www.cisa.gov; frame-src 'self' http: https:",
+  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'self' https://check.torproject.org https://raw.githubusercontent.com; img-src 'self' data:; frame-src 'self' http: https:",
   "commands": {
     "workspace-next": {
       "suggested_key": {

@@ -12,7 +12,7 @@ const WATCH_TEXT = {
     watchNoHosts: 'İşin hedefleri arasında tek bir alan adı yok; ağlar ve joker adlar izlenmez.', watchLast: 'Son bakış: {day}', watchChanges: 'Değişiklikler', watchSeen: 'Gördüm', watchSaved: 'İzleme ayarı kaydedildi.',
     'watch_cert-ends': 'sertifikanın bitmesine {days} gün var', watch_expired: 'sertifikanın süresi doldu', 'watch_cert-new': 'sertifika yenilendi, bitiş {date}', 'watch_cert-problem': 'sertifika geçersiz: {text}', watch_down: 'yanıt vermiyor', watch_up: 'yeniden yanıt veriyor',
     watch_plain: 'artık HTTPS ile açılmıyor', watch_status: 'yanıt kodu {before} yerine {now}', watch_location: 'yönlendirme değişti: {now}', 'watch_header-gone': '{name} başlığı kalktı', 'watch_header-new': '{name} başlığı eklendi: {now}', 'watch_header-changed': '{name} değişti: {now}',
-    weakTitle: 'Zafiyet haberleri', weakHint: 'Bu işte görülen yazılımları, saldırılarda kullanıldığı bilinen zafiyetlerin CISA listesiyle bu bilgisayarda karşılaştırır. Liste cisa.gov adresinden bütün olarak iner; iş hakkında hiçbir bilgi gönderilmez.',
+    weakTitle: 'Zafiyet haberleri', weakHint: 'Bu işte görülen yazılımları, saldırılarda kullanıldığı bilinen zafiyetlerin CISA listesiyle bu bilgisayarda karşılaştırır. Liste CISA’nın GitHub deposundan bütün olarak iner; iş hakkında hiçbir bilgi gönderilmez.',
     weakLoad: 'Listeyi indir', weakRenew: 'Listeyi yenile', weakLoading: 'Liste indiriliyor…', weakFailed: 'Liste indirilemedi: {error}', weakAge: '{count} zafiyet, {date} tarihli liste', weakNone: 'Listede bu işte görülen yazılımlarla eşleşen zafiyet yok.', weakNoSoftware: 'Bu işte henüz yazılım adı görülmedi. WhatWeb ya da Nmap sürüm sonucu ekle.',
     weakProof: 'Ad eşleşmesi kanıt değildir: listede sürüm yoktur. Bağlantıdan etkilenen sürümleri denetle.', weakRow: '{software} · {hosts} · listeye giriş {date}', weakRansom: 'fidye yazılımlarında kullanıldı', weakOpen: 'Ayrıntı', weakNote: 'Bulgu yap', weakMore: '{count} eşleşme daha; en yeniler gösteriliyor.',
   },
@@ -22,12 +22,13 @@ const WATCH_TEXT = {
     watchNoHosts: 'The targets of the job contain no single domain name; networks and wildcards are not watched.', watchLast: 'Last look: {day}', watchChanges: 'Changes', watchSeen: 'Seen', watchSaved: 'Setting of the daily look saved.',
     'watch_cert-ends': 'the certificate ends in {days} days', watch_expired: 'the certificate has expired', 'watch_cert-new': 'new certificate, ends {date}', 'watch_cert-problem': 'invalid certificate: {text}', watch_down: 'does not answer', watch_up: 'answers again',
     watch_plain: 'does not open with HTTPS any more', watch_status: 'status {now} instead of {before}', watch_location: 'other redirect: {now}', 'watch_header-gone': 'header {name} is gone', 'watch_header-new': 'new header {name}: {now}', 'watch_header-changed': '{name} changed: {now}',
-    weakTitle: 'Weakness news', weakHint: 'Compares the software seen in this job with the CISA list of weaknesses that are known to be used in attacks. This happens on this computer. The list is downloaded as a whole from cisa.gov; nothing about the job is sent.',
+    weakTitle: 'Weakness news', weakHint: 'Compares the software seen in this job with the CISA list of weaknesses that are known to be used in attacks. This happens on this computer. The list is downloaded as a whole from the GitHub repository of CISA; nothing about the job is sent.',
     weakLoad: 'Download the list', weakRenew: 'Renew the list', weakLoading: 'Downloading the list…', weakFailed: 'The list could not be downloaded: {error}', weakAge: '{count} weaknesses, list of {date}', weakNone: 'The list has no weakness for the software seen in this job.', weakNoSoftware: 'No software name was seen in this job yet. Add a WhatWeb result or Nmap versions.',
     weakProof: 'A matching name is no proof: the list has no versions. Check the affected versions behind the link.', weakRow: '{software} · {hosts} · listed since {date}', weakRansom: 'used by ransomware', weakOpen: 'Details', weakNote: 'Make a finding', weakMore: '{count} more matches; the newest are shown.',
   },
 };
-const WEAK_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
+// The copy that CISA keeps itself; cisa.gov answers programs with 403.
+const WEAK_URL = 'https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json';
 const WEAK_KEY = 'kuytu_weakness_list';
 const WEAK_SHOWN = 12;
 // Tools and the list write some names differently: [name of the tool, maker in the list, product in the list].
@@ -148,4 +149,4 @@ function startWatchPane() {
   $('weak-load').addEventListener('click', async () => { $('weak-load').disabled = true; await loadWeak(); $('weak-load').disabled = false; });
 }
 
-if (typeof module !== 'undefined') module.exports = { WATCH_TEXT, weakMatches };
+if (typeof module !== 'undefined') module.exports = { WATCH_TEXT, WEAK_URL, weakMatches };

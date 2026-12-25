@@ -45,7 +45,7 @@ Off by default, for each job. Once a day, at the chosen time, Kuytu asks the cho
 
 ### Weakness news
 
-After a click, the list of [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) is downloaded as a whole from cisa.gov; nothing about the job is sent. The software names seen in the job are compared with it on this computer. The list has no versions, so a match is a hint and no proof.
+After a click, the list of [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) is downloaded as a whole from the GitHub repository of CISA (`cisagov/kev-data`); nothing about the job is sent. The software names seen in the job are compared with it on this computer. The list has no versions, so a match is a hint and no proof.
 
 ## Link room
 

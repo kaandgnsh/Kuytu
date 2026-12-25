@@ -98,6 +98,7 @@ let jobDetail = null;
 const job = (command, params = {}) => daemon('job_' + command, { language, ...params });
 const jobError = (error) => {
   const text = String(error.message || error).replace(/^\w*(Error|Exception): /, '').replace(/^'(.*)'$/, '$1');
+  if (/native (host|application)/i.test(text)) return t('offline');
   if (language === 'en') return text;
   return JOB_ERRORS[text] || text.replace(/^This target cannot be read: /, 'Bu hedef okunamadı: ').replace(/^The folder of the job cannot be read: /, 'İşin klasörü okunamadı: ');
 };
@@ -638,9 +639,9 @@ function startJobPane() {
     void addFiles([...event.dataTransfer.files]);
   });
 
-  browser.runtime.onMessage.addListener(async (message) => {
+  browser.runtime.onMessage.addListener((message) => {
     if (message?.type === 'kuytu_job_changed') void refreshJob();
-    if (message?.type === 'kuytu_job_note' && message.windowId === (await browser.windows.getCurrent()).id) await showNote(message);
+    if (message?.type === 'kuytu_job_note') void browser.windows.getCurrent().then(({ id }) => (id === message.windowId ? showNote(message) : null)).catch(console.error);
   });
   void browser.windows.getCurrent().then(({ id }) => send({ type: 'kuytu_job_take_note', windowId: id })).then(showNote).catch(console.error);
   setInterval(() => { if (!document.hidden && jobView?.open) void refreshJob(); }, POLL_MS);

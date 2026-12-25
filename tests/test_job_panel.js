@@ -7,13 +7,20 @@ const path = require('node:path');
 const ui = path.join(__dirname, '../extension/ui');
 const { JOB_TEXT } = require(path.join(ui, 'job.js'));
 const { INSTALL_TEXT } = require(path.join(ui, 'install.js'));
-const { WATCH_TEXT, weakMatches } = require(path.join(ui, 'watch.js'));
+const { WATCH_TEXT, WEAK_URL, weakMatches } = require(path.join(ui, 'watch.js'));
 const { ROOM_TEXT, roomSigns } = require(path.join(ui, 'room.js'));
 const { create, SWITCH_KEY, WATCH_KEY } = require('../extension/job_tools.js');
 const packages = fs.readFileSync(path.join(__dirname, '../daemon/packages.py'), 'utf8');
 const jobs = fs.readFileSync(path.join(__dirname, '../daemon/client_jobs.py'), 'utf8') + fs.readFileSync(path.join(__dirname, '../daemon/job_api.py'), 'utf8');
 
 const others = fs.readFileSync(path.join(ui, 'sidebar.js'), 'utf8') + fs.readFileSync(path.join(ui, 'site.js'), 'utf8');
+
+for (const file of fs.readdirSync(ui).filter((name) => name.endsWith('.js'))) {
+  assert.doesNotMatch(fs.readFileSync(path.join(ui, file), 'utf8'), /onMessage\.addListener\(async/, `${file} would answer the messages of the other pages`);
+}
+const policy = require('../extension/manifest.json').content_security_policy;
+assert.ok(policy.includes(new URL(WEAK_URL).origin), 'the policy lets the panel load the weakness list');
+assert.match(policy, /img-src 'self' data:/, 'the panel shows pictures of the room and the logo');
 
 for (const [name, text] of Object.entries({ JOB_TEXT, INSTALL_TEXT, WATCH_TEXT, ROOM_TEXT })) {
   assert.deepEqual(Object.keys(text.tr).sort(), Object.keys(text.en).sort(), name);

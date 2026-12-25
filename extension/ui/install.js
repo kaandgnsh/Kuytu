@@ -92,7 +92,7 @@ function renderOptions() {
     const option = optionOf(tool);
     const button = jobButton(t('optionCopy'), 'small secondary', () => copyText(option, t('optionCopied', { name: tool.program })));
     button.setAttribute('aria-label', `${t('optionCopy')}: ${tool.program}`);
-    row.append(make('code', '', `${tool.program} ${option.replace(jobView.home, '~')}`), button);
+    row.append(make('code', '', `${tool.program} ${option}`), button);
     return row;
   }) : [];
   $('job-commands').hidden = !rows.length;

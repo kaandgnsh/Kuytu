@@ -486,8 +486,9 @@ function startSitePanes() {
   let typing;
   $('decoder-input').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(runDecoder, 150); });
   const decode = (text) => { if (text) { setPane('decoder'); $('decoder-input').value = text; void runDecoder(); } };
-  browser.runtime.onMessage.addListener(async (message) => {
-    if (message?.type === 'kuytu_decode' && message.windowId === (await browser.windows.getCurrent()).id) decode(message.text);
+  // Not async: a promise would answer the messages of the other pages of the add-on in place of the background.
+  browser.runtime.onMessage.addListener((message) => {
+    if (message?.type === 'kuytu_decode') void browser.windows.getCurrent().then(({ id }) => { if (id === message.windowId) decode(message.text); });
   });
   // The menu opened the panel for a text.
   void browser.windows.getCurrent().then(({ id }) => send({ type: 'kuytu_take_decode', windowId: id })).then(decode, console.error);
