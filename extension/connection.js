@@ -16,9 +16,15 @@
     NS_ERROR_PROXY_AUTHENTICATION_FAILED: 'login',
   };
   const TOR_STUCK_MS = 60000;
+  // What the user installs for a transport. Kuytu installs nothing.
+  const PACKAGES = {
+    obfs4: '“obfs4proxy” / “lyrebird” (AUR: lyrebird-proxy)',
+    webtunnel: '“lyrebird” (AUR: lyrebird-proxy)',
+    snowflake: '“snowflake-client” (AUR: snowflake-pt-client-bin)',
+  };
 
   /* `status` of get(), as text for the toolbar and the panel. */
-  function describe({ route, phase, reason, percent, detail, mode, captured }, english) {
+  function describe({ route, phase, reason, percent, detail, mode, captured, bridges, missing = [] }, english) {
     const say = (tr, en) => (english ? en : tr);
     const address = route.proxy ? `${route.proxy.host}:${route.proxy.port}` : '';
     const closed = say('Sayfalar açılmaz; doğrudan bağlantıya geçilmez.', 'Pages do not open; there is no fallback to a direct connection.');
@@ -43,7 +49,7 @@
     if (phase === 'connected') {
       return {
         badge: tor ? 'Tor' : 'Prx',
-        title: tor ? say('Tor ile bağlı', 'Connected through Tor') : say(`Proxy ile bağlı: ${address}`, `Connected through the proxy ${address}`),
+        title: tor ? say('Tor ile bağlı', 'Connected through Tor') + (bridges ? say(' (köprüyle)', ' (with a bridge)') : '') : say(`Proxy ile bağlı: ${address}`, `Connected through the proxy ${address}`),
         text: (reason === 'unchecked' ? say('Kuytu daemon’u yanıt vermediği için proxy denetlenemedi. ', 'The proxy was not checked, because the Kuytu daemon did not answer. ') : '')
           + say('Site adları da bu bağlantıda çözülür. Bağlantı koparsa sayfalar açılmaz.', 'Site names are resolved there too. If it breaks, pages do not open.'),
       };
@@ -52,6 +58,9 @@
       'tor-missing': say('Tor kurulu değil. Sisteminin “tor” paketini kur, sonra yeniden bağlan.', 'Tor is not installed. Install the “tor” package of your system, then connect again.'),
       'tor-down': say('Tor başlatılamadı.', 'Tor could not be started.'),
       'tor-stuck': say(`Tor %${percent} aşamasında kaldı, ağa çıkamıyor. Güvenlik duvarı “tor” programına izin vermiyor olabilir.`, `Tor stopped at ${percent}% and cannot reach the network. A firewall may block the “tor” program.`),
+      'bridge-missing': say(`Köprü için gereken program kurulu değil. Şu paketi kur, sonra yeniden bağlan: ${missing.map((name) => PACKAGES[name]).join(', ')}.`,
+        `The program for the bridge is not installed. Install this package, then connect again: ${missing.map((name) => PACKAGES[name]).join(', ')}.`),
+      'bridge-stuck': say(`Tor %${percent} aşamasında kaldı. Köprü yanıt vermiyor ya da ağ onu da engelliyor; başka bir köprü dene.`, `Tor stopped at ${percent}%. The bridge does not answer, or the network blocks it too; try another bridge.`),
       daemon: say('Kuytu daemon’u yanıt vermiyor, bu yüzden Tor başlatılamadı.', 'The Kuytu daemon does not answer, so Tor could not be started.'),
       refused: say(`Proxy yanıt vermiyor: ${address}.`, `The proxy does not answer: ${address}.`),
       'unknown-host': say(`Proxy adresi bulunamadı: ${address}.`, `The proxy address was not found: ${address}.`),
@@ -78,10 +87,11 @@
     let privateSession = null;
 
     const routeOf = (scope) => state().containerRoutes[STORES[scope]] || { kind: 'direct' };
+    const withBridges = () => ['snowflake', 'own'].includes(state().torBridges?.mode);
     const get = (scope) => {
       const { mode, pentestProxy, captureStarted } = state();
       const captured = Boolean(pentestProxy?.enabled) && (pentestProxy.preset !== 'kuytu_mitm' || captureStarted);
-      return { scope, route: routeOf(scope), mode, captured, ...live[scope] };
+      return { scope, route: routeOf(scope), mode, captured, bridges: withBridges(), ...live[scope] };
     };
 
     async function paint() {
@@ -115,6 +125,7 @@
       if (!(await refreshTor())) {
         const reply = await callDaemon('tor_status').catch(() => null);
         if (!reply?.ok) return { phase: 'failed', reason: 'daemon' };
+        if (withBridges() && reply.data.installed && reply.data.missing?.length) return { phase: 'failed', reason: 'bridge-missing', missing: reply.data.missing };
         return { phase: 'failed', reason: reply.data.installed ? 'tor-down' : 'tor-missing', detail: reply.data.problem };
       }
       let percent = null;
@@ -127,8 +138,8 @@
           percent = data.bootstrap;
           since = Date.now();
           if (current()) void update(scope, { phase: 'connecting', percent });
-        } else if (Date.now() - since > TOR_STUCK_MS) {
-          return { phase: 'failed', reason: 'tor-stuck', percent, detail: data.problem };
+        } else if (Date.now() - since > (withBridges() ? 3 * TOR_STUCK_MS : TOR_STUCK_MS)) {
+          return { phase: 'failed', reason: withBridges() ? 'bridge-stuck' : 'tor-stuck', percent, detail: data.problem };
         }
         await wait(1000);
       }
@@ -181,6 +192,26 @@
       await save();
       if (usedTor && clean.kind !== 'tor') void stopUnusedTor();
       return { ok: true, checked: check(scope) };
+    }
+
+    /* The lines are checked by the daemon first. The Tor that runs is stopped, so no request
+     * can go on without the bridges. */
+    async function setBridges(value) {
+      const bridges = { mode: String(value?.mode), lines: String(value?.lines ?? '').slice(0, 65536) };
+      if (!['off', 'snowflake', 'own'].includes(bridges.mode)) return { ok: false };
+      let missing = [];
+      if (bridges.mode !== 'off') {
+        const reply = await callDaemon('tor_bridges_check', bridges).catch(() => null);
+        if (!reply?.ok) return { ok: false, reason: 'daemon' };
+        if (reply.data.reason) return { ok: false, reason: reply.data.reason, line: reply.data.line };
+        missing = reply.data.missing;
+      }
+      state().torBridges = bridges;
+      state().torAlive = false;
+      await save();
+      await stopTor().catch(() => {});
+      for (const scope of Object.keys(STORES)) if (routeOf(scope).kind === 'tor') void check(scope);
+      return { ok: true, install: missing.map((name) => PACKAGES[name]) };
     }
 
     async function setDefault(route) {
@@ -244,7 +275,7 @@
       return Promise.all([startPrivate(), check('normal')]);
     }
 
-    return { get, connect, setDefault, startPrivate, endPrivate, onRequestEnd, listen, paint };
+    return { get, connect, setDefault, setBridges, startPrivate, endPrivate, onRequestEnd, listen, paint };
   }
 
   root.KuytuConnection = { create, describe };

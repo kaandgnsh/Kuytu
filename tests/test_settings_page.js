@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const read = (name) => fs.readFileSync(path.join(__dirname, '../gecko', name), 'utf8');
 const html = read('app/kuytu-settings.html');
-const scripts = ['app/kuytu-settings.js', 'app/kuytu-protections.js', 'app/kuytu-permissions.js', 'app/kuytu-settings-search.js'].map(read);
+const scripts = ['app/kuytu-settings.js', 'app/kuytu-protections.js', 'app/kuytu-permissions.js', 'app/kuytu-container-folders.js', 'app/kuytu-app-list.js', 'app/kuytu-settings-search.js'].map(read);
 const newTabPage = read('newtab/newtab.html');
 const newTabScripts = read('newtab/artwork.js') + read('newtab/newtab.js');
 const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1]);
@@ -31,7 +31,7 @@ for (const [, tag, content] of body.matchAll(/<([^>]*)>([^<]*[^<\s][^<]*)/g)) {
 
 // The search reads the Turkish texts before an English browser replaces them.
 assert.ok(html.indexOf('kuytu-settings-search.js') < html.indexOf('kuytu-settings.js'));
-const fold = new Function(`return ${scripts[3].match(/const fold = (.*);/)[1]}`)();
+const fold = new Function(`return ${scripts.at(-1).match(/const fold = (.*);/)[1]}`)();
 for (const typed of ['gorunum', 'Görünüm', 'GÖRÜNÜM']) assert.equal(fold(typed), 'gorunum');
 assert.equal(fold('Sıkışık İzin IMPORT'), 'sikisik izin import');
 

@@ -7,7 +7,9 @@
 const NATIVE_HOST_NAME = 'org.kuytu.daemon';
 const STORAGE_KEY = 'kuytu_routing_state_v1';
 
-const workspaceTabs = KuytuWorkspaceTabs.create(browser, KuytuWorkspaces.createStore(browser.storage.local));
+const workspaceOptions = KuytuWorkspaceOptions.create({ storage: browser.storage.local });
+const workspaceStore = KuytuWorkspaces.createStore(browser.storage.local);
+const workspaceTabs = KuytuWorkspaceTabs.create(browser, workspaceStore, workspaceOptions);
 workspaceTabs.listen();
 
 let routingState = KuytuRouting.defaultRoutingState();
@@ -94,6 +96,20 @@ async function handleProxyRequest(details) {
 browser.proxy.onRequest.addListener(handleProxyRequest, { urls: ['<all_urls>'] });
 
 const routingReady = loadRoutingState();
+
+const isDisposable = (cookieStoreId) => Object.hasOwn(routingState.disposableContainers, cookieStoreId);
+const siteRules = KuytuSiteRules.create({
+  browser, routingReady, isDisposable, notify: showMessage,
+  sameRoute: (details, cookieStoreId) => KuytuRouting.keepsRoute(details, cookieStoreId, routingState),
+});
+siteRules.listen();
+
+async function showMessage(tr, en) {
+  const { kuytu_ui_lang: language } = await browser.storage.local.get('kuytu_ui_lang');
+  await browser.notifications.create({
+    type: 'basic', iconUrl: browser.runtime.getURL('ui/kuytu-icon.svg'), title: 'Kuytu', message: language === 'en' ? en : tr,
+  });
+}
 
 browser.proxy.onError.addListener((err) => {
   runtimeStats.lastProxyError = String(err && err.message ? err.message : err);
@@ -246,6 +262,7 @@ let powerRefreshPromise = null;
 const ENERGY_DISCARD_IDLE_MS = 30 * 60 * 1000;
 const ENERGY_ALARM = 'kuytu-energy-power-check';
 const SLEEP_ALARM = 'kuytu-sleep-idle-tabs';
+const LOCK_ALARM = 'kuytu-lock-idle-workspaces';
 
 function energySettings() {
   return Object.assign({
@@ -361,7 +378,10 @@ async function createRoutedTab(sourceTab, url, active = true) {
   }
   const options = { url, active };
   if (sourceTab && Number.isInteger(sourceTab.windowId)) options.windowId = sourceTab.windowId;
-  if (sourceTab && sourceTab.cookieStoreId) options.cookieStoreId = sourceTab.cookieStoreId;
+  if (sourceTab && sourceTab.cookieStoreId) {
+    const { id: tabId, cookieStoreId, incognito } = sourceTab;
+    options.cookieStoreId = (isHttpUrl(url) && siteRules.targetFor({ url, tabId, cookieStoreId, incognito })) || cookieStoreId;
+  }
 
   const overrides = routingState.tabTorOverrides || {};
   const hasExplicitTabRoute = Boolean(
@@ -503,7 +523,9 @@ async function createTabGroupMenus(english) {
     contexts: ['link'],
     targetUrlPatterns: ['http://*/*', 'https://*/*']
   });
-  const groups = await browser.tabGroups.query({});
+  // The groups of other workspaces are hidden, and a locked one must not show its names.
+  const shown = new Set((await browser.tabs.query({ hidden: false })).map((tab) => tab.groupId));
+  const groups = (await browser.tabGroups.query({})).filter((group) => shown.has(group.id));
   for (const group of groups) {
     browser.contextMenus.create({
       id: GROUP_MENU_PREFIX + group.id,
@@ -535,6 +557,72 @@ async function openLinkInTabGroup(target, url, sourceTab) {
     tabIds: joins ? [sourceTab.id, tab.id] : [tab.id],
     createProperties: { windowId: tab.windowId }
   });
+}
+
+const SITE_RULE_PREFIX = 'kuytu-site-rule-';
+
+async function createSiteRuleMenus(english) {
+  const pages = { contexts: ['page'], documentUrlPatterns: ['http://*/*', 'https://*/*'] };
+  const parentId = 'kuytu-site-rule';
+  browser.contextMenus.create({ id: parentId, title: english ? 'Always open this site in' : 'Bu siteyi hep şurada aç', ...pages });
+  const items = (await browser.contextualIdentities.query({})).filter((item) => !isDisposable(item.cookieStoreId));
+  for (const { cookieStoreId, name } of items) {
+    browser.contextMenus.create({ id: SITE_RULE_PREFIX + cookieStoreId, parentId, title: name.replace(/&/g, '&&'), ...pages });
+  }
+  if (items.length) browser.contextMenus.create({ parentId, type: 'separator', ...pages });
+  browser.contextMenus.create({ id: SITE_RULE_PREFIX, parentId, title: english ? 'Remove the rule of this site' : 'Bu sitenin kuralını kaldır', ...pages });
+}
+
+async function setSiteRule(tab, url, cookieStoreId) {
+  if (tab.incognito) return showMessage('Gizli pencerede site kuralı yoktur.', 'There are no site rules in a private window.');
+  const { ok, host } = await siteRules.set(url, cookieStoreId || null);
+  if (!ok) return showMessage('Bu adres için kural konamaz.', 'This address cannot have a rule.');
+  if (!cookieStoreId) {
+    return host ? showMessage(`${host} artık belirli bir konteynerde açılmaz.`, `${host} no longer opens in a fixed container.`)
+      : showMessage('Bu sitenin kuralı yok.', 'This site has no rule.');
+  }
+  if (tab.cookieStoreId === cookieStoreId || isDisposable(tab.cookieStoreId)) return undefined;
+  if (!siteRules.targetFor({ url, tabId: tab.id, cookieStoreId: tab.cookieStoreId, incognito: false })) {
+    return showMessage('Kural kaydedildi. Bu sekme Tor ya da proxy kullandığı için yerinde kaldı.',
+      'The rule is saved. This tab stays, because it uses Tor or a proxy.');
+  }
+  await dirtyTabsReady;
+  // Unsaved form entries are worth more than one tab less.
+  return siteRules.open(tab, url, cookieStoreId, !dirtyTabs.has(tab.id));
+}
+
+/* The container and the connection of the new tabs in a workspace. A connection needs a container. */
+async function setWorkspaceIdentity({ id, name, cookieStoreId, create, route }) {
+  if (!cookieStoreId && !create) return workspaceOptions.setContainer(id, null);
+  if (!KuytuContainers.cleanRoute(route) || isDisposable(cookieStoreId)) return { ok: false };
+  let store = cookieStoreId;
+  if (!store) {
+    const before = new Set((await containers.list()).map((item) => item.cookieStoreId));
+    if (!(await containers.add(name)).ok) return { ok: false };
+    store = (await containers.list()).find((item) => !before.has(item.cookieStoreId)).cookieStoreId;
+  }
+  const result = await containers.setRoute(store, route);
+  return result.ok ? workspaceOptions.setContainer(id, store) : result;
+}
+
+async function workspaceNames(ids) {
+  const { workspaces } = (await browser.storage.local.get(KuytuWorkspaces.STORAGE_KEY))[KuytuWorkspaces.STORAGE_KEY] || { workspaces: [] };
+  return workspaces.filter((item) => ids.includes(item.id)).map((item) => item.name).join(', ');
+}
+
+/* Without its container a workspace would open new tabs with the plain connection. */
+async function releaseWorkspaces(cookieStoreId) {
+  await workspaceOptions.ready;
+  const ids = workspaceOptions.usersOf(cookieStoreId);
+  if (!ids.length) return;
+  for (const id of ids) await workspaceOptions.setContainer(id, null);
+  const names = await workspaceNames(ids);
+  await showMessage(`Konteyner silindi. Şu alanların yeni sekmeleri artık konteynersiz ve doğrudan açılır: ${names}`,
+    `The container was deleted. New tabs of these workspaces now open without a container, directly: ${names}`);
+}
+browser.contextualIdentities.onRemoved.addListener(({ contextualIdentity }) => { void releaseWorkspaces(contextualIdentity.cookieStoreId); });
+for (const event of ['onCreated', 'onUpdated', 'onRemoved']) {
+  browser.contextualIdentities[event].addListener(() => { void installArchiveContextMenus(); });
 }
 
 const CAPTURE_MENU_PREFIX = 'kuytu-capture-';
@@ -615,6 +703,7 @@ async function rebuildContextMenus() {
     });
     await createTabGroupMenus(english);
     plasma.createMenus(english);
+    await createSiteRuleMenus(english);
     browser.contextMenus.create({
       id: 'kuytu-disposable',
       title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç',
@@ -662,14 +751,21 @@ browser.runtime.onStartup.addListener(installArchiveContextMenus);
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.kuytu_ui_lang) void installArchiveContextMenus();
 });
+// The menu names only the groups in sight, and those change with the workspace.
+let menuTimer = null;
+browser.tabs.onUpdated.addListener(() => {
+  clearTimeout(menuTimer);
+  menuTimer = setTimeout(installArchiveContextMenus, 200);
+}, { properties: ['hidden'] });
 for (const event of ['onCreated', 'onUpdated', 'onRemoved']) {
   browser.tabGroups[event].addListener(() => { void installArchiveContextMenus(); });
 }
 // The desktop hears only of tabs with a plain connection, never of private, Tor or proxy tabs.
+// A hidden tab is in another workspace, which can be locked.
 const plasma = KuytuPlasma.create({
   browser,
   mayTell: (tab) => {
-    if (!tab || tab.incognito || !isHttpUrl(tab.url) || routingState.mode === 'strict') return false;
+    if (!tab || tab.incognito || tab.hidden || !isHttpUrl(tab.url) || routingState.mode === 'strict') return false;
     const { blocked, proxy } = KuytuRouting.decideRoute(tab, routingState);
     return !blocked && proxy.type === 'direct';
   },
@@ -720,6 +816,10 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
       .finally(() => browser.browserAction.setPopup({ tabId: tab.id, popup: null }));
     return;
   }
+  if (String(info.menuItemId).startsWith(SITE_RULE_PREFIX)) {
+    void setSiteRule(tab, info.pageUrl, String(info.menuItemId).slice(SITE_RULE_PREFIX.length)).catch(report);
+    return;
+  }
   if (info.menuItemId === 'kuytu-disposable') {
     void containers.openDisposable(info.linkUrl || info.pageUrl).catch(report);
     return;
@@ -745,6 +845,10 @@ async function sleepIdleTabs() {
 
 browser.alarms.onAlarm.addListener((alarm) => {
   if (alarm && alarm.name === ENERGY_ALARM) void refreshEnergySaver();
+  if (alarm && alarm.name === LOCK_ALARM) {
+    void browser.idle.queryState(60).then((idle) => workspaceTabs.lockIdle(idle === 'active'))
+      .catch((error) => console.error('idle workspaces were not locked.', error));
+  }
   if (alarm && alarm.name === SLEEP_ALARM) void sleepIdleTabs().catch((error) => console.error('idle tabs were not unloaded.', error));
 });
 
@@ -766,6 +870,7 @@ const TOR_HEALTH_MIN_INTERVAL_MS = 10000;
 function stopTor() {
   runtimeStats.torReachable = null;
   torHealthLastAttemptAt = 0;
+  torHealthCheckPromise = null;
   return callDaemon('tor_stop');
 }
 
@@ -780,16 +885,24 @@ async function refreshTorHealth(force = false) {
   }
   torHealthLastAttemptAt = now;
 
+  const bridges = routingState.torBridges;
   torHealthCheckPromise = (async () => {
     try {
       const host = routingState.torHost || '127.0.0.1';
       let response;
-      // A Tor service listens on 9050, Tor Browser on 9150.
-      for (const port of [9050, 9150]) {
-        response = await callDaemon('tor_status', { host, port });
-        if (response && response.ok && response.data.reachable) break;
+      if (bridges.mode !== 'off') {
+        // Any other Tor on this computer would connect without the bridges.
+        response = await callDaemon('tor_start', { bridges });
+      } else {
+        // A Tor service listens on 9050, Tor Browser on 9150.
+        for (const port of [9050, 9150]) {
+          response = await callDaemon('tor_status', { host, port });
+          if (response && response.ok && response.data.reachable) break;
+        }
       }
-      if (response && response.ok && response.data.installed && !response.data.reachable && host === '127.0.0.1') {
+      // The bridges changed while this waited, so the answer is about another Tor.
+      if (routingState.torBridges !== bridges) return false;
+      if (bridges.mode === 'off' && response && response.ok && response.data.installed && !response.data.reachable && host === '127.0.0.1') {
         response = await callDaemon('tor_start', { port: 9050 }, 15000);
       }
       const data = response && response.ok && response.data ? response.data : {};
@@ -870,9 +983,29 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case 'kuytu_workspace_switch':
       return workspaceTabs.switchTo(msg.windowId, msg.id);
     case 'kuytu_workspace_add':
-      return workspaceTabs.add(msg.windowId, msg.name);
+      return workspaceTabs.add(msg.windowId, msg.name, msg.stay);
+    case 'kuytu_workspace_rename':
+      return workspaceStore.update(msg.id, { name: msg.name }).then(({ ok }) => ({ ok }));
     case 'kuytu_workspace_remove':
       return workspaceTabs.remove(msg.id);
+    case 'kuytu_workspace_lock':
+      return workspaceTabs.lock([msg.id]);
+    case 'kuytu_workspace_unlock':
+      return workspaceOptions.unlock(msg.id, msg.password)
+        .then((result) => (result.ok ? workspaceTabs.switchTo(msg.windowId, msg.id) : result));
+    case 'kuytu_workspace_lock_set':
+      return workspaceOptions.setLock(msg.id, msg.password, msg.idleMinutes);
+    case 'kuytu_workspace_lock_remove':
+      return workspaceOptions.removeLock(msg.id, msg.password);
+    case 'kuytu_workspace_identity':
+      return setWorkspaceIdentity(msg).then(async (result) => {
+        if (result.ok && msg.route.kind === 'tor') await refreshTorHealth(true);
+        return result;
+      });
+    case 'kuytu_site_rules_list':
+      return siteRules.list();
+    case 'kuytu_site_rule_set':
+      return siteRules.set(msg.site, msg.cookieStoreId);
     case 'kuytu_site_info':
       return Promise.resolve(siteInfo.get(msg.tabId));
     case 'kuytu_take_decode': {
@@ -945,8 +1078,10 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return containers.list();
     case 'kuytu_container_add':
       return containers.add(msg.name);
-    case 'kuytu_container_remove':
-      return containers.remove(msg.cookieStoreId);
+    case 'kuytu_container_remove': {
+      const users = workspaceOptions.usersOf(msg.cookieStoreId);
+      return users.length ? workspaceNames(users).then((names) => ({ ok: false, names })) : containers.remove(msg.cookieStoreId);
+    }
     case 'kuytu_container_disposable':
       return containers.openDisposable();
     case 'kuytu_set_container_route':
@@ -956,11 +1091,13 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       });
     case 'kuytu_connection_get':
       return Promise.resolve({
-        ...connection.get(msg.scope), privateDefault: routingState.privateDefault,
+        ...connection.get(msg.scope), privateDefault: routingState.privateDefault, torBridges: routingState.torBridges,
         proxies: [routingState.lastProxy, ...Object.values(routingState.containerRoutes).map((route) => route.proxy)].filter(Boolean),
       });
     case 'kuytu_connection_set':
       return connection.connect(msg.scope, msg.route).then(({ ok }) => ({ ok }));
+    case 'kuytu_tor_bridges':
+      return connection.setBridges(msg.bridges);
     case 'kuytu_private_default':
       return connection.setDefault(msg.route);
     case 'kuytu_download_video':
@@ -1069,6 +1206,7 @@ routingReady.then(async () => {
   try {
     await browser.alarms.create(ENERGY_ALARM, { periodInMinutes: 1 });
     await browser.alarms.create(SLEEP_ALARM, { periodInMinutes: 5 });
+    await browser.alarms.create(LOCK_ALARM, { periodInMinutes: 1 });
     void refreshEnergySaver().catch((error) => {
       runtimeStats.nativeError = String(error && error.message ? error.message : error);
     });

@@ -74,9 +74,28 @@ document.addEventListener('DOMContentLoaded', async () => {
       fill(route.proxy || (scope === 'private' && status.privateDefault.proxy) || proxies[0]);
       $('message').textContent = $('exit-result').textContent = '';
       $('open-tabs').hidden = true;
+      document.querySelector(`[name="bridge"][value="${status.torBridges.mode}"]`).checked = true;
+      $('bridge-lines').value = status.torBridges.lines;
+      showBridge();
     }
     render();
   }
+
+  const bridgeMode = () => document.querySelector('[name="bridge"]:checked').value;
+  const showBridge = () => { $('bridge-lines-row').hidden = bridgeMode() !== 'own'; };
+  const bridgeProblem = ({ reason, line }) => {
+    const text = {
+      daemon: say('Kuytu daemon’u yanıt vermiyor.', 'The Kuytu daemon does not answer.'),
+      empty: say('En az bir köprü satırı yapıştır.', 'Paste at least one bridge line.'),
+      count: say('En fazla 50 köprü kullanılabilir.', 'At most 50 bridges can be used.'),
+      transport: say('bu tür bilinmiyor; obfs4, snowflake ve webtunnel kullanılabilir.', 'this type is unknown; obfs4, snowflake and webtunnel work.'),
+      address: say('adres ve bağlantı noktası okunamadı.', 'the address and the port cannot be read.'),
+      fingerprint: say('parmak izi 40 onaltılık basamak olmalı.', 'the fingerprint must have 40 hexadecimal digits.'),
+      arguments: say('köprünün ayarları eksik ya da hatalı; satırı bütünüyle kopyala.', 'the settings of the bridge are missing or wrong; copy the whole line.'),
+      characters: say('satırda köprülerde olmayan bir karakter var.', 'the line has a character that no bridge has.'),
+    }[reason] || say('Köprüler kaydedilemedi.', 'The bridges were not saved.');
+    return line ? `${say(`${line}. satır`, `Line ${line}`)}: ${text}` : text;
+  };
 
   const openPages = async () => (await browser.tabs.query({ url: ['http://*/*', 'https://*/*'] }))
     .filter((tab) => (scope === 'private' ? tab.incognito : tab.cookieStoreId === 'firefox-default') && !tab.discarded);
@@ -100,6 +119,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   $('form').addEventListener('submit', (event) => { event.preventDefault(); void set(chosenRoute()); });
   $('form').addEventListener('change', showFields);
+  $('bridge-form').addEventListener('change', showBridge);
+  $('bridge-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const result = await send({ type: 'kuytu_tor_bridges', bridges: { mode: bridgeMode(), lines: $('bridge-lines').value } });
+    $('bridge-result').classList.toggle('error', !result.ok || result.install.length > 0);
+    $('bridge-result').textContent = !result.ok ? bridgeProblem(result)
+      : (result.install.length ? say(`Kaydedildi, ama gereken program kurulu değil. Şu paketi kur: ${result.install.join(', ')}. O zamana kadar Tor sayfaları açılmaz.`,
+        `Saved, but the program for it is not installed. Install this package: ${result.install.join(', ')}. Until then Tor pages do not open.`)
+        : say('Kaydedildi. Tor bağlantıları bundan sonra böyle kurulur.', 'Saved. Tor now connects this way.'));
+    await load(false);
+  });
   $('disconnect').addEventListener('click', () => { void set({ kind: 'direct' }); });
   $('default').addEventListener('change', async () => {
     const route = !$('default').checked ? { kind: 'direct' } : (status.route.kind === 'direct' ? chosenRoute() : status.route);

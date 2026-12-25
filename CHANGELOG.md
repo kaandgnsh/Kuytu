@@ -7,13 +7,29 @@
 - A page in a Tor or proxy tab could find the real IP address with WebRTC in a blank frame. Such a frame now follows the connection of its page.
 - The online certificate check (OCSP) told the issuer of a certificate which site was open, unencrypted and outside the proxy of the tab. It is off; the revocation lists on this computer answer instead.
 - While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
+- Firefox sent the address and the name of each downloaded program to Google, although its check of dangerous sites and files cannot work without a Google key. This check is off, and the Firefox settings no longer claim a protection that is missing.
 
 ### Added
 - Dark pages: a page without a dark theme of its own turns dark when the desktop is dark. Pictures, videos, maps and canvases stay as they are. It can be switched off per site and as a whole, and is off in the Strict profile.
 - Look of this site: font, text size, own CSS rules and video speed (0.25x to 4x), remembered per site. Choices in a private window are never written to the disk.
-- The tab bar and the toolbar are glass: the desktop shows through them. One switch in Settings > Appearance turns it off. They stay opaque in private windows, in the Strict profile until it is switched on there, and when the desktop asks for less transparency.
+- The tab bar and the toolbar are frosted glass: the desktop behind them shows through, blurred by the window manager. One switch in Settings > Appearance turns it off. They stay opaque in private windows, in the Strict profile until it is switched on there, and when the desktop asks for less transparency.
 - KRunner finds the open tabs, and the context menu sends a page or a link to a phone over KDE Connect. One switch in Settings > Desktop, off by default. Private, Tor and proxy tabs and the Strict profile never report anything.
 - Search box in the settings page. It finds a setting by its Turkish or English text.
+- Always open a site in its container, from the page menu or the container settings. The request is cancelled before it leaves, and the page opens in a tab of the container. Forms, private windows and disposable containers are left alone. A tab with Tor or a proxy only moves to a container with the same connection.
+- A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.
+- A workspace can carry a container and with it a connection. New tabs and links from other programs open there. If the connection is down, the page does not open.
+- A workspace can be locked with a password. Its tabs are unloaded and leave the tab bar, the tab lists, Ctrl+Tab and the suggestions of open tabs. It locks after a chosen idle time and at every start. The lock hides tabs from people at this screen; it does not encrypt the profile.
+- Tor bridges for networks that block Tor: Snowflake, obfs4 or own bridge lines. Kuytu then starts its own Tor and never falls back to one without a bridge. Tested with a plain bridge; obfs4 and Snowflake are not tested against a real bridge yet.
+- Workspaces can be renamed.
+- Protection against phishing sites without a Google key: uBlock Origin gets a list of known ones, once per profile. All other lists of the user stay as they are.
+- Warning before a page whose name imitates a well-known site or one that the user visits often. The names are compared on this computer.
+- Settings > Protections: check one password or all saved ones against known leaks. Only five characters of the hash are sent.
+- Panic key (Ctrl+Alt+Shift+Q, off by default): closes all windows and deletes the traces of browsing.
+- Memory (off by default): Kuytu keeps the text of pages that were really read, encrypted on this computer, and finds them again by words, by meaning or with a question to the local model. Private windows, Tor and proxy tabs, pages with a password or card field, banks, mail and health sites are never kept.
+- Read later with saved copies that open without a connection, and feeds (RSS, Atom) in the same panel.
+- Selected text can be translated, summarised or explained by the chosen AI service or by the local model. From a tab with Tor or a proxy nothing goes to an outside service.
+- Every process of Kuytu has the name "Kuytu" in task managers.
+- Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows, the strict and pentest profile, and the Flatpak.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
@@ -37,12 +53,15 @@
 
 ### Changed
 - Mouse gestures and SponsorBlock were there twice. Only the add-ons Gesturefy and SponsorBlock are left, because they can do more; Settings > Add-ons opens their settings. A profile that used the own version keeps its gestures and its categories: they move to the add-on. Two own gestures have no command there: the four-pane page and the archive, which stay in the context menu.
+- A site permission counts only in the container where it was given. The permissions from before stay for tabs without a container; inside a container the site asks again.
 - The security panel shows only the tabs that work in the current mode. The Repeater takes headers as lines, and installed tools come before the missing ones.
 - The import finds Firefox profiles in `~/.config/mozilla/firefox` too, and offers the profile in use first.
 - A scan target can be a host name or an IP address without `http://`.
 - The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
+- “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
+- The label of a tab group stayed in the tab bar when its tabs were in another workspace.
 - Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.
 - The Open button of Wireshark, Burp Suite and ZAP in the panel worked only once.
 - The import from Edge and Opera asked for a password in the keyring under a name that these browsers do not use on Linux.

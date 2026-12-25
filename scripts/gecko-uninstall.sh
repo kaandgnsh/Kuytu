@@ -10,6 +10,10 @@ icons="$data_home/icons/hicolor/scalable/apps"
 for file in kuytu.desktop kuytu-strict.desktop kuytu-pentest.desktop kuytu-private.desktop; do
   if grep -qF "Exec=\"$bin_dir/kuytu\" " "$applications/$file" 2>/dev/null; then rm -f -- "$applications/$file"; fi
 done
+# Sites that were installed as apps. Their icons and logins are part of the profile.
+for file in "$applications"/kuytu.webapp-*.desktop; do
+  if grep -qxF "TryExec=$bin_dir/kuytu" "$file" 2>/dev/null; then rm -f -- "$file"; fi
+done
 rm -f -- "$icons/kuytu.svg" "$data_home"/icons/hicolor/*x*/apps/kuytu.png "$bin_dir/kuytu"
 host="$HOME/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"
 # Another Kuytu install may own this file; remove it only if it points here.
