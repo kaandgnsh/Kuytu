@@ -52,8 +52,9 @@ function iconButton(label, icon, action) {
   return button;
 }
 
-/** One line of a list: the title opens the page. */
-function entryNode({ url, title, details, passage, read = false, open }, ...buttons) {
+/** One line of a list: the title opens the page. `reader`: the address is the reader view, which
+ *  no site may open. */
+function entryNode({ url, title, details, passage, read = false, reader = false, open }, ...buttons) {
   const button = element("button", { className: "open", title: url ?? "" }, element("b", { textContent: title }), element("small", { textContent: details }));
   if (passage) button.append(passage);
   if (url) {
@@ -61,7 +62,7 @@ function entryNode({ url, title, details, passage, read = false, open }, ...butt
       event.preventDefault();
       browserWindow.openLinkIn(url, "tab", {
         inBackground: event.button === 1 || event.ctrlKey,
-        triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}),
+        triggeringPrincipal: reader ? Services.scriptSecurityManager.getSystemPrincipal() : Services.scriptSecurityManager.createNullPrincipal({}),
       });
       open?.();
     };
@@ -118,7 +119,7 @@ async function drawLater() {
   fill(byId("later-list"), items.map(item => {
     const { id, url, title, site, minutes, read, offline } = item;
     const details = [site, minutes && text(`${minutes} dk`, `${minutes} min`), !offline && text("yalnız bağlantı", "link only")].filter(Boolean).join(" · ");
-    const node = entryNode({ url: KuytuReadLater.addressOf(item), title, details, read },
+    const node = entryNode({ url: KuytuReadLater.addressOf(item), title, details, read, reader: offline },
       iconButton(read ? text("Okunmadı say", "Mark as unread") : text("Okundu say", "Mark as read"), read ? "undo" : "check", () => KuytuReadLater.setRead(id, !read)),
       iconButton(text("Listeden sil", "Remove from the list"), "delete", () => KuytuReadLater.remove(id)));
     node.querySelector(".open").title = url;
@@ -171,7 +172,9 @@ async function drawFeeds() {
   fill(byId("feed-list"), KuytuFeeds.feeds.map(({ url, title, entries, error }) => {
     const unread = entries.filter(({ read }) => !read).length;
     const node = element("details", { className: "group", open: openFeeds.has(url) },
-      element("summary", { title: url }, title, element("span", { textContent: unread || "" })));
+      element("summary", { title: url }, title, element("span", { textContent: unread || "" }),
+        // Here it is also seen while the feed is closed.
+        ...(error ? [element("small", { className: "status", textContent: feedError(error) })] : [])));
     const list = () => {
       if (!node.open || node.querySelector("ul")) return;
       node.append(element("ul", {}, ...entries.map(entry => entryNode({
@@ -184,7 +187,6 @@ async function drawFeeds() {
       leave.addEventListener("click", () => KuytuFeeds.unfollow(url));
       node.append(element("div", { className: "row actions" }, all, leave));
     };
-    if (error) node.append(element("p", { className: "row status", textContent: feedError(error) }));
     list();
     node.addEventListener("toggle", () => {
       openFeeds[node.open ? "add" : "delete"](url);
