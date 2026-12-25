@@ -99,6 +99,17 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn('policies="$repo_root/gecko/distribution/policies.json"', launcher)
         self.assertIn('install -D -m 644 "$policies" "$distribution_dir/policies.json"', launcher)
 
+    def test_translucent_bar_is_an_option_and_follows_the_desktop(self):
+        self.assertIn('pref("kuytu.ui.translucent", false);', self.read("gecko/branding/pref/kuytu.js"))
+        css = self.read("gecko/profile/chrome/userChrome.css")
+        block = css.split('@media -moz-pref("kuytu.ui.translucent")', 1)[1]
+        condition = block.split("{", 1)[0]
+        for preference in ("prefers-reduced-transparency: reduce", "prefers-contrast: more", "forced-colors: active"):
+            self.assertIn(f"(not ({preference}))", condition)
+        self.assertIn(":root:not([privatebrowsingmode])", block)
+        for name in ("user.js", "strict.js"):
+            self.assertNotIn("kuytu.ui.translucent", self.read(f"gecko/profile/{name}"), "the choice of the user would be lost at the next start")
+
     def test_strict_policies_only_add_filter_lists(self):
         normal = json.loads(self.read("gecko/distribution/policies.json"))["policies"]
         strict = json.loads(self.read("gecko/distribution/policies-strict.json"))["policies"]

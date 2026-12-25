@@ -16,6 +16,8 @@ host="$HOME/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"
 if grep -qF "$data_home/kuytu/runtime/" "$host" 2>/dev/null; then rm -f -- "$host"; fi
 prism_host="$HOME/.mozilla/native-messaging-hosts/dev.prism.host.json"
 if grep -qF "$data_home/kuytu/runtime/" "$prism_host" 2>/dev/null; then rm -f -- "$prism_host"; fi
+# Each start of another Kuytu install writes this file again.
+rm -f -- "$HOME/.mozilla/native-messaging-hosts/org.kuytu.plasma.json"
 for item in runtime app previous next outgoing unpack download .lock; do
   rm -rf -- "$data_home/kuytu/$item"
 done
