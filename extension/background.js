@@ -108,6 +108,11 @@ const siteRules = KuytuSiteRules.create({
 });
 siteRules.listen();
 
+// The add-on speaks Turkish until this choice is made; an English browser makes it once.
+void browser.storage.local.get('kuytu_ui_lang').then(({ kuytu_ui_lang: chosen }) => (
+  chosen || browser.i18n.getUILanguage().startsWith('tr') ? undefined : browser.storage.local.set({ kuytu_ui_lang: 'en' })
+));
+
 async function showMessage(tr, en) {
   const { kuytu_ui_lang: language } = await browser.storage.local.get('kuytu_ui_lang');
   await browser.notifications.create({
