@@ -25,6 +25,8 @@ if [[ "$HOME" == "$(getent passwd "$(id -u)" | cut -d: -f6)" ]] && command -v sy
   systemctl --user disable --now kuytu-upstream.timer 2>/dev/null || true
 fi
 rm -f -- "$units/kuytu-upstream.service" "$units/kuytu-upstream.timer"
+# Each start of another Kuytu install writes this file again.
+rm -f -- "$HOME/.mozilla/native-messaging-hosts/org.kuytu.plasma.json"
 for item in runtime app previous next outgoing unpack download .lock; do
   rm -rf -- "$data_home/kuytu/$item"
 done

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuytu • Bu sitenin görünümü</title><link rel="stylesheet" href="styles.css"><script defer src="look.js"></script></head>
+<body class="popup"><main>
+<section class="card"><h1 data-tr="Bu sitenin görünümü" data-en="Look of this site"></h1>
+<p id="host"></p>
+<fieldset id="fields" class="plain" disabled>
+<label class="switch"><span><b data-tr="Koyu sayfa" data-en="Dark page"></b><small id="dark-note"></small></span><input id="dark" type="checkbox"></label>
+<div class="switch"><span><b id="size-label" data-tr="Yazı boyutu" data-en="Text size"></b><small data-tr="Resimler aynı boyda kalır." data-en="Pictures keep their size."></small></span><div class="stepper" role="group" aria-labelledby="size-label"><button type="button" data-step="size" data-by="-1" data-label-tr="Yazıyı küçült" data-label-en="Smaller text">−</button><output id="size" aria-live="polite"></output><button type="button" data-step="size" data-by="1" data-label-tr="Yazıyı büyüt" data-label-en="Larger text">+</button></div></div>
+<div class="switch"><span><b id="speed-label" data-tr="Video hızı" data-en="Video speed"></b><small data-tr="Bu sitedeki bütün videolar için." data-en="For all videos of this site."></small></span><div class="stepper" role="group" aria-labelledby="speed-label"><button type="button" data-step="speed" data-by="-1" data-label-tr="Yavaşlat" data-label-en="Slower">−</button><output id="speed" aria-live="polite"></output><button type="button" data-step="speed" data-by="1" data-label-tr="Hızlandır" data-label-en="Faster">+</button></div></div>
+<label><b data-tr="Yazı tipi" data-en="Font"></b>
+<select id="font"><option value="" data-tr="Sitenin kendi yazı tipi" data-en="The font of the site"></option><option value="system-ui" data-tr="Sistemin yazı tipi" data-en="The font of the system"></option><option value="sans-serif" data-tr="Tırnaksız" data-en="Sans serif"></option><option value="serif" data-tr="Tırnaklı" data-en="Serif"></option><option value="monospace" data-tr="Eş aralıklı" data-en="Monospace"></option><optgroup id="fonts" data-label-tr="Bilgisayarındaki yazı tipleri" data-label-en="Fonts on this computer"></optgroup></select></label>
+<details id="own"><summary data-tr="Kendi stil kuralların (CSS)" data-en="Your own style rules (CSS)"></summary>
+<textarea id="css" rows="6" spellcheck="false" data-label-tr="Kendi stil kuralların" data-label-en="Your own style rules" placeholder="aside { display: none; }"></textarea>
+<small data-tr="Yazdıkça uygulanır. Site bir kuralı eziyorsa sonuna !important ekle." data-en="Applies while you type. If the site overrides a rule, add !important to it."></small></details>
+<button id="reset" type="button" data-tr="Siteyi ilk haline getir" data-en="Reset this site"></button>
+</fieldset>
+<p id="private" hidden data-tr="Gizli pencerede yaptığın seçimler son gizli pencere kapanınca unutulur." data-en="Choices in a private window are forgotten when the last private window closes."></p>
+<p id="message" class="status error" role="alert"></p></section>
+<nav class="connection-links"><button id="controls" type="button" class="link" data-tr="Kuytu denetimleri →" data-en="Kuytu controls →"></button></nav>
+</main></body></html>

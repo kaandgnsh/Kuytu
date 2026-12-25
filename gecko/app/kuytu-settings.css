@@ -79,8 +79,13 @@ input[role="switch"]:checked::before { translate: 16px; background: AccentColorT
 #app-list canvas { width: 32px; height: 32px; margin-inline-end: 8px; flex: none; }
 #app-list div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
-#filter { width: 100%; margin-bottom: 8px; background: var(--surface); }
-#filter::placeholder { color: var(--muted); opacity: 1; }
+[data-filtered] { display: none !important; }
+.group > .row:nth-child(1 of :not([data-filtered], [hidden])) { border-top: 0; }
+:is(#search, #filter) { width: 100%; margin-bottom: 8px; background: var(--surface); }
+:is(#search, #filter)::placeholder { color: var(--muted); opacity: 1; }
+#search { min-height: 36px; margin-bottom: 16px; }
+#search-status { margin: -8px 0 16px; }
+#search-status:empty { display: none; }
 #permission-list { max-height: 420px; overflow: auto; }
 table { width: 100%; border-collapse: collapse; }
 thead { position: sticky; top: 0; z-index: 1; background: var(--surface); }

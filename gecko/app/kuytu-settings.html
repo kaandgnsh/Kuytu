@@ -10,6 +10,7 @@
   <title>Ayarlar</title>
   <link rel="icon" href="chrome://branding/content/icon32.png">
   <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <script src="chrome://browser/content/kuytu-settings-search.js" defer></script>
   <script src="chrome://browser/content/kuytu-settings.js" defer></script>
   <script src="chrome://browser/content/kuytu-protections.js" defer></script>
   <script src="chrome://browser/content/kuytu-permissions.js" defer></script>
@@ -23,6 +24,8 @@
     <a href="#appearance" data-en="Appearance">Görünüm</a>
     <a href="#home" data-en="Home page">Ana ekran</a>
     <a href="#keyboard" data-en="Keyboard">Klavye</a>
+    <a href="#desktop" data-en="Desktop">Masaüstü</a>
+    <a href="#addons" data-en="Add-ons">Eklentiler</a>
     <a href="#protections" data-en="Protections">Korumalar</a>
     <a href="#permissions" data-en="Site permissions">Site izinleri</a>
     <a href="#connection" data-en="Connection">Bağlantı</a>
@@ -34,6 +37,8 @@
     <a href="#about" data-en="About">Hakkında</a>
   </nav>
   <main>
+    <input id="search" type="search" placeholder="Ayarlarda ara" aria-label="Ayarlarda ara" data-en-label="Search the settings" aria-describedby="search-status">
+    <p id="search-status" role="status"></p>
     <div class="group">
       <div class="row">
         <div><b data-en="All browser settings">Tüm tarayıcı ayarları</b>
@@ -67,6 +72,21 @@
         <label class="row"><span><b data-en="Full screen button">Tam ekran düğmesi</b>
           <small data-en="Shows it in the toolbar. F11 always works.">Araç çubuğunda gösterir. F11 her zaman çalışır.</small></span>
           <input id="fullscreen-button" type="checkbox" role="switch"></label>
+        <label class="row"><span><b data-en="Glass top bar">Cam üst çubuk</b>
+          <small data-en="The desktop shows through the tab bar and the toolbar. Pages and private windows stay opaque.">Sekme ve araç çubuğunun arkasından masaüstü görünür. Sayfalar ve gizli pencereler saydam olmaz.</small></span>
+          <input type="checkbox" role="switch" data-pref="kuytu.ui.translucent"></label>
+        <label class="row"><span><b data-en="Dark pages">Koyu sayfalar</b>
+          <small data-en="Darkens the pages that have no dark theme. Pictures and videos stay as they are. Sites can measure that a page was darkened.">Koyu teması olmayan sayfaları karartır. Resimler ve videolar olduğu gibi kalır. Siteler, sayfanın karartıldığını ölçebilir.</small></span>
+          <select id="dark-pages">
+            <option value="system" data-en="Like the system theme">Sistem temasına göre</option>
+            <option value="always" data-en="Always">Her zaman</option>
+            <option value="off" data-en="Off">Kapalı</option>
+          </select></label>
+        <div class="row">
+          <div><b data-en="Look of single sites">Siteye özel görünüm</b>
+            <small id="site-looks" role="status"></small></div>
+          <button id="clear-looks" data-en="Reset all">Hepsini sıfırla</button>
+        </div>
       </div>
     </section>
 
@@ -118,6 +138,32 @@
         <label class="row"><span><b data-en="Search inside a site">Site içinde ara</b>
           <small data-en="Type the name of a site such as YouTube in the address bar, press Tab and search there. You change the list in the search settings of the browser.">Adres çubuğuna YouTube gibi bir site adı yaz, Tab'a bas ve orada ara. Listeyi tarayıcının arama ayarlarında değiştirirsin.</small></span>
           <input id="site-search" type="checkbox" role="switch"></label>
+      </div>
+    </section>
+
+    <section id="desktop" aria-labelledby="desktop-title">
+      <h2 id="desktop-title" data-en="Desktop">Masaüstü</h2>
+      <div class="group">
+        <label class="row"><span><b data-en="Tabs in KRunner, pages to the phone">KRunner'da sekmeler, telefona sayfa</b>
+          <small data-en="KRunner finds your open tabs. Right-click a page to send it to a phone that is paired with KDE Connect. Titles and addresses of tabs go to these two programs. Private, Tor and proxy tabs never do.">KRunner açık sekmelerini bulur. Sayfaya sağ tıklayıp KDE Connect ile eşli telefonuna gönderirsin. Sekme başlıkları ve adresleri bu iki programa gider. Gizli, Tor ve vekil sunucu sekmeleri hiç gitmez.</small></span>
+          <input id="plasma" type="checkbox" role="switch"></label>
+      </div>
+      <p id="plasma-status" class="status" role="status"></p>
+    </section>
+
+    <section id="addons" aria-labelledby="addons-title">
+      <h2 id="addons-title" data-en="Add-ons">Eklentiler</h2>
+      <div class="group">
+        <div class="row">
+          <div><b data-en="Mouse gestures">Fare hareketleri</b>
+            <small data-en="Hold the right mouse button and draw. The add-on Gesturefy holds the gestures and the button.">Sağ tuşu basılı tutup çiz. Hareketleri ve tuşu Gesturefy eklentisinde seçersin.</small></div>
+          <button id="gestures"></button>
+        </div>
+        <div class="row">
+          <div><b data-en="Skip sponsors in videos">Videolarda sponsor atlama</b>
+            <small data-en="The add-on SponsorBlock skips the parts of YouTube videos that its users marked. It asks its server with a part of the video's hash, not with the address.">SponsorBlock eklentisi, YouTube videolarında kullanıcıların işaretlediği bölümleri atlar. Sunucusuna videonun adresini değil, özetinin bir parçasını sorar.</small></div>
+          <button id="sponsorblock"></button>
+        </div>
       </div>
     </section>
 
@@ -186,7 +232,7 @@
         </div>
         <div class="row">
           <div><b data-en="Kept">Kalanlar</b>
-            <small data-en="Bookmarks, passwords, downloaded files, site permissions, tab notes, add-ons with their settings, records of the security panel.">Yer imleri, parolalar, indirilmiş dosyalar, site izinleri, sekme notları, eklentiler ve ayarları, güvenlik panelinin kayıtları.</small></div>
+            <small data-en="Bookmarks, passwords, downloaded files, site permissions, the look of single sites, tab notes, add-ons with their settings, records of the security panel.">Yer imleri, parolalar, indirilmiş dosyalar, site izinleri, siteye özel görünümler, sekme notları, eklentiler ve ayarları, güvenlik panelinin kayıtları.</small></div>
         </div>
         <div class="row">
           <div><b data-en="Close and delete now">Şimdi kapat ve sil</b>

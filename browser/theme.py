@@ -150,7 +150,7 @@ QToolTip {
 }
 """
 
-_NEW_TAB_TEMPLATE = """<!doctype html>
+_NEW_TAB_TEMPLATE = r"""<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">

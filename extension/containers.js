@@ -65,12 +65,22 @@
       return { ok: true };
     }
 
-    async function openDisposable(url) {
+    // The same order as in decideRoute.
+    function routeOf({ id, cookieStoreId }) {
+      const { disposableContainers = {}, tabTorOverrides = {}, containerRoutes = {} } = state();
+      if (disposableContainers[cookieStoreId]?.tor) return { kind: 'tor' };
+      if (Object.hasOwn(tabTorOverrides, id)) return { kind: tabTorOverrides[id] ? 'tor' : 'direct' };
+      return containerRoutes[cookieStoreId] || { kind: 'direct' };
+    }
+
+    /* A page opened from `sourceTab` keeps the connection of that tab. */
+    async function openDisposable(url, sourceTab) {
       const identity = await browser.contextualIdentities.create({ name: 'Geçici', color: 'toolbar', icon: 'fence' });
       const { cookieStoreId } = identity;
       state().disposableContainers = {
         ...state().disposableContainers, [cookieStoreId]: { tor: false, createdAt: Date.now() },
       };
+      if (sourceTab) state().containerRoutes = { ...state().containerRoutes, [cookieStoreId]: routeOf(sourceTab) };
       await save();
       await browser.tabs.create({ cookieStoreId, ...(url ? { url } : {}) });
       return { ok: true, cookieStoreId };
@@ -86,6 +96,7 @@
           // The user already removed it.
         }
         delete state().disposableContainers[cookieStoreId];
+        delete state().containerRoutes?.[cookieStoreId];
         await save();
       }
     }

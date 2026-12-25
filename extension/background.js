@@ -443,70 +443,6 @@ async function openSplitWorkspace(sourceTab) {
   return createRoutedTab(sourceTab, workspaceUrl);
 }
 
-async function handleGestureAction(action, sender) {
-  const tab = sender && sender.tab;
-  const allowed = new Set([
-    'back', 'forward', 'reload', 'restore-tab', 'close-tab',
-    'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab',
-    'zoom-in', 'zoom-out', 'zoom-reset', 'toggle-pin', 'mute-tab',
-    'unmute-tab', 'close-other-tabs', 'split-workspace', 'open-archive'
-  ]);
-  if (!allowed.has(action) || !tab || !Number.isInteger(tab.id)) {
-    return { ok: false, error: 'Invalid gesture action or source tab' };
-  }
-  try {
-    if (action === 'back' || action === 'forward') {
-      await browser.tabs.executeScript(tab.id, {
-        code: action === 'back' ? 'history.back();' : 'history.forward();'
-      });
-    } else if (action === 'reload') {
-      await browser.tabs.reload(tab.id);
-    } else if (action === 'close-tab') {
-      await browser.tabs.remove(tab.id);
-    } else if (action === 'new-tab') {
-      await createRoutedTab(tab, 'about:blank');
-    } else if (action === 'duplicate-tab') {
-      await createRoutedTab(tab, tab.url);
-    } else if (action === 'restore-tab') {
-      const entries = await browser.sessions.getRecentlyClosed({ maxResults: 1 });
-      if (entries.length) {
-        const entry = entries[0];
-        await browser.sessions.restore(entry.tab ? entry.tab.sessionId : entry.window.sessionId);
-      }
-    } else if (action === 'next-tab' || action === 'previous-tab') {
-      // The hidden tabs belong to other workspaces.
-      const tabs = (await browser.tabs.query({ windowId: tab.windowId, hidden: false })).sort((a, b) => a.index - b.index);
-      const index = tabs.findIndex((item) => item.id === tab.id);
-      if (index >= 0 && tabs.length > 1) {
-        const step = action === 'next-tab' ? 1 : -1;
-        const target = tabs[(index + step + tabs.length) % tabs.length];
-        await browser.tabs.update(target.id, { active: true });
-      }
-    } else if (action === 'zoom-in' || action === 'zoom-out' || action === 'zoom-reset') {
-      const currentZoom = await browser.tabs.getZoom(tab.id);
-      const nextZoom = action === 'zoom-reset'
-        ? 1
-        : Math.max(0.3, Math.min(5, currentZoom + (action === 'zoom-in' ? 0.1 : -0.1)));
-      await browser.tabs.setZoom(tab.id, Number(nextZoom.toFixed(2)));
-    } else if (action === 'toggle-pin') {
-      await browser.tabs.update(tab.id, { pinned: !tab.pinned });
-    } else if (action === 'mute-tab' || action === 'unmute-tab') {
-      await browser.tabs.update(tab.id, { muted: action === 'mute-tab' });
-    } else if (action === 'close-other-tabs') {
-      const others = (await browser.tabs.query({ windowId: tab.windowId, hidden: false }))
-        .filter((item) => item.id !== tab.id && !item.pinned);
-      if (others.length) await browser.tabs.remove(others.map((item) => item.id));
-    } else if (action === 'split-workspace') {
-      await openSplitWorkspace(tab);
-    } else if (action === 'open-archive') {
-      await openArchivePage('versions', tab.url, tab);
-    }
-    return { ok: true, action };
-  } catch (error) {
-    return { ok: false, error: String(error && error.message ? error.message : error) };
-  }
-}
-
 const archivePromptTargets = new Map();
 const archivePromptCooldown = new Map();
 const ARCHIVE_PROMPT_COOLDOWN_MS = 30000;
@@ -789,12 +725,18 @@ async function rebuildContextMenus() {
       contexts: ['page']
     });
     await createTabGroupMenus(english);
+    plasma.createMenus(english);
     await createSiteRuleMenus(english);
+    const web = ['http://*/*', 'https://*/*'];
+    for (const [id, place] of [
+      ['kuytu-disposable', { contexts: ['link'], targetUrlPatterns: web }],
+      ['kuytu-disposable-page', { contexts: ['page'], documentUrlPatterns: web }],
+    ]) browser.contextMenus.create({ id, title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç', ...place });
     browser.contextMenus.create({
-      id: 'kuytu-disposable',
-      title: english ? 'Open in a disposable container' : 'Tek kullanımlık konteynerde aç',
-      contexts: ['page', 'link'],
-      targetUrlPatterns: ['http://*/*', 'https://*/*']
+      id: 'kuytu-look',
+      title: english ? 'Look of this site…' : 'Bu sitenin görünümü…',
+      contexts: ['page', 'video'],
+      documentUrlPatterns: ['http://*/*', 'https://*/*']
     });
     browser.contextMenus.create({
       id: 'kuytu-capture',
@@ -854,9 +796,25 @@ browser.tabs.onUpdated.addListener(() => {
 for (const event of ['onCreated', 'onUpdated', 'onRemoved']) {
   browser.tabGroups[event].addListener(() => { void installArchiveContextMenus(); });
 }
+// The desktop hears only of tabs with a plain connection, never of private, Tor or proxy tabs.
+// A hidden tab is in another workspace, which can be locked.
+const plasma = KuytuPlasma.create({
+  browser,
+  mayTell: (tab) => {
+    if (!tab || tab.incognito || tab.hidden || !isHttpUrl(tab.url) || routingState.mode === 'strict') return false;
+    const { blocked, proxy } = KuytuRouting.decideRoute(tab, routingState);
+    return !blocked && proxy.type === 'direct';
+  },
+  renewMenus: () => { void installArchiveContextMenus(); },
+});
+void routingReady.then(() => plasma.listen()).catch((error) => console.error('the desktop integration did not start.', error));
+browser.contextMenus.onShown.addListener(async ({ linkUrl }, tab) => {
+  if (tab && await plasma.showMenus(tab, linkUrl)) await browser.contextMenus.refresh();
+});
 const siteInfo = KuytuSiteInfo.listen(browser);
 let textToDecode = null;
 browser.contextMenus.onClicked.addListener((info, tab) => {
+  if (plasma.onClick(info, tab)) return;
   if (String(info.menuItemId).startsWith(GROUP_MENU_PREFIX)) {
     void openLinkInTabGroup(String(info.menuItemId).slice(GROUP_MENU_PREFIX.length), info.linkUrl, tab)
       .catch((error) => console.error('the link could not be opened in a tab group.', error));
@@ -887,6 +845,13 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
     void browser.runtime.sendMessage({ type: 'kuytu_decode', ...textToDecode }).catch(() => {});
     return;
   }
+  if (info.menuItemId === 'kuytu-look') {
+    // No await before openPopup: the click counts only until then.
+    void browser.browserAction.setPopup({ tabId: tab.id, popup: 'ui/look.html' });
+    void browser.browserAction.openPopup({ windowId: tab.windowId }).catch(report)
+      .finally(() => browser.browserAction.setPopup({ tabId: tab.id, popup: null }));
+    return;
+  }
   if (['kuytu-job-note', 'kuytu-link-room'].includes(info.menuItemId)) {
     void jobs.openNote(info, tab).catch(report);
     return;
@@ -895,8 +860,10 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
     void setSiteRule(tab, info.pageUrl, String(info.menuItemId).slice(SITE_RULE_PREFIX.length)).catch(report);
     return;
   }
-  if (info.menuItemId === 'kuytu-disposable') {
-    void containers.openDisposable(info.linkUrl || info.pageUrl).catch(report);
+  if (info.menuItemId === 'kuytu-disposable' || info.menuItemId === 'kuytu-disposable-page') {
+    // The new tab would open in a normal window and leave traces there.
+    if (tab.incognito) void showMessage('Gizli pencerede konteyner yoktur.', 'There are no containers in a private window.');
+    else void containers.openDisposable(info.linkUrl || tab.url, tab).catch(report);
     return;
   }
   if (info.menuItemId === 'kuytu-archive-versions') {
@@ -931,10 +898,6 @@ browser.alarms.onAlarm.addListener((alarm) => {
 browser.permissions.onRemoved.addListener((removed) => {
   const removedCollections = removed && Array.isArray(removed.data_collection)
     ? removed.data_collection : [];
-  if (removedCollections.includes('websiteActivity')) {
-    // SponsorBlock is opt-in and must stop querying as soon as its activity consent is revoked.
-    void browser.storage.local.set({ kuytu_sponsorblock_enabled: false }).catch(() => {});
-  }
   const revoked = removedCollections.includes('websiteActivity') || removedCollections.includes('websiteContent');
   if (revoked && nativePort) {
     // Stop collecting immediately when the user revokes the optional consent.
@@ -1120,8 +1083,6 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         }
         return { ok: true };
       });
-    case 'kuytu_gesture_action':
-      return handleGestureAction(msg.action, sender);
     case 'kuytu_open_split_workspace':
       return browser.tabs.get(Number(msg.tabId)).then((tab) => openSplitWorkspace(tab))
         .then((tab) => ({ ok: true, tabId: tab.id }))

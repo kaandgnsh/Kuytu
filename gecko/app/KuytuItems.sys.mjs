@@ -10,6 +10,7 @@ import { askAddon } from "chrome://browser/content/kuytu-addon.sys.mjs";
 import { ContainerFolders } from "chrome://browser/content/kuytu-container-folders.sys.mjs";
 import { NewTabSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
 import { ROOTS, kindOf, lostParents } from "chrome://browser/content/kuytu-merge.sys.mjs";
+import { KuytuLook } from "chrome://browser/content/kuytu-look.sys.mjs";
 import { KuytuMemory } from "chrome://browser/content/kuytu-memory.sys.mjs";
 import { KuytuPhishingList } from "chrome://browser/content/kuytu-phishing-list.sys.mjs";
 
@@ -22,7 +23,7 @@ const NOT_SHARED = /feature-tour|upgradeDialog|nimbus|shield|activeThemeID|perso
 const OWN_PREFS = [
   "browser.ctrlTab.recentlyUsedOrder", "browser.tabs.notes.enabled", "browser.tabs.warnOnCloseOtherTabs",
   "browser.uidensity", "browser.urlbar.trimURLs", "cookiebanners.service.mode", "cookiebanners.service.mode.privateBrowsing",
-  "intl.locale.requested", "kuytu.addonGuard.enabled", "kuytu.ai.localAddress", "kuytu.ai.localModel", "kuytu.ai.sites",
+  "intl.locale.requested", "kuytu.addonGuard.enabled", "kuytu.ai.localAddress", "kuytu.ai.localModel", "kuytu.ai.sites", "kuytu.darkPages",
   "kuytu.feeds.minutes", "kuytu.keys.enabled", "kuytu.keys.excluded", "kuytu.lookalike.enabled", "kuytu.memory.blocked", "kuytu.panic.enabled",
   "kuytu.pasteGuard.enabled", "kuytu.readLater.removeRead", "kuytu.security.enabled", "kuytu.siteSearch.enabled", "kuytu.ui.translucent",
   "privacy.exposeContentTitleInWindow", "privacy.fingerprintingProtection", "security.tls.version.min",
@@ -94,7 +95,8 @@ export function withoutLogin({ proxy, ...route }) {
  * understands an id, and the fields that it can store. Throws when a part cannot be read: a
  * missing part is not a deleted one. `logins` keeps the user name and the password of proxies.
  * `whole` is for the backup: also what belongs to this computer or to the person in front of it, such
- * as the locks of workspaces, the download folders of containers and the bridges of Tor. */
+ * as the locks of workspaces, the download folders of containers, the bridges of Tor, the look of
+ * sites (a list of visited hosts) and the switch that tells the desktop about open tabs. */
 export async function readItems({ logins = false, whole = false } = {}) {
   const names = prefNames(whole);
   const values = {};
@@ -105,7 +107,12 @@ export async function readItems({ logins = false, whole = false } = {}) {
   const phishing = whole && Services.prefs.getBoolPref("kuytu.phishingList.added", false) ? await KuytuPhishingList.isOn() : null;
   if (phishing !== null) values[PHISHING] = phishing;
   const addon = await askAddon({ type: "kuytu_data_read" });
-  if (!whole) delete addon.settings.torBridges;
+  if (!whole) {
+    delete addon.settings.torBridges;
+    delete addon.settings.kuytu_plasma_enabled;
+  }
+  const looks = whole ? KuytuLook.pack() : null;
+  for (const [host, value] of Object.entries(looks ?? {})) values[`look:${host}`] = value;
   const route = value => (logins ? value : withoutLogin(value));
   for (const [key, value] of Object.entries(addon.settings)) values[`addon:${key}`] = key === "privateDefault" ? route(value) : value;
   const placed = ({ container, ...value }) => ({ ...value, ...(container && { container: `container:${container}` }) });
@@ -132,6 +139,7 @@ export async function readItems({ logins = false, whole = false } = {}) {
     if (kind === "newtab") return NEWTAB_KEYS.includes(name);
     // Without uBlock Origin there is nothing to turn on.
     if (id === PHISHING) return phishing !== null;
+    if (kind === "look") return looks !== null;
     return ["workspace", "container", "site", "bookmark", "order"].includes(kind);
   };
   const fields = { workspace: ["name", "color", "pinned", "options", "container"], container: ["name", "color", "icon", "route"], site: ["container"] };
@@ -228,10 +236,13 @@ export async function writeItems(changes, before) {
     const name = id.slice(kind.length + 1);
     try {
       if (kind === "pref") {
+        // The mode "always" also sets a preference of the engine.
+        if (name === "kuytu.darkPages") KuytuLook.mode = value ?? "system";
         writePref(name, value);
         // What was kept of a site leaves the memory when the site is blocked, as on its own page.
         if (name === "kuytu.memory.blocked") KuytuMemory.removeBlocked().catch(console.error);
       }
+      else if (kind === "look") KuytuLook.restore(name, value);
       else if (id === PHISHING) await KuytuPhishingList.set(value);
       // An empty value makes the page use its default.
       else if (kind === "newtab") await NewTabSettings.set({ [name]: value });

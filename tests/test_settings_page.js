@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const read = (name) => fs.readFileSync(path.join(__dirname, '../gecko', name), 'utf8');
 const html = read('app/kuytu-settings.html');
-const scripts = ['app/kuytu-settings.js', 'app/kuytu-protections.js', 'app/kuytu-permissions.js', 'app/kuytu-navigation.js', 'app/kuytu-container-folders.js', 'app/kuytu-app-list.js'].map(read);
+const scripts = ['app/kuytu-settings.js', 'app/kuytu-protections.js', 'app/kuytu-permissions.js', 'app/kuytu-navigation.js', 'app/kuytu-container-folders.js', 'app/kuytu-app-list.js', 'app/kuytu-settings-search.js'].map(read);
 const newTabPage = read('newtab/newtab.html');
 const newTabScripts = read('newtab/artwork.js') + read('newtab/newtab.js');
 const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1]);
@@ -28,6 +28,12 @@ const same = new Set(['Normal', 'Pentest', 'Site', 'Kuytu', 'TLS 1.2', 'TLS 1.3'
 for (const [, tag, content] of body.matchAll(/<([^>]*)>([^<]*[^<\s][^<]*)/g)) {
   assert.ok(tag.includes('data-en="') || same.has(content.trim()), `no English text: ${content.trim()}`);
 }
+
+// The search reads the Turkish texts before an English browser replaces them.
+assert.ok(html.indexOf('kuytu-settings-search.js') < html.indexOf('kuytu-settings.js'));
+const fold = new Function(`return ${scripts.at(-1).match(/const fold = (.*);/)[1]}`)();
+for (const typed of ['gorunum', 'Görünüm', 'GÖRÜNÜM']) assert.equal(fold(typed), 'gorunum');
+assert.equal(fold('Sıkışık İzin IMPORT'), 'sikisik izin import');
 
 const options = (text, name) => all(text.match(new RegExp(`<select[^>]*${name}.*?</select>`, 's'))[0], /value="([^"]+)"/g);
 assert.deepEqual(options(html, 'data-key="kuytu_artwork_category"'), options(newTabPage, 'id="artwork-category"'));

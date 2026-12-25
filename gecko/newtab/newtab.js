@@ -30,7 +30,7 @@ const FIRST_ARTWORK = {
 };
 const MAX_LOCAL_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_LOCAL_IMAGE_DATA_URL_LENGTH = 21 * 1024 * 1024;
-const WIKIPEDIA_ENGINE_LABEL = "Wikipedia";
+const WIKIPEDIA = `https://${isTurkish ? "tr" : "en"}.wikipedia.org/w/`;
 function safeUrl(value) {
   try {
     const url = new URL(value);
@@ -67,17 +67,17 @@ async function renderArtwork(index) {
   if (!current()) return;
   document.body.classList.remove("artwork-ready");
   image.onload = () => { if (stored) URL.revokeObjectURL(source); if (current()) document.body.classList.add("artwork-ready"); };
-  image.onerror = () => { if (current()) { document.body.classList.remove("has-artwork", "artwork-ready"); $("artwork-fullscreen").hidden = true; $("artwork-status").textContent = "Bu görsel yüklenemedi; diğer tabloya geçebilirsin."; } };
+  image.onerror = () => { if (current()) { document.body.classList.remove("has-artwork", "artwork-ready"); $("artwork-fullscreen").hidden = true; $("artwork-status").textContent = t("Bu görsel yüklenemedi; diğer tabloya geçebilirsin."); } };
   image.src = source;
   image.dataset.picture = artwork.imageUrl;
   document.body.classList.add("has-artwork");
   $("artwork-fullscreen").hidden = false;
   const credit = $("artwork-credit");
   credit.href = artwork.sourceUrl;
-  credit.textContent = "Görselin Wiki sayfası · " + artwork.title.replace(/^File:/, "") + " · " + artwork.artist + " · " + artwork.license;
+  credit.textContent = [t("Görselin Wiki sayfası"), artwork.title.replace(/^File:/, ""), t(artwork.artist), artwork.license].join(" · ");
   credit.title = credit.textContent;
   credit.hidden = false;
-  $("artwork-status").textContent = "Açık. " + (artworkIndex + 1) + " / " + artworkItems.length + " · Kaynak ve lisans bilgisi bağlantıda.";
+  $("artwork-status").textContent = t("Açık. {number} / {count} · Kaynak ve lisans bilgisi bağlantıda.", { number: artworkIndex + 1, count: artworkItems.length });
   $("artwork-prev").disabled = artworkItems.length < 2;
   $("artwork-next").disabled = artworkItems.length < 2;
 }
@@ -98,7 +98,7 @@ async function loadRandomArtwork({ wait = false, again = true } = {}) {
   const requestId = ++artworkRequestId;
   try {
     if (wait) {
-      $("artwork-status").textContent = "Yüksek çözünürlüklü tablo aranıyor…";
+      $("artwork-status").textContent = t("Yüksek çözünürlüklü tablo aranıyor…");
       await browser.runtime.sendMessage("artwork-refill");
     }
     const [stored, isReady] = await Promise.all([browser.storage.local.get(ARTWORK_PREFS), readyPictures()]);
@@ -117,36 +117,36 @@ async function loadRandomArtwork({ wait = false, again = true } = {}) {
   } catch (error) {
     // A failed download leaves the picture on the screen as it is.
     if (requestId !== artworkRequestId) return;
-    if (artworkItems.length) $("artwork-status").textContent = "Yeni tablo indirilemedi. " + (error.message || String(error));
-    else clearArtwork("Tablo yüklenemedi; sade arka plan korunuyor. " + (error.message || String(error)));
+    if (artworkItems.length) $("artwork-status").textContent = t("Yeni tablo indirilemedi.") + " " + t(error.message || String(error));
+    else clearArtwork(t("Tablo yüklenemedi; sade arka plan korunuyor.") + " " + t(error.message || String(error)));
   }
 }
 
 async function loadArtworkSettings() {
   const { kuytu_artwork_enabled: enabled } = await browser.storage.local.get({ kuytu_artwork_enabled: DEFAULT_ARTWORK_ENABLED });
   $("artwork-enabled").checked = enabled;
-  if (!enabled) clearArtwork("Kapalı. Sade arka plan kullanılıyor.");
+  if (!enabled) clearArtwork(t("Kapalı. Sade arka plan kullanılıyor."));
 }
 
 async function setArtworkEnabled(enabled) {
   await browser.storage.local.set({ kuytu_artwork_enabled: enabled === true });
-  if (enabled) void loadRandomArtwork(); else clearArtwork("Kapalı. Sade arka plan kullanılıyor.");
+  if (enabled) void loadRandomArtwork(); else clearArtwork(t("Kapalı. Sade arka plan kullanılıyor."));
 }
 
 function readOriginalLocalImage(file) {
   return new Promise((resolve, reject) => {
-    if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) { reject(new Error("Yalnızca JPEG, PNG veya WebP görsel seçebilirsin.")); return; }
-    if (file.size <= 0 || file.size > MAX_LOCAL_IMAGE_BYTES) { reject(new Error("Görsel boş veya 15 MB sınırını aşıyor.")); return; }
+    if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) { reject(new Error(t("Yalnızca JPEG, PNG veya WebP görsel seçebilirsin."))); return; }
+    if (file.size <= 0 || file.size > MAX_LOCAL_IMAGE_BYTES) { reject(new Error(t("Görsel boş veya 15 MB sınırını aşıyor."))); return; }
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Görsel dosyası okunamadı."));
+    reader.onerror = () => reject(new Error(t("Görsel dosyası okunamadı.")));
     reader.onload = () => {
       const dataUrl = String(reader.result || "");
-      if (!dataUrl.startsWith("data:" + file.type + ";base64,") || dataUrl.length > MAX_LOCAL_IMAGE_DATA_URL_LENGTH) { reject(new Error("Görsel tarayıcı profilinin güvenli depolama sınırını aşıyor.")); return; }
+      if (!dataUrl.startsWith("data:" + file.type + ";base64,") || dataUrl.length > MAX_LOCAL_IMAGE_DATA_URL_LENGTH) { reject(new Error(t("Görsel tarayıcı profilinin güvenli depolama sınırını aşıyor."))); return; }
       const preview = new Image();
-      preview.onerror = () => reject(new Error("Dosya geçerli bir görsel olarak açılamadı."));
+      preview.onerror = () => reject(new Error(t("Dosya geçerli bir görsel olarak açılamadı.")));
       preview.onload = () => {
         const pixels = preview.naturalWidth * preview.naturalHeight;
-        if (!preview.naturalWidth || !preview.naturalHeight || pixels > 40000000) { reject(new Error("Görsel boyutları 40 megapiksel sınırını aşıyor.")); return; }
+        if (!preview.naturalWidth || !preview.naturalHeight || pixels > 40000000) { reject(new Error(t("Görsel boyutları 40 megapiksel sınırını aşıyor."))); return; }
         // Keep original encoded bytes: no canvas, resize, conversion, or re-encoding.
         resolve(dataUrl);
       };
@@ -157,23 +157,23 @@ function readOriginalLocalImage(file) {
 }
 
 function renderLocalArtwork(dataUrl) {
-  if (typeof dataUrl !== "string" || !/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl) || dataUrl.length > MAX_LOCAL_IMAGE_DATA_URL_LENGTH) { clearArtwork("Kayıtlı kişisel görsel geçersiz; Wikipedia görsellerine dönebilirsin."); return; }
+  if (typeof dataUrl !== "string" || !/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl) || dataUrl.length > MAX_LOCAL_IMAGE_DATA_URL_LENGTH) { clearArtwork(t("Kayıtlı kişisel görsel geçersiz; Wikipedia görsellerine dönebilirsin.")); return; }
   artworkItems = []; artworkIndex = -1;
   const image = $("artwork-image");
   document.body.classList.remove("artwork-ready");
   image.onload = () => document.body.classList.add("artwork-ready");
-  image.onerror = () => clearArtwork("Kişisel görsel açılamadı; Wikipedia görsellerine dönebilirsin.");
+  image.onerror = () => clearArtwork(t("Kişisel görsel açılamadı; Wikipedia görsellerine dönebilirsin."));
   image.src = dataUrl;
   delete image.dataset.picture;
   document.body.classList.add("has-artwork");
   $("artwork-fullscreen").hidden = false;
   $("artwork-prev").disabled = true; $("artwork-next").disabled = true;
   const credit = $("artwork-credit"); credit.removeAttribute("href");
-  credit.textContent = "Kişisel görsel · Orijinal dosya, kalite kaybı olmadan"; credit.title = credit.textContent; credit.hidden = false;
-  $("artwork-status").textContent = "Kişisel görsel kullanılıyor. Orijinal dosya değiştirilmeden saklanır.";
+  credit.textContent = t("Kişisel görsel · Orijinal dosya, kalite kaybı olmadan"); credit.title = credit.textContent; credit.hidden = false;
+  $("artwork-status").textContent = t("Kişisel görsel kullanılıyor. Orijinal dosya değiştirilmeden saklanır.");
 }
 async function chooseLocalArtwork(file) {
-  $("artwork-status").textContent = "Orijinal görsel kalite kaybı olmadan kaydediliyor…";
+  $("artwork-status").textContent = t("Orijinal görsel kalite kaybı olmadan kaydediliyor…");
   try {
     const dataUrl = await readOriginalLocalImage(file);
     await browser.storage.local.set({ kuytu_artwork_custom_image: dataUrl, kuytu_artwork_enabled: true });
@@ -181,7 +181,7 @@ async function chooseLocalArtwork(file) {
     artworkRequestId += 1;
     renderLocalArtwork(dataUrl);
   } catch (error) {
-    $("artwork-status").textContent = error.message || "Görsel kaydedilemedi.";
+    $("artwork-status").textContent = error.message || t("Görsel kaydedilemedi.");
   } finally {
     $("artwork-file").value = "";
   }
@@ -191,20 +191,20 @@ async function resetLocalArtwork() {
   await browser.storage.local.remove("kuytu_artwork_custom_image");
   artworkRequestId += 1;
   if ($("artwork-enabled").checked) void loadRandomArtwork();
-  else clearArtwork("Yerel görsel kaldırıldı. Arka plan kapalı.");
+  else clearArtwork(t("Yerel görsel kaldırıldı. Arka plan kapalı."));
 }
 
 
 function validateCustomSearchEngine(name, template) {
   const cleanName = name.trim().replace(/\s+/g, " ");
-  if (cleanName.length < 2 || cleanName.length > 30) throw new Error("Motor adı 2–30 karakter olmalı.");
+  if (cleanName.length < 2 || cleanName.length > 30) throw new Error(t("Motor adı 2–30 karakter olmalı."));
   const matches = template.match(/\{searchTerms\}/g) || [];
-  if (matches.length !== 1) throw new Error("URL şablonunda {searchTerms} tam bir kez bulunmalı.");
+  if (matches.length !== 1) throw new Error(t("URL şablonunda {searchTerms} tam bir kez bulunmalı."));
   const probe = template.replace("{searchTerms}", "kuytu-test-query");
   let parsed;
-  try { parsed = new URL(probe); } catch { throw new Error("Geçerli bir arama URL'si gir."); }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("Yalnızca kimlik bilgisi içermeyen HTTPS adresleri kabul edilir.");
-  if (parsed.hostname.length < 3) throw new Error("Arama motoru alan adı geçersiz.");
+  try { parsed = new URL(probe); } catch { throw new Error(t("Geçerli bir arama URL'si gir.")); }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error(t("Yalnızca kimlik bilgisi içermeyen HTTPS adresleri kabul edilir."));
+  if (parsed.hostname.length < 3) throw new Error(t("Arama motoru alan adı geçersiz."));
   return { name: cleanName, template };
 }
 
@@ -221,13 +221,13 @@ async function renderCustomSearchEngines() {
     label.textContent = validated.name + " · " + new URL(validated.template.replace("{searchTerms}", "x")).hostname;
     const edit = document.createElement("button");
     edit.type = "button";
-    edit.textContent = "Düzenle";
-    edit.setAttribute("aria-label", engine.name + " arama motorunu düzenle");
+    edit.textContent = t("Düzenle");
+    edit.setAttribute("aria-label", t("{name} arama motorunu düzenle", { name: engine.name }));
     edit.addEventListener("click", () => beginEditCustomSearchEngine(engine));
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.textContent = "Kaldır";
-    remove.setAttribute("aria-label", engine.name + " arama motorunu kaldır");
+    remove.textContent = t("Kaldır");
+    remove.setAttribute("aria-label", t("{name} arama motorunu kaldır", { name: engine.name }));
     remove.addEventListener("click", async () => {
       const current = await browser.storage.local.get({ customSearchEngines: [] });
       const currentEngines = Array.isArray(current.customSearchEngines) ? current.customSearchEngines : [];
@@ -251,26 +251,26 @@ function beginEditCustomSearchEngine(engine) {
   editingCustomEngineId = engine.id;
   $("custom-engine-name").value = engine.name;
   $("custom-engine-template").value = engine.template;
-  $("custom-engine-form").querySelector("button[type=submit]").textContent = "Değişiklikleri kaydet";
+  $("custom-engine-form").querySelector("button[type=submit]").textContent = t("Değişiklikleri kaydet");
   $("custom-engine-cancel").hidden = false;
-  $("custom-engine-status").textContent = "Arama motoru düzenleniyor.";
+  $("custom-engine-status").textContent = t("Arama motoru düzenleniyor.");
   $("custom-engine-name").focus();
 }
 
 function cancelEditCustomSearchEngine() {
   editingCustomEngineId = null;
   $("custom-engine-form").reset();
-  $("custom-engine-form").querySelector("button[type=submit]").textContent = "Motor ekle";
+  $("custom-engine-form").querySelector("button[type=submit]").textContent = t("Motor ekle");
   $("custom-engine-cancel").hidden = true;
-  $("custom-engine-status").textContent = "Düzenleme iptal edildi.";
+  $("custom-engine-status").textContent = t("Düzenleme iptal edildi.");
 }
 
 async function updateCustomSearchEngine(id, name, template) {
   const validated = validateCustomSearchEngine(name, template);
   const stored = await browser.storage.local.get({ customSearchEngines: [] });
   const engines = Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : [];
-  if (!engines.some(item => item && item.id === id)) throw new Error("Düzenlenecek arama motoru artık mevcut değil.");
-  if (engines.some(item => item && item.id !== id && typeof item.name === "string" && item.name.toLocaleLowerCase("tr-TR") === validated.name.toLocaleLowerCase("tr-TR"))) throw new Error("Bu isimde başka bir arama motoru zaten var.");
+  if (!engines.some(item => item && item.id === id)) throw new Error(t("Düzenlenecek arama motoru artık mevcut değil."));
+  if (engines.some(item => item && item.id !== id && typeof item.name === "string" && item.name.toLocaleLowerCase("tr-TR") === validated.name.toLocaleLowerCase("tr-TR"))) throw new Error(t("Bu isimde başka bir arama motoru zaten var."));
   const updated = engines.map(item => item && item.id === id ? { id, ...validated } : item);
   await browser.storage.local.set({ customSearchEngines: updated });
   await populateSearchEngines();
@@ -279,14 +279,14 @@ async function updateCustomSearchEngine(id, name, template) {
   await browser.storage.local.set({ kuytu_search_engine_selected: "custom:" + id });
   editingCustomEngineId = null;
   $("custom-engine-form").reset();
-  $("custom-engine-form").querySelector("button[type=submit]").textContent = "Motor ekle";
+  $("custom-engine-form").querySelector("button[type=submit]").textContent = t("Motor ekle");
   $("custom-engine-cancel").hidden = true;
 }
 async function addCustomSearchEngine(name, template) {
   const validated = validateCustomSearchEngine(name, template);
   const stored = await browser.storage.local.get({ customSearchEngines: [] });
   const engines = Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : [];
-  if (engines.length >= 12) throw new Error("En fazla 12 özel arama motoru ekleyebilirsin.");
+  if (engines.length >= 12) throw new Error(t("En fazla 12 özel arama motoru ekleyebilirsin."));
   if (engines.some(item => item && typeof item.name === "string" && item.name.toLocaleLowerCase("tr-TR") === validated.name.toLocaleLowerCase("tr-TR"))) throw new Error("Bu isimde bir arama motoru zaten var.");
   const engine = { id: crypto.randomUUID(), ...validated };
   engines.push(engine);
@@ -308,7 +308,7 @@ async function populateSearchEngines() {
   for (const option of Array.from(select.options)) { if (option.value.startsWith("engine:") && /wikipedia/i.test(option.textContent)) option.remove(); }
   const dedicated = document.createElement("option");
   dedicated.value = "wikipedia";
-  dedicated.textContent = WIKIPEDIA_ENGINE_LABEL + " (Türkçe)";
+  dedicated.textContent = t("Wikipedia (Türkçe)");
   select.insertBefore(dedicated, select.options[1] || null);
   const stored = await browser.storage.local.get({ customSearchEngines: [] });
   const customEngines = Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : [];
@@ -342,7 +342,7 @@ async function submitSearch(query) {
   const address = typedAddress(query);
   if (address) { window.location.assign(address); return; }
   const selected = $("search-engine").value;
-  if (selected === "wikipedia") { window.location.assign("https://tr.wikipedia.org/w/index.php?search=" + encodeURIComponent(query)); return; }
+  if (selected === "wikipedia") { window.location.assign(WIKIPEDIA + "index.php?search=" + encodeURIComponent(query)); return; }
   if (selected.startsWith("custom:")) {
     const stored = await browser.storage.local.get({ customSearchEngines: [] });
     const engine = (Array.isArray(stored.customSearchEngines) ? stored.customSearchEngines : []).find(item => item.id === selected.slice(7));
@@ -396,13 +396,13 @@ async function fetchWikipediaSuggestions(query) {
   if (suggestionController) suggestionController.abort();
   suggestionController = new AbortController();
   const params = new URLSearchParams({ action: "opensearch", search: query, limit: "7", namespace: "0", format: "json", origin: "*" });
-  const response = await fetch("https://tr.wikipedia.org/w/api.php?" + params.toString(), {
+  const response = await fetch(WIKIPEDIA + "api.php?" + params.toString(), {
     credentials: "omit",
     referrerPolicy: "no-referrer",
     signal: suggestionController.signal,
     headers: { Accept: "application/json" }
   });
-  if (!response.ok) throw new Error("Wikipedia önerileri alınamadı.");
+  if (!response.ok) throw new Error(t("Wikipedia önerileri alınamadı."));
   const payload = await response.json();
   return Array.isArray(payload[1]) ? payload[1].filter(item => typeof item === "string") : [];
 }
@@ -477,8 +477,8 @@ function renderManageList() {
     label.textContent = item.name + " · " + item.url;
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.textContent = "Kaldır";
-    remove.setAttribute("aria-label", item.name + " kısayolunu kaldır");
+    remove.textContent = t("Kaldır");
+    remove.setAttribute("aria-label", t("{name} kısayolunu kaldır", { name: item.name }));
     remove.addEventListener("click", async () => {
       shortcuts.splice(index, 1);
       await browser.storage.local.set({ shortcuts });
@@ -507,7 +507,7 @@ async function applyParts() {
   document.querySelector(".shortcuts-section").hidden = !parts.shortcuts;
   $("bookmarks-section").hidden = !parts.bookmarks;
   for (const box of $("parts").querySelectorAll("input")) box.checked = parts[box.value];
-  if (parts.bookmarks) await renderBookmarks([{ id: "toolbar_____", title: "Yer imleri" }]);
+  if (parts.bookmarks) await renderBookmarks([{ id: "toolbar_____", title: t("Yer imleri") }]);
 }
 
 // `path` runs from the root folder to the open one.
@@ -533,8 +533,8 @@ async function renderBookmarks(path) {
     card.className = "bookmark";
     mark.className = "bookmark-mark";
     mark.textContent = url ? host.slice(0, 1).toLocaleUpperCase("tr-TR") : "▸";
-    title.textContent = item.title || host || "Adsız klasör";
-    detail.textContent = url ? host : "Klasör";
+    title.textContent = item.title || host || t("Adsız klasör");
+    detail.textContent = url ? host : t("Klasör");
     card.append(mark, title, detail);
     if (url) {
       card.href = url;
@@ -567,6 +567,7 @@ function stayCurrentUntilOpened() {
 }
 
 async function init() {
+  translatePage();
   stayCurrentUntilOpened();
   // The picture comes first: everything else may follow it.
   void loadRandomArtwork();
@@ -619,11 +620,11 @@ async function init() {
     try {
       if (editingCustomEngineId) {
         await updateCustomSearchEngine(editingCustomEngineId, $("custom-engine-name").value, $("custom-engine-template").value.trim());
-        $("custom-engine-status").textContent = "Özel arama motoru güncellendi.";
+        $("custom-engine-status").textContent = t("Özel arama motoru güncellendi.");
       } else {
         await addCustomSearchEngine($("custom-engine-name").value, $("custom-engine-template").value.trim());
         $("custom-engine-form").reset();
-        $("custom-engine-status").textContent = "Özel arama motoru eklendi.";
+        $("custom-engine-status").textContent = t("Özel arama motoru eklendi.");
       }
     } catch (error) {
       $("custom-engine-status").textContent = error.message || String(error);
@@ -690,5 +691,5 @@ async function init() {
 const started = init().catch(error => {
   console.error("Kuytu new tab initialization failed", error);
   $("page-title").classList.remove("sr-only");
-  $("page-title").textContent = "Yeni sekme açılamadı. Sayfayı yenile.";
+  $("page-title").textContent = t("Yeni sekme açılamadı. Sayfayı yenile.");
 });

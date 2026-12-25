@@ -29,7 +29,7 @@ const WINDOW_WORKSPACE = `extension:${ADDON}:kuytu_active_workspace`;
 // KuytuApps marks the window of an installed site.
 const APP_WINDOW = `extension:${ADDON}:kuytu_app`;
 export const PARTS = ["settings", "workspaces", "containers", "bookmarks", "newtab", "tabs", "reading", "apps", "logins"];
-const PART_OF = { pref: "settings", filter: "settings", addon: "settings", workspace: "workspaces", container: "containers", site: "containers", bookmark: "bookmarks", order: "bookmarks", newtab: "newtab" };
+const PART_OF = { pref: "settings", filter: "settings", look: "settings", addon: "settings", workspace: "workspaces", container: "containers", site: "containers", bookmark: "bookmarks", order: "bookmarks", newtab: "newtab" };
 
 const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const isWeb = url => typeof url === "string" && /^https?:\/\//.test(url) && URL.canParse(url);

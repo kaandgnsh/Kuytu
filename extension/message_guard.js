@@ -11,7 +11,6 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const CONTENT_SCRIPT_MESSAGES = new Set([
     'kuytu_energy_dirty',
-    'kuytu_gesture_action',
     'kuytu_download_video',
   ]);
 

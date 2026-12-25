@@ -1,0 +1,29 @@
+[
+  {
+    "namespace": "kuytuLook",
+    "description": "How the pages of a site look.",
+    "functions": [
+      {
+        "name": "get",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "set",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer" },
+          { "name": "values", "type": "object", "additionalProperties": { "type": "any" } }
+        ]
+      },
+      {
+        "name": "fonts",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      }
+    ]
+  }
+]

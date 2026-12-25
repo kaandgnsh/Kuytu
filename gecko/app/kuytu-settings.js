@@ -9,10 +9,11 @@
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs"
 );
-const { NewTabSettings, PrismSettings } = ChromeUtils.importESModule(
+const { NewTabSettings, PanelSettings, PrismSettings } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-settings.sys.mjs"
 );
 
+const { KuytuLook } = ChromeUtils.importESModule("chrome://browser/content/kuytu-look.sys.mjs");
 const { KuytuPrism } = ChromeUtils.importESModule("chrome://browser/content/kuytu-prism.sys.mjs");
 
 const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
@@ -24,6 +25,7 @@ if (!turkish) {
   document.documentElement.lang = "en";
   document.title = "Settings";
   document.querySelectorAll("[data-en]").forEach(node => { node.textContent = node.dataset.en; });
+  document.querySelectorAll("[data-en-label]").forEach(node => { node.placeholder = node.ariaLabel = node.dataset.enLabel; });
 }
 
 /** Show the value of a switch now and after each change that `watch` reports. */
@@ -63,6 +65,29 @@ function bindAppearance() {
       CustomizableUI.addListener(listener);
       return () => CustomizableUI.removeListener(listener);
     });
+}
+
+function bindLook() {
+  const dark = byId("dark-pages");
+  dark.addEventListener("change", () => { KuytuLook.mode = dark.value; });
+  const showMode = () => { dark.value = KuytuLook.mode; };
+  window.addEventListener("unload", watchPref("kuytu.darkPages")(showMode), { once: true });
+  showMode();
+  const showSites = () => {
+    const { count } = KuytuLook;
+    byId("clear-looks").disabled = !count;
+    byId("site-looks").textContent = count
+      ? text(`${count} sitede kendi seçimlerin var. Sayfaya sağ tıklayıp “Bu sitenin görünümü” ile değiştir.`,
+        `You changed ${count} ${count === 1 ? "site" : "sites"}. Right-click a page and choose “Look of this site” to change it.`)
+      : text("Koyu sayfa, yazı tipi, yazı boyutu, stil kuralları ve video hızı. Sayfaya sağ tıklayıp “Bu sitenin görünümü”nü seç.",
+        "Dark page, font, text size, style rules and video speed. Right-click a page and choose “Look of this site”.");
+  };
+  byId("clear-looks").addEventListener("click", () => {
+    KuytuLook.clear();
+    showSites();
+  });
+  document.addEventListener("visibilitychange", showSites);
+  showSites();
 }
 
 // The same defaults as gecko/newtab/artwork.js and newtab.js.
@@ -233,6 +258,47 @@ function bindModes() {
   }
 }
 
+const PLASMA = "kuytu_plasma_enabled";
+
+/** Tabs in KRunner and pages to the phone. extension/plasma.js does the work. */
+async function bindPlasma() {
+  const box = byId("plasma");
+  const note = byId("plasma-status");
+  const show = async () => { box.checked = (await PanelSettings.get({ [PLASMA]: false }))[PLASMA]; };
+  const failed = error => {
+    console.error(error);
+    box.disabled = true;
+    note.textContent = text("Bu ayara ulaşılamadı. Kuytu eklentisinin açık olduğunu denetle.", "This setting is not available. Check that the Kuytu add-on is on.");
+  };
+  box.addEventListener("change", () => PanelSettings.set({ [PLASMA]: box.checked }).catch(failed));
+  if (Services.env.get("KUYTU_MODE") === "strict") {
+    box.disabled = true;
+    note.textContent = text("Sıkı kip sekmelerini başka programlara hiç bildirmez.", "Strict mode never tells other programs about your tabs.");
+  } else if (!await IOUtils.exists("/usr/bin/plasma-browser-integration-host")) {
+    box.disabled = true;
+    note.textContent = text("Bunun için plasma-browser-integration paketini kur, sonra Kuytu'yu yeniden başlat.", "Install the package plasma-browser-integration, then restart Kuytu.");
+  }
+  try {
+    await show();
+    window.addEventListener("unload", PanelSettings.watch(() => show().catch(failed)), { once: true });
+  } catch (error) {
+    failed(error);
+  }
+}
+
+async function bindAddons() {
+  const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+  const { GESTURES, SPONSORBLOCK } = ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-move.sys.mjs");
+  for (const [button, id, page] of [["gestures", GESTURES, "gesturefy"], ["sponsorblock", SPONSORBLOCK, "sponsorblock"]]) {
+    const addon = await AddonManager.getAddonByID(id);
+    byId(button).textContent = addon ? text("Ayarları", "Settings") : text("Eklentiyi kur", "Get the add-on");
+    byId(button).addEventListener("click", () => {
+      if (addon && !addon.isActive) browserWindow().BrowserAddonUI.openAddonsMgr(`addons://detail/${encodeURIComponent(id)}`);
+      else browserWindow().openTrustedLinkIn(addon?.optionsURL ?? `https://addons.mozilla.org/firefox/addon/${page}/`, "tab");
+    });
+  }
+}
+
 function bindActions() {
   const openTab = (url, triggeringPrincipal) =>
     browserWindow().switchToTabHavingURI(url, true, { ignoreFragment: "whenComparing", triggeringPrincipal });
@@ -266,7 +332,8 @@ function bindActions() {
 
 /** Mark the section at the top of the window in the list on the left. */
 function markSection() {
-  const sections = [...document.querySelectorAll("section")];
+  const sections = [...document.querySelectorAll("section:not([data-filtered])")];
+  if (!sections.length) return;
   const top = section => section.getBoundingClientRect().top;
   const target = document.querySelector("section:target");
   // The last sections are too short to reach the top of the window.
@@ -281,10 +348,13 @@ function markSection() {
 }
 
 bindAppearance();
+bindLook();
 bindHome();
 bindConnection();
 bindDownloads();
 bindModes();
+bindPlasma();
+bindAddons();
 bindActions();
 document.addEventListener("scroll", markSection, { passive: true });
 window.addEventListener("hashchange", markSection);

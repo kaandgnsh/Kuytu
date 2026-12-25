@@ -27,7 +27,7 @@
   --toolbar-text-color: var(--kuytu-text) !important;
   /* The empty area while a page loads; Firefox shows a violet gray. */
   --tabpanel-background-color: var(--kuytu-bg) !important;
-  #navigator-toolbox, #TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar, #sidebar-main {
+  #navigator-toolbox, #TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar, sidebar-main {
     background-color: var(--kuytu-bg) !important;
     color: var(--kuytu-text) !important;
     border-color: transparent !important;
@@ -194,4 +194,33 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
 }
 @media (prefers-reduced-motion: reduce) {
   #navigator-toolbox * { transition: none !important; }
+}
+
+/* Glass top bar (Settings > Appearance). The desktop shows through this window only; the window
+   manager blurs it when the engine asks for that. Each text keeps 4.5:1 or more over a white and
+   over a black desktop, because blurring a white window leaves it white. */
+@media -moz-pref("kuytu.ui.translucent") and (-moz-gtk-csd-transparency-available) and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) {
+  :root:not([privatebrowsingmode]) {
+    --kuytu-glass: light-dark(rgb(246 246 248 / 62%), rgb(14 14 16 / 66%));
+    /* These lie on the glass. */
+    --kuytu-glass-bar: light-dark(rgb(246 246 248 / 35%), rgb(14 14 16 / 35%));
+    --kuytu-glass-field: light-dark(rgb(255 255 255 / 72%), rgb(40 40 44 / 72%));
+    --kuytu-pill: light-dark(rgb(255 255 255 / 60%), rgb(255 255 255 / 10%));
+    --tab-background-color-selected: var(--kuytu-pill) !important;
+    --tab-selected-textcolor: light-dark(#1c1c1e, #ffffff) !important;
+    background-color: transparent !important;
+    body, #browser { background-color: transparent !important; }
+    #navigator-toolbox, sidebar-main, #sidebar-launcher-splitter { background-color: var(--kuytu-glass) !important; }
+    #navigator-toolbox { border-bottom-color: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 10%)) !important; }
+    #TabsToolbar, #toolbar-menubar { background-color: transparent !important; }
+    #nav-bar, #PersonalToolbar { background-color: var(--kuytu-glass-bar) !important; }
+    #tabbrowser-tabbox, #sidebar-box, #sidebar-splitter { background-color: var(--kuytu-bg) !important; }
+    #urlbar:not([breakout-extend]) .urlbar-background { border-color: transparent !important; background-color: var(--kuytu-glass-field) !important; }
+    :is(#navigator-toolbox, sidebar-main) {
+      --kuytu-muted: light-dark(#2c2c30, #ededef);
+      --kuytu-hover: light-dark(rgb(255 255 255 / 30%), rgb(255 255 255 / 5%));
+    }
+    #tabbrowser-tabs::before { border-color: transparent !important; }
+    .tabbrowser-tab[selected] .tab-background { outline: none !important; box-shadow: 0 1px 4px rgb(0 0 0 / 14%) !important; }
+  }
 }

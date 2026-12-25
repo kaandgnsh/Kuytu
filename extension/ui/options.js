@@ -18,41 +18,8 @@ const TXT = {
     energyBattery:'Pil: {percent}',
     energyExternal:'Harici güç: {percent}',
     energyUnknown:'Pil durumu alınamadı',
-    gesturesTitle:'Fare hareketleri',
-    gesturesHelp:'Seçtiğin fare tuşunu basılı tutup yön çiz. Sağ tuşla rocker, basılı tuşla tekerlek hareketleri de desteklenir. Metin alanlarında ve medya oynatıcılarında devre dışıdır. Gesturefy eklentisi açıksa bunu kapalı tut; yoksa aynı hareket iki kez çalışır.',
-    gestureButton:'Hareket tuşu',
-    gestureRight:'Sağ tuş',
-    gestureMiddle:'Orta tuş',
-    gestureLeft:'Sol tuş',
-    gestureWheel:'Tekerlek hareketleri',
-    gestureWheelHelp:'Seçili hareket tuşunu basılı tutarken tekerleği kullan.',
-    gesturesEnable:'Fare ve rocker hareketlerini etkinleştir',
-    gestureMapLabel:'Hareket eşlemeleri • her satıra bir kural',
-    saveGestures:'Hareket eşlemelerini kaydet',
-    gesturesSaved:'Hareket eşlemeleri kaydedildi.',
-    gesturesInvalid:'Geçersiz eşleme. Örnek: DR close-tab. Yalnızca L/R/U/D harflerini ve izin verilen komutları kullan.',
-    gesturesMap:'← geri • → ileri • ↑ başa • ↓ sona • ↓→ sekmeyi kapat • ↑→ yeni sekme',
-    sponsorTitle:'YouTube SponsorBlock',
-    sponsorHelp:'SponsorBlock topluluk segmentlerini otomatik atlar. REiN YT dâhil YouTube videolarında çalışır. Tam video kimliği gönderilmez; yalnızca dört karakterlik SHA-256 öneki sorgulanır.',
-    sponsorEnable:'SponsorBlock’u etkinleştir',
-    sponsorConsent:'Açık rızanla SponsorBlock sunucusuna anonimleştirilmiş video hash öneki gönderilir.',
-    catSponsor:'Sponsor',
-    catSelfpromo:'Kendi tanıtımı',
-    catIntro:'Giriş',
-    catOutro:'Çıkış',
-    catInteraction:'Abone ol / etkileşim',
-    catPreview:'Ön izleme',
-    catMusic:'Konu dışı müzik',
-    catFiller:'Dolgu',
-    catHook:'Hook',
-    catPoi:'Öne çıkan an',
-    catExclusive:'Özel erişim tanıtımı',
-    saveMedia:'Medya ayarlarını kaydet',
-    mediaSaved:'Medya ayarları kaydedildi.',
-    mediaPermission:'SponsorBlock için isteğe bağlı site etkinliği izni verilmedi; özellik kapalı kaldı.',
-    mediaCategories:'En az bir SponsorBlock kategorisi seç.',
     pageTitle:'Kuytu ayarları',
-    subtitle:'Güç, hareketler, video ve pentest',
+    subtitle:'Güç ve pentest',
     pentestGroup:'Pentest ayarları',
     title:'Pentest kapsam koruması',
     desc:'Pentest modunda yalnızca izin listesinde bulunan hedeflere istek gönderilir. Engelleme listesi her zaman önceliklidir.',
@@ -108,41 +75,8 @@ const TXT = {
     energyBattery:'Battery: {percent}',
     energyExternal:'External power: {percent}',
     energyUnknown:'Battery status unavailable',
-    gesturesTitle:'Mouse gestures',
-    gesturesHelp:'Hold your selected mouse button and draw a direction. Right-button rocker and wheel gestures while holding the activation button are also supported. Gestures are disabled in text fields and media players. Keep this off while the Gesturefy add-on is on, or one gesture acts twice.',
-    gestureButton:'Activation button',
-    gestureRight:'Right button',
-    gestureMiddle:'Middle button',
-    gestureLeft:'Left button',
-    gestureWheel:'Wheel gestures',
-    gestureWheelHelp:'Scroll while holding the selected activation button.',
-    gesturesEnable:'Enable mouse and rocker gestures',
-    gestureMapLabel:'Gesture mappings • one rule per line',
-    saveGestures:'Save gesture mappings',
-    gesturesSaved:'Gesture mappings saved.',
-    gesturesInvalid:'Invalid mapping. Example: DR close-tab. Use only L/R/U/D and supported commands.',
-    gesturesMap:'← back • → forward • ↑ top • ↓ bottom • ↓→ close tab • ↑→ new tab',
-    sponsorTitle:'YouTube SponsorBlock',
-    sponsorHelp:'Automatically skips community-submitted SponsorBlock segments on YouTube, including REiN YT videos. The full video ID is not sent; only a four-character SHA-256 prefix is queried.',
-    sponsorEnable:'Enable SponsorBlock',
-    sponsorConsent:'With your explicit opt-in, an anonymised video-hash prefix is sent to the SponsorBlock service.',
-    catSponsor:'Sponsor',
-    catSelfpromo:'Self promotion',
-    catIntro:'Intro',
-    catOutro:'Outro',
-    catInteraction:'Subscribe / interaction',
-    catPreview:'Preview',
-    catMusic:'Off-topic music',
-    catFiller:'Filler',
-    catHook:'Hook',
-    catPoi:'Highlight',
-    catExclusive:'Exclusive access',
-    saveMedia:'Save media settings',
-    mediaSaved:'Media settings saved.',
-    mediaPermission:'Optional website-activity permission was not granted; SponsorBlock remains disabled.',
-    mediaCategories:'Select at least one SponsorBlock category.',
     pageTitle:'Kuytu settings',
-    subtitle:'Power, gestures, video and pentest',
+    subtitle:'Power and pentest',
     pentestGroup:'Pentest settings',
     title:'Pentest scope guard',
     desc:'In Pentest mode, requests are allowed only to allowlisted targets. Deny rules always take precedence.',
@@ -231,35 +165,13 @@ function renderEnergyStatus(active, power) {
   $('energy-settings-status').classList.remove('error');
 }
 
-async function loadPowerAndMediaSettings() {
+async function loadPowerSettings() {
   const stateResult = await send({ type: 'kuytu_get_state' });
   const energy = (stateResult && stateResult.state && stateResult.state.energySaver) || {};
   $('energy-mode').value = ['auto', 'on', 'off'].includes(energy.mode) ? energy.mode : 'auto';
   $('energy-threshold').value = Number.isInteger(energy.lowBatteryPercent) ? energy.lowBatteryPercent : 25;
   $('energy-discard').checked = energy.idleDiscard !== false;
   renderEnergyStatus(energy.active, energy.lastStatus);
-
-  const local = await browser.storage.local.get({
-    kuytu_gesture_enabled: false,
-    kuytu_gesture_button: 'right',
-    kuytu_gesture_wheel_enabled: true,
-    kuytu_gesture_map: { L:'back', R:'forward', U:'scroll-top', D:'scroll-bottom', UD:'reload', DU:'restore-tab', DR:'close-tab', UR:'new-tab', UL:'previous-tab', DL:'next-tab', LR:'duplicate-tab', RU:'zoom-in', RD:'zoom-out', RL:'toggle-pin', LD:'mute-tab', LU:'close-other-tabs', LUR:'split-workspace', RDL:'open-archive' },
-    kuytu_sponsorblock_enabled: false,
-    kuytu_sponsorblock_categories: ['sponsor', 'selfpromo', 'interaction']
-  });
-  $('gestures-enabled').checked = local.kuytu_gesture_enabled === true;
-  $('gesture-button').value = ['left', 'middle', 'right'].includes(local.kuytu_gesture_button) ? local.kuytu_gesture_button : 'right';
-  $('gesture-wheel').checked = local.kuytu_gesture_wheel_enabled !== false;
-  const gestureMap = local.kuytu_gesture_map && typeof local.kuytu_gesture_map === 'object'
-    ? local.kuytu_gesture_map
-    : {};
-  $('gesture-map').value = Object.entries(gestureMap).map(([pattern, action]) => pattern + ' ' + action).join('\n');
-  $('sponsor-enabled').checked = Boolean(local.kuytu_sponsorblock_enabled);
-  const categories = new Set(Array.isArray(local.kuytu_sponsorblock_categories)
-    ? local.kuytu_sponsorblock_categories : []);
-  document.querySelectorAll('.sponsor-category').forEach((checkbox) => {
-    checkbox.checked = categories.has(checkbox.value);
-  });
 }
 
 async function loadScopeAndEngagement() {
@@ -335,7 +247,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     await loadScopeAndEngagement();
     addPracticeTarget();
-    await loadPowerAndMediaSettings();
+    await loadPowerSettings();
     // The sections above grew after the browser had scrolled to the address.
     if (location.hash === '#pentest-settings') $('pentest-settings').scrollIntoView();
   } catch (error) {
@@ -460,76 +372,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     } finally {
       $('save-energy').disabled = false;
     }
-  });
-
-  $('gestures-enabled').addEventListener('change', async () => {
-    await browser.storage.local.set({ kuytu_gesture_enabled: $('gestures-enabled').checked });
-  });
-
-  $('save-gestures').addEventListener('click', async () => {
-    const result = {};
-    const allowed = new Set([
-      'back', 'forward', 'scroll-top', 'scroll-bottom', 'reload',
-      'restore-tab', 'close-tab', 'new-tab', 'next-tab', 'previous-tab', 'duplicate-tab',
-      'zoom-in', 'zoom-out', 'zoom-reset', 'toggle-pin', 'mute-tab', 'unmute-tab',
-      'close-other-tabs', 'split-workspace', 'open-archive'
-    ]);
-    for (const line of $('gesture-map').value.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
-      const parts = trimmed.split(/\s+/);
-      if (parts.length !== 2 || !/^[LRUD]{1,4}$/.test(parts[0]) || !allowed.has(parts[1])
-        || Object.prototype.hasOwnProperty.call(result, parts[0])) {
-        $('gesture-settings-status').textContent = t('gesturesInvalid');
-        $('gesture-settings-status').classList.add('error');
-        return;
-      }
-      result[parts[0]] = parts[1];
-    }
-    if (!Object.keys(result).length) {
-      $('gesture-settings-status').textContent = t('gesturesInvalid');
-      $('gesture-settings-status').classList.add('error');
-      return;
-    }
-    await browser.storage.local.set({
-      kuytu_gesture_map: result,
-      kuytu_gesture_button: $('gesture-button').value,
-      kuytu_gesture_wheel_enabled: $('gesture-wheel').checked
-    });
-    $('gesture-settings-status').textContent = t('gesturesSaved');
-    $('gesture-settings-status').classList.remove('error');
-  });
-
-  $('save-media-settings').addEventListener('click', async () => {
-    const enabled = $('sponsor-enabled').checked;
-    const categories = Array.from(document.querySelectorAll('.sponsor-category:checked'))
-      .map((checkbox) => checkbox.value);
-    if (enabled && categories.length === 0) {
-      $('sponsor-settings-status').textContent = t('mediaCategories');
-      $('sponsor-settings-status').classList.add('error');
-      return;
-    }
-    if (enabled) {
-      let permitted = false;
-      try {
-        permitted = await browser.permissions.request({ data_collection: ['websiteActivity'] });
-      } catch (_error) {
-        permitted = false;
-      }
-      if (!permitted) {
-        $('sponsor-enabled').checked = false;
-        $('sponsor-settings-status').textContent = t('mediaPermission');
-        $('sponsor-settings-status').classList.add('error');
-        await browser.storage.local.set({ kuytu_sponsorblock_enabled: false });
-        return;
-      }
-    }
-    await browser.storage.local.set({
-      kuytu_sponsorblock_enabled: enabled,
-      kuytu_sponsorblock_categories: categories
-    });
-    $('sponsor-settings-status').textContent = t('mediaSaved');
-    $('sponsor-settings-status').classList.remove('error');
   });
 
   $('install-ca').addEventListener('click', async () => {

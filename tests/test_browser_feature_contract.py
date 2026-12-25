@@ -23,9 +23,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
             for entry in manifest.get("content_scripts", [])
             for name in entry.get("css", [])
         }
-        self.assertIn("content/gestures.js", scripts)
         self.assertIn("content/energy-saver.js", scripts)
-        self.assertIn("content/sponsorblock.js", scripts)
         self.assertIn("content/energy-saver.css", css)
         for relative in scripts | css:
             self.assertTrue((EXT / relative).is_file(), relative)
@@ -51,51 +49,20 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("t('daemonFailed')", sidebar)
 
 
-    def test_sponsorblock_is_opt_in_and_uses_prefix_hash_api(self):
-        source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
-        self.assertIn("enabled: false", source)
-        self.assertIn("digest('SHA-256'", source)
-        self.assertIn(".slice(0, 4)", source)
-        self.assertIn("const API = 'https://sponsor.ajay.app/api/skipSegments/'", source)
-        self.assertIn("credentials: 'omit'", source)
-        self.assertIn("referrerPolicy: 'no-referrer'", source)
-        self.assertIn("actionTypes: JSON.stringify(['skip'])", source)
-        self.assertIn("window.fetch(API + prefix", source)
-        self.assertNotIn("globalThis.content.fetch", source)
-        self.assertIn("videoDuration: Number(item.videoDuration) || null", source)
-        self.assertIn("difference < 1 || (difference < 5 && (difference / segmentLength) < 0.05)", source)
-        self.assertNotIn("videoID: videoId", source)
-
-    def test_sponsorblock_targets_youtube_only(self):
+    def test_gestures_and_sponsorblock_exist_once(self):
+        """The add-ons do both; a second copy would act on the same gesture and the same video."""
+        policy = json.loads((ROOT / "gecko/distribution/policies.json").read_text(encoding="utf-8"))["policies"]
+        move = (ROOT / "gecko/app/KuytuAddonMove.sys.mjs").read_text(encoding="utf-8")
+        for addon_id in ("{506e023c-7f2b-40a3-8066-bc5deb40aebe}", "sponsorBlocker@ajay.app"):
+            self.assertEqual(policy["ExtensionSettings"][addon_id]["installation_mode"], "normal_installed")
+            self.assertIn(addon_id, move)
         manifest = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
-        entry = next(
-            item for item in manifest["content_scripts"]
-            if "content/sponsorblock.js" in item.get("js", [])
-        )
-        self.assertTrue(all("youtube" in match for match in entry["matches"]))
-        self.assertIn("*://youtube.com/*", entry["matches"])
-        self.assertIn("*://*.youtube.com/*", entry["matches"])
-
-    def test_sponsorblock_hostname_checks_reject_suffix_spoofing(self):
-        source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
-        self.assertIn("host === 'youtube.com' || host.endsWith('.youtube.com')", source)
-        self.assertIn("host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com')", source)
-
-
-    def test_sponsorblock_refreshes_when_enabled_or_categories_change_on_same_video(self):
-        source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
-        self.assertIn("loadedSettingsSignature", source)
-        self.assertIn("settings.categories.slice().sort().join('|')", source)
-        self.assertIn("if (videoId === loadedVideoId && signature === loadedSettingsSignature)", source)
-        self.assertIn("scheduleRefresh();", source)
-
-
-    def test_sponsorblock_skip_notifications_follow_ui_language(self):
-        source = (EXT / "content" / "sponsorblock.js").read_text(encoding="utf-8")
-        self.assertIn("SponsorBlock bölümü bulundu", source)
-        self.assertIn("SponsorBlock segments found", source)
-        self.assertIn("stored.kuytu_ui_lang === 'en'", source)
-        self.assertIn("changes.kuytu_ui_lang", source)
+        scripts = {name for entry in manifest["content_scripts"] for name in entry.get("js", [])}
+        self.assertEqual(scripts, {"content/energy-saver.js", "content/video-button.js"})
+        self.assertEqual({path.name for path in (EXT / "content").glob("*.js")} & {"gestures.js", "sponsorblock.js"}, set())
+        self.assertNotIn("sponsor.ajay.app", "".join(path.read_text(encoding="utf-8") for path in EXT.rglob("*.js")))
+        # The settings of a profile that used the own part are moved, not lost.
+        self.assertIn("moveOldSettings()", (ROOT / "gecko/app/kuytu-ui.js").read_text(encoding="utf-8"))
 
     def test_energy_saver_never_discards_active_pinned_audible_or_dirty_tabs(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
@@ -174,66 +141,6 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn("openArchivePage('versions', target.url, sourceTab)", source)
         self.assertIn("browser.tabs.create(options)", source)
 
-
-    def test_gestures_ignore_editable_fields_and_have_rocker_actions(self):
-        source = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
-        self.assertIn("input, textarea, select, [contenteditable", source)
-        self.assertIn("dispatch('back')", source)
-        self.assertIn("dispatch('forward')", source)
-        self.assertIn("kuytu_gesture_enabled", source)
-        self.assertIn("BUTTON_CODES = Object.freeze({ left: 0, middle: 1, right: 2 })", source)
-        self.assertIn("document.addEventListener('wheel'", source)
-        self.assertIn("WHEEL_THRESHOLD", source)
-        self.assertIn("kuytu_gesture_button", source)
-        self.assertIn("kuytu_gesture_wheel_enabled", source)
-        self.assertIn("browser.tabs.setZoom", (ROOT / "extension" / "background.js").read_text(encoding="utf-8"))
-        self.assertIn("close-other-tabs", source)
-
-    def test_gesture_map_is_user_configurable_and_validated(self):
-        content = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
-        settings = (EXT / "ui" / "options.js").read_text(encoding="utf-8")
-        self.assertIn("kuytu_gesture_map", content)
-        self.assertIn("cleanCommandMap", content)
-        self.assertIn("ALLOWED_COMMANDS.has(action)", content)
-        self.assertIn("save-gestures", settings)
-        self.assertIn("^[LRUD]{1,4}$", settings)
-        self.assertIn("kuytu_gesture_map: result", settings)
-
-    def test_gesture_activator_and_wheel_settings_are_user_selectable(self):
-        content = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
-        settings = (EXT / "ui" / "options.js").read_text(encoding="utf-8")
-        markup = (EXT / "ui" / "options.html").read_text(encoding="utf-8")
-        self.assertIn("BUTTON_CODES = Object.freeze({ left: 0, middle: 1, right: 2 })", content)
-        self.assertIn("document.addEventListener('wheel'", content)
-        self.assertIn("kuytu_gesture_button", content)
-        self.assertIn("kuytu_gesture_wheel_enabled", content)
-        self.assertIn('id="gesture-button"', markup)
-        self.assertIn('id="gesture-wheel"', markup)
-        self.assertIn("kuytu_gesture_button: $('gesture-button').value", settings)
-        self.assertIn("kuytu_gesture_wheel_enabled: $('gesture-wheel').checked", settings)
-
-    def test_default_gesture_sequences_do_not_repeat_adjacent_directions(self):
-        source = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
-        block = source.split("const DEFAULT_COMMANDS = Object.freeze({", 1)[1].split("});", 1)[0]
-        import re
-        patterns = re.findall(r"^\s*([LRUD]{1,4}):", block, re.MULTILINE)
-        self.assertTrue(patterns)
-        self.assertTrue(all(not any(a == b for a, b in zip(key, key[1:])) for key in patterns))
-        self.assertIn("LUR: 'split-workspace'", block)
-        self.assertIn("RDL: 'open-archive'", block)
-
-    def test_gesture_commands_are_backed_by_browser_actions(self):
-        content = (EXT / "content" / "gestures.js").read_text(encoding="utf-8")
-        background = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
-        self.assertIn("'zoom-in'", content)
-        self.assertIn("'close-other-tabs'", content)
-        self.assertIn("browser.tabs.setZoom", background)
-        self.assertIn("browser.tabs.update(tab.id, { pinned: !tab.pinned })", background)
-        self.assertIn("await openSplitWorkspace(tab)", background)
-        self.assertIn("await openArchivePage('versions', tab.url, tab)", background)
-
-
-
     def test_newtab_wikipedia_search_and_artwork_default_on_contract(self):
         root = ROOT / "gecko" / "newtab"
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
@@ -253,7 +160,11 @@ class BrowserFeatureContractTests(unittest.TestCase):
         self.assertIn('shuffled([...files])', script)
         self.assertIn("DEFAULT_ARTWORK_ENABLED = true", script)
         self.assertIn("browser.search.get()", script)
-        self.assertIn("https://tr.wikipedia.org/w/index.php?search=", script)
+        self.assertIn('https://${isTurkish ? "tr" : "en"}.wikipedia.org/w/', script)
+        self.assertIn('WIKIPEDIA + "index.php?search="', script)
+        for language in ("tr", "en"):
+            self.assertIn(f"https://{language}.wikipedia.org/*", manifest["permissions"])
+            self.assertIn(f"https://{language}.wikipedia.org", manifest["content_security_policy"])
         self.assertIn('credentials: "omit"', script)
         self.assertIn('referrerPolicy: "no-referrer"', script)
         self.assertIn("upload.wikimedia.org", script)
@@ -420,7 +331,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
         verifier = (ROOT / "scripts" / "verify-gecko-profile.py").read_text(encoding="utf-8")
         html = (ROOT / "gecko" / "newtab" / "newtab.html").read_text(encoding="utf-8")
         self.assertIn("class NewTabHTMLContract(HTMLParser)", verifier)
-        self.assertIn("html_contract.script_sources == [\"artwork.js\", \"newtab.js\"]", verifier)
+        self.assertIn("html_contract.script_sources == [\"english.js\", \"artwork.js\", \"newtab.js\"]", verifier)
         self.assertIn("html_contract.inline_scripts == 0", verifier)
         self.assertIn("https://example.com/search?q={searchTerms}", html)
         self.assertNotIn('"https://" not in newtab_html', verifier)
