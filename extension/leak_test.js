@@ -6,62 +6,47 @@
 
 /* The measuring half of the leak test on about:kuytu-durum. It opens a real tab of each kind,
  * because only a real tab takes the route that the pages of the user take. The page names the
- * services below before the user starts the test; gecko/app/KuytuLeakTest.sys.mjs judges. */
+ * services below before the user starts the test; gecko/app/KuytuLeakTest.sys.mjs judges.
+ *
+ * Each question is a page of its own that opens in the tab. A fetch() of this add-on would
+ * leave without the number of the tab, and so without the Tor that was chosen for it. */
 (function (root) {
   const PAGE = 'https://am.i.mullvad.net/ip';
+  const TOR = 'https://check.torproject.org/api/ip';
   const OPEN_MS = 60000;
 
-  /* Runs inside of the opened page, so each request goes the way of its tab. */
-  async function look(torCheck) {
-    const ask = async (url) => {
-      try {
-        const response = await fetch(url, {
-          cache: 'no-store', credentials: 'omit', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(30000),
-        });
-        return response.ok ? await response.json() : null;
-      } catch (_error) {
-        return null;
-      }
-    };
-    const peerAddresses = async () => {
-      if (!window.RTCPeerConnection) return [];
-      const peer = new window.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
-      const found = [];
-      const finished = new Promise((resolve) => {
-        setTimeout(resolve, 8000);
-        peer.addEventListener('icecandidate', ({ candidate }) => {
-          if (candidate?.candidate) found.push(candidate.candidate.split(' ')[4]);
-          else if (!candidate) resolve();
-        });
+  /* Runs inside of the opened page: the addresses that WebRTC gives to a page. */
+  async function peerAddresses() {
+    if (!window.RTCPeerConnection) return [];
+    const peer = new window.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
+    const found = [];
+    const finished = new Promise((resolve) => {
+      setTimeout(resolve, 8000);
+      peer.addEventListener('icecandidate', ({ candidate }) => {
+        if (candidate?.candidate) found.push(candidate.candidate.split(' ')[4]);
+        else if (!candidate) resolve();
       });
-      peer.createDataChannel('kuytu');
-      await peer.setLocalDescription(await peer.createOffer());
-      await finished;
-      peer.close();
-      // Firefox hides local addresses behind names that end in .local.
-      return [...new Set(found)].filter((address) => !address.endsWith('.local'));
-    };
-    const [tor, dns, webrtc] = await Promise.all([
-      torCheck ? ask('https://check.torproject.org/api/ip') : null,
-      // Each name is new, so its resolver has to ask the name server of the test.
-      ask(`https://${crypto.randomUUID()}.dnsleak.am.i.mullvad.net/`),
-      peerAddresses().catch(() => null),
-    ]);
-    return {
-      ip: document.body.textContent.trim(),
-      isTor: tor ? tor.IsTor === true : null,
-      dns: Array.isArray(dns) ? dns.map(({ ip, organization }) => ({ ip, organization })) : null,
-      webrtc,
-    };
+    });
+    peer.createDataChannel('kuytu');
+    await peer.setLocalDescription(await peer.createOffer());
+    await finished;
+    peer.close();
+    // Firefox hides local addresses behind names that end in .local.
+    return [...new Set(found)].filter((address) => !address.endsWith('.local'));
   }
 
+  // The viewer for JSON would put its own page around the answer.
+  const asText = ({ responseHeaders }) => ({
+    responseHeaders: [...responseHeaders.filter(({ name }) => name.toLowerCase() !== 'content-type'), { name: 'content-type', value: 'text/plain' }],
+  });
+
   function create({ browser, connection, setTor }) {
-    // An error page has the same address, but executeScript() refuses to run in it.
-    function loaded(tabId) {
-      return new Promise((resolve, reject) => {
+    /* Open an address in the tab and return its text. */
+    async function read(tabId, url) {
+      const ready = new Promise((resolve, reject) => {
         const timer = setTimeout(() => end(reject, new Error('The page did not load in time.')), OPEN_MS);
         const listener = (id, _change, tab) => {
-          if (id === tabId && tab.status === 'complete' && tab.url === PAGE) end(resolve);
+          if (id === tabId && tab.status === 'complete' && tab.url === url) end(resolve);
         };
         function end(settle, value) {
           clearTimeout(timer);
@@ -70,6 +55,11 @@
         }
         browser.tabs.onUpdated.addListener(listener);
       });
+      await browser.tabs.update(tabId, { url });
+      await ready;
+      // An error page has the same address, but executeScript() refuses to run in it.
+      const [text] = await browser.tabs.executeScript(tabId, { code: 'document.body.textContent' });
+      return text.trim();
     }
 
     /* `kind` is "normal", "private" or "tor". */
@@ -85,24 +75,36 @@
         opened = await browser.tabs.create({ url: 'about:blank', active: false, cookieStoreId: 'firefox-default' });
         close = () => browser.tabs.remove(opened.id);
       }
+      const tabId = opened.id;
+      browser.webRequest.onHeadersReceived.addListener(asText, { urls: ['<all_urls>'], tabId, types: ['main_frame'] }, ['blocking', 'responseHeaders']);
+      // Each name is new, so its resolver has to ask the name server of the test.
+      const names = `https://${crypto.randomUUID()}.dnsleak.am.i.mullvad.net/`;
       try {
         // The route is set before the first request of the tab.
         if (kind === 'tor') {
-          if (!await setTor(opened.id)) return { kind, route, problem: 'no-tor' };
+          if (!await setTor(tabId)) return { kind, route, problem: 'no-tor' };
         } else {
           if (kind === 'private') await connection.startPrivate();
           ({ route } = connection.get(kind));
         }
-        const ready = loaded(opened.id);
-        await browser.tabs.update(opened.id, { url: PAGE });
-        await ready;
-        const [seen] = await browser.tabs.executeScript(opened.id, { code: `(${look})(${route.kind === 'tor'})` });
-        return { kind, route: { kind: route.kind }, ...seen };
+        const ip = await read(tabId, PAGE);
+        const [webrtc] = await browser.tabs.executeScript(tabId, { code: `(${peerAddresses})().catch(() => null)` });
+        const ask = (url) => read(tabId, url).then(JSON.parse).catch(() => null);
+        const tor = route.kind === 'tor' ? await ask(TOR) : null;
+        const dns = await ask(names);
+        return {
+          kind, route: { kind: route.kind }, ip, webrtc,
+          isTor: tor ? tor.IsTor === true : null,
+          dns: Array.isArray(dns) ? dns.map(({ ip: address, organization }) => ({ ip: address, organization })) : null,
+        };
       } catch (error) {
         console.error('the leak test of a tab failed.', error);
         return { kind, route: { kind: route.kind }, problem: 'no-page' };
       } finally {
+        browser.webRequest.onHeadersReceived.removeListener(asText);
         await close().catch(() => {});
+        // This name helps nobody in the history.
+        await browser.history.deleteUrl({ url: names }).catch(() => {});
       }
     }
 

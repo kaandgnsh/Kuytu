@@ -30,12 +30,15 @@ const NEWTAB_KEYS = [
 ];
 const TYPES = { bookmark: Bookmarks.TYPE_BOOKMARK, folder: Bookmarks.TYPE_FOLDER, separator: Bookmarks.TYPE_SEPARATOR };
 
+// An add-on has another address in every profile, for example as the home page.
+const setByAddon = name => Services.prefs.getPrefType(name) === Services.prefs.PREF_STRING && Services.prefs.getStringPref(name).includes("moz-extension://");
+
 function prefNames() {
   const marks = Services.prefs.getBranch(SHARED);
   return new Set([
     ...marks.getChildList("").filter(name => marks.getBoolPref(name, false) && !NOT_SHARED.test(name)),
     ...OWN_PREFS,
-  ]);
+  ].filter(name => !setByAddon(name)));
 }
 
 function readPref(name) {
