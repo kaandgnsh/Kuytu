@@ -123,7 +123,7 @@ Windows ve macOS ilk sürüm kapsamına dahil değildir; ileri aşama planına e
 
 ### 8.1 Bağlantıyı sekme grubunda aç
 
-Bir web bağlantısına sağ tıklandığında **“Sekme grubunda aç”** komutu sunulacak:
+Bir web bağlantısına sağ tıklandığında **“Grupta aç”** komutu sunulacak:
 - Kullanıcı mevcut bir grubu seçip bağlantıyı o gruba ekleyebilir.
 - Uygun bir grup yoksa yeni grup oluşturulabilir.
 - Yeni açılan bağlantı sekmesi gruba eklenir.

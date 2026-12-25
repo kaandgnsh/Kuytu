@@ -99,7 +99,9 @@
 - [x] Klasik yatay sekme düzeni için Kuytu tasarımı.
 - [x] İsteğe bağlı dikey sekme düzeni ve daraltılabilir panel.
 - [x] Sekme grupları için özel renk/isim/yönetim akışı. Firefox grup menüsüyle.
-- [x] Sağ tık menüsünde “Sekme grubunda aç”.
+- [x] Sağ tık menüsünde bağlantı ve yer imi için “Grupta aç”.
+- [x] Kuytu'nun kendi sağ tık menüleri; ayarlardan Firefox'un tam menülerine dönülebilir.
+- [x] Açık sekmelerden grup ve ayrık görünüm oluşturan panel.
 - [x] Çalışma alanları: kaydetme, değiştirme, yeniden adlandırma ve silme.
 - [x] Çalışma alanının konteyneri ve bağlantısı; yol çalışmıyorsa sayfa doğrudan açılmaz.
 - [x] Parolayla kilitlenen çalışma alanı. Sekmeleri ekrandan gizler, diski şifrelemez (`docs/WORKSPACES.md`).

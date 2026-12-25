@@ -9,6 +9,8 @@
 - While the browser closed, a page in a proxy tab could send one last request over the direct connection. Such requests are now refused.
 
 ### Added
+- Own context menus for pages, links, pictures, videos, text, tabs, the empty tab bar and bookmarks: short, in a fixed order, with the rest under More. Entries of Mozilla services are gone, entries of add-ons stay. A switch in Settings > Appearance brings the full menus of Firefox back at once.
+- Open tabs become a group or a split view: a panel lists the tabs of the window and the workspace, from the menu of a tab, the menu of the empty tab bar and the list of all tabs. Links and bookmarks open directly in a group.
 - Always open a site in its container, from the page menu or the container settings. The request is cancelled before it leaves, and the page opens in a tab of the container. Forms, private windows and disposable containers are left alone. A tab with Tor or a proxy only moves to a container with the same connection.
 - A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.
 - A workspace can carry a container and with it a connection. New tabs and links from other programs open there. If the connection is down, the page does not open.
