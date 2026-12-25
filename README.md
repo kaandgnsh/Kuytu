@@ -73,6 +73,8 @@ Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapat
 
 ![Yapıştırma koruması bir komutu durduruyor](docs/images/kuytu-yapistirma-korumasi.png)
 
+![Bir siteyi uygulama olarak kurma: ad ve konteyner seçimi](docs/images/kuytu-uygulama-kur.png)
+
 ### Yerel Siber Güvenlik Araçları
 
 Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar; Ayarlar > Siber güvenlik ve ana menü de aynı yere götürür. Panel açılır açılmaz çalışır; hazırlık istemez.

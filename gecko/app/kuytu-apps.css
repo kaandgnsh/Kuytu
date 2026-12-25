@@ -10,12 +10,16 @@
 :root[taskbartab]:not([kuytu-offsite]) {
   #urlbar-container { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
   #urlbar { position: static !important; width: auto !important; }
-  #urlbar .urlbar-background, .urlbar-input-box, #page-action-buttons, .urlbar-page-action { display: none !important; }
+  /* The engine formats the address, so its box must stay in the layout. */
+  .urlbar-input-box { flex: 0 0 0 !important; width: 0 !important; min-width: 0 !important; overflow: hidden; visibility: hidden; }
+  #urlbar .urlbar-background, #page-action-buttons, .urlbar-page-action { display: none !important; }
 }
 :root[taskbartab] {
   #customizableui-special-spring1, #customizableui-special-spring2, #taskbar-tabs-button,
   #kuytu-appmenu-vertical-tabs, #kuytu-appmenu-security, #kuytu-appmenu-import { display: none !important; }
 }
+/* The icon of a page without one takes the colour of the text. */
+#taskbar-tabs-favicon, #kuytu-app-site img { -moz-context-properties: fill; fill: currentColor; }
 #kuytu-app-page {
   flex: 1 1 0;
   min-width: 0;
@@ -29,7 +33,7 @@
 }
 
 #kuytu-app-panel {
-  form { display: flex; flex-direction: column; width: 320px; padding: 16px; box-sizing: border-box; }
+  form { display: flex; flex-direction: column; width: 288px; }
   h2 { margin: 0 0 8px; font-size: 1.15em; font-weight: 600; }
   p { margin: 0; overflow-wrap: anywhere; }
   label { margin: 12px 0 4px; font-weight: 600; }
@@ -44,11 +48,19 @@
     color: inherit;
     font: inherit;
   }
+  select {
+    background-image: url("chrome://global/skin/icons/arrow-down-12.svg");
+    background-position: right 10px center;
+    background-repeat: no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
   option { background: Menu; color: MenuText; }
   button { flex: 1; font-weight: 600; }
   button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); }
-  button.primary { border-color: AccentColor; background: AccentColor; color: AccentColorText; }
-  button.primary:hover:not(:disabled) { background: color-mix(in srgb, AccentColor 88%, AccentColorText); }
+  /* Text on the accent colour itself can be too weak, because the desktop picks both colours. */
+  button.primary { border-color: AccentColor; background: color-mix(in srgb, AccentColor 22%, transparent); }
+  button.primary:hover:not(:disabled) { background: color-mix(in srgb, AccentColor 34%, transparent); }
   button:disabled { opacity: .5; }
   :focus-visible { outline: 2px solid AccentColor; outline-offset: 2px; }
   div { display: flex; gap: 8px; margin-top: 16px; }

@@ -52,7 +52,8 @@ export function desktopEntry({ id, name, comment, launcher, args, icon }) {
     Comment: comment,
     // The desktop hides the entry when Kuytu is no longer there.
     TryExec: launcher,
-    Exec: [launcher, ...args].map(execArgument).join(" "),
+    // GLib and KDE look for a program with "%" in its path before they decode "%%".
+    Exec: [...(launcher.includes("%") ? ["env"] : []), launcher, ...args].map(execArgument).join(" "),
     Icon: icon,
     Terminal: "false",
     StartupNotify: "true",
@@ -167,6 +168,9 @@ export const KuytuApps = {
     const { pinTaskbarTab } = lazy.TaskbarTabsPin;
     // The engine does not wait for the entry and only logs an error.
     lazy.TaskbarTabsPin.pinTaskbarTab = (...args) => (this.pinned = pinTaskbarTab.apply(lazy.TaskbarTabsPin, args));
+    // A site without an icon got a black globe, which nobody sees on a dark panel.
+    lazy.TaskbarTabsUtils.getDefaultIcon = () =>
+      lazy.TaskbarTabsUtils._imageFromLocalURI(Services.io.newURI("chrome://branding/content/icon128.png"));
     // The engine installs the page on the first click, without a question.
     lazy.TaskbarTabsPageAction.handleEvent = event => {
       if (!event.button) this.choose(event.target.documentGlobal);

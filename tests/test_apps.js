@@ -46,8 +46,9 @@ function readEntry(file) {
     assert.equal(entry.Icon, parts.icon);
     assert.equal(entry.TryExec, parts.launcher);
     assert.equal(entry.StartupWMClass, parts.id);
-    assert.deepEqual(entry.Exec, [parts.launcher, ...parts.args]);
+    assert.deepEqual(entry.Exec, ["env", parts.launcher, ...parts.args]);
   }
+  assert.deepEqual(readEntry(desktopEntry({ ...parts, name: "Ad", launcher: "/usr/bin/kuytu" })).Exec, ["/usr/bin/kuytu", ...parts.args]);
   // Nothing from a page may reach the file with a line break, whichever way it takes.
   for (const key of ["name", "comment", "icon", "launcher", "id"]) {
     for (const bad of ["a\nExec=id", "a\rb", "a\0b"]) assert.throws(() => desktopEntry({ ...parts, name: "Ad", [key]: bad }));
