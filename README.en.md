@@ -103,10 +103,14 @@ Downloads that Prism runs appear in the download panel of the browser, where you
 
 ![A Prism download in the panel of the browser](docs/images/kuytu-prism-indirme.png)
 
-Settings > Protections controls four more features:
+Settings > Protections controls these features:
 
 - **Clipboard check.** A page that puts a harmful command on the clipboard is stopped, and Kuytu asks you. The text never leaves the computer.
 - **Add-on update check.** An update waits when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.
+- **Dangerous sites.** Kuytu adds a list of known phishing sites to uBlock Origin once; if you turn it off, it stays off. The Google check of Firefox needs a key, so it is off here and sends nothing about your downloads.
+- **Look-alike names.** Kuytu asks before it loads a page whose name imitates a well-known site or one that you visit often (`paypa1.com`, letters of another alphabet, `turkiye.gov.tr.example.com`). The names are compared on this computer. It is tuned for few false alarms and does not know every fake.
+- **Leaked passwords.** Compares one password, or all saved ones, with Have I Been Pwned. Only the first five characters of the SHA-1 hash are sent, over the connection of the window. The weekly check is off until you turn it on.
+- **Panic key.** When you turn it on, Ctrl+Alt+Shift+Q closes all windows and deletes history, cookies, cache, site data, tab records and the download list without asking. Bookmarks and passwords stay.
 - **Tab notes.** Right-click a tab to add a note to its page.
 - **Generic window titles.** Private windows and the strict profile show no page name in the window title.
 
