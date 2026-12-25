@@ -98,9 +98,23 @@ async function tick() {
   Services.obs.notifyObservers(null, CHANGED);
 }
 
+const SWITCHES = { later: "kuytu.readLater.enabled", feeds: "kuytu.feeds.enabled", memory: "kuytu.memory.enabled" };
+
 export const KuytuReading = {
   /** The part of the panel that the user saw last. */
   view: "later",
+
+  /** Whether the panel shows a part. The memory has its switch there, so it is always shown. */
+  isOn: part => part === "memory" || Services.prefs.getBoolPref(SWITCHES[part], true),
+
+  /** Run `listener` now and after each change of these switches until the window closes. */
+  onSwitch(window, listener) {
+    listener();
+    for (const name of Object.values(SWITCHES)) {
+      Services.prefs.addObserver(name, listener);
+      window.addEventListener("unload", () => Services.prefs.removeObserver(name, listener), { once: true });
+    }
+  },
 
   /** Tell what the memory does with the page of a tab: "stored", "waiting" or why it is not stored. */
   async statusOf(browser) {

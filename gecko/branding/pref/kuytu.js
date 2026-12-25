@@ -1,8 +1,74 @@
 
-// Kuytu protections. The user changes them in Tools > Protections.
+// Kuytu: the defaults of the product. The user can change all of them except the locked ones, and
+// that choice stays. The features among them, with their value in the strict and the pentest mode,
+// are listed in gecko/app/KuytuFeatures.sys.mjs; the values here are those of the normal mode.
+
+// Start. The previous session is reopened, because the workspaces live in it.
+pref("browser.shell.checkDefaultBrowser", false);
+pref("browser.aboutwelcome.enabled", false);
+pref("browser.startup.page", 3);
+// Menus follow the system language (Turkish and English are included).
+pref("intl.locale.requested", "");
+
+// Fixed: no experiments, feature roll-outs or remote preference changes of Mozilla.
+pref("nimbus.rollouts.enabled", false, locked);
+pref("app.shield.optoutstudies.enabled", false, locked);
+pref("app.normandy.enabled", false, locked);
+
+// Fixed: the dangerous site check of Firefox needs a Google key, which Kuytu does not have. Its lists
+// stay empty, and yet Firefox sends the address and name of each downloaded program to Google.
+// uBlock Origin blocks dangerous sites instead.
+pref("browser.safebrowsing.malware.enabled", false, locked);
+pref("browser.safebrowsing.phishing.enabled", false, locked);
+pref("browser.safebrowsing.downloads.enabled", false, locked);
+pref("browser.safebrowsing.downloads.remote.enabled", false, locked);
+pref("browser.preferences.config_warning.warningSafeBrowsing.dismissed", true);
+
+// Tabs: new ones stay in the background and beside the current one, Ctrl+Tab goes to the last used.
+pref("browser.tabs.insertAfterCurrent", true);
+pref("browser.tabs.loadInBackground", true);
+pref("browser.ctrlTab.sortByRecentlyUsed", true);
+pref("browser.tabs.warnOnClose", true);
+pref("browser.tabs.warnOnCloseOtherTabs", true);
+pref("browser.tabs.groups.enabled", true);
+pref("browser.tabs.groups.alternateMenu", true);
+pref("browser.tabs.groups.smart.enabled", false);
+pref("browser.tabs.groups.smart.userEnabled", false);
+pref("browser.tabs.notes.enabled", true);
+// The new sidebar carries vertical tabs; the launcher stays hidden until asked for, and without the
+// promotion card of Firefox.
+pref("sidebar.revamp", true);
+pref("sidebar.visibility", "hide-sidebar");
+pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);
+// The style files of Kuytu in the profile.
+pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+// Open the context menu on button release, so a right-button gesture does not leave it open.
+pref("ui.context_menus.after_mouseup", true);
+// Alt+click saves a link with the browser. Firefox ignores such a click by default, so the
+// Alt key of the Prism add-on ("let the browser download this") had no effect.
+pref("browser.altClickSave", true);
+
+// Reject cookie banners where a site offers that choice; do nothing otherwise. The panel behind the
+// shield shows it and turns it off for one site.
+pref("cookiebanners.service.mode", 1);
+pref("cookiebanners.service.mode.privateBrowsing", 1);
+pref("cookiebanners.ui.desktop.enabled", true);
+pref("privacy.trackingprotection.enabled", true);
+pref("privacy.fingerprintingProtection", true);
+pref("privacy.globalprivacycontrol.enabled", true);
+pref("privacy.donottrackheader.enabled", true);
+pref("browser.search.suggest.enabled", false);
+pref("browser.urlbar.suggest.searches", false);
+// The strong fingerprinting protection would ask in a dialog whether to request English pages.
+pref("privacy.spoof_english", 1);
+pref("privacy.userContext.enabled", true);
+pref("privacy.userContext.ui.enabled", true);
+// A permission counts only in the container where it was given. The ones from before stay for tabs
+// without a container; inside a container the site asks again.
+pref("permissions.isolateBy.userContext", true);
+
 pref("kuytu.pasteGuard.enabled", true);
 pref("kuytu.addonGuard.enabled", true);
-pref("browser.tabs.notes.enabled", true);
 // Other programs can read window titles. A private window shows no page title.
 pref("privacy.exposeContentTitleInWindow.pbm", false);
 // The question whether a certificate was revoked would name the site to its issuer, without

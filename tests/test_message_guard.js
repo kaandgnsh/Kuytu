@@ -41,11 +41,11 @@ for (const type of ['kuytu_energy_dirty', 'kuytu_gesture_action', 'kuytu_downloa
 assert.equal(
   isTrustedMessageSender(
     { id: extensionId, url: 'https://attacker.example/', tab: { id: 7 } },
-    { type: 'kuytu_set_mode', mode: 'pentest' },
+    { type: 'kuytu_set_tools', enabled: true },
     extensionId, extensionRoot,
   ),
   false,
-  'content scripts cannot switch the browser into Pentest mode',
+  'content scripts cannot turn on the security tools',
 );
 
 assert.equal(

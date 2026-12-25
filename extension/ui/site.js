@@ -30,13 +30,14 @@ const SITE_TEXT = {
     problemLibraryOpenDetail:'{cve}. Bütün açıkları düzelten bir sürüm yok. Sürüm tek başına açığın burada kullanılabildiğini göstermez.',
     problemEnded:'{name} {version} artık desteklenmiyor',problemEndedDetail:'Yeni bulunan açıklar düzeltilmiyor.',
     problemCookie:'Oturum çerezi zayıf korunuyor: {name}',problemBanner:'Sunucu yazılımının sürümünü söylüyor',
-    pentestIntro:'Trafik yakalama, Repeater ve taramalar ayrı profilli Pentest kipinde çalışır.',pentestOpen:'Bu sayfayı Pentest kipinde aç',
+    pentestIntro:'Trafik yakalama, Repeater ve taramalar kapalı. Ayarlar > Özellikler bölümünden bu pencerede aç ya da ayrı profilli Pentest penceresini kullan.',pentestOpen:'Bu sayfayı Pentest kipinde aç',
     prepareTitle:'Bu siteyi test et',prepareHint:'{host} izinli hedeflere ve {date} tarihine kadar geçerli yetki kaydına eklenir, HTTPS sertifikası bu profile kurulur ve trafik yakalama başlar.',
     prepareAlso:'Yeni kayıt şu izinli hedefleri de kapsar: {hosts}. Yetkin olmayanı önce ayarlardan çıkar.',
     prepareBasis:'Yetkin nereden geliyor?',basis_own:'Site benim',basis_written:'Yazılı iznim var',basis_bounty:'Hata ödül programı',basis_practice:'Alıştırma veya CTF',
     prepareWho:'İzni veren kişi, kurum veya program',prepareConfirm:'Bu siteyi test etme yetkim var.',prepareButton:'Hazırla ve başla',
     prepareRunning:'Hazırlanıyor…',prepareNeedsWho:'İzni kimin verdiğini yaz.',prepareNeedsConfirm:'Önce yetkin olduğunu onayla.',prepareFailed:'Hazırlanamadı: {error}',
     prepareDone:'Hazır. Sayfa yenilendi; trafiği yakalanıyor.',
+    prepareDoneHere:'Hazır. Yakalama sertifikası yalnızca Pentest penceresine kurulur; bu pencerede HTTPS sayfaları uyarı verir.',
     readyTitle:'Bu site test edilebilir',readyRepeater:'Repeater’da aç',readyScan:'Tara',readyTraffic:'Trafiğini gör',
     decoderTitle:'Çözücü',decoderHint:'Metni yapıştır; Base64, hex, URL, JWT, HTML, Unicode, ikili ve sıkıştırılmış veriyi kendisi tanır. Metin bu bilgisayardan çıkmaz.',
     decoderInput:'Metin',decoderResults:'Çözülmüş hâli',decoderNothing:'Tanınan bir kodlama yok.',decoderKind:'Bu bir özet (hash) olabilir: {kind}. Özet geri çözülemez.',
@@ -66,13 +67,14 @@ const SITE_TEXT = {
     problemLibraryOpenDetail:'{cve}. No version fixes all of them. The version alone does not show that it can be used here.',
     problemEnded:'{name} {version} is no longer supported',problemEndedDetail:'New weaknesses are not fixed.',
     problemCookie:'Session cookie with weak protection: {name}',problemBanner:'The server names the version of its software',
-    pentestIntro:'Traffic capture, Repeater and scans work in the pentest mode with its own profile.',pentestOpen:'Open this page in pentest mode',
+    pentestIntro:'Traffic capture, Repeater and scans are off. Turn them on for this window in Settings > Features, or use the pentest window with its own profile.',pentestOpen:'Open this page in pentest mode',
     prepareTitle:'Test this site',prepareHint:'{host} is added to the allowed targets and to the permission record that is valid until {date}, the HTTPS certificate is installed in this profile and the capture starts.',
     prepareAlso:'The new record also covers these allowed targets: {hosts}. First remove in the settings what you may not test.',
     prepareBasis:'Where does your permission come from?',basis_own:'The site is mine',basis_written:'I have written permission',basis_bounty:'Bug bounty program',basis_practice:'Practice or CTF',
     prepareWho:'Person, company or program that gave it',prepareConfirm:'I am allowed to test this site.',prepareButton:'Prepare and start',
     prepareRunning:'Preparing…',prepareNeedsWho:'Write who gave the permission.',prepareNeedsConfirm:'Confirm first that you are allowed to.',prepareFailed:'It could not be prepared: {error}',
     prepareDone:'Ready. The page was reloaded and its traffic is captured.',
+    prepareDoneHere:'Ready. The capture certificate is installed only in the pentest window; in this window HTTPS pages show a warning.',
     readyTitle:'This site can be tested',readyRepeater:'Open in Repeater',readyScan:'Scan',readyTraffic:'Show its traffic',
     decoderTitle:'Decoder',decoderHint:'Paste a text; Base64, hex, URL, JWT, HTML, Unicode, binary and packed data are recognised. The text never leaves this computer.',
     decoderInput:'Text',decoderResults:'Decoded',decoderNothing:'No known encoding.',decoderKind:'This can be a hash: {kind}. A hash cannot be decoded.',
@@ -397,18 +399,21 @@ async function prepareSite(event) {
     });
     await daemon('proxy_start', { port: 18080 });
     let proxy = await daemon('proxy_status');
-    if (!proxy.ca_installed) {
+    const { mode, profile_dir: profileDir } = await daemon('ping');
+    // The daemon installs the certificate only into the pentest profile.
+    if (!proxy.ca_installed && mode === 'pentest') {
       for (let i = 0; i < 20 && !proxy.ca_cert_exists; i++) {
         await new Promise((resolve) => setTimeout(resolve, 500));
         proxy = await daemon('proxy_status');
       }
-      await daemon('install_pentest_ca', { profile_dir: (await daemon('ping')).profile_dir });
+      await daemon('install_pentest_ca', { profile_dir: profileDir });
     }
     $('prepare-confirm').checked = false;
-    say('prepareDone');
+    const done = mode === 'pentest' ? 'prepareDone' : 'prepareDoneHere';
+    say(done);
     await refreshStatus();
     updateSiteTest();
-    showMessage(t('prepareDone'));
+    showMessage(t(done));
     await browser.tabs.reload(tab.id);
   } catch (error) {
     say('prepareFailed', { error: daemonText(error.message || error) }, true);

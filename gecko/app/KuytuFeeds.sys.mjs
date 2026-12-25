@@ -8,7 +8,7 @@
 
 import { JSONFile } from "resource://gre/modules/JSONFile.sys.mjs";
 import { clearTimeout, setInterval, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
-import { CHANGED, cleanAddress } from "chrome://browser/content/kuytu-reading.sys.mjs";
+import { CHANGED, cleanAddress, KuytuReading } from "chrome://browser/content/kuytu-reading.sys.mjs";
 
 const MINUTES = "kuytu.feeds.minutes";
 const MAX_BYTES = 5e6;
@@ -370,10 +370,8 @@ export const KuytuFeeds = {
     });
     await file.load();
     this.file = file;
-    // In the strict and pentest profiles nothing goes out without a click.
-    if (Services.env.get("KUYTU_MODE") !== "normal") return;
     const refreshDue = () => {
-      if (!this.minutes || Services.io.offline) return;
+      if (!KuytuReading.isOn("feeds") || !this.minutes || Services.io.offline) return;
       const due = this.feeds.filter(({ checked }) => checked + this.minutes * 60000 <= Date.now());
       if (due.length) this.refreshAll(due).catch(console.error);
     };

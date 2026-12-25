@@ -53,7 +53,7 @@ CustomizableUI.createWidget({
 });
 
 /** Return access to the settings that an add-on keeps in its own storage. */
-export function addonStorage(id) {
+function addonStorage(id) {
   // The same way in as the storage inspector of the developer tools.
   const use = async action => {
     const extension = WebExtensionPolicy.getByID(id)?.extension;

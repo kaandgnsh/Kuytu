@@ -10,6 +10,7 @@
   const KEY = 'kuytu_workspace_options_v1';
   // The browser windows read this list. It is empty at every start.
   const UNLOCKED_KEY = 'kuytu_workspaces_unlocked';
+  const FEATURES_KEY = 'kuytu_features';
   const ITERATIONS = 600000;
   const MIN_PASSWORD = 4;
   const DEFAULT_ID = 'main';
@@ -25,13 +26,15 @@
 
   function create({ storage, now = Date.now, iterations = ITERATIONS }) {
     let options = {}; // id -> { cookieStoreId?, lock?: { salt, iterations, hash, idleMinutes } }
+    let locksOn = true; // A switch of about:kuytu.
     const unlocked = new Map(); // id -> time of the last use. Never stored, so a restart locks.
 
     const publish = () => storage.set({ [UNLOCKED_KEY]: [...unlocked.keys()] });
     // Again after a backup or the sync wrote the options.
     const load = async () => {
-      const { [KEY]: stored } = await storage.get(KEY);
+      const { [KEY]: stored, [FEATURES_KEY]: features } = await storage.get([KEY, FEATURES_KEY]);
       options = stored && typeof stored === 'object' ? stored : {};
+      locksOn = features?.locks !== false;
     };
     const ready = load().then(publish);
 
@@ -44,7 +47,7 @@
     }
 
     const lockOf = (id) => (Object.hasOwn(options, id) ? options[id].lock : undefined);
-    const isLocked = (id) => Boolean(lockOf(id)) && !unlocked.has(id);
+    const isLocked = (id) => locksOn && Boolean(lockOf(id)) && !unlocked.has(id);
 
     async function isPassword(id, password) {
       const { salt, iterations: count, hash } = lockOf(id);
@@ -102,6 +105,7 @@
     return {
       ready, load, publish, isLocked, setLock, removeLock, unlock, expire, setContainer,
       hasLock: (id) => Boolean(lockOf(id)),
+      areLocksOn: () => locksOn,
       idleMinutes: (id) => lockOf(id)?.idleMinutes,
       containerOf: (id) => (Object.hasOwn(options, id) ? options[id].cookieStoreId : undefined),
       usersOf: (cookieStoreId) => Object.keys(options).filter((id) => options[id].cookieStoreId === cookieStoreId),

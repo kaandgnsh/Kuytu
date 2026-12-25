@@ -88,7 +88,7 @@ const TXT = {
     saveEngagement:'Yetkilendirmeyi kaydet',
     engSaved:'Yetkilendirme kaydedildi. Repeater yalnızca bu tarih aralığında ve kayıtlı kapsamda çalışır.',
     engFailed:'Yetkilendirme kaydedilemedi: {error}',
-    engPentestOnly:'Yetkilendirme kaydetmek için Pentest moduna geç.',
+    engPentestOnly:'Yetkilendirme kaydetmek için güvenlik araçlarını aç (Ayarlar > Özellikler).',
     engExpired:'Kayıtlı yetkilendirme etkin değil: {reason}'
   },
   en: {
@@ -178,7 +178,7 @@ const TXT = {
     saveEngagement:'Save authorization',
     engSaved:'Authorization saved. Repeater is available only during this date range and within the recorded scope.',
     engFailed:'Could not save authorization: {error}',
-    engPentestOnly:'Switch to Pentest mode to save an authorization record.',
+    engPentestOnly:'Turn on the security tools to save an authorization record (Settings > Features).',
     engExpired:'Stored authorization is not active: {reason}'
   }
 };

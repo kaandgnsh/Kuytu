@@ -8,7 +8,14 @@
 
 import { ExtensionParent } from "resource://gre/modules/ExtensionParent.sys.mjs";
 import { KuytuFilterLists } from "chrome://browser/content/kuytu-filter-lists.sys.mjs";
-import { addonStorage } from "chrome://browser/content/kuytu-settings.sys.mjs";
+import { RoutingSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  KuytuApps: "chrome://browser/content/kuytu-apps.sys.mjs",
+  KuytuMemory: "chrome://browser/content/kuytu-memory.sys.mjs",
+  KuytuWorkspaceGuard: "chrome://browser/content/kuytu-workspace-guard.sys.mjs",
+});
 
 export const MODES = ["normal", "strict", "pentest"];
 
@@ -16,10 +23,12 @@ export const MODES = ["normal", "strict", "pentest"];
 export const GROUPS = [
   ["cookies", "Çerezler", "Cookies"],
   ["tracking", "İzlenme", "Tracking"],
+  ["guards", "Saldırılara karşı", "Against attacks"],
   ["sites", "Siteler ve bağlantı", "Sites and connection"],
   ["lists", "Engelleme listeleri (uBlock Origin)", "Block lists (uBlock Origin)"],
+  ["containers", "Konteynerler ve çalışma alanları", "Containers and workspaces"],
+  ["reading", "Okuma ve yapay zekâ", "Reading and AI"],
   ["tabs", "Sekmeler ve pencere", "Tabs and window"],
-  ["guards", "Kuytu korumaları", "Guards of Kuytu"],
   ["tools", "Güvenlik araçları", "Security tools"],
 ];
 
@@ -29,16 +38,21 @@ const onOff = (...prefs) => ({
 });
 const inAll = state => [state, state, state];
 
-/* One entry for each feature:
- *   id, group  its name in the code and its heading
- *   tr, en     [name, one sentence: what it does and what it can break]
+/* One entry for each feature. A new switch needs one line here and nothing else; its preference gets
+ * the value of the normal mode as its default:
+ *   { id: "x", group: "sites", modes: inAll("on"), tr: ["Ad", "Cümle."], en: ["Name", "Sentence."], states: onOff("kuytu.x.enabled") },
+ *
+ *   id, group  its name in the code and its heading. An id is never used again for something else
  *   modes      its state in the normal, the strict and the pentest mode
+ *   tr, en     [name, one sentence: what it does and what it can break]
  *   states     { state: { preference: value } }. "off" and "on" make a switch. A preference that only
  *              another state names goes back to its value from before.
  *   names      { state: [tr, en] } for other states than "off" and "on"; makes a list to choose from
  *   lists      instead of `states`: filter lists of uBlock Origin that are on or off together
  *   needs      id of a switch without which this one does nothing
  *   restart    true when a change works only after a restart
+ *   prepare    runs before the switch turns on; when it throws, the switch stays off
+ *   held       returns [tr, en], why nobody can change the switch now, or null
  *   sites      { pref, tr, en }: a preference with sites that the user types in as exceptions */
 export const FEATURES = [
   {
@@ -114,6 +128,43 @@ export const FEATURES = [
   },
 
   {
+    id: "list-phishing", group: "guards", modes: ["on", "on", "off"],
+    tr: ["Oltalama sitelerini engelle", "Parola çalan sahte sitelerin bilinen listesini uBlock Origin’e ekler. Her sahte siteyi bilmez."],
+    en: ["Block phishing sites", "Adds a known list of fake sites that steal passwords to uBlock Origin. It does not know every one."],
+    lists: ["curben-phishing"],
+  },
+  {
+    id: "lookalike", group: "guards", modes: inAll("on"),
+    tr: ["Benzer adlı siteler için uyar", "Adı tanınmış bir siteyi taklit eden sayfadan önce sorar. Adlar bu bilgisayarda karşılaştırılır; bazen dürüst bir site için de sorar."],
+    en: ["Warn about look-alike names", "Asks before a page whose name imitates a well-known site. The names are compared on this computer; now and then it asks about an honest site."],
+    states: onOff("kuytu.lookalike.enabled"),
+  },
+  {
+    id: "paste-guard", group: "guards", modes: inAll("on"),
+    tr: ["Kopyalanan komutları denetle", "Panoya zararlı bir komut koyan sayfayı durdurur ve sana sorar. Metin bu bilgisayarda denetlenir."],
+    en: ["Check copied commands", "Stops a page that puts a harmful command on the clipboard and asks you. The text is checked on this computer."],
+    states: onOff("kuytu.pasteGuard.enabled"),
+  },
+  {
+    id: "addon-guard", group: "guards", modes: inAll("on"),
+    tr: ["Eklenti güncellemelerini izle", "Sahibi değişen ya da güçlü bir yetki isteyen eklentinin güncellemesini bekletir."],
+    en: ["Watch add-on updates", "Holds the update of an add-on whose owner changed or that asks for a powerful permission."],
+    states: onOff("kuytu.addonGuard.enabled"),
+  },
+  {
+    id: "leak-check", group: "guards", modes: inAll("off"),
+    tr: ["Kayıtlı parolalar sızdı mı diye bak", "Haftada bir her parolanın özetinin ilk beş karakteri Have I Been Pwned hizmetine gider. Parolanın kendisi bu bilgisayardan çıkmaz."],
+    en: ["Check whether saved passwords leaked", "Once a week the first five characters of the hash of each password go to Have I Been Pwned. The password itself never leaves this computer."],
+    states: onOff("kuytu.leakCheck.auto"),
+  },
+  {
+    id: "panic-key", group: "guards", modes: inAll("off"),
+    tr: ["Acil kapatma tuşu", "Ctrl+Alt+Shift+Q bütün pencereleri kapatır; geçmişi, çerezleri ve oturumları siler. Sormaz ve silinenler geri gelmez."],
+    en: ["Panic key", "Ctrl+Alt+Shift+Q closes all windows and deletes history, cookies and sign-ins. It does not ask, and nothing comes back."],
+    states: onOff("kuytu.panic.enabled"),
+  },
+
+  {
     id: "https-only", group: "sites", modes: ["off", "all", "off"],
     tr: ["Yalnızca HTTPS", "Şifresiz açılacak sayfadan önce sana sorar. Eski siteler ve modem sayfaları için bir kez onay gerekir."],
     en: ["HTTPS only", "Asks before a page opens without encryption. Old sites and router pages need your consent once."],
@@ -142,11 +193,19 @@ export const FEATURES = [
     en: ["Search suggestions while typing", "Every letter that you type in the address bar goes to the search engine before you press Enter."],
     states: onOff("browser.search.suggest.enabled", "browser.urlbar.suggest.searches"),
   },
+
   {
-    id: "container-permissions", group: "sites", modes: inAll("on"),
-    tr: ["Site izinlerini konteynere göre ayır", "Kamera ya da konum izni yalnızca verdiğin konteynerde geçerlidir; site ötekinde yeniden sorar."],
-    en: ["Separate site permissions per container", "A permission for the camera or the location counts only in the container where you gave it."],
-    states: onOff("permissions.isolateBy.userContext"),
+    id: "tor-bridges", group: "sites", modes: inAll("on"),
+    tr: ["Tor köprülerini kullan", "Bağlantı sayfasında seçtiğin köprüyle Tor'a girilir. Kapalıyken Tor'a doğrudan bağlanılır ve ağın bunu görebilir."],
+    en: ["Use Tor bridges", "Tor is reached through the bridge that you chose on the connection page. When off, Tor is reached directly, and your network can see that."],
+    states: onOff("kuytu.tor.bridges"),
+  },
+  {
+    id: "site-apps", group: "sites", modes: inAll("on"),
+    tr: ["Siteleri uygulama olarak kur", "Adres çubuğunda ve menülerde kurma seçeneğini gösterir. Kapatınca kurulu uygulamalar çalışmayı sürdürür."],
+    en: ["Install sites as apps", "Shows the choice in the address bar and the menus. When off, installed apps keep working."],
+    states: onOff("kuytu.apps.enabled"),
+    held: () => (lazy.KuytuApps.obstacle ? ["Burada kullanılamıyor; nedeni Uygulamalar bölümünde.", "Not available here; the section Apps says why."] : null),
   },
 
   {
@@ -154,12 +213,6 @@ export const FEATURES = [
     tr: ["Daha çok reklam ve izleyici engelle", "AdGuard'ın ek reklam listesi; adreslerdeki izleme kodlarını da siler. Nadiren bir bağlantı bozulur."],
     en: ["Block more ads and trackers", "The additional ad list of AdGuard; it also removes tracking codes from addresses. Now and then a link breaks."],
     lists: ["adguard-generic", "adguard-spyware-url"],
-  },
-  {
-    id: "list-phishing", group: "lists", modes: ["off", "on", "off"],
-    tr: ["Oltalama sitelerini engelle", "Parola çalan sahte sitelerin listesi. Her sahte siteyi bilmez."],
-    en: ["Block phishing sites", "A list of fake sites that steal passwords. It does not know every one."],
-    lists: ["curben-phishing"],
   },
   {
     id: "list-lan", group: "lists", modes: ["off", "on", "off"],
@@ -178,6 +231,53 @@ export const FEATURES = [
     tr: ["Bülten, sohbet ve bildirim kutularını gizle", "Sayfanın üstüne açılan kutular kalkar. Müşteri desteği sohbeti de gizlenebilir."],
     en: ["Hide newsletter, chat and notification boxes", "Removes the boxes that open over a page. The chat of a customer service can disappear too."],
     lists: ["easylist-annoyances", "easylist-chat", "easylist-newsletters", "easylist-notifications", "ublock-annoyances"],
+  },
+
+  {
+    id: "site-containers", group: "containers", modes: inAll("on"),
+    tr: ["Siteleri kendi konteynerinde aç", "Konteyner seçtiğin siteler her yerde o konteynerde açılır. Kapalıyken kuralların durur ama uygulanmaz."],
+    en: ["Open sites in their own container", "Sites for which you chose a container always open in it. When off, your rules stay but do nothing."],
+    states: onOff("kuytu.containers.siteRules"),
+  },
+  {
+    id: "container-permissions", group: "containers", modes: inAll("on"),
+    tr: ["Site izinlerini konteynere göre ayır", "Kamera ya da konum izni yalnızca verdiğin konteynerde geçerlidir; site ötekinde yeniden sorar."],
+    en: ["Separate site permissions per container", "A permission for the camera or the location counts only in the container where you gave it."],
+    states: onOff("permissions.isolateBy.userContext"),
+  },
+  {
+    id: "workspace-locks", group: "containers", modes: inAll("on"),
+    tr: ["Çalışma alanı kilitleri", "Parola koyduğun alanların sekmelerini gizler. Kapalıyken herkes görebilir."],
+    en: ["Workspace locks", "Hides the tabs of workspaces that have a password. When off, everybody can see them."],
+    states: onOff("kuytu.workspaces.locks"),
+    held: () => (lazy.KuytuWorkspaceGuard.isAnyLocked() ? ["Önce kilitli çalışma alanlarını parolasıyla aç.", "First open the locked workspaces with their password."] : null),
+  },
+
+  {
+    id: "read-later", group: "reading", modes: inAll("on"),
+    tr: ["Sonra oku", "Menüdeki seçenek ya da Ctrl+Shift+L sayfayı bağlantısız okunacak şekilde saklar. Kapatınca kayıtlı yazılar silinmez."],
+    en: ["Read later", "The menu item or Ctrl+Shift+L keeps a page so that you can read it offline. Saved articles stay when this is off."],
+    states: onOff("kuytu.readLater.enabled"),
+  },
+  {
+    id: "feeds", group: "reading", modes: ["on", "off", "off"],
+    tr: ["Akışlar", "Takip ettiğin sitelere düzenli olarak yenilik sorar. Hiçbir akışı takip etmiyorsan kimseye bağlanmaz."],
+    en: ["Feeds", "Regularly asks the sites that you follow for news. It contacts nobody while you follow no feed."],
+    states: onOff("kuytu.feeds.enabled"),
+  },
+  {
+    id: "memory", group: "reading", modes: inAll("off"),
+    tr: ["Okuduklarımı hatırla", "En az 30 saniye okuduğun sayfaların metnini şifreli olarak yalnız bu bilgisayarda saklar. Kapatınca saklananlar silinmez."],
+    en: ["Remember what I read", "Keeps the text of pages that you read for at least 30 seconds, encrypted, only on this computer. What it kept stays when this is off."],
+    states: onOff("kuytu.memory.enabled"),
+    prepare: () => lazy.KuytuMemory.enable(true),
+    held: () => (lazy.KuytuMemory.settings.usable ? null : ["Geçici profil hiçbir şey hatırlamaz.", "A temporary profile remembers nothing."]),
+  },
+  {
+    id: "ask-selection", group: "reading", modes: inAll("on"),
+    tr: ["Seçili metni yapay zekâya sor", "Metin seçince ve sağ tık menüsünde çıkar. Metin ancak sen tıklayınca, panelde seçtiğin hizmete gider."],
+    en: ["Ask the AI about selected text", "Appears when you select text and in the page menu. The text goes to the service that you chose in the panel, and only when you click."],
+    states: onOff("browser.ml.chat.shortcuts", "browser.ml.chat.menu"),
   },
 
   {
@@ -218,19 +318,6 @@ export const FEATURES = [
   },
 
   {
-    id: "paste-guard", group: "guards", modes: inAll("on"),
-    tr: ["Kopyalanan komutları denetle", "Panoya zararlı bir komut koyan sayfayı durdurur ve sana sorar. Metin bu bilgisayarda denetlenir."],
-    en: ["Check copied commands", "Stops a page that puts a harmful command on the clipboard and asks you. The text is checked on this computer."],
-    states: onOff("kuytu.pasteGuard.enabled"),
-  },
-  {
-    id: "addon-guard", group: "guards", modes: inAll("on"),
-    tr: ["Eklenti güncellemelerini izle", "Sahibi değişen ya da güçlü bir yetki isteyen eklentinin güncellemesini bekletir."],
-    en: ["Watch add-on updates", "Holds the update of an add-on whose owner changed or that asks for a powerful permission."],
-    states: onOff("kuytu.addonGuard.enabled"),
-  },
-
-  {
     id: "security-tools", group: "tools", modes: ["off", "off", "on"],
     tr: ["Trafik, Repeater ve tarama", "Güvenlik paneline test sekmelerini ekler. Hedef kuralın açıkken bu profilde yalnızca izinli hedefler açılır, diğer siteler engellenir."],
     en: ["Traffic, Repeater and scans", "Adds the test tabs to the security panel. While your target rule is on, only allowed targets open in this profile and all other sites are blocked."],
@@ -251,12 +338,21 @@ export const FEATURES = [
 ];
 
 const PANEL = "kuytu@kuytu.local";
+// The add-on reads its copy of these preferences from the first key and asks for a change with the second.
 const PANEL_KEY = "kuytu_features";
-const TOOLS_PREF = "kuytu.tools.enabled";
-const CAPTURE_PREF = "kuytu.tools.capture";
-// Set when the profile has its preset, so that no later start or update applies one again.
-const DONE_PREF = "kuytu.features.version";
+const REQUEST_KEY = "kuytu_features_wanted";
+const PANEL_PREFS = {
+  tools: "kuytu.tools.enabled", capture: "kuytu.tools.capture", siteRules: "kuytu.containers.siteRules",
+  locks: "kuytu.workspaces.locks", bridges: "kuytu.tor.bridges",
+};
+// The features that this profile has met. A new one starts with its state in the mode of the profile.
+const KNOWN_PREF = "kuytu.features.known";
 const BEFORE_PREF = "kuytu.features.before";
+// Up to Kuytu 0.6 the profile held these values already (scripts/kuytu_profile_move.py).
+const OF_060 = ["cookie-banners", "third-party-cookies", "tracking-protection", "fingerprinting", "resist-fingerprinting", "english",
+  "do-not-track", "window-title", "https-only", "location", "webrtc", "search-suggestions", "container-permissions", "list-trackers",
+  "list-lan", "list-social", "list-annoyances", "restore-session", "background-tabs", "next-tab", "recent-tabs", "close-warning",
+  "tab-notes", "paste-guard", "addon-guard", "security-tools", "capture", "capture-local"];
 
 const { prefs } = Services;
 
@@ -282,12 +378,15 @@ const namesOf = feature => [...new Set(Object.values(feature.states ?? {}).flatM
 /** Put a feature into a state. A value that the user chose elsewhere, such as the list of languages,
  * is kept and comes back with a state that does not name its preference. */
 function writeState(feature, state) {
+  if (fits(feature.states[state])) return;
   const all = Object.values(feature.states);
   const before = JSON.parse(prefs.getStringPref(BEFORE_PREF, "{}"));
-  for (const name of namesOf(feature)) {
+  // Read first: the engine changes the languages itself together with privacy.spoof_english.
+  const now = Object.fromEntries(namesOf(feature).map(name => [name, readPref(name)]));
+  for (const [name, value] of Object.entries(now)) {
     if (name in feature.states[state]) {
-      const known = all.every(values => name in values) || all.some(values => values[name] === readPref(name));
-      if (!known && prefs.prefHasUserValue(name)) before[name] = readPref(name);
+      const known = all.every(values => name in values) || all.some(values => values[name] === value);
+      if (!known && prefs.prefHasUserValue(name)) before[name] = value;
       writePref(name, feature.states[state][name]);
     } else {
       writePref(name, before[name]);
@@ -295,6 +394,19 @@ function writeState(feature, state) {
     }
   }
   writePref(BEFORE_PREF, Object.keys(before).length ? JSON.stringify(before) : undefined);
+}
+
+/** A preference that no other file sets gets the value of the normal mode as its default. */
+function setDefaults() {
+  const defaults = prefs.getDefaultBranch("");
+  for (const { states, modes } of FEATURES) {
+    for (const [name, value] of Object.entries(states?.[modes[0]] ?? {})) {
+      if (defaults.getPrefType(name) !== prefs.PREF_INVALID) continue;
+      if (typeof value === "boolean") defaults.setBoolPref(name, value);
+      else if (typeof value === "number") defaults.setIntPref(name, value);
+      else defaults.setStringPref(name, value);
+    }
+  }
 }
 
 const whenRunning = id => new Promise(resolve => {
@@ -308,44 +420,46 @@ const whenRunning = id => new Promise(resolve => {
   else manager.on("ready", ready);
 });
 
-/** The panel cannot read preferences, so it gets a copy. Its own switch changes that copy. */
+/** The add-on cannot read preferences, so it gets a copy. */
 async function linkPanel(oldProfile) {
   await whenRunning(PANEL);
-  const storage = addonStorage(PANEL);
   if (oldProfile) {
-    const { kuytu_routing_state_v1: { mode, pentestProxy } } = await storage.get({ kuytu_routing_state_v1: {} });
-    if (mode === "pentest" || Services.env.get("KUYTU_MODE") === "pentest") prefs.setBoolPref(TOOLS_PREF, true);
-    if (pentestProxy?.enabled === false) prefs.setBoolPref(CAPTURE_PREF, false);
-    prefs.setIntPref(DONE_PREF, 1);
+    const { kuytu_routing_state_v1: { mode, pentestProxy } } = await RoutingSettings.get({ kuytu_routing_state_v1: {} });
+    if (mode === "pentest") prefs.setBoolPref(PANEL_PREFS.tools, true);
+    if (pentestProxy?.enabled === false) prefs.setBoolPref(PANEL_PREFS.capture, false);
   }
-  const own = () => ({ tools: prefs.getBoolPref(TOOLS_PREF), capture: prefs.getBoolPref(CAPTURE_PREF) });
-  const push = () => storage.set({ [PANEL_KEY]: own() }).catch(console.error);
+  const push = () => RoutingSettings.set({
+    [PANEL_KEY]: Object.fromEntries(Object.entries(PANEL_PREFS).map(([key, name]) => [key, prefs.getBoolPref(name)])),
+  }).catch(console.error);
   await push();
-  prefs.addObserver(TOOLS_PREF, push);
-  prefs.addObserver(CAPTURE_PREF, push);
-  storage.watch(async changes => {
-    if (!(PANEL_KEY in changes)) return;
-    const { tools } = (await storage.get({ [PANEL_KEY]: own() }))[PANEL_KEY];
-    if (typeof tools === "boolean") prefs.setBoolPref(TOOLS_PREF, tools);
+  for (const name of Object.values(PANEL_PREFS)) prefs.addObserver(name, push);
+  RoutingSettings.watch(async changes => {
+    if (!(REQUEST_KEY in changes)) return;
+    const { [REQUEST_KEY]: wanted } = await RoutingSettings.get({ [REQUEST_KEY]: null });
+    if (!wanted) return;
+    for (const [key, name] of Object.entries(PANEL_PREFS)) if (typeof wanted[key] === "boolean") prefs.setBoolPref(name, wanted[key]);
+    await RoutingSettings.set({ [REQUEST_KEY]: null });
   });
 }
 
 export const KuytuFeatures = {
-  /** Before the first page loads: a new profile gets the preset of its mode, once. */
+  /** Runs once, before the first page loads. Features that this profile has not met get their state
+   *  in its mode: all of them in a new profile, and later the ones that an update brings. */
   start() {
     if (this.started) return;
     this.started = true;
+    setDefaults();
     const mode = Services.env.get("KUYTU_MODE");
-    const waiting = !prefs.getIntPref(DONE_PREF, 0);
+    const isFirst = !prefs.prefHasUserValue(KNOWN_PREF);
     // The first window of every profile sets this one.
-    const oldProfile = waiting && prefs.prefHasUserValue("kuytu.ui.layoutVersion");
-    if (oldProfile) {
-      // The values of before stay (scripts/kuytu_profile_move.py). This one is new.
-      if (mode !== "pentest") this.set({ "cookie-notices": "on" }).catch(console.error);
-    } else if (waiting) {
-      this.set(this.preset(MODES.includes(mode) ? mode : "normal")).catch(console.error);
-      prefs.setIntPref(DONE_PREF, 1);
-    }
+    const oldProfile = isFirst && prefs.prefHasUserValue("kuytu.ui.layoutVersion");
+    const known = isFirst ? (oldProfile ? OF_060 : []) : JSON.parse(prefs.getStringPref(KNOWN_PREF));
+    const preset = this.preset(MODES.includes(mode) ? mode : "normal");
+    // What the user chose in about:config or in the settings of Firefox stays.
+    const fresh = FEATURES.filter(feature => !known.includes(feature.id) && !namesOf(feature).some(name => prefs.prefHasUserValue(name)));
+    if (oldProfile && mode === "pentest") prefs.setBoolPref(PANEL_PREFS.tools, true);
+    this.set(Object.fromEntries(fresh.map(({ id }) => [id, preset[id]]))).catch(console.error);
+    prefs.setStringPref(KNOWN_PREF, JSON.stringify(FEATURES.map(({ id }) => id)));
     KuytuFilterLists.start();
     linkPanel(oldProfile).catch(console.error);
   },
@@ -363,13 +477,17 @@ export const KuytuFeatures = {
     }));
   },
 
-  /** Whether the user can change the feature: a policy can lock it, and the lists need uBlock Origin. */
-  canChange: feature => (feature.lists ? KuytuFilterLists.running : !namesOf(feature).some(name => prefs.prefIsLocked(name))),
+  /** Why the user cannot change a feature now, as [tr, en], or null. */
+  obstacle(feature) {
+    if (feature.lists && !KuytuFilterLists.running) return ["uBlock Origin kapalı ya da henüz inmedi.", "uBlock Origin is off or not downloaded yet."];
+    if (namesOf(feature).some(name => prefs.prefIsLocked(name))) return ["Bir kural bunu kilitliyor.", "A policy locks this."];
+    return feature.held?.() ?? null;
+  },
 
   /** What the preset of `mode` would change: [{ feature, from, to }]. */
   changes(states, mode) {
     const preset = this.preset(mode);
-    return FEATURES.filter(feature => this.canChange(feature) && states[feature.id] !== preset[feature.id])
+    return FEATURES.filter(feature => !this.obstacle(feature) && states[feature.id] !== preset[feature.id])
       .map(feature => ({ feature, from: states[feature.id], to: preset[feature.id] }));
   },
 
@@ -385,7 +503,11 @@ export const KuytuFeatures = {
       const state = states[feature.id];
       if (!state) continue;
       if (feature.lists) for (const list of feature.lists) lists[list] = state === "on";
-      else writeState(feature, state);
+      else {
+        // Without a pause: at the start this runs before the first page loads.
+        if (state === "on" && feature.prepare) await feature.prepare();
+        writeState(feature, state);
+      }
     }
     if (Object.keys(lists).length) await KuytuFilterLists.select(lists);
   },

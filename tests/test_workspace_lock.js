@@ -8,7 +8,7 @@ const { fakeBrowser } = require('./helpers/workspace_browser.js');
 const MINUTE = 60000;
 const saved = {};
 const storage = {
-  get: async (key) => ({ [key]: structuredClone(saved[key]) }),
+  get: async (keys) => Object.fromEntries([keys].flat().map((key) => [key, structuredClone(saved[key])])),
   set: async (value) => { Object.assign(saved, structuredClone(value)); },
 };
 
@@ -109,6 +109,14 @@ const storage = {
   await workspaces.hideLocked();
   assert.deepEqual(saved[UNLOCKED_KEY], []);
   assert.deepEqual([(await entry('ws1')).locked, browser.active(), (await workspaces.list(1)).activeId], [true, home, 'main']);
+
+  // The switch for all locks: the password stays for the time when it is on again.
+  saved.kuytu_features = { locks: false };
+  await options.load();
+  assert.deepEqual([(await entry('ws1')).locked, (await entry('ws1')).hasLock, options.areLocksOn()], [false, true, false]);
+  saved.kuytu_features = { locks: true };
+  await options.load();
+  assert.equal((await entry('ws1')).locked, true);
 
   // Without the lock it is a workspace like the others.
   assert.equal((await options.removeLock('ws1', 'parola')).ok, true);

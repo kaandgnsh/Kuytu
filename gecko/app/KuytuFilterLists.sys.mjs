@@ -6,7 +6,7 @@
  * settings are no way to do this: they replace the whole choice of the user at every start. */
 
 import { ExtensionParent } from "resource://gre/modules/ExtensionParent.sys.mjs";
-import { addonStorage } from "chrome://browser/content/kuytu-settings.sys.mjs";
+import { FilterSettings } from "chrome://browser/content/kuytu-settings.sys.mjs";
 
 const BLOCKER = "uBlock0@raymondhill.net";
 const MESSAGE = "Kuytu:FilterLists";
@@ -14,7 +14,6 @@ const MESSAGE = "Kuytu:FilterLists";
 // window, and the browser can close at any moment.
 const WAITING_PREF = "kuytu.filterLists.waiting";
 
-const storage = addonStorage(BLOCKER);
 const blocker = () => WebExtensionPolicy.getByID(BLOCKER)?.extension;
 const waiting = () => JSON.parse(Services.prefs.getStringPref(WAITING_PREF, "{}"));
 
@@ -33,8 +32,10 @@ async function send(extension, lists) {
 }
 
 let queue = Promise.resolve();
+let running = 0;
 /** One change after the other; each one loads all filters again. */
 function flush() {
+  running++;
   const run = queue.then(async () => {
     const lists = waiting();
     if (!blocker() || !Object.keys(lists).length) return;
@@ -43,7 +44,7 @@ function flush() {
     const rest = Object.entries(waiting()).filter(([list, on]) => lists[list] !== on);
     if (rest.length) Services.prefs.setStringPref(WAITING_PREF, JSON.stringify(Object.fromEntries(rest)));
     else Services.prefs.clearUserPref(WAITING_PREF);
-  });
+  }).finally(() => { running--; });
   queue = run.catch(() => {});
   return run;
 }
@@ -63,9 +64,10 @@ export const KuytuFilterLists = {
   /** The names of the lists that are on, or null without a running uBlock Origin. */
   async selected() {
     if (!blocker()) return null;
-    const { selectedFilterLists } = await storage.get({ selectedFilterLists: [] });
+    const { selectedFilterLists } = await FilterSettings.get({ selectedFilterLists: [] });
     const lists = new Set(selectedFilterLists);
-    for (const [list, on] of Object.entries(waiting())) {
+    // Show a choice at once, but not one that failed.
+    if (running) for (const [list, on] of Object.entries(waiting())) {
       if (on) lists.add(list);
       else lists.delete(list);
     }
@@ -80,7 +82,7 @@ export const KuytuFilterLists = {
 
   watch(listener) {
     Services.prefs.addObserver(WAITING_PREF, listener);
-    const stop = storage.watch(changes => { if ("selectedFilterLists" in changes) listener(); });
+    const stop = FilterSettings.watch(changes => { if ("selectedFilterLists" in changes) listener(); });
     const manager = ExtensionParent.apiManager;
     const onAddon = (_event, extension) => { if (extension.id === BLOCKER) listener(); };
     for (const event of ["ready", "shutdown"]) manager.on(event, onAddon);

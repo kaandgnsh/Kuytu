@@ -97,9 +97,9 @@ console.error = () => {};
   assert.equal(memory.enabled, false);
   system.loggedIn = true;
 
-  // The strict, pentest and temporary profiles never remember, whatever the setting says.
+  // A temporary or unknown profile never remembers, whatever the setting says.
   prefs["kuytu.memory.enabled"] = true;
-  for (const change of [{ KUYTU_MODE: "strict" }, { KUYTU_MODE: "pentest" }, { KUYTU_MODE: "" }, { KUYTU_PROFILE: "/run/user/1000/kuytu-private.Ab12" }]) {
+  for (const change of [{ KUYTU_PROFILE: "" }, { KUYTU_PROFILE: "/run/user/1000/kuytu-private.Ab12" }]) {
     const before = { ...env };
     Object.assign(env, change);
     assert.equal(await remember(article), "mode", JSON.stringify(change));
@@ -107,6 +107,13 @@ console.error = () => {};
     Object.assign(env, before);
   }
   prefs["kuytu.memory.enabled"] = false;
+  // A mode is only a preset: off until the user turns it on, and then on like everywhere.
+  for (const mode of ["strict", "pentest"]) {
+    env.KUYTU_MODE = mode;
+    assert.equal(await remember(article), "off", mode);
+    assert.equal(memory.settings.usable, true, mode);
+  }
+  env.KUYTU_MODE = "normal";
   await memory.enable(true);
 
   // What is never stored.

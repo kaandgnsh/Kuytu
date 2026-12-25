@@ -35,8 +35,10 @@ async function change(choice) {
     await KuytuFeatures.set(choice);
   } catch (error) {
     console.error(error);
-    byId("features-status").textContent = text("uBlock Origin listeleri değiştiremedi. Kuytu bir sonraki açılışta yeniden dener.",
-      "uBlock Origin could not change the lists. Kuytu tries again at the next start.");
+    byId("features-status").textContent = error.code === "no-keyring"
+      ? text("Hafıza kapalı kaldı: Sistemin anahtarlığı (KWallet ya da GNOME Anahtarlık) açılamadı.", "The memory stays off: the keyring of the system (KWallet or GNOME Keyring) did not open.")
+      : error.code ? text("Bu özellik açılamadı.", "This feature did not turn on.")
+      : text("uBlock Origin listeleri değiştiremedi. Kuytu bir sonraki açılışta yeniden dener.", "uBlock Origin could not change the lists. Kuytu tries again at the next start.");
   }
   await showFeatures();
 }
@@ -91,13 +93,12 @@ async function showFeatures() {
   for (const feature of FEATURES) {
     const { control, note, sites } = controls.get(feature.id);
     const state = states[feature.id];
-    const possible = KuytuFeatures.canChange(feature);
+    const obstacle = KuytuFeatures.obstacle(feature);
     const base = !feature.needs || states[feature.needs] === "on";
-    control.disabled = !possible || !base;
+    control.disabled = Boolean(obstacle) || !base;
     if (feature.names) control.value = state ?? "";
     else control.checked = state === "on" && base;
-    note.textContent = !possible && feature.lists ? text("uBlock Origin kapalı ya da henüz inmedi.", "uBlock Origin is off or not downloaded yet.")
-      : !possible ? text("Bir kural bunu kilitliyor.", "A policy locks this.")
+    note.textContent = obstacle ? text(...obstacle)
       : !base ? text(`Önce “${words(FEATURES.find(({ id }) => id === feature.needs))[0]}” açılmalı.`, `Needs “${words(FEATURES.find(({ id }) => id === feature.needs))[0]}”.`)
       : state === null ? text("Elle ayarlı: parçalarının yalnızca bir kısmı açık.", "Set by hand: only some of its parts are on.") : "";
     if (sites) sites.hidden = state !== "on";

@@ -29,8 +29,6 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-lookalike.html"): ROOT / "gecko" / "app" / "kuytu-lookalike.html",
     pathlib.Path("browser/base/content/kuytu-lookalike.css"): ROOT / "gecko" / "app" / "kuytu-lookalike.css",
     pathlib.Path("browser/base/content/kuytu-lookalike.js"): ROOT / "gecko" / "app" / "kuytu-lookalike.js",
-    pathlib.Path("browser/base/content/kuytu-phishing-list.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPhishingList.sys.mjs",
-    pathlib.Path("browser/base/content/kuytu-phishing-list-child.js"): ROOT / "gecko" / "app" / "kuytu-phishing-list-child.js",
     pathlib.Path("browser/base/content/kuytu-leak-check.sys.mjs"): ROOT / "gecko" / "app" / "KuytuLeakCheck.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-panic.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPanic.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-addon-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAddonGuard.sys.mjs",

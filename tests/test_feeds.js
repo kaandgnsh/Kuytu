@@ -4,7 +4,6 @@ const { loadModule } = require("./helpers/load_module.js");
 
 process.exitCode = 1;
 const prefs = {};
-const env = { KUYTU_MODE: "normal" };
 let addonActive = true;
 const timers = [];
 class JSONFile {
@@ -17,7 +16,7 @@ Object.assign(globalThis, {
   PathUtils: { join: (...parts) => parts.join("/"), profileDir: "/p" },
   WebExtensionPolicy: { getByID: () => ({ active: addonActive }) },
   Services: {
-    env: { get: name => env[name] }, io: { offline: false }, obs: { notifyObservers() {} },
+    io: { offline: false }, obs: { notifyObservers() {} },
     prefs: { getIntPref: (name, value) => prefs[name] ?? value, getBoolPref: (name, value) => prefs[name] ?? value, setIntPref: (name, value) => { prefs[name] = value; } },
   },
 });
@@ -30,7 +29,7 @@ const cleanAddress = address => {
 const fakes = {
   "JSONFile.sys.mjs": { JSONFile },
   "Timer.sys.mjs": { clearTimeout, setTimeout: (run, time) => (time === 60000 ? timers.push(run) : setTimeout(run, time)), setInterval: run => timers.push(run) },
-  "kuytu-reading.sys.mjs": { CHANGED: "changed", cleanAddress },
+  "kuytu-reading.sys.mjs": { CHANGED: "changed", cleanAddress, KuytuReading: { isOn: view => prefs[`kuytu.${view}.enabled`] ?? true } },
 };
 
 (async () => {
@@ -156,11 +155,11 @@ const fakes = {
   feeds.minutes = 0;
   assert.equal(await count(), 0, "only when the user clicks");
   feeds.minutes = 60;
+  feeds.feeds[0].checked -= 3600001;
+  prefs["kuytu.feeds.enabled"] = false;
+  assert.equal(await count(), 0, "switched off, as in the strict profile, it never asks by itself");
+  prefs["kuytu.feeds.enabled"] = true;
   assert.equal(await count(), 1);
-  timers.length = 0;
-  env.KUYTU_MODE = "strict";
-  await feeds.start();
-  assert.equal(timers.length, 0, "the strict profile never asks by itself");
 
   // A page can name anything as its feed.
   const browser = { innerWindowID: 4 };

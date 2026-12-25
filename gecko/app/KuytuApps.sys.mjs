@@ -9,6 +9,8 @@
  * gecko-prepare-migration.py registers start, initAppWindow and initWindow. */
 
 const PREF = "browser.taskbarTabs.enabled";
+// Hides only the offer to install; the menu entries of installed apps keep working.
+const OFFER_PREF = "kuytu.apps.enabled";
 const KUYTU_ADDON = "kuytu@kuytu.local";
 const STYLES = "chrome://browser/content/kuytu-apps.css";
 const MAX_NAME = 60;
@@ -84,7 +86,6 @@ const launcherPath = () => Services.env.get("KUYTU_LAUNCHER");
 
 /** Why this Kuytu cannot install apps, or null. The settings page explains it. */
 function findObstacle() {
-  if (Services.env.get("KUYTU_MODE") !== "normal") return "mode";
   if (/\/kuytu-private\.[^/]+$/.test(Services.env.get("KUYTU_PROFILE"))) return "temporary";
   if (Services.env.get("FLATPAK_ID")) return "flatpak";
   // Without the start script the profile would open without its settings.
@@ -111,7 +112,7 @@ async function writeEntry(app) {
     comment: asciiHostPort,
     launcher: launcherPath(),
     // The address is only used when the list of the profile no longer knows the app.
-    args: ["--mode", "normal", "-taskbar-tab", app.id, "-new-window", `https://${asciiHostPort}/`, "-container", String(app.userContextId)],
+    args: ["--mode", Services.env.get("KUYTU_MODE") || "normal", "-taskbar-tab", app.id, "-new-window", `https://${asciiHostPort}/`, "-container", String(app.userContextId)],
     icon: iconPath(app),
   }));
 }
@@ -398,7 +399,8 @@ export const KuytuApps = {
     const button = document.getElementById("taskbar-tabs-button");
     button.removeAttribute("data-l10n-id");
     const describe = async () => {
-      const { app, available } = await this.look(window);
+      const { app, available: possible } = await this.look(window);
+      const available = possible && Services.prefs.getBoolPref(OFFER_PREF, true);
       const label = app
         ? text(`“${app.name}” uygulamasında aç`, `Open in the app “${app.name}”`)
         : text("Bu siteyi uygulama olarak kur", "Install this site as an app");
@@ -411,6 +413,9 @@ export const KuytuApps = {
     gBrowser.addProgressListener({
       onLocationChange: ({ isTopLevel }) => { if (isTopLevel) describe().catch(console.error); },
     });
+    const update = () => describe().catch(console.error);
+    Services.prefs.addObserver(OFFER_PREF, update);
+    window.addEventListener("unload", () => Services.prefs.removeObserver(OFFER_PREF, update), { once: true });
     this.addItems(window, describe, () => this.choose(window).catch(console.error));
   },
 

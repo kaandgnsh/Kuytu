@@ -18,7 +18,7 @@ assert.equal(match('http://10.0.0.5:81/', names), '10.0.0.5');
 assert.equal(match('http://1.10.0.0.5.example/', names), null);
 assert.equal(match('https://toString/', names), null);
 
-function setup({ rules = {}, state = defaultRoutingState(), disposable = [] } = {}) {
+function setup({ rules = {}, state = defaultRoutingState(), disposable = [], isOn } = {}) {
   const saved = { kuytu_site_rules_v1: rules };
   const containers = new Set(['c1', 'c2', 'tor']);
   const events = {};
@@ -58,7 +58,7 @@ function setup({ rules = {}, state = defaultRoutingState(), disposable = [] } = 
     browser, routingReady: Promise.resolve(), now: () => time,
     sameRoute: (details, target) => keepsRoute(details, target, state),
     isDisposable: (id) => disposable.includes(id),
-    notify: async (tr) => { messages.push(tr); },
+    notify: async (tr) => { messages.push(tr); }, isOn,
   });
   site.listen();
   const load = async (tab, url, more = {}) => {
@@ -176,6 +176,17 @@ function setup({ rules = {}, state = defaultRoutingState(), disposable = [] } = 
     const tab = await browser.tabs.create({ windowId: 7 });
     assert.equal(await load(tab, 'https://example.org/'), true);
     assert.deepEqual(tabs.map((item) => [item.windowId, item.cookieStoreId]), [[1, 'c1']]);
+  }
+
+  // Switched off, the rules stay but do nothing.
+  {
+    let on = false;
+    const { site, tabs, browser, load } = setup({ rules: { 'example.org': 'c1' }, isOn: () => on });
+    const tab = await browser.tabs.create({});
+    assert.equal(await load(tab, 'https://example.org/'), false);
+    assert.deepEqual([await site.list(), tabs.length], [{ 'example.org': 'c1' }, 1]);
+    on = true;
+    assert.equal(await load(await browser.tabs.create({}), 'https://example.org/'), true);
   }
 
   // The tab of the container cannot open: the page does not open in the wrong one instead.

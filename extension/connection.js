@@ -81,13 +81,13 @@
 
   /* `state` returns the live routing state and `save` stores it. `refreshTor` finds or
    * starts Tor and tells whether its SOCKS port answers. */
-  function create({ browser, state, save, refreshTor, stopTor, callDaemon, wait = (ms) => new Promise((done) => setTimeout(done, ms)) }) {
+  function create({ browser, state, save, refreshTor, stopTor, callDaemon, bridgesOn = () => true, wait = (ms) => new Promise((done) => setTimeout(done, ms)) }) {
     const live = { private: { phase: 'off' }, normal: { phase: 'off' } };
     const attempts = { private: 0, normal: 0 };
     let privateSession = null;
 
     const routeOf = (scope) => state().containerRoutes[STORES[scope]] || { kind: 'direct' };
-    const withBridges = () => ['snowflake', 'own'].includes(state().torBridges?.mode);
+    const withBridges = () => bridgesOn() && ['snowflake', 'own'].includes(state().torBridges?.mode);
     const get = (scope) => {
       const { mode, pentestProxy, captureStarted } = state();
       const captured = Boolean(pentestProxy?.enabled) && (pentestProxy.preset !== 'kuytu_mitm' || captureStarted);
@@ -194,6 +194,13 @@
       return { ok: true, checked: check(scope) };
     }
 
+    async function restartTor() {
+      state().torAlive = false;
+      await save();
+      await stopTor().catch(() => {});
+      for (const scope of Object.keys(STORES)) if (routeOf(scope).kind === 'tor') void check(scope);
+    }
+
     /* The lines are checked by the daemon first. The Tor that runs is stopped, so no request
      * can go on without the bridges. */
     async function setBridges(value) {
@@ -207,10 +214,7 @@
         missing = reply.data.missing;
       }
       state().torBridges = bridges;
-      state().torAlive = false;
-      await save();
-      await stopTor().catch(() => {});
-      for (const scope of Object.keys(STORES)) if (routeOf(scope).kind === 'tor') void check(scope);
+      await restartTor();
       return { ok: true, install: missing.map((name) => PACKAGES[name]) };
     }
 
@@ -275,7 +279,7 @@
       return Promise.all([startPrivate(), check('normal')]);
     }
 
-    return { get, connect, setDefault, setBridges, startPrivate, endPrivate, onRequestEnd, listen, paint };
+    return { get, connect, setDefault, setBridges, restartTor, startPrivate, endPrivate, onRequestEnd, listen, paint };
   }
 
   root.KuytuConnection = { create, describe };
