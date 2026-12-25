@@ -40,6 +40,8 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 
 ![Yan panelde açık sayfayı özetleyen yerel model](docs/images/kuytu-yapay-zeka.png)
 
+![Okuduğun sayfaları bulan hafıza](docs/images/kuytu-hafiza.png)
+
 ![Prism'in indirmesi tarayıcının indirme panelinde](docs/images/kuytu-prism-indirme.png)
 
 ### Gecko sürümünde olanlar
@@ -51,6 +53,10 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Bağlantı:** Araç çubuğundaki düğme (gizli pencerede “Tor kapalı” / “Tor açık” yazar) Tor'a veya kendi proxy'ne bağlar, bağlantıyı keser, durumu ve isteğe bağlı olarak çıkış adresini gösterir. Gizli pencerelerin ve normal pencerelerin bağlantısı ayrıdır; bir sekme veya konteyner de Tor kullanabilir. Çalışan Tor yoksa Kuytu kendi Tor sürecini başlatır ve bağlantı kesilince durdurur. Bağlantı koparsa sayfa açılmaz, doğrudan bağlantıya geçilmez. İstersen gizli pencereler hep Tor ile açılır.
 - **Ayarlar:** Ana menü > Ayarlar veya Ctrl+, görünümü, ana ekranı, korumaları, site izinlerini, bağlantıyı, kipleri ve veri aktarımını tek sayfada toplar.
 - **Yapay zekâ paneli:** Claude, ChatGPT, Copilot, Gemini, Le Chat ve adresini yazdığın her servis yan panelde aynı anda açık ve oturumlu kalır; simgeye basmak aralarında geçer. Bu bilgisayardaki model (Ollama, LM Studio, llama.cpp) de aynı panelde sohbet eder ve açık sayfayı okur; hepsinin modelleri tek listededir; hiçbir şey internete gitmez.
+- **Seçili metni sor:** Metni seç, sağ tıkla: açıkla, çevir ya da özetle. Menü, metni hangi servisin alacağını adıyla yazar; yerel model seçiliyse metin bu bilgisayarda kalır. Tor ya da vekil sunucu kullanan bir sekmenin metni dış servise gönderilmez.
+- **Hafıza:** Kapalı gelir. Açınca Kuytu, en az 30 saniye okuduğun sayfaların metnini bu bilgisayarda şifreli saklar ve “geçen hafta okuduğum Docker yazısı” gibi sorularla bulur (Ctrl+Shift+F ya da `about:kuytu-hafiza`). Arama Türkçe ekleri tanır ve model istemez; Ollama'da bir gömme modeli varsa anlamına göre de arar, yerel model bulunan sayfalardan kaynaklarıyla yanıt verir. Modeller yalnız tamamen ekran kartında çalışır; oyun ya da pil kipi açıkken yüklenmez. Gizli, Tor, vekil sunucu ve geçici sekmeler, sıkı ve pentest kipleri, parola ya da kart alanı olan sayfalar, yerel ağ ve listedeki siteler (banka, posta, sağlık, mesajlaşma) hiç saklanmaz. Geçmişi silmek o sayfaları hafızadan da siler.
+- **Sonra oku:** Ctrl+Shift+L, sayfanın ya da sekmenin sağ tık menüsü yazıyı kaydeder; okuma süresiyle listelenir ve internet olmadan okuma görünümünde açılır.
+- **Akışlar (RSS ve Atom):** Sayfanın akışı varsa adres çubuğunda simgesi çıkar. Yan panel yenilikleri yalnız metin olarak gösterir; resim ve betik yüklenmez. Saatte bir, profilin olağan bağlantısıyla sorulur; aralığı sen seçersin.
 - **Ayrık görünüm:** En çok dört sekme yan yana. Sekme, sağ tık menüsünden, Alt+tık ile veya sürüklenerek var olan görünüme eklenir; aradaki çizgiler fareyle ve klavyeyle taşınır.
 - **Sekme grupları:** Dolu renkli etiket, sekmelerin altında renkli çizgi, kapalı grupta sekme sayısı. Bir sekmeyi yarı yarıya ötekinin üstüne getirip bekletmek ya da sağ tık > Sekmeyi yeni gruba ekle grup kurar; etikete çift tıklamak adını ve rengini değiştirir.
 - **Fare hareketleri:** Paketle gelen Gesturefy ile çalışır; Kuytu'nun kendi hareketleri ayarlardan açılır, ikisini birlikte açma.
@@ -106,6 +112,7 @@ Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshar
 
 - Gecko'da konteynere özel DNS yoktur: proxy veya Tor seçilen konteyner adresleri proxy'de çözer, doğrudan bağlananlar ortak DNS'i kullanır. Konteyner başına indirme klasörü de yoktur.
 - Yapıştırma koruması bilinen saldırı kalıplarını tanır, her zararlı komutu yakalayamaz. Eklenti bekçisi, sahibi ve yetkileri aynı kalan bir kod değişikliğini göremez.
+- Hafıza, sayfa sana görünürken okuduğu metni saklar; sonradan açılan bir giriş penceresini önceden bilemez. Oturum açıkken anahtarlığa erişebilen başka bir program hafızayı da açabilir. “Sonra oku” yazıları ve akışlar yer imleri gibi şifresiz durur.
 - Tor, IP adresini gizler; tarayıcının parmak izini Tor Browser kadar eşitlemez. Daha güçlü koruma için Sıkı profili kullan.
 - DRM kapalı gelir; korumalı bir video açınca Kuytu sorar. Kapsamlı gizlilik sızıntısı testi ve bağımsız güvenlik denetimi yoktur.
 
