@@ -133,8 +133,12 @@ class Result:
         if len(self.items) >= MAX_ITEMS or not host:
             return
         self.hosts.add(host)
-        if kind in SITE_KINDS and "://" in place:
-            place = "/".join(place.split("/")[:3])
+        if "://" in place:
+            # Tools write the same page with different test values; the full address goes to the detail.
+            address, query, _rest = place.partition("?")
+            detail = f"{place} · {detail}" if query else detail
+            parts = address.split("#")[0].split("/")
+            place = "/".join(parts[:3] if kind in SITE_KINDS or parts[3:] == [""] else parts)
         self.items.append({
             "kind": kind, "sub": clean(sub, 120), "host": host, "port": port, "place": masked(place, 600), "title": masked(title, 300),
             "detail": masked(detail, 1500), "severity": severity if severity in SEVERITIES else "info", "ident": clean(ident, 128),
@@ -339,6 +343,10 @@ def _nmap_text(text: str) -> Result:
     started = re.search(r"(?m)^(?:# Nmap \S+ scan initiated (.{24}) as:|Starting Nmap \S+ .* at (\d{4}-\d\d-\d\d \d\d:\d\d) \S+$)", text)
     if started:
         result.time = timestamp(started[1] or started[2])
+    # Only a file from -oN names the ports. "Not shown" hides them in the other output.
+    command = re.match(r"# Nmap [^\n]{1,60} as: ([^\n]{1,4000})", text)
+    ports = re.search(r" -p ?([\d,-]+)(?= |$)", command[1]) if command else None
+    result.ports = ports[1] if ports else ""
     host = address = ""
     table = False
     for line in text.splitlines():
@@ -536,6 +544,8 @@ def _whatweb_text(text: str) -> Result:
 
 def _nikto_item(result: Result, host: str, site: str, port: int | None, ident: str, path: str, message: str, references: str) -> None:
     kind, sub = classify("nikto", ident, message)
+    if kind == "hsts" and site.startswith("http://"):
+        return  # Nikto reports it there too, but browsers ignore this header without HTTPS.
     if kind == "old-software":
         name, _slash, version = message.partition(" appears")[0].partition("/")
         sub = clean(name, 60)
