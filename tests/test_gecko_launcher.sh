@@ -112,6 +112,10 @@ grep -qx 'user_pref("privacy.trackingprotection.enabled", false);' "$pentest_pro
 cp "$pentest_profile/prefs.js" "$tmp/prefs"
 run_kuytu --mode pentest
 cmp "$tmp/prefs" "$pentest_profile/prefs.js"
+# After a way back to 0.6 and forward again.
+echo 'user_pref("privacy.trackingprotection.enabled", true);' | tee "$pentest_profile/.kuytu-shipped/user.js" > "$pentest_profile/user.js"
+run_kuytu --mode pentest
+[[ ! -e "$pentest_profile/user.js" ]]
 
 run_kuytu --private https://example.org
 private_profile="$(awk 'previous == "--profile" {print; exit} {previous=$0}' "$tmp/args")"

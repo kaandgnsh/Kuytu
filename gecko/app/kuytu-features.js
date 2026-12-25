@@ -30,7 +30,7 @@ let needsRestart = false;
 
 async function change(choice) {
   if (Object.keys(choice).some(id => FEATURES.find(feature => feature.id === id).restart)) needsRestart = true;
-  byId("features-status").textContent = "";
+  byId("features-status").textContent = byId("features-done").textContent = "";
   try {
     await KuytuFeatures.set(choice);
   } catch (error) {

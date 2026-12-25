@@ -14,10 +14,16 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
   const prefs = fakePrefs(profile.user);
   const watchers = [];
   const world = { locked: false, memory: [], memoryError: null };
+  class CookieBannerParent {
+    async receiveMessage({ name }) { return name === "GetClickRules" ? { rules: [{ target: "#no", skipPresenceVisibilityCheck: false }] } : undefined; }
+  }
+  world.bannerRule = async () => (await new CookieBannerParent().receiveMessage({ name: "GetClickRules" })).rules[0].skipPresenceVisibilityCheck;
+  world.otherMessage = () => new CookieBannerParent().receiveMessage({ name: "Detected" });
   Object.assign(globalThis, {
     Services: { prefs, env: { get: name => (name === "KUYTU_MODE" ? mode : "") } },
     WebExtensionPolicy: { getByID: () => ({ extension: {} }) },
     ChromeUtils: { defineESModuleGetters: lazy => Object.assign(lazy, {
+      CookieBannerParent,
       KuytuApps: { obstacle: apps },
       KuytuMemory: { settings: { usable: mode !== "private" }, enable: async on => {
         if (world.memoryError) throw world.memoryError;
@@ -128,6 +134,12 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
     }
   }
 
+  // A banner that the cookie lists hide is still rejected. Without the lists only a visible one is.
+  run = await start({});
+  assert.deepEqual([await run.world.bannerRule(), await run.world.otherMessage()], [true, undefined]);
+  await run.features.set({ "cookie-notices": "off" });
+  assert.equal(await run.world.bannerRule(), false);
+
   // The languages of the user survive the English switch.
   const languages = { user: { "intl.accept_languages": "de, en" } };
   run = await start(languages);
@@ -167,6 +179,11 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
     // The mode was also a setting of the panel, in any profile.
     assert.deepEqual([old.storage.kuytu_features.tools, old.storage.kuytu_features.capture], [mode !== "normal", mode !== "pentest"], mode);
   }
+
+  // A build in between had added the phishing list, and the user turned it off.
+  const between = { user: { "kuytu.ui.layoutVersion": 1, "kuytu.phishingList.added": true } };
+  await start(between);
+  assert.deepEqual([between.lists.has("curben-phishing"), between.lists.has("fanboy-cookiemonster")], [false, true]);
 
   // The panel asks for a change, and hears of every change here.
   await RoutingRequest(fresh, { mode: "normal" });

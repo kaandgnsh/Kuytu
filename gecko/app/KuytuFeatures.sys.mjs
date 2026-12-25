@@ -12,6 +12,7 @@ import { RoutingSettings } from "chrome://browser/content/kuytu-settings.sys.mjs
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  CookieBannerParent: "resource://gre/actors/CookieBannerParent.sys.mjs",
   KuytuApps: "chrome://browser/content/kuytu-apps.sys.mjs",
   KuytuMemory: "chrome://browser/content/kuytu-memory.sys.mjs",
   KuytuWorkspaceGuard: "chrome://browser/content/kuytu-workspace-guard.sys.mjs",
@@ -66,8 +67,8 @@ export const FEATURES = [
   },
   {
     id: "cookie-notices", group: "cookies", modes: ["on", "on", "off"],
-    tr: ["Kalan çerez pencerelerini gizle", "Reddedilemeyen pencereleri uBlock Origin'in çerez listeleri gizler; onay verilmiş olmaz. Bir sitede kaydırma ya da video takılırsa kapat."],
-    en: ["Hide the other cookie banners", "The cookie lists of uBlock Origin hide what cannot be rejected; nothing is accepted. Turn it off if scrolling or a video stops working on a site."],
+    tr: ["Çerez pencerelerini gizle", "uBlock Origin'in çerez listeleri, reddedilemeyen pencereleri de gizler; site senden onay almış olmaz. Bir sitede kaydırma ya da video takılırsa kapat."],
+    en: ["Hide cookie banners", "The cookie lists of uBlock Origin also hide the banners that cannot be rejected; the site gets no consent from you. Turn it off if scrolling or a video stops working on a site."],
     lists: ["fanboy-cookiemonster", "ublock-cookies-easylist"],
   },
   {
@@ -353,6 +354,8 @@ const OF_060 = ["cookie-banners", "third-party-cookies", "tracking-protection", 
   "do-not-track", "window-title", "https-only", "location", "webrtc", "search-suggestions", "container-permissions", "list-trackers",
   "list-lan", "list-social", "list-annoyances", "restore-session", "background-tabs", "next-tab", "recent-tabs", "close-warning",
   "tab-notes", "paste-guard", "addon-guard", "security-tools", "capture", "capture-local"];
+// Set by builds between 0.6.0 and this list, which added the phishing list themselves.
+const PHISHING_PREF = "kuytu.phishingList.added";
 
 const { prefs } = Services;
 
@@ -442,6 +445,22 @@ async function linkPanel(oldProfile) {
   });
 }
 
+/** The engine chooses "reject" only on a banner that it can see. The cookie lists hide the banner
+ * first, so while they are on it must not look at that: the site gets its answer in both cases. */
+function rejectHiddenBanners() {
+  const { lists } = FEATURES.find(({ id }) => id === "cookie-notices");
+  const { prototype } = lazy.CookieBannerParent;
+  const { receiveMessage } = prototype;
+  prototype.receiveMessage = async function (message) {
+    const answer = await receiveMessage.call(this, message);
+    if (answer?.rules?.length) {
+      const selected = await KuytuFilterLists.selected();
+      if (lists.some(list => selected?.has(list))) for (const rule of answer.rules) rule.skipPresenceVisibilityCheck = true;
+    }
+    return answer;
+  };
+}
+
 export const KuytuFeatures = {
   /** Runs once, before the first page loads. Features that this profile has not met get their state
    *  in its mode: all of them in a new profile, and later the ones that an update brings. */
@@ -453,7 +472,8 @@ export const KuytuFeatures = {
     const isFirst = !prefs.prefHasUserValue(KNOWN_PREF);
     // The first window of every profile sets this one.
     const oldProfile = isFirst && prefs.prefHasUserValue("kuytu.ui.layoutVersion");
-    const known = isFirst ? (oldProfile ? OF_060 : []) : JSON.parse(prefs.getStringPref(KNOWN_PREF));
+    const known = isFirst ? (oldProfile ? [...OF_060] : []) : JSON.parse(prefs.getStringPref(KNOWN_PREF));
+    if (prefs.prefHasUserValue(PHISHING_PREF)) known.push("list-phishing");
     const preset = this.preset(MODES.includes(mode) ? mode : "normal");
     // What the user chose in about:config or in the settings of Firefox stays.
     const fresh = FEATURES.filter(feature => !known.includes(feature.id) && !namesOf(feature).some(name => prefs.prefHasUserValue(name)));
@@ -461,6 +481,7 @@ export const KuytuFeatures = {
     this.set(Object.fromEntries(fresh.map(({ id }) => [id, preset[id]]))).catch(console.error);
     prefs.setStringPref(KNOWN_PREF, JSON.stringify(FEATURES.map(({ id }) => id)));
     KuytuFilterLists.start();
+    rejectHiddenBanners();
     linkPanel(oldProfile).catch(console.error);
   },
 

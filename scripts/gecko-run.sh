@@ -134,8 +134,10 @@ mkdir -p "$profile_dir/chrome"
 # Cookies and passwords are for this account only.
 chmod 700 "$profile_dir"
 # Up to 0.6 a copy of user.js in the profile took back the choices of the user at every start.
+# Its shipped copy is there again after a way back to 0.6; a user.js without it is the user's own.
 moved="$profile_dir/.kuytu-shipped/user-js-moved"
-if [[ ! -e "$moved" ]] && { [[ ! -e "$profile_dir/user.js" ]] || python3 "$repo_root/scripts/kuytu_profile_move.py" "$profile_dir" "$mode"; }; then
+if [[ ! -e "$profile_dir/user.js" || ( -e "$moved" && ! -e "$profile_dir/.kuytu-shipped/user.js" ) ]] ||
+  python3 "$repo_root/scripts/kuytu_profile_move.py" "$profile_dir" "$mode"; then
   install -D -m 644 /dev/null "$moved"
 fi
 # Updates replace these files only while the user has not edited them: the last
