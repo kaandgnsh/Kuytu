@@ -10,6 +10,8 @@
 - Firefox sent the address and the name of each downloaded program to Google, although its check of dangerous sites and files cannot work without a Google key. This check is off, and the Firefox settings no longer claim a protection that is missing.
 
 ### Added
+- Settings > Features: a switch with one plain sentence for every feature, in every mode. Normal, Strict and Pentest are presets of these switches: Kuytu shows what a preset changes before it applies it, and each switch can be changed alone afterwards. A mode still opens as a separate window with its own history.
+- Cookies: rejecting cookie banners is now visible, in the settings and in the panel behind the shield, and the cookie lists of uBlock Origin hide the banners, also those that cannot be rejected. New switches block third-party cookies and delete the cookies of a site when it closes, with exceptions.
 - Always open a site in its container, from the page menu or the container settings. The request is cancelled before it leaves, and the page opens in a tab of the container. Forms, private windows and disposable containers are left alone. A tab with Tor or a proxy only moves to a container with the same connection.
 - A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.
 - A workspace can carry a container and with it a connection. New tabs and links from other programs open there. If the connection is down, the page does not open.
@@ -25,7 +27,7 @@
 - Selected text can be translated, summarised or explained by the chosen AI service or by the local model. From a tab with Tor or a proxy nothing goes to an outside service.
 - The bar with the tabs is frosted glass: the desktop behind it shows through, blurred by the window manager. Settings > Appearance turns it off.
 - Every process of Kuytu has the name "Kuytu" in task managers.
-- Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows, the strict and pentest profile, and the Flatpak.
+- Install a site as an app: a window and an icon of its own, an entry in the application menu, and a container if wanted. The entry starts Kuytu with its own command, so the profile keeps its settings. Settings > Apps opens, renames and removes them. Not in private windows and the Flatpak.
 - Security panel, tab This site: checks the connection, the certificate, the headers, the cookies and the software of the open page in every mode, without preparation and without a request to the site.
 - The check of libraries knows 66 of them with 753 weaknesses, from the list of RetireJS (Apache-2.0). It also reads the version from the address of a script. `scripts/update-weak-libraries.py` renews the list.
 - Security panel, tab Decoder: recognises Base64, hex, URL, JWT, HTML, Unicode, binary and packed text, encodes and hashes. The context menu sends a selected text to it.
@@ -48,6 +50,7 @@
 - `scripts/measure-performance.py` measures the start, the session restore and the memory use.
 
 ### Changed
+- Kuytu no longer sets preferences at every start, so every choice stays. The defaults are part of the browser, and existing profiles are moved once without losing a value. Search suggestions are off by default, but no longer locked.
 - A site permission counts only in the container where it was given. The permissions from before stay for tabs without a container; inside a container the site asks again.
 - The security panel shows only the tabs that work in the current mode. The Repeater takes headers as lines, and installed tools come before the missing ones.
 - The import finds Firefox profiles in `~/.config/mozilla/firefox` too, and offers the profile in use first.
@@ -55,6 +58,7 @@
 - The connection button of a private window shows in words whether Tor is on.
 
 ### Fixed
+- Ctrl+Tab goes to the last used tab in new profiles. The setting for it had a name that Firefox does not know. Existing profiles keep the order from left to right; a switch changes it.
 - “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
 - The label of a tab group stayed in the tab bar when its tabs were in another workspace.
 - Imported tabs were opened in the opposite order, and inside the group of the current tab. They now come at the end, in the order of the source.

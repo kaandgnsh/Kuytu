@@ -93,6 +93,14 @@ The workflow verifies the pinned commit, compiles Gecko, verifies the installati
 
 Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary Private session, Kuytu branding and a Gecko-based browser shell. The features were tried in the real browser; the [roadmap](docs/ROADMAP.md) lists what was and was not tested. There was no independent security audit.
 
+**Settings > Features** has a switch for every feature, in every mode, and your choice survives restarts and updates. Normal, Strict and Pentest are presets of these switches: “Apply here” first shows what will change, “Separate window” opens a profile with its own history and sign-ins.
+
+**Cookies.** On the banners that it knows, Kuytu chooses “reject” for you, and the cookie lists of uBlock Origin hide the banners, also those that cannot be rejected. The panel behind the shield turns the rejection off for one site. Third-party cookies are kept separate for each site, or blocked if you like. On request, the cookies of a site go when you close it, except for the sites that you name. The rules for the banners come from Mozilla and were not renewed since September 2024, so not every banner is known. A banner that is only hidden gives the site no answer; a site that takes this as consent can go on, but the tracker protection works there too.
+
+![Features: the modes are presets, each feature has a switch](docs/images/kuytu-ozellikler.png)
+
+![The panel behind the shield says that the cookie banner of this page was rejected](docs/images/kuytu-cerez-kalkan.png)
+
 Kuytu ships workspaces, per-container proxy or Tor routes, disposable containers, its own settings page, a split view with up to four tabs, sites installed as apps with a window and a menu entry of their own, single-file page saving, the bundled Prism download manager, signed updates with rollback, import from Firefox and Chromium-based browsers, a one-step import from Brave, and a connection panel that routes a tab, a container or all private windows through Tor or a proxy.
 
 The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat and any service you add by address open and signed in at the same time. A model on this computer (Ollama, LM Studio, llama.cpp) chats in the same panel and can read the open page; the models of all these programs are in one list; nothing leaves the computer. The side bar can be on the left or on the right.
@@ -101,11 +109,11 @@ The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat
 
 **Ask about selected text:** right click > explain, translate or summarize. The menu names the service that gets the text; with the local model it stays on this computer. Text of a tab that uses Tor or a proxy is not sent to an outside service.
 
-**Memory** is off by default. When you turn it on, Kuytu keeps the text of pages that you read for at least 30 seconds, encrypted on this computer, and finds them with questions like “the Docker article I read last week” (Ctrl+Shift+F or `about:kuytu-hafiza`). The search knows Turkish word endings and needs no model. With an embedding model in Ollama it also searches by meaning, and the local model can answer from the pages with its sources. Models run completely on the graphics card or not at all, and not while a game or the battery mode is on. Private, Tor, proxy and temporary tabs, the strict and pentest modes, pages with a password or card field, the local network and the sites on the list (banks, mail, health, messengers) are never kept. Clearing the history clears these pages too.
+**Memory** is off by default. When you turn it on, Kuytu keeps the text of pages that you read for at least 30 seconds, encrypted on this computer, and finds them with questions like “the Docker article I read last week” (Ctrl+Shift+F or `about:kuytu-hafiza`). The search knows Turkish word endings and needs no model. With an embedding model in Ollama it also searches by meaning, and the local model can answer from the pages with its sources. Models run completely on the graphics card or not at all, and not while a game or the battery mode is on. Private, Tor, proxy and temporary tabs, the temporary private session, pages with a password or card field, the local network and the sites on the list (banks, mail, health, messengers) are never kept. Clearing the history clears these pages too.
 
 ![The memory finds pages that were read](docs/images/kuytu-hafiza.png)
 
-**Read later** (Ctrl+Shift+L, or the menu of the page or tab) saves an article with its reading time and opens it without a connection. **Feeds:** a symbol in the address bar shows that a page has an RSS or Atom feed. The side bar lists the news as plain text, without pictures or scripts, and looks for more once an hour or as often as you choose.
+**Read later** (Ctrl+Shift+L, or the menu of the page or tab) saves an article with its reading time and opens it without a connection. **Feeds:** a symbol in the address bar shows that a page has an RSS or Atom feed. The side bar lists the news as plain text, without pictures or scripts, and looks for more once an hour or as often as you choose. In the strict and pentest mode they start switched off.
 
 Downloads that Prism runs appear in the download panel of the browser, where you can pause, continue and cancel them. Allow it once in Prism under Settings > MCP & CLI.
 
@@ -120,7 +128,7 @@ Settings > Protections controls these features:
 - **Leaked passwords.** Compares one password, or all saved ones, with Have I Been Pwned. Only the first five characters of the SHA-1 hash are sent, over the connection of the window. The weekly check is off until you turn it on.
 - **Panic key.** When you turn it on, Ctrl+Alt+Shift+Q closes all windows and deletes history, cookies, cache, site data, tab records and the download list without asking. Bookmarks and passwords stay.
 - **Tab notes.** Right-click a tab to add a note to its page.
-- **Generic window titles.** Private windows and the strict profile show no page name in the window title.
+- **Generic window titles.** Private windows and the strict mode show no page name in the window title.
 
 ![The clipboard check stops a command](docs/images/kuytu-yapistirma-korumasi.png)
 
@@ -132,7 +140,7 @@ The bug button in the toolbar opens the **security panel** beside a page. It wor
 
 ![The check of the open page](docs/images/kuytu-bu-site.png)
 
-Capture, Repeater and scans need the pentest mode. **Open this page in pentest mode**, then **Test this site**: say where your permission comes from and confirm it. Kuytu adds the target and the permission record, installs the HTTPS certificate and starts the capture. You can search the traffic, and send a request to the Repeater or copy it as cURL with one click.
+Capture, Repeater and scans need the switch “Traffic, Repeater and scans” under Settings > Features, which the pentest mode turns on. The HTTPS certificate is installed only in the separate pentest window. **Open this page in pentest mode**, then **Test this site**: say where your permission comes from and confirm it. Kuytu adds the target and the permission record, installs the HTTPS certificate and starts the capture. You can search the traffic, and send a request to the Repeater or copy it as cURL with one click.
 
 ![Captured traffic in pentest mode](docs/images/kuytu-guvenlik-paneli.png)
 
@@ -144,7 +152,7 @@ The Scan tab runs Nuclei and the installed Nmap, WhatWeb, Nikto, SSLScan and Sub
 
 ![Kuytu new tab page](docs/images/kuytu-yeni-sekme.png)
 
-The clipboard check knows common attack patterns, not every harmful command. The add-on check cannot see new code that keeps the same owner and permissions. Gecko has no per-container DNS without a proxy and no per-container download folder. See the main [README](README.md) and [Development Roadmap](docs/ROADMAP.md) for the detailed status.
+The clipboard check knows common attack patterns, not every harmful command. The add-on check cannot see new code that keeps the same owner and permissions. Gecko has no per-container DNS without a proxy. See the main [README](README.md) and [Development Roadmap](docs/ROADMAP.md) for the detailed status.
 
 ## Documentation check
 

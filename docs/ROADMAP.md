@@ -50,6 +50,7 @@
 - [x] Konteyner başına proxy/DNS ayrımı ve sızıntı testleri.
 - [x] Site bazlı kalıcı/geçici/tek kullanımlık izin merkezi.
 - [x] Standart/sıkı/özel parmak izi koruma ayarları. Normal profilde FPP, Sıkı profilde RFP.
+- [x] Her özellik için her kipte bir anahtar; kipler yalnızca hazır ayardır (Ayarlar > Özellikler). Çerez pencerelerini reddetme, kalanını gizleme, üçüncü taraf çerezleri ve site kapanınca silme de buradadır.
 - [x] Yapıştırma koruması: sayfanın panoya koyduğu komut motor içinde, yazılmadan önce denetlenir.
 - [x] Eklenti bekçisi: sahibi değişen veya sessizce güçlü yetki isteyen güncelleme bekletilir.
 - [x] Anahtarsız oltalama listesi, benzer ad uyarısı, sızan parola denetimi ve acil kapatma.
