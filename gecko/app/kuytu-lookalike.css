@@ -1,0 +1,18 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Adds to kuytu-settings.css, which holds the colors and the controls. */
+body { display: grid; place-content: center; min-height: 100vh; }
+main { width: min(560px, 100vw - 48px); }
+h1 { padding: 0; margin-bottom: 8px; }
+p { font-size: 15px; }
+dl { margin: 20px 0; }
+.row { flex-wrap: wrap; gap: 4px 16px; }
+.row > dt:first-child { flex: 1 0 190px; color: var(--muted); }
+dd { font-size: 17px; color: var(--text); overflow-wrap: anywhere; }
+mark { background: none; color: var(--danger); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin: 24px 0 8px; }
+.primary { border-color: AccentColor; background: AccentColor; color: AccentColorText; }
+.primary:hover:not(:disabled) { background: color-mix(in srgb, AccentColor 88%, var(--text)); }
+small { text-align: end; }
