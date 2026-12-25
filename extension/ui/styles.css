@@ -204,3 +204,7 @@ input[type="date"]{width:100%;padding:9px 10px;color:var(--text);background:var(
 #install-left:empty{display:none}#install-left{padding-left:18px}#install-state{margin:8px 0 0}
 .watch-row{display:flex;align-items:center;gap:12px;padding:4px 0}.watch-row label{display:flex;align-items:center;gap:6px;margin:0;min-width:0;overflow-wrap:anywhere}.watch-row label:first-child{flex:1}
 input[type="time"]{padding:6px 8px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;font:inherit}
+/* Link room */
+.room-route{margin:8px 0;padding:0;border:0}.room-route label{display:flex;align-items:flex-start;gap:8px;padding:6px 0}.room-route small{display:block;color:var(--muted)}
+.room-link{margin:4px 0;overflow-wrap:anywhere}#room-lines p{margin:4px 0;overflow-wrap:anywhere}#room-lines .room-sign{color:var(--text)}#room-lines .room-sign::before{content:"– "}
+#room-picture{display:block;width:100%;margin:10px 0;border:1px solid var(--border);border-radius:8px}#room-picture[hidden]{display:none}

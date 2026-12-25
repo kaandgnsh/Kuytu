@@ -51,6 +51,7 @@ if str(DAEMON_DIR) not in sys.path:
 import proxy_addon  # noqa: E402
 import job_api  # noqa: E402
 import lab_images  # noqa: E402
+import link_room  # noqa: E402
 import packages  # noqa: E402
 import tool_jobs  # noqa: E402
 from scope import host_in_scope  # noqa: E402
@@ -2907,6 +2908,8 @@ class KuytuDaemon:
                 data = self.tools_inventory()
             elif cmd in job_api.COMMANDS:
                 data = job_api.COMMANDS[cmd](self, params)
+            elif cmd in link_room.COMMANDS:
+                data = link_room.COMMANDS[cmd](self, params)
             elif cmd in packages.COMMANDS:
                 data = packages.COMMANDS[cmd](self, params)
             elif cmd == "ssh_hosts":

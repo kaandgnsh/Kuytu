@@ -571,6 +571,14 @@ function updateJobScope() {
   if (outside) $('site-job-text').textContent = t('siteOutside', { client: jobView.open.client });
 }
 
+/** What the menu of a page sent: a finding for the job, or a link for the closed browser. */
+async function showNote(note) {
+  if (!note) return;
+  if (note.room) { openRoom(note.url); return; }
+  await refreshJob();
+  noteFinding(note);
+}
+
 function startJobPane() {
   const run = (action) => async () => { try { await action(); } catch (error) { showMessage(jobError(error), true); } };
   $('job-start').addEventListener('click', () => editJob());
@@ -632,9 +640,9 @@ function startJobPane() {
 
   browser.runtime.onMessage.addListener(async (message) => {
     if (message?.type === 'kuytu_job_changed') void refreshJob();
-    if (message?.type === 'kuytu_job_note' && message.windowId === (await browser.windows.getCurrent()).id) noteFinding(message);
+    if (message?.type === 'kuytu_job_note' && message.windowId === (await browser.windows.getCurrent()).id) await showNote(message);
   });
-  void browser.windows.getCurrent().then(({ id }) => send({ type: 'kuytu_job_take_note', windowId: id })).then((note) => { if (note) void refreshJob().then(() => noteFinding(note)); }, console.error);
+  void browser.windows.getCurrent().then(({ id }) => send({ type: 'kuytu_job_take_note', windowId: id })).then(showNote).catch(console.error);
   setInterval(() => { if (!document.hidden && jobView?.open) void refreshJob(); }, POLL_MS);
 }
 

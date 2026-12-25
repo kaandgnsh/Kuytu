@@ -8,13 +8,14 @@ const ui = path.join(__dirname, '../extension/ui');
 const { JOB_TEXT } = require(path.join(ui, 'job.js'));
 const { INSTALL_TEXT } = require(path.join(ui, 'install.js'));
 const { WATCH_TEXT, weakMatches } = require(path.join(ui, 'watch.js'));
+const { ROOM_TEXT, roomSigns } = require(path.join(ui, 'room.js'));
 const { create, SWITCH_KEY, WATCH_KEY } = require('../extension/job_tools.js');
 const packages = fs.readFileSync(path.join(__dirname, '../daemon/packages.py'), 'utf8');
 const jobs = fs.readFileSync(path.join(__dirname, '../daemon/client_jobs.py'), 'utf8') + fs.readFileSync(path.join(__dirname, '../daemon/job_api.py'), 'utf8');
 
 const others = fs.readFileSync(path.join(ui, 'sidebar.js'), 'utf8') + fs.readFileSync(path.join(ui, 'site.js'), 'utf8');
 
-for (const [name, text] of Object.entries({ JOB_TEXT, INSTALL_TEXT, WATCH_TEXT })) {
+for (const [name, text] of Object.entries({ JOB_TEXT, INSTALL_TEXT, WATCH_TEXT, ROOM_TEXT })) {
   assert.deepEqual(Object.keys(text.tr).sort(), Object.keys(text.en).sort(), name);
   for (const key of Object.keys(text.tr)) {
     const holes = (value) => [...value.matchAll(/\{\w+\}/g)].map(String).sort();
@@ -22,10 +23,10 @@ for (const [name, text] of Object.entries({ JOB_TEXT, INSTALL_TEXT, WATCH_TEXT }
   }
 }
 // t() asks one table after the other, so a name may exist only once.
-for (const key of [...Object.keys(JOB_TEXT.tr), ...Object.keys(INSTALL_TEXT.tr), ...Object.keys(WATCH_TEXT.tr)]) {
+for (const key of [...Object.keys(JOB_TEXT.tr), ...Object.keys(INSTALL_TEXT.tr), ...Object.keys(WATCH_TEXT.tr), ...Object.keys(ROOM_TEXT.tr)]) {
   assert.ok(!new RegExp(`[{,\\s]'?${key}'?:\\s*['"\`]`).test(others), `${key} is used twice`);
 }
-const all = { ...JOB_TEXT.tr, ...INSTALL_TEXT.tr, ...WATCH_TEXT.tr };
+const all = { ...JOB_TEXT.tr, ...INSTALL_TEXT.tr, ...WATCH_TEXT.tr, ...ROOM_TEXT.tr };
 const html = fs.readFileSync(path.join(ui, 'sidebar.html'), 'utf8');
 for (const [, key] of html.matchAll(/data-i18n(?:-\w+)?="(\w+)"/g)) assert.ok(all[key] || new RegExp(`\\b${key}:`).test(others), `no text for ${key}`);
 // What the daemon names, the panel can say.
@@ -47,6 +48,22 @@ for (const [, what] of watch.matchAll(/"what": "([\w-]+)"/g)) assert.ok(all['wat
   assert.deepEqual(names('Apache httpd', 'jQuery'), ['CVE-2020-11023', 'CVE-2021-41773'], 'the newest first');
   assert.deepEqual(names('Apache Tomcat'), ['CVE-2020-1938']);
   assert.deepEqual(names('PHP', 'nginx', 'x', ''), []);
+}
+
+// The signs of the link room.
+{
+  const room = (values) => ({ url: 'https://a.example/x', final: 'https://a.example/', steps: [{ status: 200, url: '' }], blocked: [], downloads: [], failed: '', slow: false, page: { passwords: [] }, certificate: { from: 0 }, ...values });
+  const signs = (values) => roomSigns(room(values), 200 * 86400000).map(([key]) => key.slice(5));
+  assert.deepEqual(signs({}), []);
+  assert.deepEqual(signs({ page: { passwords: ['login.a.example'] } }), ['password']);
+  assert.deepEqual(signs({ final: 'http://1.2.3.4/', certificate: null, page: { passwords: ['evil.example'] } }), ['passwordOther', 'otherHost', 'ip', 'plain']);
+  assert.deepEqual(signs({ certificate: { from: 195 * 86400000 }, blocked: ['192.168.1.1'], downloads: [{}], slow: true }), ['download', 'local', 'young', 'slow']);
+  assert.deepEqual(signs({ url: 'https://xn--80ak6aa92e.example/', final: 'https://xn--80ak6aa92e.example/', steps: [{ status: 404 }] }), ['puny', 'status']);
+  // The names and addresses that the room refuses.
+  const source = fs.readFileSync(path.join(__dirname, '../daemon/link_room.py'), 'utf8');
+  const local = new Function(`${source.slice(source.indexOf('const local ='), source.indexOf('const refuse ='))} return local;`)();
+  for (const host of ['localhost', 'a.localhost', 'printer.local', 'intranet', '127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '169.254.1.1', '100.64.0.1', '0.0.0.0', '[::1]', '[fd00::1]', '[fe80::1]', '::ffff:10.0.0.1']) assert.ok(local(host), host);
+  for (const host of ['a.example', '8.8.8.8', '172.32.0.1', '100.128.0.1', '[2606:4700::1111]', 'fdn.example', 'local.example']) assert.ok(!local(host), host);
 }
 
 function world({ url = 'https://shop.example/a?b=1', after = url, enabled = true, proxyType = 'system', reply = () => ({ evidence: { file: 'k.png', outside: false } }) } = {}) {
@@ -109,7 +126,7 @@ function world({ url = 'https://shop.example/a?b=1', after = url, enabled = true
     assert.equal(seen.opened, 1);
     assert.equal(tools.takeNote(8), null);
     await tools.openNote({ pageUrl: 'https://shop.example/', linkUrl: 'https://shop.example/l' }, { windowId: 7 });
-    assert.deepEqual(tools.takeNote(7), { windowId: 7, url: 'https://shop.example/l', text: '' });
+    assert.deepEqual(tools.takeNote(7), { windowId: 7, room: false, url: 'https://shop.example/l', text: '' });
     assert.equal(tools.takeNote(7), null, 'a note is shown once');
   }
   for (const [route, mode, options, calls] of [['direct', 'normal', {}, 1], ['tor', 'normal', {}, 0], ['proxy', 'pentest', {}, 0], ['direct', 'strict', {}, 0], ['direct', 'normal', { proxyType: 'manual' }, 0], ['direct', 'normal', { enabled: false }, 0]]) {

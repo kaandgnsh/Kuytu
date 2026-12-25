@@ -726,6 +726,12 @@ async function rebuildContextMenus() {
         contexts: ['page', 'selection', 'link'],
         documentUrlPatterns: ['http://*/*', 'https://*/*']
       });
+      browser.contextMenus.create({
+        id: 'kuytu-link-room',
+        title: english ? 'Check in the link room' : 'Bağlantı odasında incele',
+        contexts: ['link'],
+        targetUrlPatterns: ['http://*/*', 'https://*/*']
+      });
     }
     for (const [id, contexts, tr, en] of [
       ['google-page', ['page'], 'Sayfa: Google Çeviri', 'Page: Google Translate'],
@@ -780,7 +786,7 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
     void browser.runtime.sendMessage({ type: 'kuytu_decode', ...textToDecode }).catch(() => {});
     return;
   }
-  if (info.menuItemId === 'kuytu-job-note') {
+  if (['kuytu-job-note', 'kuytu-link-room'].includes(info.menuItemId)) {
     void jobs.openNote(info, tab).catch(report);
     return;
   }

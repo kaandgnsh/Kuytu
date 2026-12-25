@@ -69,9 +69,9 @@
       await browser.notifications.create({ type: 'basic', iconUrl: browser.runtime.getURL('ui/kuytu-icon.svg'), title: 'Kuytu', message });
     }
 
-    /** Open the panel with a new finding. An open panel gets it now, a new one asks when it has loaded. */
+    /** Open the panel with a new finding, or with a link for the closed browser. An open panel gets it now, a new one asks when it has loaded. */
     function openNote(info, tab) {
-      note = { windowId: tab.windowId, url: info.linkUrl || info.pageUrl || tab.url, text: (info.selectionText || '').slice(0, 4000) };
+      note = { windowId: tab.windowId, room: info.menuItemId === 'kuytu-link-room', url: info.linkUrl || info.pageUrl || tab.url, text: (info.selectionText || '').slice(0, 4000) };
       const opened = browser.sidebarAction.open();
       void browser.runtime.sendMessage({ type: 'kuytu_job_note', ...note }).catch(() => {});
       return opened;

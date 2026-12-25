@@ -13,6 +13,7 @@
   <script defer src="job.js"></script>
   <script defer src="install.js"></script>
   <script defer src="watch.js"></script>
+  <script defer src="room.js"></script>
   <script defer src="sidebar.js"></script>
 </head>
 <body class="workspace">
@@ -29,6 +30,7 @@
     <button id="tab-scanner" class="nav-button pentest-only" type="button" data-i18n="scanCenter">Tarama</button>
     <button id="tab-tools" class="nav-button" type="button" data-i18n="toolsTab">Araçlar</button>
     <button id="tab-install" class="nav-button" type="button" data-i18n="installTab">Araç kur</button>
+    <button id="tab-room" class="nav-button" type="button" data-i18n="roomTab">Bağlantı odası</button>
   </nav>
   <p id="daemon-state" class="connection" role="status" hidden></p>
 
@@ -438,6 +440,34 @@
         <h3 data-i18n="responseBody">Yanıt gövdesi</h3>
         <pre id="repeater-response-body"></pre>
         <p class="privacy-note" data-i18n="repeaterRedacted">Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. İstek kapsam denetimi olmadan gönderilemez.</p>
+      </section>
+    </section>
+
+    <section id="room-pane" hidden>
+      <div class="section-head"><div>
+        <h1 data-i18n="roomTab">Bağlantı odası</h1>
+        <p data-i18n="roomIntro">Şüpheli bağlantıyı penceresiz, boş bir tarayıcıda açar. O tarayıcı oturumlarını, dosyalarını, panonu, kameranı ve yerel ağını göremez; iş bitince silinir. Hiçbir şeye tıklamaz, inen dosyayı çalıştırmaz.</p>
+      </div></div>
+      <form id="room-form" class="panel">
+        <label class="field-label" for="room-link" data-i18n="roomLink">Bağlantı</label>
+        <input id="room-link" type="text" maxlength="4000" autocomplete="off" spellcheck="false" required>
+        <fieldset class="room-route">
+          <legend class="field-label" data-i18n="roomRoute">Hangi yoldan açılsın?</legend>
+          <label><input type="radio" name="room-route" value="direct"><span><b data-i18n="roomDirect">Doğrudan</b><small data-i18n="roomDirectHint">Site senin IP adresini görür.</small></span></label>
+          <label><input type="radio" name="room-route" value="tor"><span><b data-i18n="roomTor">Tor üzerinden</b><small data-i18n="roomTorHint">IP adresin gizlenir. Bazı siteler Tor’a başka bir sayfa gösterir.</small></span></label>
+        </fieldset>
+        <button id="room-open" class="primary full" type="submit" data-i18n="roomOpen">Odada aç</button>
+        <p id="room-state" class="message" role="status"></p>
+        <button id="room-install" class="small secondary" type="button" data-i18n="roomInstall" hidden>bubblewrap kur</button>
+      </form>
+      <section id="room-result" class="panel" hidden>
+        <h2 data-i18n="roomResult">Odada ne oldu?</h2>
+        <p id="room-link-shown" class="room-link"></p>
+        <p id="room-via" class="entry-meta"></p>
+        <div id="room-lines"></div>
+        <p class="scope-hint" data-i18n="roomNoProof">Bu özet bağlantının zararsız olduğunu kanıtlamaz; site odayı tanıyıp farklı davranmış olabilir.</p>
+        <img id="room-picture" data-i18n-alt="roomPicture" alt="Odadaki sayfanın görüntüsü" hidden>
+        <button id="room-copy" class="small secondary" type="button" data-i18n="roomCopy">Raporu kopyala</button>
       </section>
     </section>
 

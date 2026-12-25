@@ -128,7 +128,7 @@ let certificateReady = false;
 let lastEngagementStatus = { active: false, reason: 'No authorization record loaded' };
 
 function t(key, values = {}) {
-  return (TEXT[language][key] || SITE_TEXT[language][key] || JOB_TEXT[language][key] || INSTALL_TEXT[language][key] || WATCH_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+  return (TEXT[language][key] || SITE_TEXT[language][key] || JOB_TEXT[language][key] || INSTALL_TEXT[language][key] || WATCH_TEXT[language][key] || ROOM_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
 }
 function showMessage(message, error = false) {
   $('message').textContent = message || '';
@@ -165,6 +165,7 @@ function localise() {
     node.textContent = t(node.dataset.i18n);
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-alt]').forEach((node) => { node.alt = t(node.dataset.i18nAlt); });
   document.querySelectorAll('[data-i18n-label]').forEach((node) => { node.setAttribute('aria-label', t(node.dataset.i18nLabel)); });
   localiseTools();
   $('lang').textContent = language === 'tr' ? 'EN' : 'TR';
@@ -193,7 +194,7 @@ function displayTime(timestamp) {
   const value = Number(timestamp);
   return Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleString() : '—';
 }
-const MORE_PANES = ['traffic', 'findings', 'repeater', 'scanner', 'tools', 'install'];
+const MORE_PANES = ['traffic', 'findings', 'repeater', 'scanner', 'tools', 'install', 'room'];
 const PANES = ['job', 'site', 'decoder', ...MORE_PANES];
 function showMore(shown) {
   $('more-tabs').hidden = !shown;
@@ -1121,6 +1122,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   startJobPane();
   startInstallPane();
   startWatchPane();
+  startRoomPane();
   await refreshAll();
   if (jobView?.open) setPane('job');
   void loadProfile().catch(console.error);
