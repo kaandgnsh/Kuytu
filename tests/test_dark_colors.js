@@ -48,10 +48,16 @@ const picture = dark.longhand('background-image', 'linear-gradient(to right, whi
 assert.match(picture, /^background-image:linear-gradient\(to right, rgb\(\d+, \d+, \d+\) 0%, oklab\(from var\(--paper\) .*\), var\(--stops\)\), url\("a white \(1\)\.png"\)$/);
 assert.equal(dark.longhand('box-shadow', '0 1px 2px rgba(0, 0, 0, 0.3)'), 'box-shadow:0 1px 2px rgba(0, 0, 0, 0.3)');
 assert.equal(dark.longhand('background-color', 'rgba(0, 0, 0, 0.05)'), 'background-color:rgba(255, 255, 255, 0.05)');
-assert.match(dark.shorthand('background', 'var(--x)'), /^background-color:oklab\(from var\(--x\)/);
-assert.match(dark.shorthand('border', '1px solid var(--ink)'), /^border-color:oklab\(from var\(--ink\)/);
-assert.equal(dark.shorthand('border', 'var(--width) solid'), '');
-assert.equal(dark.shorthand('padding', 'var(--ink)'), '');
+assert.match(dark.shorthand('background', 'var(--x)').join(), /^background-color:oklab\(from var\(--x\)[^;]*$/);
+assert.match(dark.shorthand('border', '1px solid var(--ink)').join(), /^border-color:oklab\(from var\(--ink\)/);
+assert.deepEqual(dark.shorthand('border', 'var(--width) solid'), []);
+assert.deepEqual(dark.shorthand('padding', 'var(--ink)'), []);
+// What a shorthand resets is reset in the dark form too, or a weaker rule would win.
+assert.deepEqual(dark.shorthand('background', 'none'), ['background-color:transparent', 'background-image:none']);
+assert.deepEqual(dark.shorthand('background', 'inherit'), ['background-color:inherit', 'background-image:inherit']);
+assert.deepEqual(dark.shorthand('border', '0px'), ['border-color:currentcolor']);
+assert.deepEqual(dark.shorthand('background', 'rgba(0, 0, 0, 0.05) url("data:image/png;base64,AA==") no-repeat'),
+  ['background-color:rgba(255, 255, 255, 0.05)', 'background-image:url("data:image/png;base64,AA==")']);
 assert.equal(dark.custom('--paper', '#ffffff'), '');
 assert.match(dark.custom('--shade', '0 0 2px var(--ink)'), /^--shade:0 0 2px oklab\(from var\(--ink\)/);
 assert.deepEqual(parts('1px solid rgb(from var(--x) r g b / .5)'), ['1px', 'solid', 'rgb(from var(--x) r g b / .5)']);

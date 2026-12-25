@@ -17,6 +17,8 @@ const KIND = new Map(Object.entries({
     "outline-color", "column-rule-color"],
 }).flatMap(([kind, names]) => names.map((name) => [name, kind])));
 
+const SHORTHAND = /^(all|background|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?|outline|column-rule|text-decoration)$/;
+
 /* Per kind: the new lightness, the same in CSS, and how much of the color strength stays. */
 const SHADES = {
   // White becomes nearly black. A strong color, such as that of a button, stays as it is.
@@ -121,18 +123,28 @@ export function create({ parse, variables = new Set(), accent = null }) {
     return `${name}:${shade(kind, value)}`;
   }
 
-  /* A shorthand with a variable keeps its longhands empty, so take the color out of its text. */
+  /* The dark declarations for a shorthand, as a list. What it resets without naming it must be reset here too:
+   * the dark form of a weaker rule comes after the style sheets of the page. */
   function shorthand(name, value) {
-    if (!/^(background|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?|outline|column-rule|text-decoration)$/.test(name)) return "";
-    const only = /^var\([^()]*\)$/.test(value);
+    if (!SHORTHAND.test(name)) return [];
+    const same = /^(inherit|initial|unset|revert|revert-layer)$/.test(value);
+    if (name === "all") return ["color", "background-color", "background-image", "border-color"].map((part) => `${part}:${value}`);
+    // A variable can hold what seems to be missing.
+    const open = value.includes("var(");
+    const pieces = parts(value);
     if (name === "background") {
-      if (/gradient\(/i.test(value)) return `background:${shadeAll("back", value)}`;
-      const color = only ? value : parts(value).find(isColor);
-      return color ? `background-color:${shade("back", color)}` : "";
+      if (same) return [`background-color:${value}`, `background-image:${value}`];
+      const color = /^var\([^()]*\)$/.test(value) ? value : pieces.find(isColor);
+      const images = pieces.filter((part) => /^(url|image-set|[\w-]*gradient)\(/i.test(part)).map((part) => shadeAll("back", part));
+      return [
+        color ? longhand("background-color", color) : open ? "" : "background-color:transparent",
+        images.length ? `background-image:${images.join(", ")}` : open ? "" : "background-image:none",
+      ].filter(Boolean);
     }
-    if (name.endsWith("-color")) return `${name}:${parts(value).map((part) => shade("line", part)).join(" ")}`;
-    const color = parts(value).find(isColor);
-    return color ? `${name}-color:${shade(name === "text-decoration" ? "text" : "line", color)}` : "";
+    if (name.endsWith("-color")) return [`${name}:${pieces.map((part) => shade("line", part)).join(" ")}`];
+    const color = same ? value : pieces.find(isColor);
+    if (!color) return open ? [] : [`${name}-color:currentcolor`];
+    return [`${name}-color:${shade(name === "text-decoration" ? "text" : "line", color)}`];
   }
 
   /* A custom property that is more than a color holds a gradient, a shadow or a border. */

@@ -54,77 +54,79 @@ function follow(window) {
   const variables = new Set();
   const references = new Map();
   let colors;
-  // The dark text of a rule; a rule of the page is read once.
-  let ruleTexts = new WeakMap();
+  // It grows when all dark texts must be written again.
+  let generation = 0;
 
-  const COLORFUL = /color|background|border|fill|stroke|shadow|outline|rule|decoration|--/;
-  const HANDLED = /^--|color$|^fill$|^stroke$|shadow$|^background-image$/;
+  const COLORFUL = /color|background|border|fill|stroke|shadow|outline|rule|decoration|--|\ball:/;
+  const LONGHAND = /color$|^fill$|^stroke$|shadow$|^background-image$/;
 
-  /* [name, value] pairs of a declaration block; a semicolon can also be inside brackets or quotes. */
+  /* [name, value, important] of a declaration block; a semicolon can also be inside brackets or quotes. */
   const declarationPairs = (text) => [...text.matchAll(/([\w-]+):\s*((?:[^;"'(]|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:[^()"]|"(?:\\.|[^"\\])*"|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\))+)/g)]
     .map(([, name, value]) => [name, value.replace(/\s*!important\s*$/, "").trim(), /!important\s*$/.test(value)]);
 
-  function declarations(style, selector, base, important = false) {
-    const text = style.cssText;
-    if (!COLORFUL.test(text)) return "";
+  function darkDeclarations(pairs, selector, important = false) {
     let out = "";
-    const add = (declaration, strong) => {
-      if (declaration) out += `${declaration}${strong || important ? " !important" : ""};`;
-    };
-    if (text.includes("var(")) {
-      for (const [name, value, strong] of declarationPairs(text)) {
-        if (value.includes("var(")) add(colors.shorthand(name, value), strong);
-      }
-    }
-    for (let i = 0; i < style.length; i += 1) {
-      const name = style[i];
-      if (!HANDLED.test(name)) continue;
-      let value = style.getPropertyValue(name).trim();
-      if (!value) continue;
-      // A constructed sheet has no address of its own.
-      if (base && value.includes("url(")) value = value.replace(/url\("((?!data:)[^"]+)"\)/g, (all, url) => `url("${URL.parse(url, base)?.href ?? url}")`);
-      add(name.startsWith("--") ? colors.custom(name, value) : colors.longhand(name, value, selector), style.getPropertyPriority(name));
+    for (const [name, value, strong] of pairs) {
+      const one = name.startsWith("--") ? colors.custom(name, value) : LONGHAND.test(name) && colors.longhand(name, value, selector);
+      for (const dark of one ? [one] : colors.shorthand(name, value)) out += `${dark}${strong || important ? " !important" : ""};`;
     }
     return out;
+  }
+
+  const readStyle = (style, base) => {
+    const text = style.cssText;
+    if (!COLORFUL.test(text)) return [];
+    // A constructed sheet has no address of its own.
+    return declarationPairs(base && text.includes("url(")
+      ? text.replace(/url\("((?!data:)[^"]+)"\)/g, (all, url) => `url("${URL.parse(url, base)?.href ?? url}")`) : text);
+  };
+
+  /* What a rule of the page says. It is read once, because each look at a rule from here is slow. */
+  const known = new WeakMap();
+  function read(rule, base) {
+    let node = known.get(rule);
+    if (node) return node;
+    const { type, cssRules, selectorText: selector } = rule;
+    node = { type, selector, pairs: [], children: null, head: selector, learned: false, dark: "", generation: -1 };
+    known.set(rule, node);
+    if (type === 5 || (type === 4 && /^\s*print\s*$/.test(rule.media.mediaText))) return node;
+    if (type === 7) {
+      node.head = `@keyframes ${window.CSS.escape(rule.name)}`;
+      // Later keyframes with the same name replace the earlier ones, so all of them are needed.
+      node.frames = [...cssRules].map(({ keyText, style }) => ({ keyText, text: style.cssText, pairs: readStyle(style, base) }));
+      return node;
+    }
+    if (rule.style) node.pairs = readStyle(rule.style, base);
+    if (cssRules?.length) node.children = [...cssRules].map((child) => read(child, base));
+    // Declarations after a nested rule have no selector and no brackets of their own.
+    if (selector === undefined && cssRules) node.head = type === 4 ? `@media ${rule.media.mediaText}` : rule.cssText.split("{", 1)[0];
+    return node;
   }
 
   /* Learn which custom properties are one color. */
-  function learn(rules) {
-    for (const rule of rules) {
-      if (ruleTexts.has(rule)) continue;
-      if (rule.style?.cssText.includes("--")) {
-        for (const [name, value] of declarationPairs(rule.style.cssText)) {
-          if (!name.startsWith("--") || variables.has(name)) continue;
-          const other = value.match(/^var\((--[\w-]+)/)?.[1];
-          if (other) references.set(name, other);
-          else if (valueParts(value).length === 1 && colors.isColor(value)) variables.add(name);
-        }
-      }
-      if (rule.cssRules) learn(rule.cssRules);
+  function learn(node) {
+    if (node.learned) return;
+    node.learned = true;
+    for (const [name, value] of node.pairs) {
+      if (!name.startsWith("--") || variables.has(name)) continue;
+      const other = value.match(/^var\((--[\w-]+)/)?.[1];
+      if (other) references.set(name, other);
+      else if (valueParts(value).length === 1 && colors.isColor(value)) variables.add(name);
     }
+    node.children?.forEach(learn);
   }
 
-  function ruleText(rule, base) {
-    const known = ruleTexts.get(rule);
-    if (known !== undefined) return known;
-    let out = "";
-    if (rule.type === 7) {
-      // Later keyframes with the same name replace the earlier ones, so all of them are needed.
-      const frames = [...rule.cssRules].map((frame) => `${frame.keyText}{${frame.style.cssText};${declarations(frame.style, "", base)}}`);
-      if (COLORFUL.test(rule.cssText)) out = `@keyframes ${window.CSS.escape(rule.name)}{${frames.join("")}}`;
-    } else if (rule.type === 4 && /^\s*print\s*$/.test(rule.media.mediaText)) {
-      out = "";
-    } else if (rule.cssRules || rule.style) {
-      const inner = (rule.type !== 5 && rule.style ? declarations(rule.style, rule.selectorText ?? "", base) : "")
-        + (rule.cssRules ? [...rule.cssRules].map((child) => ruleText(child, base)).join("") : "");
-      if (inner && rule.type !== 5) {
-        const head = rule.selectorText ?? (rule.type === 4 ? `@media ${rule.media.mediaText}` : rule.cssText.slice(0, Math.max(0, rule.cssText.indexOf("{"))));
-        // Declarations after a nested rule have no selector and no brackets of their own.
-        out = rule.selectorText === undefined && !rule.cssRules ? inner : `${head}{${inner}}`;
-      }
+  function darkText(node) {
+    if (node.generation === generation) return node.dark;
+    node.generation = generation;
+    if (node.frames) {
+      node.dark = node.frames.some(({ pairs }) => pairs.length)
+        ? `${node.head}{${node.frames.map(({ keyText, text, pairs }) => `${keyText}{${text};${darkDeclarations(pairs, "")}}`).join("")}}` : "";
+      return node.dark;
     }
-    ruleTexts.set(rule, out);
-    return out;
+    const inner = darkDeclarations(node.pairs, node.selector ?? "") + (node.children?.map(darkText).join("") ?? "");
+    node.dark = inner && node.head ? `${node.head}{${inner}}` : inner;
+    return node.dark;
   }
 
   /* [{ rules, base, conditions }] of a sheet and its imports, or null while it loads. */
@@ -206,11 +208,11 @@ function follow(window) {
         const media = sheet.media?.mediaText ?? "";
         const key = `${media}|${parts.map((part) => part.rules.length)}|${generation}`;
         const old = this.mirrors.get(sheet);
-        if (old?.key !== key) work.push([sheet, parts, media, key]);
+        if (old?.key !== key) work.push([sheet, parts.map(({ rules, base, conditions }) => ({ conditions, nodes: [...rules].map((rule) => read(rule, base)) })), media, key]);
         wanted.push(sheet);
       }
       const before = variables.size;
-      for (const [, parts] of work) for (const { rules } of parts) learn(rules);
+      for (const [, parts] of work) for (const { nodes } of parts) nodes.forEach(learn);
       for (let more = true; more;) {
         more = false;
         for (const [name, other] of references) {
@@ -222,15 +224,14 @@ function follow(window) {
       }
       if (variables.size > before && before) {
         // Rules that were read before can use the new names.
-        ruleTexts = new WeakMap();
         sharedMirrors.clear();
         generation += 1;
         schedule();
       }
       for (const [sheet, parts, media, key] of work) {
         let text = "";
-        for (const { rules, base, conditions } of parts) {
-          const inner = [...rules].map((rule) => ruleText(rule, base)).join("");
+        for (const { nodes, conditions } of parts) {
+          const inner = nodes.map(darkText).join("");
           if (inner) text += `${conditions.map((condition) => `${condition}{`).join("")}${inner}${"}".repeat(conditions.length)}`;
         }
         if (text && media) text = `@media ${media}{${text}}`;
@@ -280,7 +281,7 @@ function follow(window) {
         this.seen.add(style);
         this.inlineCount += 1;
         // Weaker than each !important of the page, stronger than all other rules, like a style attribute.
-        this.addOnce(this.inline, `:where([style=${quote(style)}])`, declarations(element.style, element.localName, null, true));
+        this.addOnce(this.inline, `:where([style=${quote(style)}])`, darkDeclarations(readStyle(element.style), element.localName, true));
       }
       for (const [name, property, tag] of [["bgcolor", "background-color", ""], ["color", "color", "font"], ["text", "color", "body"]]) {
         const value = (!tag || element.localName === tag) && element.getAttribute(name);
@@ -360,7 +361,6 @@ function follow(window) {
   let decided = false;
   let planned = 0;
   let waiting = false;
-  let generation = 0;
 
   const wanted = () => isPage && (settings.site.dark ?? (settings.mode !== "off" && scheme.matches));
 
@@ -458,7 +458,7 @@ function follow(window) {
     decided = false;
     ownTheme = false;
     pictureChecks = 0;
-    ruleTexts = new WeakMap();
+    generation += 1;
     sharedMirrors.clear();
     // The engine then reports each new shadow root to the actor.
     document.devToolsAnonymousAndShadowEventsEnabled = true;
