@@ -180,22 +180,25 @@
 
   /** Hides separators without an entry on both sides, and an empty submenu "More". */
   const tidy = popup => {
-    let separator = null;
+    // Written once at the end: a value that changes back and forth would call the observer forever.
+    const separators = new Map();
+    let last = null;
     let filled = false;
     const set = (node, hidden) => { if (node.hidden !== hidden) node.hidden = hidden; };
     for (const node of popup.children) {
       if (node.classList.contains("kuytu-gone")) continue;
       if (node.localName === "menuseparator") {
-        set(node, true);
-        if (filled) separator = node;
+        separators.set(node, true);
+        if (filled) last = node;
       } else {
         if (node.id === MORE) set(node, !tidy(node.menupopup));
         if (node.hidden) continue;
-        if (separator) set(separator, false);
-        separator = null;
+        if (last) separators.set(last, false);
+        last = null;
         filled = true;
       }
     }
+    for (const [node, hidden] of separators) set(node, hidden);
     return filled;
   };
 
@@ -212,6 +215,8 @@
   };
 
   const demoted = {
+    // The questions for the model are about the selected text first, and about the page second.
+    contentAreaContextMenu: () => (window.gContextMenu?.isContentSelected ? [] : ["context-ask-chat"]),
     tabContextMenu() {
       const { contextTab, contextTabs } = TabContextMenu;
       return [

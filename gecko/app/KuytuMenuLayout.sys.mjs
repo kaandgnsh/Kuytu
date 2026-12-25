@@ -20,7 +20,7 @@ export const LAYOUTS = {
       ["spell-suggestion", "spell-no-suggestions", "spell-add-to-dictionary", "spell-undo-add-to-dictionary"],
       ["context-openlinkincurrent", "context-openlinkintab", "context-openlinkincontainertab", LINK_GROUP,
         "context-openlinkinsplitview", "context-openlinkinusercontext-menu", "context-openlinkprivate"],
-      ["context-copylink", "context-stripOnShareLink", "context-copyemail", "context-copyphone", "context-savelink"],
+      ["context-copylink", "context-stripOnShareLink", "context-copyemail", "context-copyphone", "context-savelink", "kuytu-context-share-link"],
       ["context-media-play", "context-media-pause", "context-media-mute", "context-media-unmute", "context-media-playbackrate",
         "context-video-fullscreen", "context-leave-dom-fullscreen", "context-video-pictureinpicture"],
       ["context-reloadimage", "context-copyimage-contents", "context-saveimage", "context-viewimage", "context-copyimage", "context-imagetext"],
@@ -30,8 +30,8 @@ export const LAYOUTS = {
       ["context-pdfjs-undo", "context-pdfjs-redo", "context-pdfjs-cut", "context-pdfjs-copy", "context-pdfjs-paste", "context-pdfjs-delete",
         "context-pdfjs-select-all", "context-pdfjs-comment-selection", "context-pdfjs-highlight-selection"],
       ["context-pdfjs-copy-page", "context-pdfjs-cut-page", "context-pdfjs-delete-page", "context-pdfjs-save-page"],
-      ["context-searchselect", "context-translate-selection"],
-      ["context-savepage", "kuytu-context-read-later", "kuytu-context-app"],
+      ["context-searchselect", "context-translate-selection", "context-ask-chat"],
+      ["context-savepage", "kuytu-context-read-later", "kuytu-context-share", "kuytu-context-app"],
       [REST],
       [MORE, "context-inspect"],
     ],
@@ -48,7 +48,7 @@ export const LAYOUTS = {
       ["context-take-screenshot", "frame"],
       ["context-viewpartialsource-selection", "context-viewsource", "context-inspect-a11y", "context-media-eme-learnmore"],
     ],
-    gone: ["context-sendlinktodevice", "context-sendpagetodevice", "context-ask-chat", "context-openlinksmartwindow", "use-relay-mask"],
+    gone: ["context-sendlinktodevice", "context-sendpagetodevice", "context-openlinksmartwindow", "use-relay-mask"],
   },
   tabContextMenu: {
     first: [
@@ -58,7 +58,7 @@ export const LAYOUTS = {
       ["context_moveTabToSplitView", "kuytu-tabs-to-split", "kuytu-split-add", "kuytu-split-leave", "context_separateSplitView"],
       ["context_reloadTab", "context_reloadSelectedTabs", "context_playTab", "context_playSelectedTabs", "context_toggleMuteTab",
         "context_toggleMuteSelectedTabs", "context_pinTab", "context_unpinTab", "context_pinSelectedTabs", "context_unpinSelectedTabs",
-        "context_duplicateTab", "context_duplicateTabs", "kuytu-tab-read-later", "context_reopenInContainer"],
+        "context_duplicateTab", "context_duplicateTabs", "kuytu-tab-read-later", "kuytu-tab-share", "context_reopenInContainer"],
       [REST],
       [MORE],
       ["context_closeTab", "context_closeTabOptions", "context_undoCloseTab"],
@@ -66,10 +66,10 @@ export const LAYOUTS = {
     ],
     more: [
       ["context_reverseSplitView"],
-      ["context_bookmarkTab", "context_bookmarkSelectedTabs", "context_addNote", "context_editNote"],
+      ["context_bookmarkTab", "context_bookmarkSelectedTabs", "context_addNote", "context_editNote", "context_askChat"],
       ["context_unloadTab", "context_moveTabOptions", "context_selectAllTabs", "context_closeDuplicateTabs"],
     ],
-    gone: ["context_askChat", "context_sendTabToDevice", "context_shareSelectedTabs"],
+    gone: ["context_sendTabToDevice", "context_shareSelectedTabs"],
   },
   "toolbar-context-menu": {
     // The same menu serves every button of the toolbars. Only the empty tab bar shows this entry.

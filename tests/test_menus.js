@@ -24,13 +24,19 @@ const ids = (groups) => groups.map((group) => group.map((entry) => entry.id || e
   const separator = node('context-sep-open', { localName: 'menuseparator' });
   const nodes = [
     node('context-inspect'), node('some-addon'), node('context-openlink'), separator, node('context-openlinkintab'),
-    node('', { className: 'spell-suggestion' }), node('context-ask-chat'), node('new-in-firefox'), node(MORE),
+    node('', { className: 'spell-suggestion' }), node('context-sendpagetodevice'), node('new-in-firefox'), node(MORE),
   ];
   const result = plan(nodes, layout);
   assert.deepEqual(ids(result.first), [['spell-suggestion'], ['context-openlinkintab'], ['some-addon', 'new-in-firefox'], [MORE, 'context-inspect']]);
   assert.deepEqual(ids(result.more), [['context-openlink']]);
-  assert.deepEqual(result.gone.map((entry) => entry.id), ['context-sep-open', 'context-ask-chat']);
+  assert.deepEqual(result.gone.map((entry) => entry.id), ['context-sep-open', 'context-sendpagetodevice']);
   assert.equal([...result.first, ...result.more, result.gone].flat().length, nodes.length);
+
+  // An entry that another part of Kuytu adds is never dropped.
+  for (const menu of Object.values(LAYOUTS)) {
+    assert.deepEqual(ids(plan([node('kuytu-later'), node(MORE)], menu).first), [['kuytu-later'], [MORE]]);
+    assert.ok(!menu.gone.some((id) => id.startsWith('kuytu-')));
+  }
 
   // An entry that this click does not need moves to "More".
   const tabNodes = ['context_moveTabToSplitView', 'context_closeTab', 'context_unloadTab', MORE].map((id) => node(id));
