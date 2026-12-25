@@ -163,6 +163,13 @@ test('pentest mode sends loopback through the configured interception proxy', ()
   assert.equal(result.reason, 'pentest-proxy:kuytu_mitm');
 });
 
+test('a request without a tab uses the Tor of the tab that it works for', () => {
+  const details = { tabId: -1, torTab: 17 };
+  assert.match(decide('https://example.com/', { torAlive: true }, details).reason, /^tor:tab_17_/);
+  assert.equal(decide('https://example.com/', { torAlive: false }, details).blocked, true);
+  assert.equal(decide('https://example.com/', { torAlive: true }, { tabId: -1 }).proxy.type, 'direct');
+});
+
 test('New Identity advances the active tab Tor isolation key', () => {
   const state = defaultRoutingState();
   state.tabTorOverrides[17] = true;

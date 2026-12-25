@@ -13,6 +13,7 @@
   root.KuytuTabRoutes = api;
 }(globalThis, function () {
   const KEY = 'kuytu_tab_tor';
+  const hostOf = (url) => (/^https?:/.test(url) ? new URL(url).hostname : '');
 
   /* `state` returns the live routing state once `loaded` has ended, `save` stores it. */
   function create({ browser, loaded, state, save, patience = 400 }) {
@@ -21,6 +22,10 @@
     // New tab -> tab with the link, and what waits for it.
     const sources = new Map();
     const waiting = new Map();
+    // Tab -> host that it opened last. The address of the tab changes only when the page is there.
+    const heading = new Map();
+    // "container host" -> tab with Tor that opened it. A worker lives longer than its tab.
+    const visited = new Map();
 
     const overrides = () => (state().tabTorOverrides ??= {});
 
@@ -64,18 +69,44 @@
       if (overrides()[source] && !(tabId in overrides())) await set(tabId, true);
     }
 
-    const ready = ({ tabId, type }) => {
+    function note({ tabId, url, cookieStoreId }) {
+      const page = `${cookieStoreId} ${hostOf(url)}`;
+      heading.set(tabId, hostOf(url));
+      if (overrides()[tabId]) visited.set(page, tabId);
+      else visited.delete(page);
+    }
+
+    /* A worker of a page and a content script of an add-on ask without a tab. The engine names the
+     * site that they work for (gecko/patches/proxy-worker-site.patch). Returns the tab whose Tor
+     * they have to use. When it is not clear which tab a request belongs to, it uses Tor. */
+    async function torTabOf({ cookieStoreId, kuytuSite: site }) {
+      if (!site || (!visited.size && !Object.values(overrides()).some(Boolean))) return undefined;
+      const belongs = (host) => host === site || host.endsWith(`.${site}`);
+      const tabs = await browser.tabs.query({ cookieStoreId });
+      await Promise.all(tabs.map(({ id }) => ready({ tabId: id })));
+      const withTor = tabs.filter(({ id }) => overrides()[id]);
+      const at = tabs.filter(({ id, url }) => [hostOf(url), heading.get(id) ?? ''].some(belongs));
+      const tab = withTor.find((one) => at.includes(one));
+      if (tab || at.length) return tab?.id;
+      const [, closed] = [...visited].find(([page]) => page.startsWith(`${cookieStoreId} `) && belongs(page.split(' ')[1])) ?? [];
+      return closed ?? withTor[0]?.id;
+    }
+
+    const ready = (details) => {
+      const { tabId, type } = details;
       if (!(tabId >= 0)) return undefined;
       const start = (task) => known.set(tabId, task.catch((error) => console.error('the connection of a tab is not known.', error)));
       if (!known.has(tabId)) start(learn(tabId));
       // The browser may fill a tab that already exists with one of the last session.
       else if (type === 'main_frame') start(known.get(tabId).then(() => restore(tabId)));
-      return known.get(tabId);
+      // Before a worker of the page can answer this request with one of its own.
+      return type === 'main_frame' ? known.get(tabId).then(() => note(details)) : known.get(tabId);
     };
 
     return {
       set,
       ready,
+      torTabOf,
 
       listen() {
         browser.webNavigation.onCreatedNavigationTarget.addListener(({ tabId, sourceTabId }) => {
@@ -84,7 +115,7 @@
         });
         browser.tabs.onCreated.addListener(({ id }) => { void ready({ tabId: id }); });
         browser.tabs.onRemoved.addListener((tabId) => {
-          for (const map of [known, sources, waiting]) map.delete(tabId);
+          for (const map of [known, sources, waiting, heading]) map.delete(tabId);
         });
         void browser.tabs.query({}).then((tabs) => { for (const { id } of tabs) void ready({ tabId: id }); });
       },

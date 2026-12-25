@@ -76,6 +76,7 @@
 ### Fixed
 - An open security panel answered the messages of other pages of the add-on, so a second panel or the connection page could say that the helper program was not running.
 - “Close duplicate tabs” and the mouse gestures for the next, the previous and the other tabs also reached hidden tabs of other workspaces, so they could close tabs out of sight.
+- On a site with a service worker, a tab with Tor loaded the page itself over the direct connection. Requests of service workers, shared workers and content scripts of add-ons now use the Tor of the tab that they work for.
 - A link opened in a new tab or window from a tab with Tor used the direct connection. The new tab now uses Tor as well, and its first request waits until this is known. The choice also stays with the tab after a restart; before, it could move to another tab.
 - “Open in a disposable container” used the direct connection for a link in a Tor or proxy tab. The new tab now keeps the connection of its page. The item also appears on the page itself.
 - The panel and the menu entries of Kuytu stayed Turkish in an English browser.

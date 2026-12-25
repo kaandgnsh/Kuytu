@@ -17,7 +17,8 @@ function setup({ tabs = {}, stored = {}, overrides = {}, patience = 30 } = {}) {
     },
     tabs: {
       get: async (id) => { if (!tabs[id]) throw new Error('Invalid tab ID'); return { id, ...tabs[id] }; },
-      query: async () => Object.keys(tabs).map((id) => ({ id: Number(id) })),
+      query: async ({ cookieStoreId } = {}) => Object.entries(tabs).map(([id, tab]) => ({ id: Number(id), ...tab }))
+        .filter((tab) => !cookieStoreId || tab.cookieStoreId === cookieStoreId),
       onCreated: event('created'), onRemoved: event('removed'),
     },
     webNavigation: { onCreatedNavigationTarget: event('target') },
@@ -87,6 +88,36 @@ const request = (tabId, type = 'main_frame') => ({ tabId, type });
   load();
   await routes.ready(request(1));
   assert.deepEqual(state.tabTorOverrides, {});
+  // Requests without a tab: a worker of a page, or a content script of an add-on.
+  const box = { cookieStoreId: 'firefox-default' };
+  const worker = (kuytuSite) => routes.torTabOf({ ...box, tabId: -1, kuytuSite });
+  const open = (tabId, url) => routes.ready({ ...box, tabId, url, type: 'main_frame' });
+  ({ routes, state, events, tabs, load } = setup({
+    tabs: { 1: { ...box, url: 'https://www.a.example/' }, 2: { ...box, url: 'https://b.example/' }, 3: { cookieStoreId: 'firefox-container-1', url: 'https://c.example/' } },
+  }));
+  load();
+  routes.listen();
+  assert.equal(await worker('a.example'), undefined, 'nothing uses Tor');
+  await routes.set(1, true);
+  assert.equal(await worker('a.example'), 1);
+  assert.equal(await worker('b.example'), undefined, 'only a direct tab has this site');
+  assert.equal(await worker('nota.example'), 1, 'nobody knows whose request it is, so it uses Tor');
+  assert.equal(await worker(undefined), undefined, 'the browser itself asks');
+  assert.equal(await routes.torTabOf({ cookieStoreId: 'firefox-container-1', tabId: -1, kuytuSite: 'a.example' }), undefined, 'another container');
+
+  // The worker answers the navigation of the tab with Tor before the address of the tab changes.
+  await open(1, 'https://b.example/page');
+  assert.equal(await worker('b.example'), 1);
+
+  // The worker is still there when its tab is gone; a direct visit ends this.
+  delete tabs[1];
+  delete state.tabTorOverrides[1];
+  events.removed(1);
+  await open(2, 'https://d.example/');
+  tabs[2].url = 'https://d.example/';
+  assert.equal(await worker('b.example'), 1);
+  await open(2, 'https://b.example/');
+  assert.equal(await worker('b.example'), undefined);
   console.log('tab_routes: ok');
   process.exit(0);
 })().catch((error) => { console.error(error); process.exit(1); });

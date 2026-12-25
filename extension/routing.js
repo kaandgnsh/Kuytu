@@ -288,6 +288,11 @@ function decideRoute(details, state) {
     return { proxy: { type: 'direct' }, reason: 'tab-override-direct', blocked: false };
   }
 
+  // A request without a tab that works for a tab with Tor (tab_routes.js).
+  if (!privateConnected && details.torTab !== undefined) {
+    return buildTorProxy(cfg, `tab_${details.torTab}_${cookieStoreId}`);
+  }
+
   // Per-container routing policy (C3, T1, Y14).
   const containerRoute = cfg.containerRoutes && cfg.containerRoutes[cookieStoreId];
   if (containerRoute) {

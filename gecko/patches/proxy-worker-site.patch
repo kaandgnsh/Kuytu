@@ -1,0 +1,35 @@
+diff --git a/toolkit/components/extensions/ProxyChannelFilter.sys.mjs b/toolkit/components/extensions/ProxyChannelFilter.sys.mjs
+--- a/toolkit/components/extensions/ProxyChannelFilter.sys.mjs
++++ b/toolkit/components/extensions/ProxyChannelFilter.sys.mjs
+@@ -300,6 +300,19 @@
+   };
+ }
+ 
++// Kuytu: the site of the page that a request without a tab works for.
++function siteWithoutTab(loadInfo) {
++  // A worker of a frame carries the site of the page around it.
++  let { partitionKey } = loadInfo?.originAttributes ?? {};
++  if (partitionKey) {
++    return ChromeUtils.getBaseDomainFromPartitionKey(partitionKey);
++  }
++  // The principal of a content script names the page and the add-on.
++  let principal = loadInfo?.loadingPrincipal ?? loadInfo?.triggeringPrincipal;
++  let url = /https?:\/\/[^\s,^\]]+/.exec(principal?.origin)?.[0];
++  return url && Services.eTLD.getSchemelessSite(Services.io.newURI(url));
++}
++
+ export class ProxyChannelFilter {
+   constructor(context, extension, listener, filter, extraInfoSpec) {
+     this.context = context;
+@@ -413,6 +426,11 @@
+       let { policy } = this.extension;
+       if (wrapper.matches(filter, policy, { isProxy: true })) {
+         let data = this.getRequestData(wrapper, { tabId: browserData.tabId });
++        // Kuytu: a worker of a page and a script of an add-on have no tab. The
++        // panel needs their site to find the tab whose connection they must use.
++        if (!wrapper.browserElement && extension.id === "kuytu@kuytu.local") {
++          data.kuytuSite = siteWithoutTab(channel.loadInfo);
++        }
+ 
+         let ret = await this.listener(data);
+         if (ret == null) {

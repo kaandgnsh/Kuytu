@@ -64,8 +64,17 @@ sudo pacman -S librsvg
 
 Eklenti ve betikle yapılamayan değişiklikler `gecko/patches/` altındadır. `scripts/gecko-prepare-patches.sh` bunları derlemeden önce uygular; uygulanmış olanı atlar, uymayanda durur ve hangi dosyaların geri alınacağını yazar.
 
+- `ai-panel.patch`: yan paneldeki yapay zekâ servislerinin adresini, konteynerini ve yetkilerini Kuytu'nun paneline bağlar.
 - `clipboard-write-check.patch`: sayfanın pano yazısını, yazılmadan önce yapıştırma korumasına bildirir.
+- `glass-background-blur.patch`: Wayland'de saydam pencerenin arkasını pencere yöneticisine bulanıklaştırtır.
+- `newtab-preload.patch`: yeni sekme sayfasını önceden hazırlar, böylece görsel hemen gelir.
+- `prism-downloads.patch`: Prism'deki indirmeleri tarayıcının indirme listesinde gösterir ve eklentilerden gizler.
+- `process-name.patch`: bütün süreçlerin adını görev yöneticilerinde "Kuytu" yapar.
 - `proxy-container-identity.patch`: konteyner adını yalnızca bu bilgisayardaki vekile iletir.
+- `proxy-fail-closed.patch`: yolu belirlenemeyen isteği doğrudan göndermek yerine durdurur.
+- `proxy-worker-site.patch`: sekmesi olmayan isteklerin (sayfanın arka plan betiği, eklentinin içerik betiği) hangi site için çıktığını söyler; Tor'lu sekmenin istekleri böyle tanınır.
+- `split-view-four-panes.patch`: ayrık görünümü iki yerine en çok dört sekmeye çıkarır.
+- `webrtc-proxied-frames.patch`: Tor veya vekil kullanan sayfanın boş çerçeve üzerinden gerçek adresi öğrenmesini engeller.
 
 ESR sürümü değiştiğinde yamalar yeni kaynakta yeniden denenmelidir.
 

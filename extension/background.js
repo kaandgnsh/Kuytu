@@ -73,10 +73,11 @@ function recordDecision(details, decision) {
 // Without the null, Firefox could try its own connection after a proxy that is down.
 const failClosed = (proxy) => (proxy.type === 'direct' ? proxy : [proxy, null]);
 
-async function handleProxyRequest(details) {
+async function handleProxyRequest(request) {
   // A request at startup waits until the stored routes are known.
   await routingReady;
-  await tabRoutes.ready(details);
+  await tabRoutes.ready(request);
+  const details = request.tabId >= 0 ? request : { ...request, torTab: await tabRoutes.torTabOf(request) };
   const isPrivate = details.incognito || String(details.cookieStoreId).startsWith('firefox-private');
   if (isPrivate && !(await connection.startPrivate())) return failClosed(KuytuRouting.FAIL_CLOSED_BLACKHOLE);
   const decision = KuytuRouting.decideRoute(details, routingState);
