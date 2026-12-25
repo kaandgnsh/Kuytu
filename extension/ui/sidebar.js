@@ -128,7 +128,7 @@ let certificateReady = false;
 let lastEngagementStatus = { active: false, reason: 'No authorization record loaded' };
 
 function t(key, values = {}) {
-  return (TEXT[language][key] || SITE_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+  return (TEXT[language][key] || SITE_TEXT[language][key] || JOB_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
 }
 function showMessage(message, error = false) {
   $('message').textContent = message || '';
@@ -165,6 +165,7 @@ function localise() {
     node.textContent = t(node.dataset.i18n);
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-label]').forEach((node) => { node.setAttribute('aria-label', t(node.dataset.i18nLabel)); });
   localiseTools();
   $('lang').textContent = language === 'tr' ? 'EN' : 'TR';
 }
@@ -192,8 +193,15 @@ function displayTime(timestamp) {
   const value = Number(timestamp);
   return Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleString() : '—';
 }
-const PANES = ['site', 'traffic', 'findings', 'repeater', 'scanner', 'decoder', 'tools'];
+const MORE_PANES = ['traffic', 'findings', 'repeater', 'scanner', 'tools'];
+const PANES = ['job', 'site', 'decoder', ...MORE_PANES];
+function showMore(shown) {
+  $('more-tabs').hidden = !shown;
+  $('tab-more').setAttribute('aria-expanded', String(shown));
+  $('tab-more').classList.toggle('active', shown);
+}
 function setPane(name) {
+  showMore(MORE_PANES.includes(name));
   for (const pane of PANES) {
     $(pane + '-pane').hidden = pane !== name;
     $('tab-' + pane).classList.toggle('active', pane === name);
@@ -399,6 +407,7 @@ async function loadFindings() {
 async function openFlow(flowId) {
   try {
     const flow = await daemon('capture_get', { flow_id: String(flowId), redact: true });
+    $('flow-detail').dataset.id = String(flowId);
     $('flow-title').textContent = (flow.method || 'HTTP') + ' ' + (flow.url || '');
     $('flow-meta').textContent = t('flowMeta', {
       method: flow.method || '—',
@@ -1076,7 +1085,7 @@ async function copyHydraCommand() {
 async function refreshAll() {
   showMessage('');
   await refreshStatus();
-  await Promise.all([refreshSite(), ...(lastState.mode === 'pentest' ? [loadTraffic(true), loadFindings(), refreshScans()] : [])]);
+  await Promise.all([refreshSite(), refreshJob(true), ...(lastState.mode === 'pentest' ? [loadTraffic(true), loadFindings(), refreshScans()] : [])]);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -1106,6 +1115,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (capturing && offset <= pageSize) await Promise.all([loadTraffic(true), loadFindings()]);
     }, 400);
   });
+  $('tab-job').addEventListener('click', () => { setPane('job'); void refreshJob(); });
+  $('tab-more').addEventListener('click', () => showMore($('more-tabs').hidden));
   $('tab-site').addEventListener('click', () => { setPane('site'); void refreshSite(); });
   $('tab-decoder').addEventListener('click', () => { setPane('decoder'); $('decoder-input').focus(); });
   $('tab-traffic').addEventListener('click', () => setPane('traffic'));
@@ -1147,5 +1158,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('export-findings-json').addEventListener('click', () => exportFindings('json'));
   $('export-findings-html').addEventListener('click', () => exportFindings('html'));
   startSitePanes();
+  startJobPane();
   await refreshAll();
+  if (jobView?.open) setPane('job');
+  void loadProfile().catch(console.error);
 });

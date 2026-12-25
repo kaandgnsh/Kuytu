@@ -15,6 +15,7 @@ const containers = KuytuContainers.create(browser, () => routingState, () => sav
 const connection = KuytuConnection.create({
   browser, state: () => routingState, save: () => saveRoutingState(), refreshTor: () => refreshTorHealth(true), stopTor, callDaemon,
 });
+const jobs = KuytuJobs.create({ browser, callDaemon, setScope });
 let nativePort = null;
 let nextReqId = 1;
 const pendingNative = new Map();
@@ -156,6 +157,21 @@ function scopeDaemonParams() {
   };
 }
 
+async function setScope(scopeGuard) {
+  routingState.scopeGuard = Object.assign({}, routingState.scopeGuard, scopeGuard);
+  await saveRoutingState();
+  // Update a live Pentest proxy immediately. Starting it always syncs too.
+  if (routingState.mode === 'pentest' && nativePort) {
+    try {
+      const status = await callDaemon('proxy_status');
+      if (status && status.ok && status.data && status.data.running) await syncScopeToDaemon();
+    } catch (error) {
+      return { ok: false, saved: true, error: 'Scope saved locally, but the running proxy could not be updated: ' + String(error && error.message ? error.message : error) };
+    }
+  }
+  return { ok: true, scopeGuard: routingState.scopeGuard };
+}
+
 async function syncScopeToDaemon() {
   const response = await callDaemon('proxy_state_set', scopeDaemonParams());
   if (!response || response.ok !== true) {
@@ -192,6 +208,7 @@ function ensureNativePort() {
 // The access test waits for up to eight answers of the target. Docker can need many seconds for its
 // own start, and the daemon answers one request after the other.
 const SLOW_COMMANDS = {
+  job_home: 60000, job_upload: 60000, job_report: 60000,
   authz_test: 90000, tool_policies: 60000, tool_start: 60000, scan_start: 60000, scan_stop: 60000,
   lab_environment_status: 60000, lab_network_status: 60000, lab_network_create: 60000, lab_target_list: 60000,
   lab_target_download: 60000, lab_target_start: 60000, lab_target_stop: 60000, lab_target_delete: 60000,
@@ -696,11 +713,19 @@ async function rebuildContextMenus() {
       title: english ? 'Translate with an online service' : 'Çevrimiçi servisle çevir',
       contexts: ['page', 'selection']
     });
-    browser.contextMenus.create({
-      id: 'kuytu-decode',
-      title: english ? 'Decode in the security panel' : 'Güvenlik panelinde çöz',
-      contexts: ['selection']
-    });
+    if (await jobs.enabled()) {
+      browser.contextMenus.create({
+        id: 'kuytu-decode',
+        title: english ? 'Decode in the security panel' : 'Güvenlik panelinde çöz',
+        contexts: ['selection']
+      });
+      browser.contextMenus.create({
+        id: 'kuytu-job-note',
+        title: english ? 'Note as finding' : 'Bulgu olarak not et',
+        contexts: ['page', 'selection', 'link'],
+        documentUrlPatterns: ['http://*/*', 'https://*/*']
+      });
+    }
     for (const [id, contexts, tr, en] of [
       ['google-page', ['page'], 'Sayfa: Google Çeviri', 'Page: Google Translate'],
       ['google-text', ['selection'], 'Seçim: Google Çeviri', 'Selection: Google Translate'],
@@ -716,7 +741,7 @@ async function rebuildContextMenus() {
 browser.runtime.onInstalled.addListener(installArchiveContextMenus);
 browser.runtime.onStartup.addListener(installArchiveContextMenus);
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.kuytu_ui_lang) void installArchiveContextMenus();
+  if (area === 'local' && (changes.kuytu_ui_lang || changes[KuytuJobs.SWITCH_KEY])) void installArchiveContextMenus();
 });
 for (const event of ['onCreated', 'onUpdated', 'onRemoved']) {
   browser.tabGroups[event].addListener(() => { void installArchiveContextMenus(); });
@@ -752,6 +777,10 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
     textToDecode = { windowId: tab.windowId, text: info.selectionText };
     void browser.sidebarAction.open().catch(report);
     void browser.runtime.sendMessage({ type: 'kuytu_decode', ...textToDecode }).catch(() => {});
+    return;
+  }
+  if (info.menuItemId === 'kuytu-job-note') {
+    void jobs.openNote(info, tab).catch(report);
     return;
   }
   if (info.menuItemId === 'kuytu-disposable') {
@@ -1005,21 +1034,13 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return connection.setDefault(msg.route);
     case 'kuytu_download_video':
       return downloadVideo(sender.tab, msg.url);
-    case 'kuytu_set_scope': {
-      routingState.scopeGuard = Object.assign({}, routingState.scopeGuard, msg.scopeGuard || {});
-      return saveRoutingState().then(async () => {
-        // Update a live Pentest proxy immediately. Starting it always syncs too.
-        if (routingState.mode === 'pentest' && nativePort) {
-          try {
-            const status = await callDaemon('proxy_status');
-            if (status && status.ok && status.data && status.data.running) await syncScopeToDaemon();
-          } catch (error) {
-            return { ok: false, saved: true, error: 'Scope saved locally, but the running proxy could not be updated: ' + String(error && error.message ? error.message : error) };
-          }
-        }
-        return { ok: true, scopeGuard: routingState.scopeGuard };
-      });
-    }
+    case 'kuytu_set_scope':
+      return setScope(msg.scopeGuard || {});
+    case 'kuytu_job_evidence':
+      return jobs.evidence(msg.windowId, msg.issue).then((evidence) => ({ ok: true, evidence }))
+        .catch((error) => ({ ok: false, error: String(error && error.message ? error.message : error) }));
+    case 'kuytu_job_take_note':
+      return Promise.resolve(jobs.takeNote(msg.windowId));
     case 'kuytu_new_identity':
       return newIdentity({ cookieStoreId: msg.cookieStoreId, tabId: msg.tabId, windowId: msg.windowId, incognito: msg.incognito });
     case 'kuytu_daemon_call': {
@@ -1056,7 +1077,11 @@ browser.runtime.onMessage.addListener((msg, sender) => {
           error: String(error && error.message ? error.message : error),
         }));
       }
-      return callDaemon(msg.cmd, msg.params || {}, SLOW_COMMANDS[msg.cmd]);
+      return callDaemon(msg.cmd, msg.params || {}, SLOW_COMMANDS[msg.cmd]).then(async (reply) => {
+        // The targets of the open job are the scope of the pentest mode.
+        if (msg.cmd === 'job_home' && reply.ok && !reply.data.problem) await jobs.adopt(reply.data.open);
+        return reply;
+      });
     }
     default:
       return undefined;
@@ -1100,6 +1125,11 @@ routingReady.then(async () => {
     if (res && res.ok && ['strict', 'pentest'].includes(res.data.mode)) {
       routingState.mode = res.data.mode;
       await saveRoutingState();
+    }
+    if (routingState.mode === 'pentest') {
+      // Another profile can have opened a job in the meantime.
+      const job = await callDaemon('job_match', {});
+      if (job.ok) await jobs.adopt(job.data.scope || null);
     }
   } catch (error) {
     runtimeStats.nativePingOk = false;

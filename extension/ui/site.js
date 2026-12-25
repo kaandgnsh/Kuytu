@@ -250,7 +250,8 @@ function isAllowedTarget(host) {
 }
 function updateSiteTest() {
   const pentest = lastState.mode === 'pentest';
-  const ready = Boolean(siteTab) && pentest && isAllowedTarget(siteTab.host) && Boolean(lastEngagementStatus?.active) && capturing;
+  updateJobScope();
+  const ready = Boolean(siteTab) && pentest && (isAllowedTarget(siteTab.host) || inOpenJob()) && Boolean(lastEngagementStatus?.active) && capturing;
   $('site-pentest').hidden = pentest;
   $('prepare-box').hidden = !siteTab || !pentest || ready;
   $('site-ready').hidden = !ready;
@@ -261,7 +262,9 @@ function updateSiteTest() {
       // An ended record says nothing about its targets any more.
       others.length && !lastEngagementStatus?.active && t('prepareAlso', { hosts: others.join(', ') }),
     ].filter(Boolean).join(' ');
+    if (inOpenJob()) $('prepare-hint').textContent = t('prepareKnown', { host, client: jobView.open.client });
   }
+  $('prepare-permission').hidden = inOpenJob();
   $('prepare-who-row').hidden = !['written', 'bounty'].includes($('prepare-basis').value);
 }
 
@@ -269,6 +272,8 @@ const localDay = (offsetDays) => {
   const date = new Date(Date.now() + offsetDays * 86400000);
   return new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
+/** The open job already holds the permission for this site. */
+const inOpenJob = () => Boolean(siteTab && siteMatch.inside && jobView?.open?.valid && lastEngagementStatus?.active);
 /** What a new permission covers. One record holds for all allowed targets: a new site joins it and keeps its end. */
 function preparation() {
   const { host } = siteTab;
@@ -377,8 +382,9 @@ async function prepareSite(event) {
   const say = (key, values, error = false) => { status.textContent = t(key, values); status.classList.toggle('error', error); };
   const basis = $('prepare-basis').value;
   const who = $('prepare-who').value.trim().replace(/;/g, ','); // "; " separates the permissions
-  if (!$('prepare-who-row').hidden && !who) return say('prepareNeedsWho', {}, true);
-  if (!$('prepare-confirm').checked) return say('prepareNeedsConfirm', {}, true);
+  const known = inOpenJob();
+  if (!known && !$('prepare-who-row').hidden && !who) return say('prepareNeedsWho', {}, true);
+  if (!known && !$('prepare-confirm').checked) return say('prepareNeedsConfirm', {}, true);
   const { tab } = siteTab;
   const { host, others, record, end } = preparation();
   $('prepare-start').disabled = true;
@@ -386,15 +392,17 @@ async function prepareSite(event) {
     // Firefox asks for this permission only as the direct answer to a click.
     if (!await browser.permissions.request({ data_collection: ['websiteActivity', 'websiteContent'] })) throw new Error(t('captureConsentDenied'));
     say('prepareRunning');
-    const allowlist = [...others, host];
-    const scope = await send({ type: 'kuytu_set_scope', scopeGuard: { enabled: true, blockOutOfScope: true, allowlist } });
-    if (!scope?.ok) throw new Error(scope?.error || t('daemonFailed'));
-    const permission = `${host}: ${t('basis_' + basis)}${who ? ` (${who})` : ''}`;
-    const earlier = record ? record.authoriser.split('; ').filter((part) => !part.startsWith(host + ':')) : [];
-    await daemon('engagement_set', {
-      name: record?.name || host, authoriser: [...earlier, permission].join('; '),
-      date_from: record?.date_from || localDay(0), date_to: end, confirm_authority: $('prepare-confirm').checked,
-    });
+    if (!known) {
+      const allowlist = [...others, host];
+      const scope = await send({ type: 'kuytu_set_scope', scopeGuard: { enabled: true, blockOutOfScope: true, allowlist } });
+      if (!scope?.ok) throw new Error(scope?.error || t('daemonFailed'));
+      const permission = `${host}: ${t('basis_' + basis)}${who ? ` (${who})` : ''}`;
+      const earlier = record ? record.authoriser.split('; ').filter((part) => !part.startsWith(host + ':')) : [];
+      await daemon('engagement_set', {
+        name: record?.name || host, authoriser: [...earlier, permission].join('; '),
+        date_from: record?.date_from || localDay(0), date_to: end, confirm_authority: $('prepare-confirm').checked,
+      });
+    }
     await daemon('proxy_start', { port: 18080 });
     let proxy = await daemon('proxy_status');
     if (!proxy.ca_installed) {

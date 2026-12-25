@@ -52,6 +52,7 @@
       "containers.js",
       "connection.js",
       "site_info.js",
+      "job_tools.js",
       "background.js"
     ],
     "persistent": true
@@ -122,6 +123,12 @@
         "default": "Alt+Shift+PageUp"
       },
       "description": "Önceki çalışma alanı"
+    },
+    "job-evidence": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "Açık iş için kanıt al"
     }
   }
 }

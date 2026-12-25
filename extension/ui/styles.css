@@ -186,3 +186,16 @@ input[type="password"]{width:100%;padding:10px;color:var(--text);background:var(
 .status.error{color:var(--danger)}.status:empty{display:none}
 a.button{flex:none;padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font-weight:650;text-decoration:none}
 a.button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Client job */
+.more-tabs{padding-bottom:12px;border-bottom:1px solid var(--border)}
+.job-head{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.job-head>*{flex:none;width:auto}.job-head>:is(#job-switch,.primary){flex:1 1 140px;min-width:0}
+#job-summary{margin:0 0 10px;font-size:12px;overflow-wrap:anywhere}#job-summary.error{color:var(--danger)}
+.job-stats{margin-bottom:10px}.job-stats button{padding:8px;background:var(--surface);font-weight:400}.job-stats button[aria-pressed="true"]{background:var(--accent-soft)}
+.job-drop code{display:block;margin:8px 0 0;padding:8px;border-radius:7px;background:var(--bg);color:var(--text);font:11px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all}
+.job-drop .site-section{margin-top:10px}.dropping .job-drop{border-color:var(--accent);background:var(--accent-soft)}
+.job-marks{color:var(--accent-text)}.job-text,.message{white-space:pre-line}#job-detail-body h1{overflow-wrap:anywhere}#job-detail-body .date-grid{margin:8px 0}
+.job-log-form{display:grid;grid-template-columns:1fr 84px;gap:2px 8px;margin-bottom:8px}.job-log-form button{justify-self:start;margin-top:6px}
+.job-logo{max-width:120px;max-height:48px;background:#fff}
+input[type="date"]{width:100%;padding:9px 10px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;font:inherit}
+.site-row select{margin-top:6px;padding:6px}
