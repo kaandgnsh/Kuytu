@@ -13,6 +13,7 @@
   <script src="chrome://browser/content/kuytu-settings.js" defer></script>
   <script src="chrome://browser/content/kuytu-protections.js" defer></script>
   <script src="chrome://browser/content/kuytu-permissions.js" defer></script>
+  <script src="chrome://browser/content/kuytu-container-folders.js" defer></script>
 </head>
 <body>
   <nav aria-labelledby="title">
@@ -122,6 +123,7 @@
 
     <section id="permissions" aria-labelledby="permissions-title">
       <h2 id="permissions-title" data-en="Site permissions">Site izinleri</h2>
+      <p data-en="A permission counts only in the container where you gave it. In another container the site asks again.">İzin yalnızca verdiğin konteynerde geçerlidir. Site başka bir konteynerde yeniden sorar.</p>
       <input id="filter" type="search" placeholder="Site ara" aria-label="Site ara">
       <div class="group">
         <div id="permission-list" tabindex="0" role="region" aria-labelledby="permissions-title">
@@ -141,6 +143,16 @@
           <div><b data-en="Tor and proxy">Tor ve vekil sunucu</b>
             <small data-en="Choose the route of your traffic, connect and disconnect.">Trafiğinin hangi yoldan çıkacağını seç, bağlan ve bağlantıyı kes.</small></div>
           <button id="open-connection" data-en="Open">Aç</button>
+        </div>
+        <div class="row">
+          <div><b data-en="Tor bridges">Tor köprüleri</b>
+            <small data-en="For networks that block Tor: Snowflake, obfs4 and your own bridge lines.">Tor’u engelleyen ağlar için: Snowflake, obfs4 ve kendi köprü satırların.</small></div>
+          <button id="open-bridges" data-en="Open">Aç</button>
+        </div>
+        <div class="row">
+          <div><b data-en="Containers and workspaces">Konteynerler ve çalışma alanları</b>
+            <small data-en="Sites that always open in one container, and the container, the connection and the lock of a workspace.">Hep aynı konteynerde açılan siteler; çalışma alanlarının konteyneri, bağlantısı ve kilidi.</small></div>
+          <button id="open-containers" data-en="Open">Aç</button>
         </div>
         <label class="row"><span><b data-en="HTTPS only">Yalnızca HTTPS</b>
           <small data-en="Asks before a page opens without encryption. Strict mode always does this.">Şifresiz açılacak sayfadan önce sana sorar. Sıkı kip bunu her zaman yapar.</small></span>
@@ -176,6 +188,9 @@
         </div>
       </div>
       <p id="downloads-note" data-en="Downloads of Tor, proxy and container tabs always stay in the browser, because Prism would fetch them over your plain connection.">Tor, vekil sunucu ve konteyner sekmelerindeki indirmeler her zaman tarayıcıda kalır; çünkü Prism onları senin açık bağlantınla indirirdi.</p>
+      <h3 id="container-folders-title" data-en="Folders of the containers">Konteynerlerin klasörleri</h3>
+      <div id="container-folders" class="group" role="group" aria-labelledby="container-folders-title"></div>
+      <p id="container-folders-note" data-en="A container with its own folder also starts there when you choose the place of a file yourself.">Kendi klasörü olan bir konteyner, dosyanın yerini sen seçerken de o klasörden başlar.</p>
     </section>
 
     <section id="security" aria-labelledby="security-title">
