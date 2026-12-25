@@ -138,7 +138,7 @@ def main() -> int:
         "https://commons.wikimedia.org/*",
         "https://upload.wikimedia.org/*",
         "https://thumb.wikimedia.org/*",
-        "https://tr.wikipedia.org/*",
+        "https://tr.wikipedia.org/*", "https://en.wikipedia.org/*",
     }
     check(set(manifest.get("permissions", [])) == expected_permissions,
           "new-tab extension requests only declared local storage, search and Wikimedia endpoints")
@@ -147,7 +147,7 @@ def main() -> int:
           "new-tab CSP blocks remote scripts and plugin objects")
     check("https://tr.wikipedia.org" in manifest.get("content_security_policy", ""),
           "Wikipedia suggestions are permitted by the declared CSP")
-    for name in ("newtab.html", "newtab.css", "newtab.js", "artwork.js", "background.js", "site-icons.js", "site-icons-api.js",
+    for name in ("newtab.html", "newtab.css", "english.js", "newtab.js", "artwork.js", "background.js", "site-icons.js", "site-icons-api.js",
                  "site-icons-api.json", "github.svg", "first-painting.jpg"):
         check((extension_dir / name).is_file(), f"new-tab asset exists: {name}")
     newtab_css = (extension_dir / "newtab.css").read_text(encoding="utf-8")
@@ -155,7 +155,7 @@ def main() -> int:
     newtab_html = (extension_dir / "newtab.html").read_text(encoding="utf-8")
     html_contract = NewTabHTMLContract()
     html_contract.feed(newtab_html)
-    check(html_contract.script_sources == ["artwork.js", "newtab.js"]
+    check(html_contract.script_sources == ["english.js", "artwork.js", "newtab.js"]
           and not html_contract.remote_scripts and html_contract.inline_scripts == 0,
           "new-tab document loads only its local scripts without inline or remote script sources")
     newtab_js = (extension_dir / "newtab.js").read_text(encoding="utf-8")

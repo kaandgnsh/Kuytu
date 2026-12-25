@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "gecko" / "newtab"
 OUTPUT = ROOT / "dist" / "kuytu-newtab.xpi"
 FILES = (
-    "manifest.json", "newtab.html", "newtab.css", "newtab.js", "artwork.js", "background.js",
+    "manifest.json", "newtab.html", "newtab.css", "english.js", "newtab.js", "artwork.js", "background.js",
     "site-icons.js", "site-icons-api.js", "site-icons-api.json", "github.svg",
     "first-painting.jpg", "wikipedia-opensearch.xml",
 )
@@ -22,7 +22,7 @@ EXPECTED_PERMISSIONS = {
     "https://commons.wikimedia.org/*",
     "https://upload.wikimedia.org/*",
     "https://thumb.wikimedia.org/*",
-    "https://tr.wikipedia.org/*",
+    "https://tr.wikipedia.org/*", "https://en.wikipedia.org/*",
 }
 
 

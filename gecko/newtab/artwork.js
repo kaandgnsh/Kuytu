@@ -63,7 +63,7 @@ function shuffled(items) {
 async function commonsQuery(options) {
   const params = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", ...options });
   const response = await fetch(COMMONS_API + "?" + params.toString(), { method: "GET", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error("Wikimedia yanıt vermedi (" + response.status + ").");
+  if (!response.ok) throw new Error("Wikimedia: HTTP " + response.status);
   return (await response.json()).query || {};
 }
 

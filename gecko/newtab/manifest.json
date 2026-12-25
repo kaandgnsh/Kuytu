@@ -36,7 +36,8 @@
     "https://upload.wikimedia.org/*",
     "https://thumb.wikimedia.org/*",
     "https://tr.wikipedia.org/*",
+    "https://en.wikipedia.org/*",
     "unlimitedStorage"
   ],
-  "content_security_policy": "script-src 'self'; object-src 'self'; connect-src 'self' https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://tr.wikipedia.org; img-src 'self' blob: data: https://upload.wikimedia.org https://thumb.wikimedia.org"
+  "content_security_policy": "script-src 'self'; object-src 'self'; connect-src 'self' https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://tr.wikipedia.org https://en.wikipedia.org; img-src 'self' blob: data: https://upload.wikimedia.org https://thumb.wikimedia.org"
 }
