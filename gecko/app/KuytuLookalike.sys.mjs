@@ -178,7 +178,7 @@ function onRequest(subject) {
   const target = siteOf(uri.asciiHost);
   const found = target && findImitation(uri.asciiHost, target.label, ownNames);
   const browser = found && loadInfo.targetBrowsingContext?.top.embedderElement;
-  if (!browser?.ownerGlobal?.gBrowser?.getTabForBrowser(browser)) return;
+  if (!browser?.documentGlobal?.gBrowser?.getTabForBrowser(browser)) return;
   const principal = permissionPrincipal(target.site, loadInfo.originAttributes.privateBrowsingId > 0);
   if (Services.perms.testPermissionFromPrincipal(principal, LOOKALIKE_PERMISSION) === Services.perms.ALLOW_ACTION) return;
 
@@ -223,7 +223,7 @@ export const KuytuLookalike = {
   },
 
   goBack(browser) {
-    const { gBrowser, BROWSER_NEW_TAB_URL } = browser.ownerGlobal;
+    const { gBrowser, BROWSER_NEW_TAB_URL } = browser.documentGlobal;
     if (browser.canGoBack) browser.goBack();
     else if (gBrowser.tabs.length > 1) gBrowser.removeTab(gBrowser.getTabForBrowser(browser));
     else {
