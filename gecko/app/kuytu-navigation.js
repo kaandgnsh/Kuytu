@@ -12,7 +12,7 @@ for (const [id, pref] of [["keys-enabled", "kuytu.keys.enabled"], ["site-search"
 
 const excludedSites = byId("keys-excluded");
 const showExcluded = () => { excludedSites.value = Services.prefs.getStringPref("kuytu.keys.excluded", ""); };
-excludedSites.placeholder = "mail.example.org, example.com";
+excludedSites.placeholder = "mail.example.org";
 excludedSites.addEventListener("change", () => Services.prefs.setStringPref("kuytu.keys.excluded", excludedSites.value.trim()));
 window.addEventListener("unload", watchPref("kuytu.keys.excluded")(showExcluded), { once: true });
 showExcluded();

@@ -127,7 +127,7 @@ class Sync {
   }
 
   async #storePassword(password) {
-    for (const login of await this.#logins()) Services.logins.removeLogin(login);
+    for (const login of await this.#logins()) await Services.logins.removeLoginAsync(login);
     if (password) await Services.logins.addLoginAsync(new lazy.LoginInfo(LOGIN.origin, null, LOGIN.realm, "sync", password, "", ""));
   }
 

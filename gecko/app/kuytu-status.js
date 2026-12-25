@@ -143,7 +143,9 @@ async function checkAddonGuard() {
 async function checkPasswords() {
   const set = [text("Ana parola belirle", "Set a primary password"), () => browserWindow().openPreferences("privacy-logins")];
   // Counting does not open the passwords, so the primary password is not asked.
-  const count = await Services.logins.countLoginsAsync("", "", "");
+  const [all, own] = await Promise.all([Services.logins.countLoginsAsync("", "", ""), Services.logins.countLoginsAsync("chrome://kuytu", "", "")]);
+  // The password of the sync is not one of the user's.
+  const count = all - own;
   if (LoginHelper.isPrimaryPasswordSet()) return ok(text(`${count} parola ana parolanla şifreli.`, `${count} passwords are encrypted with your primary password.`));
   return count
     ? bad(text(`${count} parola ana parola olmadan kayıtlı. Dosyalarına ulaşan biri onları okuyabilir.`, `${count} passwords are saved without a primary password. Anyone who gets your files can read them.`), set)
@@ -204,10 +206,10 @@ async function checkEngine() {
   }];
   const { installed, latest, newer, checkedAt } = await KuytuUpstream.read();
   if (newer) {
-    return bad(text(`Firefox ESR ${latest} çıktı, sende ${installed} var. Kuytu'nun kaynak klasöründe “python3 scripts/update-engine.py” çalıştır; Kuytu'yu günceller, uymayan bir yama varsa durur.`,
+    return { ...bad(text(`Firefox ESR ${latest} çıktı, sende ${installed} var. Kuytu'nun kaynak klasöründe “python3 scripts/update-engine.py” çalıştır; Kuytu'yu günceller, uymayan bir yama varsa durur.`,
       `Firefox ESR ${latest} is out, you have ${installed}. Run “python3 scripts/update-engine.py” in the source folder of Kuytu; it updates Kuytu and stops if a patch does not fit.`),
       [text("Güvenlik duyuruları", "Security advisories"), () => openPage(KuytuUpstream.advisories)],
-      [text("Komutu kopyala", "Copy the command"), () => navigator.clipboard.writeText("python3 scripts/update-engine.py")], now);
+      [text("Komutu kopyala", "Copy the command"), () => navigator.clipboard.writeText("python3 scripts/update-engine.py")], now), word: text("Yeni sürüm", "New version") };
   }
   if (!latest) return unknown(text(`Firefox ESR ${installed}. Yeni sürüm olup olmadığına henüz bakılmadı.`, `Firefox ESR ${installed}. Nobody looked for a newer version yet.`), now);
   const when = text(`Son denetim: ${formatDate(checkedAt)}.`, `Last check: ${formatDate(checkedAt)}.`);

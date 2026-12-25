@@ -68,7 +68,9 @@ async function update() {
       // A site that the user removed or added before stays as it is.
       if (added.includes(name)) continue;
       added.push(name);
-      if (SearchService.getEngineByName(name)) continue;
+      // Wikipedia, for example, comes with the browser in some languages.
+      const { host } = new URL(url);
+      if ((await SearchService.getVisibleEngines()).some(engine => engine.name === name || engine.searchUrlDomain === host)) continue;
       // The address bar shows its own list of engines below the results. These would flood it.
       (await SearchService.addUserEngine({ name, url, alias: aliasOf(name) })).hideOneOffButton = true;
     }
