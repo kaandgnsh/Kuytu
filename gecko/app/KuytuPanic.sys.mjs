@@ -23,6 +23,34 @@ async function dropDownloads() {
   }
 }
 
+/** All browsers of a window, also those inside the side panel. */
+const browsersIn = document => [...document.querySelectorAll("browser")].flatMap(browser =>
+  [browser, ...(browser.contentDocument ? browsersIn(browser.contentDocument) : [])]);
+
+/** Closes every window and resolves when their pages are gone. */
+async function closeWindows() {
+  const pages = [];
+  for (const win of [...Services.wm.getEnumerator(null)]) {
+    for (const { browsingContext } of browsersIn(win.document)) {
+      if (!browsingContext) continue;
+      // A page could ask "Leave this page?" or write a cookie while it closes.
+      browsingContext.allowJavascript = false;
+      pages.push(browsingContext);
+    }
+    win.skipNextCanClose = true;
+    win.close();
+  }
+  for (let waited = 0; waited < 2000 && pages.some(page => !page.isDiscarded); waited += 50) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+}
+
+async function deleteTraces() {
+  await Promise.all([dropDownloads(), Sanitizer.sanitize(ITEMS)]);
+  // The cache deletes files that were in use later, and the browser ends before that.
+  await IOUtils.remove(PathUtils.join(PathUtils.localProfileDir, "cache2"), { recursive: true, ignoreAbsent: true });
+}
+
 let running = false;
 
 export const KuytuPanic = {
@@ -33,13 +61,9 @@ export const KuytuPanic = {
     running = true;
     // Without this the browser would end with its last window, before anything is deleted.
     Services.startup.enterLastWindowClosingSurvivalArea();
-    for (const win of [...Services.wm.getEnumerator(null)]) {
-      win.skipNextCanClose = true; // A page must not be able to ask "Leave this page?".
-      win.close();
-    }
-    const work = Promise.all([dropDownloads(), Sanitizer.sanitize(ITEMS)]);
     try {
-      await Promise.race([work, new Promise((_resolve, reject) => {
+      await closeWindows();
+      await Promise.race([deleteTraces(), new Promise((_resolve, reject) => {
         setTimeout(() => reject(new Error("Deleting takes too long.")), LONGEST_WAIT);
       })]);
     } catch (error) {

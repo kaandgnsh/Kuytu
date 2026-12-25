@@ -51,8 +51,8 @@ function requestRange(prefix, isPrivate) {
     // This add-on sends each request over the connection the user chose: direct, Tor or a proxy.
     if (!WebExtensionPolicy.getByID("kuytu@kuytu.local")?.active) throw new Error("The connection of this profile is unknown.");
     const xhr = new XMLHttpRequest({ mozAnon: true });
-    xhr.setOriginAttributes({ privateBrowsingId: isPrivate ? 1 : 0 });
     xhr.open("GET", RANGE_URL + prefix);
+    xhr.setOriginAttributes({ privateBrowsingId: isPrivate ? 1 : 0 }); // Before open() this crashes the engine.
     xhr.channel.loadFlags |= Ci.nsIRequest.LOAD_BYPASS_CACHE | Ci.nsIRequest.INHIBIT_CACHING;
     // Hides from an observer of the network which answer it is.
     xhr.setRequestHeader("Add-Padding", "true");

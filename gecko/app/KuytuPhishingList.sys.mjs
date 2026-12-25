@@ -35,7 +35,6 @@ async function select(extension, on) {
 async function addOnce(extension) {
   if (extension.id !== BLOCKER || Services.prefs.getBoolPref(ADDED_PREF, false)) return;
   await select(extension, true);
-  // From now on the choice belongs to the user: a list that is turned off stays off.
   Services.prefs.setBoolPref(ADDED_PREF, true);
 }
 
@@ -57,5 +56,9 @@ export const KuytuPhishingList = {
     return (await FilterSettings.get({ selectedFilterLists: [] })).selectedFilterLists.includes(LIST);
   },
 
-  set: on => select(blocker(), on),
+  async set(on) {
+    await select(blocker(), on);
+    // From now on the user has chosen: a list that is turned off stays off.
+    Services.prefs.setBoolPref(ADDED_PREF, true);
+  },
 };

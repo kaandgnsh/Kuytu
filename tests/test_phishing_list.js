@@ -115,6 +115,15 @@ async function start(blocker, prefs, mode = "normal") {
     await start(kept, {}, mode);
     assert.deepEqual(kept.selectedFilterLists, ["easylist"], mode);
   }
+
+  // A choice in the settings counts as well, so the list never comes back by itself.
+  const chosen = {};
+  const byHand = fakeBlocker(["easylist"]);
+  const { KuytuPhishingList: settings } = await start(byHand, chosen, "pentest");
+  await settings.set(true);
+  await settings.set(false);
+  await start(byHand, chosen);
+  assert.deepEqual(byHand.selectedFilterLists, ["easylist"]);
   console.log("phishing list tests passed");
 })().catch(error => {
   console.error(error);
