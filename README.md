@@ -211,6 +211,8 @@ The source of Firefox is not in this repository. The scripts put the files of Ku
 
 Bug reports and small pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Report weaknesses privately as described in [SECURITY.md](SECURITY.md).
 
+Kuytu is made by [kaandgnsh](https://github.com/kaandgnsh) with [Claude](https://claude.com/claude-code) as a contributor.
+
 ## License and trademarks
 
 Kuytu is licensed under the [Mozilla Public License 2.0](LICENSE). The source of Firefox and all third-party parts keep their own licenses:

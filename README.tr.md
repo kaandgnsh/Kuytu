@@ -211,6 +211,8 @@ Firefox'un kaynağı bu depoda değildir. Betikler, doğrulanmış kaynağın ü
 
 Hata bildirimleri ve küçük değişiklik istekleri iyi olur; bkz. [CONTRIBUTING.md](CONTRIBUTING.md). Güvenlik açıklarını [SECURITY.md](SECURITY.md) dosyasındaki gibi özel olarak bildir.
 
+Kuytu'yu [kaandgnsh](https://github.com/kaandgnsh) yapıyor; [Claude](https://claude.com/claude-code) katkıcıdır.
+
 ## Lisans ve markalar
 
 Kuytu [Mozilla Public License 2.0](LICENSE) ile lisanslıdır. Firefox'un kaynağı ve bütün üçüncü taraf parçalar kendi lisanslarını korur:
