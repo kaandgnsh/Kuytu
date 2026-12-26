@@ -358,6 +358,12 @@ export const FEATURES = [
     states: onOff("browser.tabs.unloadOnLowMemory"),
   },
   {
+    id: "peek", group: "tabs", modes: inAll("on"),
+    tr: ["Hızlı bakış", "Shift ile tıkladığın bağlantı, sayfanın üstünde küçük bir çerçevede açılır. Esc kapatır, Alt+Enter sekme yapar. Kapalıyken Shift+tık yeni pencere açar."],
+    en: ["Quick look", "A link that you click with Shift opens in a small frame over the page. Esc closes it, Alt+Enter keeps it as a tab. When off, Shift+click opens a new window."],
+    states: onOff("kuytu.peek.enabled"),
+  },
+  {
     id: "heavy-tabs", group: "tabs", modes: inAll("on"),
     tr: ["İşlemciyi yoran sekmeyi bildir", "Arka plandaki bir sayfa bir dakika boyunca işlemciyi yorarsa Kuytu adını söyler ve uyutmayı önerir. Her site için bir kez."],
     en: ["Report tabs that keep the processor busy", "When a page in the background keeps the processor busy for a minute, Kuytu names it and offers to put it to sleep. Once for each site."],

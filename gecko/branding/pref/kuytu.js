@@ -39,6 +39,7 @@ pref("browser.tabs.notes.enabled", true);
 // memory is free; Linux gets slow long before the 5 percent of the engine.
 pref("browser.tabs.unloadOnLowMemory", true);
 pref("browser.low_commit_space_threshold_percent", 10);
+pref("kuytu.peek.enabled", true);
 pref("kuytu.tabs.warnHeavy", true);
 // The new sidebar carries vertical tabs; the launcher stays hidden until asked for, and without the
 // promotion card of Firefox.

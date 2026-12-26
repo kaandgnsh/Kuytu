@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 — in development (not stable)
+
+### Added
+- Quick look: a link that is clicked with Shift opens in a frame over the page. Esc closes it, Alt+Enter keeps it as a tab. It is an ordinary tab from the start, so its container, its connection and all guards apply. A switch under Settings > Features gives Shift+click back to new windows.
+
 ## 0.8.0 — in development (not stable)
 
 ### Changed

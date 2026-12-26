@@ -1,0 +1,46 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Quick look: a page in a frame over a still picture of the page before it. */
+:root:not([inDOMFullscreen]) .browserSidebarContainer[kuytu-peek] {
+  background: #161617;
+  > .browserContainer {
+    z-index: 1;
+    margin: 48px max(24px, 9%) 24px !important;
+    border-radius: 14px !important;
+    overflow: clip;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+    outline: 1px solid #3a3a3e;
+  }
+}
+:root[inDOMFullscreen] :is(.kuytu-peek-back, .kuytu-peek-bar) { display: none; }
+.kuytu-peek-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.4;
+  object-fit: cover;
+  object-position: top left;
+}
+.kuytu-peek-bar {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 8px;
+  inset-inline-end: max(24px, 9%);
+  display: flex;
+  gap: 8px;
+}
+.kuytu-peek-button {
+  appearance: none;
+  padding: 6px 12px;
+  border: 1px solid #55555b;
+  border-radius: 8px;
+  background: #2b2b2e;
+  color: #ededef;
+  font: menu;
+  &:hover { background: #3a3a3e; }
+  &:focus-visible { outline: 2px solid AccentColor; outline-offset: 1px; }
+  > kbd { margin-inline-start: 8px; color: #b4b4bb; font: inherit; }
+}

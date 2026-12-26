@@ -99,6 +99,7 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Acil kapatma:** Ayarlardan açarsan Ctrl+Alt+Shift+Q bütün pencereleri kapatır; geçmişi, çerezleri, önbelleği, site verilerini, sekme kayıtlarını ve indirme listesini sormadan siler. Yer imleri ve parolalar kalır.
 - **Korumalar:** Ayarlar > Korumalar, bu özellikleri açıp kapatır ve bekletilen eklenti güncellemelerini gösterir.
 - **Güç tasarrufu:** Pilde veya düşük şarjda sayfa hareketlerini azaltır; bir saat bakılmayan sekmeleri uyutur. Boş bellek onda birin altına inince on dakikadır kullanılmayan en ağır sekme uyutulur; ses çalan ve yazı yazdığın sekmeye dokunulmaz.
+- **Hızlı bakış:** Shift ile tıkladığın bağlantı, sayfanın üstünde bir çerçevede açılır. Esc kapatır, Alt+Enter sayfayı yeniden yüklemeden sekme yapar. Aynı konteyneri ve bağlantıyı kullanır.
 - **Ağır sekme uyarısı:** Arka planda bir dakika boyunca işlemciyi yoran siteyi adıyla söyler; tek düğmeyle uyutur ya da gösterirsin. Ayarlar > Özellikler'den kapanır.
 - **Sağ tık menüleri:** Kısa ve sıralı; seyrek kullanılanlar “Diğer” altında durur, Mozilla hizmetleri yer almaz, eklentilerin girişleri kalır. Ayarlar > Görünüm > “Kuytu sağ tık menüleri” kapatılınca Firefox'un tam menüleri hemen geri gelir. Kuytu'nun ekledikleri: grupta aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
 - **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı kipin hazır ayarı HTTPS-Only'yi, güçlü parmak izi korumasını ve uBlock Origin'de daha çok filtre listesini açar.
@@ -109,6 +110,8 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - İlk kurulumda AMO üzerinden kurulacak eklentiler: **uBlock Origin**, **SponsorBlock**, **Gesturefy**, **Web Archives**, **Rein: Remove YouTube Suggestions**, **Prism Download Manager**.
 
 Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapatabilir veya kaldırabilirsin. İmza denetimi açık kalır. İlk açılışta internet bağlantısı gerekir. Kuytu bu eklentilerin geliştiricisi değildir.
+
+![Bağlantıya hızlı bakış](docs/images/kuytu-hizli-bakis.png)
 
 ![İşlemciyi yoran arka plan sekmesi için uyarı](docs/images/kuytu-agir-sekme.png)
 

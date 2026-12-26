@@ -136,6 +136,7 @@ Downloads that Prism runs appear in the download panel of the browser, where you
 Settings > Protections controls these features:
 
 - **Clipboard check.** A page that puts a harmful command on the clipboard is stopped, and Kuytu asks you. The text never leaves the computer.
+- **Quick look.** A link that you click with Shift opens in a frame over the page. Esc closes it, Alt+Enter keeps it as a tab without loading it again. It uses the same container and connection.
 - **Heavy tabs.** A page in the background that keeps the processor busy for a minute is named, with a button that puts it to sleep. When less than a tenth of the memory is free, the heaviest tab that was not used for ten minutes is unloaded; tabs with sound or typed text stay.
 - **Add-on update check.** An update waits when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.
 - **Status page.** Main menu > Kuytu status tries Tor, proxy, uBlock Origin, Prism, local models, protections, passwords, DRM and the engine at that moment and offers the repair. Its leak test compares what the network sees of a normal, a private and a Tor tab, and names the services that it asks before it starts.
