@@ -22,7 +22,8 @@ export const KuytuKeePass = {
     const flatpak = !program && await IOUtils.exists("/var/lib/flatpak/app/org.keepassxc.KeePassXC").catch(() => false);
     if (!program && !flatpak) return "program";
     if (!addon?.isActive) return "addon";
-    const manifest = await lazy.NativeManifests.lookupManifest("stdio", HOST, { extension: { id: ID }, envType: "addon_parent", isPrivileged: false }).catch(() => null);
+    const { extension } = WebExtensionPolicy.getByID(ID);
+    const manifest = await lazy.NativeManifests.lookupManifest("stdio", HOST, { extension, envType: "addon_parent", manifestVersion: extension.manifestVersion });
     return manifest ? "ready" : "connection";
   },
 };
