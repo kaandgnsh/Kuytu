@@ -1,6 +1,8 @@
 # Practice targets: security model
 
-The Security Tools panel can run reviewed practice targets, which are deliberately weak applications, in Docker on this computer. This document says which limits apply, where they are enforced, and what they do not cover.
+The Security Tools panel can run reviewed practice targets, which are deliberately weak applications, in Docker on this computer. These limits hold the weak application, not you: they keep an application that anybody can break into away from this computer and the internet. They do not apply to your own tools, targets or client jobs.
+
+This document says which limits apply, where they are enforced, and what they do not cover.
 
 ## 1. What Kuytu enforces
 

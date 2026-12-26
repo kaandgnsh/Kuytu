@@ -85,7 +85,7 @@ AUDIT_LIMIT_BYTES = 5 * 1024 * 1024
 # Active operations in the audit log, with the parameters that are written down.
 AUDITED_COMMANDS = {
     "proxy_start": (), "proxy_stop": (), "install_pentest_ca": (), "engagement_set": ("name", "scope", "date_to"),
-    "scan_start": ("targets", "profile"), "tool_start": ("tool", "targets", "ssh"), "scan_stop": ("job_id",),
+    "scan_start": ("targets", "profile", "speed"), "tool_start": ("tool", "targets", "ssh", "speed", "ports"), "scan_stop": ("job_id",),
     "scan_stop_all": (), "tool_open": ("tool",), "repeater_send": ("method", "url"), "authz_test": ("flow_id",),
     "lab_target_download": ("target",), "lab_target_start": ("target",), "lab_target_stop": ("target",),
     "lab_target_delete": ("target",), "job_save": ("client", "targets", "date_to"), "job_open": ("id",), "job_archive": ("id",),
@@ -857,6 +857,16 @@ class KuytuDaemon:
         tool = str(params.get("tool", ""))
         if tool not in tool_jobs.POLICIES:
             raise ValueError("Kuytu does not start this tool")
+        raw_speed = "careful" if params.get("speed") is None else params.get("speed")
+        if not isinstance(raw_speed, str) or raw_speed not in tool_jobs.SPEEDS:
+            raise ValueError("Scan speed must be careful, normal or fast")
+        speed = raw_speed
+        raw_ports = "" if params.get("ports") is None else params.get("ports")
+        if not isinstance(raw_ports, str):
+            raise ValueError("Port list must be a string")
+        if raw_ports.strip() and tool != "nmap":
+            raise ValueError("Custom ports are only supported for nmap")
+        ports = tool_jobs.parse_ports(raw_ports)
         allowlist, denylist = self._active_scope()
         targets, _mappings, _hosts, _local = self._prepare_scan_targets(
             params.get("targets"), allowlist, denylist)
@@ -873,8 +883,9 @@ class KuytuDaemon:
             if alias and ipaddress.ip_address(address).is_loopback:
                 raise ValueError(f"On {alias} the address {host} is another computer; use the network address of the target")
             target = tool_jobs.Target(url, parsed.scheme.lower(), host, port, address)
-            commands.append((url, host, tool_jobs.build_command(tool, target)))
+            commands.append((url, host, tool_jobs.build_command(tool, target, speed=speed, ports=ports)))
         limiter = shutil.which("prlimit")
+        minutes = tool_jobs.job_minutes(tool, ports)
         jobs = []
         for url, host, arguments in commands:
             job_id = str(uuid.uuid4())
@@ -886,10 +897,10 @@ class KuytuDaemon:
             if limiter:
                 command = [limiter, f"--fsize={MAX_TOOL_OUTPUT_BYTES}", "--", *command]
             jobs.append(self._enqueue({
-                "id": job_id, "engine": tool, "profile": None, "targets": [url], "target_count": 1,
+                "id": job_id, "engine": tool, "profile": None, "speed": speed, "targets": [url], "target_count": 1,
                 "hosts": [host], "ssh": alias, "command": command, "env": self._direct_env(),
                 "log_path": str(job_dir / "output.txt"), "results_path": "",
-                "minutes": tool_jobs.POLICIES[tool].minutes,
+                "minutes": minutes,
             }))
         return {"ids": [job["id"] for job in jobs], "status": jobs[0]["status"], "engine": tool}
 
@@ -987,16 +998,26 @@ class KuytuDaemon:
         allowlist, denylist = self._active_scope()
 
         profiles = {
-            # Thousands of templates run: far below Nuclei's default of 150 requests
-            # a second, yet a quick scan still ends within minutes.
-            "quick": ("critical,high", 20, 10),
-            "standard": ("critical,high,medium", 20, 10),
-            "deep": ("critical,high,medium,low", 20, 10),
+            "quick": "critical,high",
+            "standard": "critical,high,medium",
+            "deep": "critical,high,medium,low",
+        }
+        speeds = {
+            # Thousands of templates run: careful stays far below Nuclei's default
+            # of 150 requests a second, yet a quick scan still ends within minutes.
+            "careful": (20, 10),
+            "normal": (75, 25),
+            "fast": (150, 25),
         }
         profile = str(params.get("profile", "quick")).lower()
         if profile not in profiles:
             raise ValueError("Scan profile must be quick, standard or deep")
-        severity, rate, concurrency = profiles[profile]
+        raw_speed = "careful" if params.get("speed") is None else params.get("speed")
+        if not isinstance(raw_speed, str) or raw_speed not in speeds:
+            raise ValueError("Scan speed must be careful, normal or fast")
+        speed = raw_speed
+        severity = profiles[profile]
+        rate, concurrency = speeds[speed]
 
         targets, mappings, hosts, local = self._prepare_scan_targets(
             params.get("targets"), allowlist, denylist
@@ -1048,7 +1069,7 @@ class KuytuDaemon:
         ])
         try:
             job = self._enqueue({
-                "id": job_id, "engine": "nuclei", "profile": profile, "container_name": container,
+                "id": job_id, "engine": "nuclei", "profile": profile, "speed": speed, "container_name": container,
                 "targets": targets, "target_count": len(targets), "hosts": hosts,
                 "command": command, "env": self._direct_env(), "minutes": 120,
                 "results_path": str(results_file), "log_path": str(log_file),
@@ -1057,7 +1078,7 @@ class KuytuDaemon:
             targets_file.unlink(missing_ok=True)
             raise
         return {"id": job_id, "status": job["status"], "engine": "nuclei",
-                "profile": profile, "target_count": len(targets), "hosts": hosts,
+                "profile": profile, "speed": speed, "target_count": len(targets), "hosts": hosts,
                 "rate_limit": rate}
 
     def _import_nuclei_results(self, job: dict[str, Any]) -> int:
@@ -1134,7 +1155,7 @@ class KuytuDaemon:
                 pass
             jobs.append({
                 "id": job_id, "engine": job.get("engine"), "profile": job.get("profile"),
-                "status": job.get("status"), "target_count": job.get("target_count"),
+                "speed": job.get("speed"), "status": job.get("status"), "target_count": job.get("target_count"),
                 "hosts": job.get("hosts", []), "ssh": job.get("ssh"), "queued_at": job.get("queued_at"),
                 "started_at": job.get("started_at"), "reason": job.get("reason"),
                 "finished_at": job.get("finished_at"), "exit_code": job.get("exit_code"),

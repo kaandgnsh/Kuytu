@@ -650,6 +650,51 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertFalse(any(command[i:i + 2] == ["--network", "host"] for i in range(len(command) - 1)))
         self.assertTrue(any(command[i:i + 2] == ["--add-host", "example.com:93.184.216.34"] for i in range(len(command) - 1)))
 
+    def test_scan_start_applies_speed_rate_and_concurrency_and_refuses_unknown(self):
+        self._prepare_pentest_scan()
+        records = [
+            (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("93.184.216.34", 443))
+        ]
+        process = Mock()
+        process.poll.return_value = None
+        for params, expected_rate, expected_conc, expected_sev, expected_speed in (
+            ({"profile": "quick", "targets": ["https://example.com/"]}, "20", "10", "critical,high", "careful"),
+            ({"profile": "standard", "speed": "normal", "targets": ["https://example.com/"]}, "75", "25", "critical,high,medium", "normal"),
+            ({"profile": "deep", "speed": "fast", "targets": ["https://example.com/"]}, "150", "25", "critical,high,medium,low", "fast"),
+        ):
+            with patch("kuytu_daemon.socket.getaddrinfo", return_value=records), patch(
+                "kuytu_daemon.shutil.which", return_value="/usr/bin/docker"
+            ), patch(
+                "kuytu_daemon.subprocess.run",
+                return_value=SimpleNamespace(returncode=0, stdout="27.5", stderr="")
+            ), patch(
+                "kuytu_daemon.subprocess.Popen", return_value=process
+            ) as popen:
+                reply = self.daemon.handle({"id": 910, "cmd": "scan_start", "params": params})
+            self.assertTrue(reply["ok"], reply)
+            command = popen.call_args.args[0]
+            self.assertEqual(command[command.index("-rate-limit") + 1], expected_rate)
+            self.assertEqual(command[command.index("-concurrency") + 1], expected_conc)
+            self.assertEqual(command[command.index("-severity") + 1], expected_sev)
+            self.assertEqual(command[command.index("-exclude-tags") + 1], "dos,fuzz,intrusive")
+            self.assertEqual(reply["data"]["rate_limit"], int(expected_rate))
+            self.assertEqual(reply["data"]["speed"], expected_speed)
+            listed = self.daemon.list_scans()["jobs"][0]
+            self.assertEqual(listed["speed"], expected_speed)
+            self.daemon.scan_procs.clear()
+
+        with patch("kuytu_daemon.subprocess.Popen") as popen:
+            bad = self.daemon.handle({
+                "id": 911,
+                "cmd": "scan_start",
+                "params": {"profile": "quick", "speed": "turbo", "targets": ["https://example.com/"]},
+            })
+        self.assertFalse(bad["ok"])
+        self.assertIn("careful, normal or fast", bad["error"])
+        popen.assert_not_called()
+        audit = self.daemon.audit_path.read_text()
+        self.assertIn('"speed": "fast"', audit)
+
     def test_scan_of_this_computer_uses_the_host_network(self):
         with patch("kuytu_daemon.shutil.which", return_value="/usr/bin/docker"), patch(
             "kuytu_daemon.subprocess.run", return_value=SimpleNamespace(returncode=0, stdout="27.5", stderr="")

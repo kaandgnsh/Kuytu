@@ -110,7 +110,16 @@ const FINDINGS_TR_PATTERNS = [
   [/^(?:\w+: )?SSH connection to (\S+) failed: (.+)$/s, (m) => `${m[1]} makinesine SSH ile bağlanılamadı: ${m[2]}`],
   [/^(?:\w+: )?SSH alias must be a simple host alias from your SSH config\.$/, () => 'SSH makinesi, ~/.ssh/config içindeki kısa ad olmalı'],
   [/^(?:\w+: )?On (\S+) the address (\S+) is another computer; use the network address of the target$/,
-    (m) => `${m[2]} adresi ${m[1]} üzerinde o makinenin kendisidir; hedefin ağ adresini yaz`]
+    (m) => `${m[2]} adresi ${m[1]} üzerinde o makinenin kendisidir; hedefin ağ adresini yaz`],
+  [/^(?:\w+: )?Scan speed must be careful, normal or fast$/, () => 'Tarama hızı dikkatli, normal veya hızlı olmalı'],
+  [/^(?:\w+: )?Custom ports are only supported for nmap$/, () => 'Özel port listesi yalnızca Nmap ile kullanılır'],
+  [/^(?:\w+: )?Port list is too long \(at most 1000 characters\)$/, () => 'Port listesi çok uzun (en çok 1000 karakter)'],
+  [/^(?:\w+: )?Port list may only contain digits, hyphens, commas, spaces, or 'all'$/, () => 'Port listesinde yalnızca rakam, tire, virgül, boşluk veya "all" olabilir'],
+  [/^(?:\w+: )?Port list contains no ports$/, () => 'Port listesinde geçerli port yok'],
+  [/^(?:\w+: )?Port list has too many entries \(at most 200\)$/, () => 'Port listesinde çok fazla öğe var (en çok 200)'],
+  [/^(?:\w+: )?Invalid port entry: (.+)$/, (m) => `Geçersiz port değeri: ${m[1]}`],
+  [/^(?:\w+: )?Ports must be between 1 and 65535$/, () => 'Portlar 1 ile 65535 arasında olmalı'],
+  [/^(?:\w+: )?Port range start must not exceed end: (.+)$/, (m) => `Port aralığında başlangıç bitişten büyük olamaz: ${m[1]}`]
 ];
 /** Return the Turkish form of a daemon text; unknown text stays as it is. */
 function findingTr(text) {

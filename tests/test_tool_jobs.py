@@ -165,6 +165,131 @@ class ToolJobTests(unittest.TestCase):
         # Host names cannot start with a dash, so they cannot look like an option.
         self.assertFalse(self.start(targets=["http://-oN/"])["ok"])
 
+    def test_parse_ports_normalizes_valid_lists_and_rejects_bad_input(self):
+        for raw, expected in (
+            ("", ""),
+            ("   ", ""),
+            ("80", "80"),
+            ("22, 80 8000-8100", "22,80,8000-8100"),
+            ("80, 443, 80, 80-80, 8000-8100, 8000-8100", "80,443,8000-8100"),
+            ("080, 00443", "80,443"),
+            ("all", "1-65535"),
+            ("ALL", "1-65535"),
+            (" All ", "1-65535"),
+            ("1,65535", "1,65535"),
+            (",".join(str(port) for port in range(1, 201)), ",".join(str(port) for port in range(1, 201))),
+        ):
+            self.assertEqual(tool_jobs.parse_ports(raw), expected, raw)
+        for bad in (
+            "80;id",
+            "-oN x",
+            "-80",
+            "80-",
+            "80-90-100",
+            "0",
+            "0-80",
+            "70000",
+            "1-65536",
+            "9-3",
+            "٣",
+            ",",
+            " , ",
+            "all,80",
+            ",".join(str(port) for port in range(1, 202)),
+            "80," * 334,
+            80,
+        ):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                tool_jobs.parse_ports(bad)
+
+    def test_speeds_and_custom_ports_in_build_command_and_job_minutes(self):
+        target = tool_jobs.Target("https://a.example:8080/", "https", "a.example", 8080, "192.0.2.1")
+        # Default command is unchanged.
+        self.assertEqual(
+            tool_jobs.build_command("nmap", target),
+            ["-sT", "-sV", "-Pn", "-n", "--max-rate", "50", "--max-retries", "2",
+             "-p", tool_jobs.PORTS.replace(",8080", "") + ",8080", "192.0.2.1"],
+        )
+        self.assertEqual(
+            tool_jobs.build_command("whatweb", target),
+            ["--no-errors", "--color=never", "--aggression=1", "--follow-redirect=never",
+             "--max-threads=2", target.url],
+        )
+        for speed, rate in (("careful", "50"), ("normal", "300"), ("fast", "2000")):
+            command = tool_jobs.build_command("nmap", target, speed=speed)
+            self.assertEqual(command[:8], ["-sT", "-sV", "-Pn", "-n", "--max-rate", rate, "--max-retries", "2"])
+        for speed, aggression, threads in (
+            ("careful", "--aggression=1", "--max-threads=2"),
+            ("normal", "--aggression=3", "--max-threads=10"),
+            ("fast", "--aggression=3", "--max-threads=25"),
+        ):
+            self.assertEqual(
+                tool_jobs.build_command("whatweb", target, speed=speed),
+                ["--no-errors", "--color=never", aggression, "--follow-redirect=never", threads, target.url],
+            )
+        for tool in ("nikto", "sslscan", "subfinder"):
+            base = tool_jobs.build_command(tool, target, speed="careful")
+            for speed in ("normal", "fast"):
+                self.assertEqual(tool_jobs.build_command(tool, target, speed=speed), base)
+        self.assertIn("x6", tool_jobs.build_command("nikto", target, speed="fast"))
+        # Custom ports: add target port only when not already covered.
+        self.assertEqual(tool_jobs.build_command("nmap", target, ports="22, 80")[-2:], ["22,80,8080", "192.0.2.1"])
+        self.assertEqual(tool_jobs.build_command("nmap", target, ports="22, 80 8000-8100")[-2:], ["22,80,8000-8100", "192.0.2.1"])
+        self.assertEqual(tool_jobs.build_command("nmap", target, ports="all")[-2:], ["1-65535", "192.0.2.1"])
+        self.assertEqual(tool_jobs.job_minutes("nmap", ""), 20)
+        self.assertEqual(tool_jobs.job_minutes("nmap", "22,80"), 120)
+        self.assertEqual(tool_jobs.job_minutes("whatweb", ""), 5)
+        with self.assertRaises(ValueError):
+            tool_jobs.build_command("nmap", target, speed="turbo")
+        with self.assertRaises(ValueError):
+            tool_jobs.build_command("whatweb", target, ports="80")
+
+    def test_tool_start_applies_speed_ports_timeout_ssh_and_refuses_invalid(self):
+        reply = self.daemon.handle({"id": 20, "cmd": "tool_start", "params": {
+            "tool": "nmap", "targets": ["http://127.0.0.1:8080/"], "speed": "fast", "ports": "22, 8000-8100",
+        }})
+        self.assertTrue(reply["ok"], reply)
+        job_id = reply["data"]["ids"][0]
+        job = self.wait_for(lambda: self.jobs()[job_id]["status"] == "completed" and self.jobs()[job_id])
+        self.assertIn("args: -sT -sV -Pn -n --max-rate 2000 --max-retries 2 -p 22,8000-8100 127.0.0.1", job["log_tail"])
+        self.assertEqual(job["speed"], "fast")
+        self.assertEqual(self.daemon.scan_procs[job_id]["minutes"], 120)
+        audit = self.daemon.audit_path.read_text()
+        self.assertIn('"speed": "fast"', audit)
+        self.assertIn('"ports": "22, 8000-8100"', audit)
+
+        ww_reply = self.daemon.handle({"id": 21, "cmd": "tool_start", "params": {
+            "tool": "whatweb", "targets": ["http://127.0.0.1:8080/"], "speed": "normal",
+        }})
+        self.assertTrue(ww_reply["ok"], ww_reply)
+        ww_id = ww_reply["data"]["ids"][0]
+        ww_job = self.wait_for(lambda: self.jobs()[ww_id]["status"] == "completed" and self.jobs()[ww_id])
+        self.assertIn("--aggression=3 --follow-redirect=never --max-threads=10", ww_job["log_tail"])
+        self.assertEqual(ww_job["speed"], "normal")
+
+        self.use_ssh()
+        ssh_reply = self.daemon.handle({"id": 22, "cmd": "tool_start", "params": {
+            "tool": "nmap", "targets": ["http://192.0.2.1:8080/"], "ssh": "kali-lab", "speed": "normal", "ports": "22,443",
+        }})
+        self.assertTrue(ssh_reply["ok"], ssh_reply)
+        ssh_id = ssh_reply["data"]["ids"][0]
+        ssh_job = self.wait_for(lambda: self.jobs()[ssh_id]["status"] == "completed" and self.jobs()[ssh_id])
+        self.assertIn("args: -sT -sV -Pn -n --max-rate 300 --max-retries 2 -p 22,443,8080 192.0.2.1", ssh_job["log_tail"])
+        self.assertEqual(self.daemon.scan_procs[ssh_id]["minutes"], 120)
+
+        before = len(self.jobs())
+        for params, error in (
+            ({"tool": "nmap", "targets": ["http://127.0.0.1:8080/"], "speed": "turbo"}, "careful, normal or fast"),
+            ({"tool": "nmap", "targets": ["http://127.0.0.1:8080/"], "speed": ""}, "careful, normal or fast"),
+            ({"tool": "whatweb", "targets": ["http://127.0.0.1:8080/"], "ports": "80"}, "only supported for nmap"),
+            ({"tool": "nmap", "targets": ["http://127.0.0.1:8080/"], "ports": "80;id"}, "Port list"),
+            ({"tool": "nmap", "targets": ["http://127.0.0.1:8080/"], "ports": "-oN x"}, "Port list"),
+        ):
+            bad = self.daemon.handle({"id": 23, "cmd": "tool_start", "params": params})
+            self.assertFalse(bad["ok"], params)
+            self.assertIn(error, bad["error"])
+        self.assertEqual(len(self.jobs()), before)
+
     def use_ssh(self):
         ssh = pathlib.Path(self.temp.name) / "bin" / "ssh"
         bare = pathlib.Path(self.temp.name) / "bare"

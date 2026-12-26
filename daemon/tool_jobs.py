@@ -3,15 +3,17 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """Which installed tools Kuytu starts itself, and with exactly which arguments.
 
-The user chooses a tool and a target, never an argument. The daemon checks the
-target against the scope and the authorization record before it builds a command.
-Tools that guess passwords or exploit a finding are left out on purpose: the panel
-only shows an example for those.
+The user chooses a tool, a target, one of the fixed speed levels, and for Nmap
+optionally a validated port list; arbitrary flags are never accepted. The daemon
+checks the target against the scope before it builds a command. Tools that guess
+passwords or exploit a finding are left out on purpose: the panel only shows an
+example for those.
 """
 
 from __future__ import annotations
 
 import ipaddress
+import re
 import shlex
 from typing import NamedTuple
 
@@ -21,6 +23,16 @@ PORTS = (
     "3000,3306,3389,5000,5432,5601,5900,5985,6379,6443,8000,8008,8080,8081,8443,8888,9000,9090,"
     "9200,9443,11211,15672,27017"
 )
+
+SPEEDS = ("careful", "normal", "fast")
+NMAP_RATES = {"careful": "50", "normal": "300", "fast": "2000"}
+WHATWEB_SPEEDS = {
+    "careful": ("--aggression=1", "--max-threads=2"),
+    "normal": ("--aggression=3", "--max-threads=10"),
+    "fast": ("--aggression=3", "--max-threads=25"),
+}
+MAX_PORT_TEXT_LEN = 1000
+MAX_PORT_PARTS = 200
 
 
 class Target(NamedTuple):
@@ -88,9 +100,67 @@ def remote_command(command: list[str]) -> str:
     return "exec sh -c " + shlex.quote(REMOTE_SCRIPT.format(command=shlex.join(command)))
 
 
-def build_command(tool: str, target: Target) -> list[str]:
-    """Return the arguments after the program name; raise ValueError if the target does not fit."""
+def parse_ports(text: str) -> str:
+    """Validate and normalize a user-supplied port list for Nmap."""
+    if not isinstance(text, str):
+        raise ValueError("Port list must be a string")
+    if len(text) > MAX_PORT_TEXT_LEN:
+        raise ValueError(f"Port list is too long (at most {MAX_PORT_TEXT_LEN} characters)")
+    cleaned = text.strip()
+    if not cleaned:
+        return ""
+    if cleaned.lower() == "all":
+        return "1-65535"
+    if not re.fullmatch(r"[0-9,\-\s]+", cleaned, re.ASCII):
+        raise ValueError("Port list may only contain digits, hyphens, commas, spaces, or 'all'")
+    parts = [part for part in re.split(r"[\s,]+", cleaned, flags=re.ASCII) if part]
+    if not parts:
+        raise ValueError("Port list contains no ports")
+    if len(parts) > MAX_PORT_PARTS:
+        raise ValueError(f"Port list has too many entries (at most {MAX_PORT_PARTS})")
+    normalized: list[str] = []
+    for part in parts:
+        match = re.fullmatch(r"([0-9]+)(?:-([0-9]+))?", part)
+        if not match:
+            raise ValueError(f"Invalid port entry: {part}")
+        start = int(match.group(1))
+        end = int(match.group(2)) if match.group(2) is not None else start
+        if not (1 <= start <= 65535 and 1 <= end <= 65535):
+            raise ValueError("Ports must be between 1 and 65535")
+        if start > end:
+            raise ValueError(f"Port range start must not exceed end: {start}-{end}")
+        normalized.append(str(start) if start == end else f"{start}-{end}")
+    return ",".join(dict.fromkeys(normalized))
+
+
+def _covers_port(spec: str, port: int) -> bool:
+    for part in spec.split(","):
+        if "-" in part:
+            start, end = part.split("-", 1)
+            if int(start) <= port <= int(end):
+                return True
+        elif int(part) == port:
+            return True
+    return False
+
+
+def job_minutes(tool: str, ports: str = "") -> int:
+    """Return the time limit in minutes for a tool run."""
+    if tool == "nmap" and isinstance(ports, str) and ports.strip():
+        return 120
+    return POLICIES[tool].minutes
+
+
+def build_command(tool: str, target: Target, speed: str = "careful", ports: str = "") -> list[str]:
+    """Return the arguments after the program name; raise ValueError if inputs do not fit."""
     policy = POLICIES[tool]
+    if not isinstance(speed, str) or speed not in SPEEDS:
+        raise ValueError("Scan speed must be careful, normal or fast")
+    if not isinstance(ports, str):
+        raise ValueError("Port list must be a string")
+    if ports.strip() and tool != "nmap":
+        raise ValueError("Custom ports are only supported for nmap")
+    custom_ports = parse_ports(ports) if tool == "nmap" else ""
     if policy.needs == "https" and target.scheme != "https":
         raise ValueError(f"{tool} needs an https:// target")
     if policy.needs == "domain" and _is_ip(target.host):
@@ -98,14 +168,19 @@ def build_command(tool: str, target: Target) -> list[str]:
     ipv6 = ":" in target.address
     if tool == "nmap":
         # A connect scan needs no root rights. The checked address is scanned, not the name.
-        ports = [part for part in PORTS.split(",") if part != str(target.port)]
-        return ["-sT", "-sV", "-Pn", "-n", "--max-rate", "50", "--max-retries", "2",
-                "-p", ",".join([*ports, str(target.port)]), *(["-6"] if ipv6 else []), target.address]
+        if custom_ports:
+            port_arg = custom_ports if _covers_port(custom_ports, target.port) else f"{custom_ports},{target.port}"
+        else:
+            default_ports = [part for part in PORTS.split(",") if part != str(target.port)]
+            port_arg = ",".join([*default_ports, str(target.port)])
+        return ["-sT", "-sV", "-Pn", "-n", "--max-rate", NMAP_RATES[speed], "--max-retries", "2",
+                "-p", port_arg, *(["-6"] if ipv6 else []), target.address]
     if tool == "whatweb":
         # shortcut: WhatWeb and Nikto look the name up again after the check; pass the checked
         # address once both can set the TLS name themselves.
-        return ["--no-errors", "--color=never", "--aggression=1", "--follow-redirect=never",
-                "--max-threads=2", target.url]
+        aggression, threads = WHATWEB_SPEEDS[speed]
+        return ["--no-errors", "--color=never", aggression, "--follow-redirect=never",
+                threads, target.url]
     if tool == "nikto":
         # Tuning "x6" runs everything except denial-of-service tests.
         return ["-host", target.host, "-port", str(target.port),

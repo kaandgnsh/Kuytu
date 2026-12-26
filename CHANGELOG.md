@@ -19,6 +19,7 @@
 - KeePassXC: Settings > Add-ons shows what is missing between Kuytu and KeePassXC.
 - Time machine for tabs (`about:kuytu-sekmeler`, main menu > Earlier tabs): one record of the open tabs for each hour, kept for two weeks, opened again in a new window with containers and groups. Tabs that must leave no trace are never written, and deleting a page from the history deletes it here.
 - Quick look: a link that is clicked with Shift opens in a frame over the page. Esc closes it, Alt+Enter keeps it as a tab. It is an ordinary tab from the start, so its container, its connection and all guards apply. A switch under Settings > Features gives Shift+click back to new windows.
+- Scan tab: speed choice (Careful, Normal, Fast) for Nuclei, Nmap and WhatWeb, and an optional validated port list (including "all") for Nmap.
 
 ## 0.8.0 — in development (not stable)
 

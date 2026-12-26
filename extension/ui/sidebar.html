@@ -377,6 +377,18 @@
             <option value="deep" data-i18n="scanDeep">Derin • Düşük dahil</option>
           </select>
         </div>
+        <div id="scan-speed-row">
+          <label class="field-label" for="scan-speed" data-i18n="scanSpeed">Hız</label>
+          <select id="scan-speed">
+            <option value="careful" data-i18n="scanSpeedCareful">Dikkatli</option>
+            <option value="normal" data-i18n="scanSpeedNormal">Normal</option>
+            <option value="fast" data-i18n="scanSpeedFast">Hızlı</option>
+          </select>
+        </div>
+        <div id="scan-ports-row" hidden>
+          <label class="field-label" for="scan-ports" data-i18n="scanPorts">Portlar</label>
+          <input id="scan-ports" type="text" maxlength="1000" autocomplete="off" spellcheck="false" data-i18n-placeholder="scanPortsPlaceholder" placeholder="22,80,8000-8100 / all">
+        </div>
         <label class="field-label" for="scan-targets" data-i18n="scanTargets">Yetkili hedefler: URL, alan adı veya IP (satır başına bir tane)</label>
         <textarea id="scan-targets" rows="5" maxlength="8192" spellcheck="false" placeholder="https://authorized.example/"></textarea>
         <button id="start-scan" class="primary full" type="button" data-i18n="startScan" disabled>Taramayı başlat</button>

@@ -140,15 +140,15 @@ The Scan tab needs pentest mode and an enabled scope list. The daemon checks bot
 
 ### Installed tools
 
-The user chooses a tool and a target, never an argument. The arguments are fixed in `daemon/tool_jobs.py`:
+The user chooses a tool, a target, a fixed speed level (`careful`, `normal`, or `fast` for tools that use it), and for Nmap optionally a validated port list; arbitrary flags are never accepted. The arguments are defined in `daemon/tool_jobs.py`:
 
 | Tool | What it does | Limits |
 |---|---|---|
-| Nmap | Versions of the services on 47 common ports and the port of the target | connect scan, 50 packets per second, 20 minutes |
-| WhatWeb | Software of a site | one request, no redirects, 5 minutes |
-| Nikto | Known misconfigurations and forgotten files | no denial-of-service tests, no update check, 20 minutes |
-| SSLScan | TLS versions, ciphers and certificate | HTTPS targets only, 5 minutes |
-| Subfinder | Subdomains from public sources | sends nothing to the target; the sources learn the domain name, 10 minutes |
+| Nmap | Versions of the services on 47 common ports (default) or a custom port list (`22, 80 8000-8100`, or `all` for `1-65535`), plus the port of the target if not already covered | connect scan; `--max-rate` 50 (careful), 300 (normal), 2000 (fast) packets per second; 20 minutes (120 minutes with a custom port list) |
+| WhatWeb | Software of a site | careful: `--aggression=1 --max-threads=2` (one request); normal: `--aggression=3 --max-threads=10`; fast: `--aggression=3 --max-threads=25`; no redirects, 5 minutes |
+| Nikto | Known misconfigurations and forgotten files | no denial-of-service tests (`-Tuning x6`), no update check, 20 minutes (unchanged by speed) |
+| SSLScan | TLS versions, ciphers and certificate | HTTPS targets only, 5 minutes (unchanged by speed) |
+| Subfinder | Subdomains from public sources | sends nothing to the target; the sources learn the domain name, 10 minutes (unchanged by speed) |
 
 Two jobs run at the same time; up to 20 more wait. **Stop** ends a waiting job or everything that a running one started. A job also ends at its time limit, when the pentest mode is left and when the browser closes. The output is kept up to 20 MB in the private state directory, and the panel shows the end of it with known secrets masked. The tools connect directly, never through Tor or a proxy of the browser.
 
@@ -173,7 +173,7 @@ With a host alias in **SSH computer**, a tool of the table runs on that computer
 
 ### Nuclei
 
-Nuclei runs from its official image in Docker. The first scan downloads the image and the public templates into `nuclei/` under the Kuytu data directory; later scans reuse them. The container runs as the current user, at 20 requests per second with 10 at a time, and leaves out templates tagged DoS, fuzz or intrusive. For a loopback target or a practice target it uses the host network; otherwise the bridge network. Findings are imported into the Findings list. Verify them by hand. Nuclei ends without an error when a target does not answer; the panel names such targets, because an empty result says nothing about them. A firewall that blocks containers from this computer causes this for its own network addresses; use `127.0.0.1` instead.
+Nuclei runs from its official image in Docker. The first scan downloads the image and the public templates into `nuclei/` under the Kuytu data directory; later scans reuse them. The container runs as the current user, at the chosen speed — careful (default): 20 requests per second with concurrency 10; normal: 75 requests per second with concurrency 25; fast: 150 requests per second with concurrency 25 — and leaves out templates tagged DoS, fuzz or intrusive at every speed. For a loopback target or a practice target it uses the host network; otherwise the bridge network. Findings are imported into the Findings list. Verify them by hand. Nuclei ends without an error when a target does not answer; the panel names such targets, because an empty result says nothing about them. A firewall that blocks containers from this computer causes this for its own network addresses; use `127.0.0.1` instead.
 
 A tool that stops idle containers can end a scan early. Exclude containers whose name starts with `kuytu-` in such a tool.
 

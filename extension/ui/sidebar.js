@@ -34,9 +34,9 @@ const TEXT = {
     scanCenter:'Tarama',scanTitle:'Tarama',scanHint:'İzinli hedefler listesindeki HTTP(S) adresleri taranır.',
     scanGuardRequired:'Pentest kipinde önce hedefi listeye ekle.',scanGuardReady:'Hedef listesi hazır.',
     scanTool:'Araç',scanSsh:'SSH makinesi (boşsa bu bilgisayar)',scanSshHelp:'{tool} bu bilgisayarda değil, {host} üzerinde çalışır; sonuç burada görünür. Hedef olarak o makineden görünen ağ adresini yaz.',scanOutput:'Aracın çıktısı',scanReason:'Neden: {reason}',scanToolMissing:'Bu araç kurulu değil. Kurulum komutunu Araçlar sekmesi hazırlar.',scanToolBroken:'Bu araç kurulu ama açılmıyor: {problem}',
-    scanHelp_nuclei:'Bilinen açıkları şablonlarla arar. Docker gerektirir; resmi imaj sınırlı hız ve kaynakla çalışır. DoS, fuzz ve intrusive şablonlar hariçtir. Sonuçları elle doğrula.',
-    scanHelp_nmap:'Hedefin yaygın 47 portuna ve adresteki porta bakar, açık servislerin sürümünü yazar. Yavaş tutulur (saniyede 50 paket), en çok 20 dakika sürer.',
-    scanHelp_whatweb:'Tek istekle sitenin hangi yazılımları kullandığını tahmin eder. Yönlendirme izlemez.',
+    scanHelp_nuclei:'Bilinen açıkları şablonlarla arar. Docker gerektirir; resmi imaj seçilen hız (20 / 75 / 150 istek/sn) ve sınırlı kaynakla çalışır. DoS, fuzz ve intrusive şablonlar hariçtir. Sonuçları elle doğrula.',
+    scanHelp_nmap:'Portlar boşsa yaygın 47 porta, doluysa yazdığın portlara ve adresteki porta bakar; açık servislerin sürümünü yazar. Hız saniyede 50 / 300 / 2000 paket; süre sınırı yaygın portlarda 20, kendi listende 120 dakika.',
+    scanHelp_whatweb:'Sitenin hangi yazılımları kullandığını tahmin eder. Dikkatli hızda tek istek atar; Normal ve Hızlı seçimlerde daha ayrıntılı ek istekler gönderir. Yönlendirme izlemez.',
     scanHelp_nikto:'Web sunucusunda bilinen yanlış ayar ve unutulmuş dosyaları arar; çok istek gönderir, sunucu günlüğünde görünür. Hizmet engelleme testleri kapalıdır, en çok 20 dakika sürer.',
     scanHelp_sslscan:'HTTPS hedefinin TLS sürümlerini, şifrelerini ve sertifikasını listeler.',
     scanHelp_subfinder:'Alan adının alt alanlarını herkese açık kaynaklardan toplar; hedefe istek göndermez, ama alan adını bu kaynaklar öğrenir.',
@@ -46,6 +46,8 @@ const TEXT = {
     audit_tool_open:'Araç açıldı',audit_repeater_send:'Repeater isteği',audit_authz_test:'Yetki testi',audit_engagement_set:'Yetki kaydı yazıldı',audit_proxy_start:'Yakalama başladı',audit_proxy_stop:'Yakalama durdu',audit_install_pentest_ca:'HTTPS sertifikası yüklendi',
     audit_lab_target_download:'Alıştırma hedefi indiriliyor',audit_lab_target_start:'Alıştırma hedefi başlatıldı',audit_lab_target_stop:'Alıştırma hedefi durduruldu',audit_lab_target_delete:'Alıştırma imajı silindi',
     scanProfile:'Tarama profili',scanQuick:'Hızlı • Kritik/Yüksek',scanStandard:'Standart • Kritik/Yüksek/Orta',scanDeep:'Derin • Düşük dahil',
+    scanSpeed:'Hız',scanSpeedCareful:'Dikkatli',scanSpeedNormal:'Normal',scanSpeedFast:'Hızlı',
+    scanPorts:'Portlar',scanPortsPlaceholder:'22,80,8000-8100 / all',
     scanTargets:'Hedefler: URL, alan adı veya IP (satır başına bir tane)',startScan:'Taramayı başlat',
     scanJobs:'Tarama işleri',scanNoJobs:'Henüz tarama işi yok.',scanStarting:'Tarama işi başlatılıyor…',scanStarted:'Tarama başladı.',scanQueued:'Sıraya alındı; aynı anda iki iş çalışır.',
     scanStartError:'Tarama başlatılamadı: {error}',scanStop:'Durdur',scanStopError:'Tarama durdurulamadı: {error}',scanStopped:'Tarama durduruldu.',
@@ -91,9 +93,9 @@ const TEXT = {
     scanCenter:'Scan',scanTitle:'Scan',scanHint:'Scans the HTTP(S) addresses in the list of allowed targets.',
     scanGuardRequired:'In pentest mode, first add the target to the list.',scanGuardReady:'The list of targets is ready.',
     scanTool:'Tool',scanSsh:'SSH computer (empty means this one)',scanSshHelp:'{tool} runs on {host}, not on this computer; the result appears here. Enter the network address of the target as {host} sees it.',scanOutput:'Output of the tool',scanReason:'Reason: {reason}',scanToolMissing:'This tool is not installed. The Tools tab prepares the install command.',scanToolBroken:'This tool is installed but does not start: {problem}',
-    scanHelp_nuclei:'Looks for known weaknesses with templates. Needs Docker; the official image runs with limited rate and resources. DoS, fuzz and intrusive templates are left out. Verify the results by hand.',
-    scanHelp_nmap:'Checks 47 common ports and the port of the address, and writes the versions of open services. Kept slow (50 packets a second), 20 minutes at most.',
-    scanHelp_whatweb:'Guesses with one request which software a site uses. Follows no redirects.',
+    scanHelp_nuclei:'Looks for known weaknesses with templates. Needs Docker; the official image runs at the chosen speed (20 / 75 / 150 req/s) with limited resources. DoS, fuzz and intrusive templates are left out. Verify the results by hand.',
+    scanHelp_nmap:'Checks 47 common ports when Ports is empty, or your port list, plus the port of the address, and writes the versions of open services. Rate is 50 / 300 / 2000 packets a second; time limit is 20 minutes for common ports or 120 minutes for a custom list.',
+    scanHelp_whatweb:'Guesses which software a site uses. Careful sends one request; Normal and Fast run deeper checks with more requests. Follows no redirects.',
     scanHelp_nikto:'Looks for known misconfigurations and forgotten files on a web server; sends many requests that show in the server log. Denial-of-service tests are off, 20 minutes at most.',
     scanHelp_sslscan:'Lists the TLS versions, ciphers and the certificate of an HTTPS target.',
     scanHelp_subfinder:'Collects subdomains from public sources; sends nothing to the target, but those sources learn the domain name.',
@@ -103,6 +105,8 @@ const TEXT = {
     audit_tool_open:'Tool opened',audit_repeater_send:'Repeater request',audit_authz_test:'Access test',audit_engagement_set:'Authorization saved',audit_proxy_start:'Capture started',audit_proxy_stop:'Capture stopped',audit_install_pentest_ca:'HTTPS certificate installed',
     audit_lab_target_download:'Practice target download',audit_lab_target_start:'Practice target started',audit_lab_target_stop:'Practice target stopped',audit_lab_target_delete:'Practice image deleted',
     scanProfile:'Scan profile',scanQuick:'Quick • Critical/High',scanStandard:'Standard • Critical/High/Medium',scanDeep:'Deep • Includes Low',
+    scanSpeed:'Speed',scanSpeedCareful:'Careful',scanSpeedNormal:'Normal',scanSpeedFast:'Fast',
+    scanPorts:'Ports',scanPortsPlaceholder:'22,80,8000-8100 / all',
     scanTargets:'Targets: URL, host name or IP (one per line)',startScan:'Start scan',
     scanJobs:'Scan jobs',scanNoJobs:'No scan jobs yet.',scanStarting:'Starting scan job…',scanStarted:'Scan started.',scanQueued:'Added to the queue; two jobs run at the same time.',
     scanStartError:'Scan could not start: {error}',scanStop:'Stop',scanStopError:'Scan could not be stopped: {error}',scanStopped:'Scan stopped.',
@@ -261,6 +265,7 @@ async function loadToolPolicies() {
   daemon('ssh_hosts').then(({ hosts }) => $('scan-ssh-hosts').replaceChildren(...hosts.map((host) => new Option(host, host))), console.error);
 }
 // Nuclei runs in a local container.
+const SPEED_TOOLS = new Set(['nuclei', 'nmap', 'whatweb']);
 function scanSshHost() {
   return $('scan-tool').value === 'nuclei' ? '' : $('scan-ssh').value.trim();
 }
@@ -274,6 +279,8 @@ function updateScanAvailability() {
   $('scan-ssh-help').hidden = !host;
   $('scan-ssh-help').textContent = host ? t('scanSshHelp', { tool: $('scan-tool').selectedOptions[0].text, host }) : '';
   $('scan-profile-row').hidden = tool !== 'nuclei';
+  $('scan-speed-row').hidden = !SPEED_TOOLS.has(tool);
+  $('scan-ports-row').hidden = tool !== 'nmap';
   $('scan-tool-help').textContent = !broken ? t('scanHelp_' + tool)
     : policy.installed ? t('scanToolBroken', { problem: policy.problem || '—' }) : t('scanToolMissing');
   $('scan-tool-help').classList.toggle('error', Boolean(broken));
@@ -698,9 +705,18 @@ async function startScan() {
   showMessage(t('scanStarting'));
   try {
     const tool = $('scan-tool').value;
-    const result = tool === 'nuclei'
-      ? await daemon('scan_start', { profile: $('scan-profile').value, targets })
-      : await daemon('tool_start', { tool, targets, ssh: scanSshHost() });
+    let result;
+    if (tool === 'nuclei') {
+      result = await daemon('scan_start', { profile: $('scan-profile').value, speed: $('scan-speed').value, targets });
+    } else {
+      const params = { tool, targets, ssh: scanSshHost() };
+      if (SPEED_TOOLS.has(tool)) params.speed = $('scan-speed').value;
+      if (tool === 'nmap') {
+        const ports = $('scan-ports').value.trim();
+        if (ports) params.ports = ports;
+      }
+      result = await daemon('tool_start', params);
+    }
     showMessage(t(result.status === 'queued' ? 'scanQueued' : 'scanStarted'));
     await refreshScans();
   } catch (error) {
@@ -1047,8 +1063,9 @@ async function refreshAll() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const stored = await browser.storage.local.get('kuytu_ui_lang').catch(() => ({}));
+  const stored = await browser.storage.local.get(['kuytu_ui_lang', 'kuytu_scan_speed']).catch(() => ({}));
   language = stored.kuytu_ui_lang === 'en' ? 'en' : 'tr';
+  if (['careful', 'normal', 'fast'].includes(stored.kuytu_scan_speed)) $('scan-speed').value = stored.kuytu_scan_speed;
   localise();
   $('lang').addEventListener('click', async () => {
     language = language === 'tr' ? 'en' : 'tr';
@@ -1087,6 +1104,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('tab-repeater').addEventListener('click', () => setPane('repeater'));
   $('tab-scanner').addEventListener('click', () => { setPane('scanner'); void loadToolPolicies(); });
   $('scan-tool').addEventListener('change', updateScanAvailability);
+  $('scan-speed').addEventListener('change', () => {
+    void browser.storage.local.set({ kuytu_scan_speed: $('scan-speed').value });
+  });
   $('scan-ssh').addEventListener('input', updateScanAvailability);
   $('audit-log').addEventListener('toggle', loadAudit);
   $('tab-tools').addEventListener('click', () => { setPane('tools'); refreshToolsPane(); });
