@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; object-src 'none'">
+  <meta name="viewport" content="width=device-width">
+  <title>Odak modu</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-page.css">
+  <script src="chrome://browser/content/kuytu-page.js" defer></script>
+  <script src="chrome://browser/content/kuytu-focus.js" defer></script>
+</head>
+<body class="page">
+  <main>
+    <header>
+      <h1 data-en="Focus mode">Odak modu</h1>
+      <button id="end" data-en="End now" hidden>Şimdi bitir</button>
+    </header>
+    <p id="about" data-en="For the time you choose, the sites below stay closed and pages show no notifications.">Seçtiğin süre boyunca aşağıdaki siteler kapalı kalır, sayfalar bildirim göstermez.</p>
+    <section id="closed" class="group" hidden>
+      <div class="row">
+        <div><b id="closed-site"></b><small id="closed-until"></small></div>
+        <div class="actions"><button id="open-anyway" data-en="Open for 5 minutes">5 dakika aç</button></div>
+      </div>
+    </section>
+    <section id="start" class="group">
+      <div class="row">
+        <div><b data-en="How long">Ne kadar</b></div>
+        <div class="actions" id="times"></div>
+      </div>
+    </section>
+    <h2 data-en="Closed sites">Kapalı siteler</h2>
+    <div class="group">
+      <label class="row"><span><b data-en="Sites">Siteler</b><small data-en="Separate them with commas. Subdomains count too.">Virgülle ayır. Alt alan adları da sayılır.</small></span></label>
+      <div class="row"><input id="sites" type="text" spellcheck="false" autocomplete="off"></div>
+    </div>
+  </main>
+</body>
+</html>

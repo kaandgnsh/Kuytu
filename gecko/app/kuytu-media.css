@@ -1,0 +1,55 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The media bar. It takes its colours from the panels of the browser. */
+#kuytu-media-button { list-style-image: url("chrome://global/skin/media/audio.svg"); }
+#kuytu-media-panel {
+  --panel-width: 380px;
+  font: menu;
+  .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 4px; min-height: 32px; }
+  .list { width: 380px; max-height: 480px; overflow-y: auto; padding-bottom: 8px; }
+  .row { padding: 8px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; }
+  .row + .row { border-top: 1px solid var(--panel-separator-color, color-mix(in srgb, currentColor 15%, transparent)); }
+  button {
+    appearance: none;
+    margin: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    &:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+    &:active { background: color-mix(in srgb, currentColor 20%, transparent); }
+    &:focus-visible { outline: 2px solid AccentColor; outline-offset: -2px; }
+    &[hidden] { display: none; }
+  }
+  .all { padding: 4px 8px; }
+  .title { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px; margin-inline-start: -8px; text-align: start; }
+  .title > img { width: 16px; height: 16px; flex: none; -moz-context-properties: fill; fill: currentColor; }
+  .title > span { display: grid; min-width: 0; }
+  .title :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title b { font-weight: 600; }
+  .title small { opacity: 0.8; font-size: 0.9em; }
+  .title small:empty { display: none; }
+  .keys { display: flex; align-items: center; }
+  .icon {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    -moz-context-properties: fill;
+    fill: currentColor;
+    background: center / 16px no-repeat;
+    &:hover { background-color: color-mix(in srgb, currentColor 12%, transparent); }
+  }
+  .play { background-image: url("chrome://global/skin/media/play-fill.svg"); }
+  .play.on { background-image: url("chrome://global/skin/media/pause-fill.svg"); }
+  .next, .previous { background-image: url("chrome://browser/content/kuytu-next.svg"); }
+  .previous { transform: scaleX(-1); }
+  .mute { background-image: url("chrome://global/skin/media/audio.svg"); }
+  .mute.on { background-image: url("chrome://global/skin/media/audio-muted.svg"); }
+  .sound { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-inline-start: -8px; }
+  .sound input { flex: 1; min-width: 80px; accent-color: AccentColor; }
+  .amount { min-width: 4ch; font-variant-numeric: tabular-nums; }
+  menulist { width: 144px; margin: 0; }
+}

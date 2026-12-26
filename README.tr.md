@@ -93,7 +93,7 @@ Workflow sabitlenmiş commit'i doğrular, gerçek Gecko derlemesini çalıştır
 
 Kuytu; ayrı Normal, Sıkı ve Pentest profilleri, geçici Gizli oturum, Kuytu markalaması ve Gecko tabanlı tarayıcı kabuğu üzerine kuruludur. Özellikler gerçek tarayıcıda denendi; neyin denendiğini ve denenmediğini [yol haritası](docs/ROADMAP.md) listeler. Bağımsız güvenlik denetimi yoktur.
 
-0.8.0 ile bellek azalınca kullanılmayan ağır sekmeyi uyutma, arka planda işlemciyi yoran sekmeyi bildirme eklendi ve güvenlik araçlarından izin soruları kaldırıldı.
+0.8.0 ile bellek azalınca kullanılmayan ağır sekmeyi uyutma, arka planda işlemciyi yoran sekmeyi bildirme eklendi ve güvenlik araçlarından izin soruları kaldırıldı. 0.9.0 ile hızlı bakış, sekme zaman makinesi, ağaç sekmeler, çalan sekmeler düğmesi, sekmeleri toplama, sayfa bölümü izleme, odak modu, site karnesi, yüklenen dosyadan gizli bilgi silme ve KeePassXC bağlantısı eklendi.
 
 0.7.0 ile her özelliğe her kipte bir anahtar, çerez pencerelerini reddetme ve gizleme, koyu teması olmayan sayfaları karartma, siteye özel yazı tipi, yazı boyutu, CSS ve video hızı, cam üst çubuk, Kuytu'nun kendi sağ tık menüleri, açık sekmelerden grup ve ayrık görünüm, siteyi uygulama olarak kurma, bağlantıyı QR ile paylaşma, şifreli yedek ve klasörle eşitleme, durum sayfası ve sızıntı testi, okuma hafızası, sonra oku ve akışlar, çalışma alanı kilitleri, siteye bağlı konteynerler, Tor köprüleri, KRunner ve KDE Connect bağlantısı, klavyeyle gezinme, ayarlarda arama ve güvenlik panelinde müşteri işleri eklendi.
 

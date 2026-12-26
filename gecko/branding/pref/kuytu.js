@@ -40,7 +40,15 @@ pref("browser.tabs.notes.enabled", true);
 pref("browser.tabs.unloadOnLowMemory", true);
 pref("browser.low_commit_space_threshold_percent", 10);
 pref("kuytu.peek.enabled", true);
+pref("kuytu.files.clean", true);
+// Services that sort photos by place and date.
+pref("kuytu.files.keepSites", "photos.google.com, drive.google.com, icloud.com, dropbox.com, onedrive.live.com");
 pref("kuytu.tabTimes.enabled", true);
+pref("kuytu.media.enabled", true);
+pref("kuytu.watch.enabled", true);
+pref("kuytu.tabs.tree", true);
+pref("kuytu.focus.minutes", 50);
+pref("kuytu.focus.sites", "youtube.com, instagram.com, x.com, twitter.com, facebook.com, tiktok.com, reddit.com, twitch.tv, netflix.com");
 pref("kuytu.tabs.warnHeavy", true);
 // The new sidebar carries vertical tabs; the launcher stays hidden until asked for, and without the
 // promotion card of Firefox.

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; object-src 'none'">
+  <meta name="viewport" content="width=device-width">
+  <title>Sekmeleri topla</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-page.css">
+  <script src="chrome://browser/content/kuytu-page.js" defer></script>
+  <script src="chrome://browser/content/kuytu-tidy.js" defer></script>
+</head>
+<body class="page">
+  <main>
+    <header>
+      <h1 data-en="Tidy the tabs">Sekmeleri topla</h1>
+      <button id="by-site" data-en="By site">Siteye göre</button>
+      <button id="by-topic" data-en="By topic">Konuya göre</button>
+    </header>
+    <p data-en="Suggests groups for the tabs of this window that are in no group. “By topic” asks your own model in Ollama; it gets titles and site names only, and runs only when it fits on the graphics card. Nothing changes before you press Apply.">Bu pencerenin grupsuz sekmeleri için grup önerir. “Konuya göre”, Ollama'daki kendi modeline sorar; model yalnız başlıkları ve site adlarını görür, ekran kartına tamamen sığmazsa çalışmaz. Uygula'ya basmadan hiçbir şey değişmez.</p>
+    <div id="groups"></div>
+    <div class="actions"><button id="apply" class="primary" data-en="Apply" hidden>Uygula</button></div>
+    <p id="result" class="note" role="status"></p>
+  </main>
+</body>
+</html>

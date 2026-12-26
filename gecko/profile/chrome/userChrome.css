@@ -180,6 +180,10 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
 }
 
 #kuytu-security-button { list-style-image: url("chrome://browser/content/kuytu-security.svg"); }
+#kuytu-focus-button {
+  list-style-image: url("chrome://browser/content/kuytu-focus.svg");
+  .toolbarbutton-badge { background: var(--kuytu-text) !important; color: var(--kuytu-surface) !important; font-variant-numeric: tabular-nums; }
+}
 
 /* Address bar */
 #nav-bar { padding-block: 4px !important; }

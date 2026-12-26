@@ -102,6 +102,9 @@
         document.getElementById("kuytu-import-browser-data").doCommand()),
       button("kuytu-appmenu-backup", turkish ? "Yedek ve eşitleme" : "Backup and sync", () => openPage("about:kuytu-yedek")),
       button("kuytu-appmenu-tab-times", turkish ? "Eski sekmeler" : "Earlier tabs", () => openPage("about:kuytu-sekmeler")),
+      button("kuytu-appmenu-focus", turkish ? "Odak modu" : "Focus mode", () => openPage("about:kuytu-odak")),
+      button("kuytu-appmenu-tidy", turkish ? "Sekmeleri topla" : "Tidy the tabs", () => openPage("about:kuytu-topla")),
+      button("kuytu-appmenu-watch", turkish ? "İzlenen sayfalar" : "Watched pages", () => openPage("about:kuytu-izlenen")),
       button("kuytu-appmenu-status", turkish ? "Kuytu durumu" : "Kuytu status", () => openPage("about:kuytu-durum"))
     );
   };
@@ -296,6 +299,8 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-lookalike.sys.mjs").KuytuLookalike.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-leak-check.sys.mjs").KuytuLeakCheck.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-care.sys.mjs").KuytuTabCare.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-file-cleaner.sys.mjs").KuytuFileCleaner.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-watch.sys.mjs").KuytuWatch.start().catch(console.error);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-times.sys.mjs").KuytuTabTimes.start().catch(console.error);
     await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
   };
@@ -345,6 +350,12 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-cleaner.sys.mjs").KuytuCookieCleaner.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-banners.sys.mjs").KuytuCookieBanners.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-peek.sys.mjs").KuytuPeek.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-media.sys.mjs").KuytuMedia.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-watch.sys.mjs").KuytuWatch.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-tree.sys.mjs").KuytuTabTree.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-focus.sys.mjs").KuytuFocus.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-card.sys.mjs").KuytuCard.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-tidy.sys.mjs");
     applyDefaultLayout();
     addPrivateWindowKey();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-panic.sys.mjs").KuytuPanic.addKey(window);

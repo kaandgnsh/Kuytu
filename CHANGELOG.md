@@ -3,6 +3,14 @@
 ## 0.9.0 — in development (not stable)
 
 ### Added
+- Tree of tabs in the vertical tab bar, from the page that opened each tab, with folding. New tabs never cut a branch.
+- Media bar: a button that appears when a tab plays sound, with play, pause, next, mute, volume and audio output for each tab. Volume and output are part of the engine (`gecko/patches/tab-sound.patch`), so they also hold for Web Audio and frames, and pages do not see them.
+- Tidy tabs (`about:kuytu-topla`): suggests groups by site, or by topic with a local model of Ollama that must fit completely on the graphics card. Shown first, applied on request.
+- Page watch (`about:kuytu-izlenen`, context menu > Watch this part): loads a page out of sight in its container and reports when the chosen text changes. Not for private, Tor, proxy and temporary container tabs.
+- Focus mode (`about:kuytu-odak`): closes the sites of a list and mutes notifications for a chosen time, with a break of five minutes for one site.
+- Report card of the open site, from A to E, without a new request.
+- File cleaner: location, device, author and date are removed from the copy of a JPEG, PNG, WebP or PDF that goes to a site, for file fields and dropped files. The picture stays the same bit for bit. Files that cannot be cleaned are named. Photo archives are exempt; the list can be edited. Off in the pentest preset.
+- KeePassXC: Settings > Add-ons shows what is missing between Kuytu and KeePassXC.
 - Time machine for tabs (`about:kuytu-sekmeler`, main menu > Earlier tabs): one record of the open tabs for each hour, kept for two weeks, opened again in a new window with containers and groups. Tabs that must leave no trace are never written, and deleting a page from the history deletes it here.
 - Quick look: a link that is clicked with Shift opens in a frame over the page. Esc closes it, Alt+Enter keeps it as a tab. It is an ordinary tab from the start, so its container, its connection and all guards apply. A switch under Settings > Features gives Shift+click back to new windows.
 

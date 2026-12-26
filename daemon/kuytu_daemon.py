@@ -57,7 +57,7 @@ import tool_jobs  # noqa: E402
 import tor_bridges  # noqa: E402
 from scope import host_in_scope  # noqa: E402
 
-DAEMON_VERSION = "0.8.0"
+DAEMON_VERSION = "0.9.0"
 PENTEST_CA_NAME = "Kuytu Pentest Interception CA"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
 SAFE_REPLY_BYTES = 920 * 1024

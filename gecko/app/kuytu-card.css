@@ -1,0 +1,32 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The report card of a site. The colour never stands alone: each line has a sign, each mark a letter. */
+#kuytu-card {
+  --panel-width: 360px;
+  font: menu;
+  .top { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; width: 360px; box-sizing: border-box; }
+  .top > div { display: grid; min-width: 0; }
+  .top b { font-size: 1.1em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  small { opacity: 0.8; font-size: 0.9em; }
+  .mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid currentColor;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .mark:is(.mark-A, .mark-B), .good { color: light-dark(#1d6b3a, #7fd49b); }
+  .mark:is(.mark-C, .mark-D) { color: light-dark(#7a5200, #e6c069); }
+  .mark-E, .bad { color: light-dark(#a3242c, #ff9d9d); }
+  ul { margin: 0; padding: 0 16px 12px; width: 360px; box-sizing: border-box; list-style: none; }
+  li { display: grid; grid-template-columns: 16px auto 1fr; gap: 8px; padding: 6px 0; }
+  li + li { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+  .sign { font-weight: 700; text-align: center; }
+  .value { text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+}

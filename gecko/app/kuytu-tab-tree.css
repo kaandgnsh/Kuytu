@@ -1,0 +1,26 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The tree is for the wide strip of vertical tabs. Elsewhere all tabs stay as they are. */
+.kuytu-fold { display: none; }
+#tabbrowser-tabs[orient="vertical"][expanded] {
+  .tabbrowser-tab { margin-inline-start: calc(var(--kuytu-depth, 0) * 14px); }
+  .tabbrowser-tab[kuytu-below-folded] { display: none !important; }
+  .kuytu-fold {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-width: 16px;
+    height: 20px;
+    margin-inline: -6px 4px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    &::before { content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-1px) rotate(45deg); }
+    &.closed { padding-inline: 4px; background: color-mix(in srgb, currentColor 16%, transparent); }
+    &.closed::before { display: none; }
+    &:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+  }
+}

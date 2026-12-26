@@ -232,7 +232,14 @@ function bindPlasma() {
 async function bindAddons() {
   const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
   const { GESTURES, SPONSORBLOCK } = ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-move.sys.mjs");
-  for (const [button, id, page] of [["gestures", GESTURES, "gesturefy"], ["sponsorblock", SPONSORBLOCK, "sponsorblock"]]) {
+  const { ID: KEEPASS, KuytuKeePass } = ChromeUtils.importESModule("chrome://browser/content/kuytu-keepass.sys.mjs");
+  byId("keepass-state").textContent = {
+    program: text("KeePassXC bu bilgisayarda kurulu değil.", "KeePassXC is not installed on this computer."),
+    addon: text("KeePassXC kurulu. Sayfaları doldurması için kendi eklentisi gerekir.", "KeePassXC is installed. It needs its own add-on to fill pages."),
+    connection: text("Son adım: KeePassXC > Ayarlar > Tarayıcı Tümleştirmesi'ni aç, Firefox'u seç.", "Last step: open KeePassXC > Settings > Browser Integration and choose Firefox."),
+    ready: text("Bağlı. İlk kullanımda KeePassXC bir kez onay ister.", "Connected. KeePassXC asks you once at the first use."),
+  }[await KuytuKeePass.state()];
+  for (const [button, id, page] of [["gestures", GESTURES, "gesturefy"], ["sponsorblock", SPONSORBLOCK, "sponsorblock"], ["keepass", KEEPASS, "keepassxc-browser"]]) {
     const addon = await AddonManager.getAddonByID(id);
     byId(button).textContent = addon ? text("Ayarları", "Settings") : text("Eklentiyi kur", "Get the add-on");
     byId(button).addEventListener("click", () => {

@@ -4,7 +4,7 @@
 
 "use strict";
 
-/* What about:kuytu-durum, about:kuytu-yedek and about:kuytu-sekmeler share: language, small helpers, links. */
+/* What about:kuytu-durum, about:kuytu-yedek, about:kuytu-sekmeler and about:kuytu-izlenen share: language, small helpers, links. */
 
 const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
 const text = (tr, en) => (turkish ? tr : en);

@@ -137,6 +137,14 @@ Settings > Protections controls these features:
 
 - **Clipboard check.** A page that puts a harmful command on the clipboard is stopped, and Kuytu asks you. The text never leaves the computer.
 - **Time machine for tabs.** Kuytu writes the name and the address of the open tabs once an hour and keeps them for two weeks. Main menu > Earlier tabs opens “my tabs of yesterday at 3 p.m.” in a new window, with their groups. The records stay on this computer; private, Tor, proxy and temporary container tabs and workspaces with a password are left out, and a page that you delete from the history leaves them too. Off in the preset of the Strict mode.
+- **Tree of tabs.** With vertical tabs, a tab that you open from a page stands below it. The arrow folds a branch; a right-click closes it.
+- **Playing tabs.** A toolbar button appears when a tab plays sound. Volume and audio output are set for each tab; the page does not see it.
+- **Tidy the tabs.** Suggests groups by site or by topic. For topics it asks your own model in Ollama, which sees only titles and runs only when it fits on the graphics card. Nothing changes before Apply.
+- **Watch a part of a page.** Right-click a price or a table. Kuytu loads the page out of sight and a desktop message tells you when that text changes. The site sees these visits.
+- **Focus mode.** Closes the sites of a list and mutes notifications for the time you choose.
+- **Report card.** A mark from A to E for the open site, from what the browser already saw.
+- **File cleaner.** Location, device, author and date leave the copy of a JPEG, PNG, WebP or PDF that you give to a site. Pasted files, HEIC and signed or encrypted PDFs are not cleaned. Off in the pentest preset.
+- **KeePassXC.** Settings > Add-ons leads to the official add-on and names the missing step.
 - **Quick look.** A link that you click with Shift opens in a frame over the page. Esc closes it, Alt+Enter keeps it as a tab without loading it again. It uses the same container and connection.
 - **Heavy tabs.** A page in the background that keeps the processor busy for a minute is named, with a button that puts it to sleep. When less than a tenth of the memory is free, the heaviest tab that was not used for ten minutes is unloaded; tabs with sound or typed text stay.
 - **Add-on update check.** An update waits when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.

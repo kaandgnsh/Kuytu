@@ -12,6 +12,7 @@ const { FEATURES, GROUPS, KuytuFeatures } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-features.sys.mjs"
 );
 const { cleanSites } = ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-cleaner.sys.mjs");
+const { cleanHosts } = ChromeUtils.importESModule("chrome://browser/content/kuytu-file-cleaner.sys.mjs");
 
 const words = entry => (turkish ? entry.tr : entry.en);
 const make = (name, content = "", properties = {}) => Object.assign(document.createElement(name), { textContent: content, ...properties });
@@ -73,7 +74,7 @@ function featureRow(feature) {
   return rows;
 }
 
-function sitesRow({ pref, ...entry }) {
+function sitesRow({ pref, subdomains, ...entry }) {
   const [name, description] = words(entry);
   const row = make("label", "", { className: "row sites" });
   row.dataset.words = [...entry.tr, ...entry.en].join(" ");
@@ -82,7 +83,7 @@ function sitesRow({ pref, ...entry }) {
   const field = make("input", "", { type: "text", spellcheck: false, autocomplete: "off", placeholder: "example.com" });
   field.value = Services.prefs.getStringPref(pref, "");
   field.addEventListener("change", () => {
-    field.value = cleanSites(field.value).join(", ");
+    field.value = (subdomains ? cleanHosts : cleanSites)(field.value).join(", ");
     Services.prefs.setStringPref(pref, field.value);
   });
   row.append(about, field);

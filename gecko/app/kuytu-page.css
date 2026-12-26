@@ -34,3 +34,8 @@ details a:hover { color: var(--text); }
 .state.ok::before { content: "✓"; background: light-dark(#1b6e3c, #7bd69b); color: var(--surface); }
 .state.bad::before { content: "!"; background: var(--danger); color: var(--surface); }
 .state.busy::before { content: "…"; }
+
+/* The watched pages: what a visited link looks like says nothing here. */
+#watches a { color: inherit; }
+
+#groups section + section, #groups + .actions { margin-top: 12px; }

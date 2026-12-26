@@ -26,8 +26,8 @@ const FEATURE_PREFS = FEATURES.flatMap(({ states, sites }) => [...Object.values(
 const OWN_PREFS = [
   "browser.uidensity", "browser.urlbar.trimURLs", "intl.locale.requested",
   "kuytu.ai.localAddress", "kuytu.ai.localModel", "kuytu.ai.sites", "kuytu.feeds.minutes", "kuytu.keys.excluded",
-  "kuytu.memory.blocked", "kuytu.readLater.removeRead", "security.tls.version.min",
-  "sidebar.position_start", "sidebar.verticalTabs",
+  "kuytu.focus.minutes", "kuytu.focus.sites", "kuytu.memory.blocked", "kuytu.readLater.removeRead", "security.tls.version.min",
+  "sidebar.position_start", "sidebar.verticalTabs", "signon.rememberSignons",
 ];
 // Only a restore, which the user confirms, may bring these to another computer: the first two ask a
 // service on the internet or tell other programs about tabs, the next belong to a memory and a

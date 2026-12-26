@@ -57,7 +57,8 @@ const inAll = state => [state, state, state];
  *   restart    true when a change works only after a restart
  *   prepare    runs before the switch turns on; when it throws, the switch stays off
  *   held       returns [tr, en], why nobody can change the switch now, or null
- *   sites      { pref, tr, en }: a preference with sites that the user types in as exceptions */
+ *   sites      { pref, tr, en }: a preference with sites that the user types in as exceptions;
+ *              `subdomains` keeps photos.example.com apart from example.com */
 export const FEATURES = [
   {
     id: "cookie-banners", group: "cookies", modes: inAll("on"),
@@ -142,6 +143,17 @@ export const FEATURES = [
     tr: ["Benzer adlı siteler için uyar", "Adı tanınmış bir siteyi taklit eden sayfadan önce sorar. Adlar bu bilgisayarda karşılaştırılır; bazen dürüst bir site için de sorar."],
     en: ["Warn about look-alike names", "Asks before a page whose name imitates a well-known site. The names are compared on this computer; now and then it asks about an honest site."],
     states: onOff("kuytu.lookalike.enabled"),
+  },
+  {
+    id: "clean-files", group: "guards", modes: ["on", "on", "off"],
+    tr: ["Yüklenen dosyadan gizli bilgileri sil", "Bir siteye verdiğin JPEG, PNG, WebP ve PDF'in kopyasından konum, cihaz, yazar ve tarih silinir. Görüntü ve bilgisayarındaki dosya aynı kalır. Yapıştırılan dosyalar, HEIC, imzalı ve şifreli PDF temizlenmez."],
+    en: ["Remove hidden data from uploads", "Location, device, author and date leave the copy of a JPEG, PNG, WebP or PDF that you give to a site. The picture and the file on your computer stay the same. Pasted files, HEIC and signed or encrypted PDFs are not cleaned."],
+    states: onOff("kuytu.files.clean"),
+    sites: {
+      pref: "kuytu.files.keepSites", subdomains: true,
+      tr: ["Dosyaya dokunulmayacak siteler", "Fotoğrafı yere ve tarihe göre dizen arşivler için. Virgülle ayır. Ev ağındaki siteler zaten sayılır."],
+      en: ["Sites that get the file as it is", "For archives that sort photos by place and date. Separate them with commas. Sites in your home network count anyway."],
+    },
   },
   {
     id: "paste-guard", group: "guards", modes: inAll("on"),
@@ -362,6 +374,24 @@ export const FEATURES = [
     tr: ["Sekme zaman makinesi", "Açık sekmelerin adını ve adresini saatte bir bu bilgisayara yazar ve iki hafta saklar. Ana menü > Eski sekmeler, dün 15.00'teki sekmelerini yeniden açar. Gizli, Tor, vekil sunucu, geçici konteyner ve parolalı çalışma alanı sekmeleri yazılmaz."],
     en: ["Time machine for tabs", "Writes the name and the address of the open tabs to this computer once an hour and keeps them for two weeks. Main menu > Earlier tabs opens the tabs of yesterday at 3 p.m. again. Tabs that are private, use Tor or a proxy, or belong to a temporary container or a workspace with a password are left out."],
     states: onOff("kuytu.tabTimes.enabled"),
+  },
+  {
+    id: "tab-tree", group: "tabs", modes: inAll("on"),
+    tr: ["Ağaç sekmeler", "Dikey sekmelerde, bir sayfadan açtığın sekme onun altında içeriden durur. Ok, alttakileri katlar; sağ tık hepsini birlikte kapatır."],
+    en: ["Tree of tabs", "With vertical tabs, a tab that you open from a page stands below it, one step in. The arrow folds the ones below; a right-click closes them together."],
+    states: onOff("kuytu.tabs.tree"),
+  },
+  {
+    id: "media-bar", group: "tabs", modes: inAll("on"),
+    tr: ["Çalan sekmeler düğmesi", "Bir sekme ses çalınca araç çubuğunda belirir. Çalan sekmeleri bir arada gösterir; her sekmenin sesini ve ses çıkışını ayrı ayarlar, duraklatır, susturur."],
+    en: ["Button for playing tabs", "Appears in the toolbar when a tab plays sound. It shows all playing tabs together, sets volume and audio output for each one, pauses and mutes them."],
+    states: onOff("kuytu.media.enabled"),
+  },
+  {
+    id: "watch", group: "tabs", modes: inAll("on"),
+    tr: ["Sayfa bölümü izleme", "Sağ tık > Bu bölümü izle: seçtiğin yazı değişince masaüstünde haber verir. Sayfa ara sıra görünmeden yüklenir. Gizli, Tor, vekil sunucu ve geçici konteyner sekmelerinde kapalıdır. Liste: ana menü > İzlenen sayfalar."],
+    en: ["Watch a part of a page", "Right-click > Watch this part: a desktop message tells you when that text changes. The page is loaded out of sight now and then. Not in tabs that are private, use Tor or a proxy, or belong to a temporary container. List: main menu > Watched pages."],
+    states: onOff("kuytu.watch.enabled"),
   },
   {
     id: "peek", group: "tabs", modes: inAll("on"),

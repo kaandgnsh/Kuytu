@@ -248,7 +248,7 @@ async function gameRuns() {
   }
 }
 
-async function ollama(path, body, signal) {
+export async function ollama(path, body, signal) {
   const response = await fetch(OLLAMA + path, {
     credentials: "omit", signal,
     ...(body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),

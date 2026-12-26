@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; object-src 'none'">
+  <meta name="viewport" content="width=device-width">
+  <title>İzlenen sayfalar</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-page.css">
+  <script src="chrome://browser/content/kuytu-page.js" defer></script>
+  <script src="chrome://browser/content/kuytu-watch.js" defer></script>
+</head>
+<body class="page">
+  <main>
+    <header>
+      <h1 data-en="Watched pages">İzlenen sayfalar</h1>
+      <button id="open-settings" data-en="Settings">Ayarlar</button>
+      <button id="check-all" data-en="Look at all now">Hepsine şimdi bak</button>
+    </header>
+    <p data-en="Right-click a price, a table or a headline on a page and choose “Watch this part”. Kuytu loads the page out of sight now and then and tells you when that text changes. The site sees these visits. Kuytu must be running.">Bir sayfada fiyata, tabloya ya da başlığa sağ tıkla, “Bu bölümü izle”yi seç. Kuytu sayfayı ara sıra görünmeden yükler, o yazı değişince haber verir. Site bu ziyaretleri görür. Kuytu açık olmalı.</p>
+    <p id="off" hidden data-en="Watching is off. You can turn it on under Settings > Features.">İzleme kapalı. Ayarlar > Özellikler'den açabilirsin.</p>
+    <p id="empty" hidden data-en="You do not watch anything yet.">Henüz izlediğin bir şey yok.</p>
+    <ul id="watches" class="group"></ul>
+  </main>
+</body>
+</html>

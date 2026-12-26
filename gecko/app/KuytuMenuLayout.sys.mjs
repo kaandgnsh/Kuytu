@@ -31,7 +31,7 @@ export const LAYOUTS = {
         "context-pdfjs-select-all", "context-pdfjs-comment-selection", "context-pdfjs-highlight-selection"],
       ["context-pdfjs-copy-page", "context-pdfjs-cut-page", "context-pdfjs-delete-page", "context-pdfjs-save-page"],
       ["context-searchselect", "context-translate-selection", "context-ask-chat"],
-      ["context-savepage", "kuytu-context-read-later", "kuytu-context-share", "kuytu-context-app"],
+      ["context-savepage", "kuytu-context-read-later", "kuytu-context-watch", "kuytu-context-share", "kuytu-context-app", "kuytu-context-card"],
       [REST],
       [MORE, "context-inspect"],
     ],
@@ -61,7 +61,7 @@ export const LAYOUTS = {
         "context_duplicateTab", "context_duplicateTabs", "kuytu-tab-read-later", "kuytu-tab-share", "context_reopenInContainer"],
       [REST],
       [MORE],
-      ["context_closeTab", "context_closeTabOptions", "context_undoCloseTab"],
+      ["context_closeTab", "kuytu-tree-close", "context_closeTabOptions", "context_undoCloseTab"],
       ["context_fullscreenAutohide", "context_fullscreenExit"],
     ],
     more: [

@@ -1,0 +1,28 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Passwords from KeePassXC. The official add-on of KeePassXC does the work; Kuytu says what
+ * is still missing. */
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+  NativeManifests: "resource://gre/modules/NativeManifests.sys.mjs",
+  Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
+});
+
+export const ID = "keepassxc-browser@keepassxc.org";
+const HOST = "org.keepassxc.keepassxc_browser";
+
+export const KuytuKeePass = {
+  /** "program", "addon", "connection" (the program does not allow browsers yet) or "ready". */
+  async state() {
+    const [program, addon] = await Promise.all([lazy.Subprocess.pathSearch("keepassxc").catch(() => null), lazy.AddonManager.getAddonByID(ID)]);
+    const flatpak = !program && await IOUtils.exists("/var/lib/flatpak/app/org.keepassxc.KeePassXC").catch(() => false);
+    if (!program && !flatpak) return "program";
+    if (!addon?.isActive) return "addon";
+    const manifest = await lazy.NativeManifests.lookupManifest("stdio", HOST, { extension: { id: ID }, envType: "addon_parent", isPrivileged: false }).catch(() => null);
+    return manifest ? "ready" : "connection";
+  },
+};

@@ -100,6 +100,14 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Korumalar:** Ayarlar > Korumalar, bu özellikleri açıp kapatır ve bekletilen eklenti güncellemelerini gösterir.
 - **Güç tasarrufu:** Pilde veya düşük şarjda sayfa hareketlerini azaltır; bir saat bakılmayan sekmeleri uyutur. Boş bellek onda birin altına inince on dakikadır kullanılmayan en ağır sekme uyutulur; ses çalan ve yazı yazdığın sekmeye dokunulmaz.
 - **Sekme zaman makinesi:** Açık sekmelerin adını ve adresini saatte bir yazar, iki hafta saklar. Ana menü > Eski sekmeler ile “dün 15.00'teki sekmelerim” yeni pencerede, gruplarıyla geri gelir. Kayıt bu bilgisayarda kalır; gizli, Tor, vekil sunucu, geçici konteyner ve parolalı çalışma alanı sekmeleri yazılmaz, geçmişten silinen sayfa buradan da çıkar. Sıkı kipte kapalı gelir.
+- **Ağaç sekmeler:** Dikey sekmelerde, bir sayfadan açtığın sekme onun altında içeriden durur. Ok alttakileri katlar; sağ tık hepsini birlikte kapatır.
+- **Çalan sekmeler:** Bir sekme ses çalınca araç çubuğunda düğmesi çıkar. Çalanlar tek listede durur; her sekmenin sesi ve ses çıkışı ayrı ayarlanır. Sayfa bunu görmez.
+- **Sekmeleri topla:** Ana menü > Sekmeleri topla, grupsuz sekmeler için siteye ya da konuya göre grup önerir. Konu için Ollama'daki kendi modeline sorar; model yalnız başlıkları görür, ekran kartına sığmazsa çalışmaz. Uygula'ya basmadan hiçbir şey değişmez.
+- **Sayfa bölümü izleme:** Fiyata ya da tabloya sağ tık > Bu bölümü izle. Kuytu sayfayı 15 dakika ile günde bir arasında görünmeden yükler, o yazı değişince masaüstünde haber verir. Site bu ziyaretleri görür.
+- **Odak modu:** Seçtiğin süre boyunca listedeki siteler kapalı kalır, sayfalar bildirim göstermez. Süre bitince kapalı sayfalar geri gelir.
+- **Site karnesi:** Sayfaya sağ tık ya da ana menü. Bağlantı, sertifika, izleyici, çerez, güvenlik başlığı ve izinlere A–E arası not verir; siteye yeni istek göndermez.
+- **Dosyadan gizli bilgi silme:** Bir siteye verdiğin JPEG, PNG, WebP ve PDF'in kopyasından konum, cihaz, yazar ve tarih silinir; bilgisayarındaki dosya aynı kalır. Yapıştırılan dosyalar, HEIC, imzalı ve şifreli PDF temizlenmez. Pentest kipinde kapalı gelir.
+- **KeePassXC:** Ayarlar > Eklentiler, KeePassXC'nin kendi eklentisini kurdurur ve eksik adımı söyler.
 - **Hızlı bakış:** Shift ile tıkladığın bağlantı, sayfanın üstünde bir çerçevede açılır. Esc kapatır, Alt+Enter sayfayı yeniden yüklemeden sekme yapar. Aynı konteyneri ve bağlantıyı kullanır.
 - **Ağır sekme uyarısı:** Arka planda bir dakika boyunca işlemciyi yoran siteyi adıyla söyler; tek düğmeyle uyutur ya da gösterirsin. Ayarlar > Özellikler'den kapanır.
 - **Sağ tık menüleri:** Kısa ve sıralı; seyrek kullanılanlar “Diğer” altında durur, Mozilla hizmetleri yer almaz, eklentilerin girişleri kalır. Ayarlar > Görünüm > “Kuytu sağ tık menüleri” kapatılınca Firefox'un tam menüleri hemen geri gelir. Kuytu'nun ekledikleri: grupta aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
@@ -115,6 +123,18 @@ Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapat
 ![Sekme zaman makinesi](docs/images/kuytu-eski-sekmeler.png)
 
 ![Bağlantıya hızlı bakış](docs/images/kuytu-hizli-bakis.png)
+
+![Ağaç sekmeler](docs/images/kuytu-agac-sekmeler.png)
+
+![Çalan sekmeler: ses ve çıkış sekme başına](docs/images/kuytu-medya.png)
+
+![İzlenen sayfalar: önceki ve şimdiki yazı](docs/images/kuytu-izlenen.png)
+
+![Odak modunda kapalı bir site](docs/images/kuytu-odak.png)
+
+![Site karnesi](docs/images/kuytu-site-karnesi.png)
+
+![Yüklenen dosyalardan gizli bilgilerin silindiğini söyleyen çubuk](docs/images/kuytu-dosya-temizleyici.png)
 
 ![İşlemciyi yoran arka plan sekmesi için uyarı](docs/images/kuytu-agir-sekme.png)
 
