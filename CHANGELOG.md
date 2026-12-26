@@ -3,6 +3,7 @@
 ## 0.9.0 — in development (not stable)
 
 ### Added
+- Own pages, side panels and the new tab page use KaOS Sans, headings and the answers of the AI panel KaOS Serif, when these fonts are installed; Inter stays the next choice.
 - Tree of tabs in the vertical tab bar, from the page that opened each tab, with folding. New tabs never cut a branch.
 - Media bar: a button that appears when a tab plays sound, with play, pause, next, mute, volume and audio output for each tab. Volume and output are part of the engine (`gecko/patches/tab-sound.patch`), so they also hold for Web Audio and frames, and pages do not see them.
 - Tidy tabs (`about:kuytu-topla`): suggests groups by site, or by topic with a local model of Ollama that must fit completely on the graphics card. Shown first, applied on request.

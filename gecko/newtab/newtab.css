@@ -12,7 +12,7 @@
   --accent-fg: contrast-color(AccentColor);
   --danger: light-dark(#b3261e, #ff9a92);
   --glass: none;
-  font: 14px/1.5 "Inter Variable", Inter, system-ui, sans-serif;
+  font: 14px/1.5 "KaOS Sans", "Inter Variable", Inter, system-ui, sans-serif;
 }
 /* Over a picture the page is always dark glass, whatever the system theme is. */
 body.has-artwork {
