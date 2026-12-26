@@ -28,12 +28,13 @@ async function readAll(pipe) {
 
 /** Its tool would start Prism again when the user closed it. Prism notes its process here. */
 async function isPrismOpen() {
+  // Prism is only bundled on Linux; Windows has no /proc and no Prism bundle.
+  if (Services.appinfo?.OS === "WINNT") return false;
   const home = Services.dirsvc.get("Home", Ci.nsIFile).path;
   const folder = Services.env.get("PRISM_DATA_DIR") ||
     PathUtils.join(Services.env.get("XDG_DATA_HOME") || PathUtils.join(home, ".local", "share"), "prism");
   try {
     const { pid } = await IOUtils.readJSON(PathUtils.join(folder, "ipc.json"));
-    // shortcut: Linux only; Windows and macOS need another test for the process.
     return await IOUtils.exists(`/proc/${Number(pid)}`);
   } catch {
     return false;

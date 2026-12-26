@@ -5,7 +5,7 @@ Bu dosya yalnızca bitmemiş işleri tutar. Yapılanlar ve nasıl denendikleri [
 ## Yapılacaklar
 
 - [ ] `scripts/update-engine.py` komutunu ilk gerçek ESR nokta sürümünde çalıştır. Uydurma sürümler ve küçük depolarla denendi; gerçek derlemeyle henüz denenmedi. Şu anki taban 153.9.0.
-- [ ] Windows sürümü. 2026-12-26'da başlandı.
+- [ ] Windows sürümü. Kod, kurucu ve derleme betiği hazır (`docs/WINDOWS.md`); kurucu ve yerel hizmet Wine'da denendi. Kalan: gerçek derleme ve gerçek Windows'ta deneme.
 - [ ] macOS. Karar verilene kadar başlanmaz.
 - [ ] KWin 6.8.5 yaygınlaşınca `KUYTU_KWIN_FRAME_BLUR` düzeltmesini `gecko-run.sh` ve `glass-background-blur.patch` içinden çıkar.
 

@@ -11,7 +11,10 @@ or the new default of Kuytu would take its place. Only the lines that Kuytu ship
 """
 from __future__ import annotations
 
-import fcntl
+try:
+    import fcntl
+except ImportError:
+    fcntl = None  # type: ignore[assignment]
 import json
 import os
 import re
@@ -106,12 +109,31 @@ def replace(path: Path, text: str) -> None:
     """Write the file at once, so that an interruption never leaves half of it."""
     new = path.with_name(f"{path.name}.kuytu-new")
     new.write_text(text, encoding="utf-8")
-    os.chmod(new, path.stat().st_mode & 0o777 if path.exists() else 0o600)
+    try:
+        os.chmod(new, path.stat().st_mode & 0o777 if path.exists() else 0o600)
+    except OSError:
+        pass
     os.replace(new, path)
 
 
 def in_use(profile: Path) -> bool:
     """Whether a browser runs with this profile. It would write its own prefs.js over the new one."""
+    if fcntl is None:
+        # Windows Firefox holds an exclusive lock on parent.lock while the profile is open.
+        lock_path = profile / "parent.lock"
+        if not lock_path.exists():
+            return False
+        try:
+            import msvcrt
+
+            with open(lock_path, "r+b") as lock:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+        return False
     try:
         with open(profile / ".parentlock", "r+") as lock:
             fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

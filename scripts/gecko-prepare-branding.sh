@@ -22,10 +22,13 @@ actual="$(git -C "$source_dir" rev-parse HEAD 2>/dev/null || true)"
   printf 'Firefox source SHA mismatch. Expected %s, got %s\n' "$expected" "$actual" >&2
   exit 1
 }
-command -v rsvg-convert >/dev/null 2>&1 || {
+have_rsvg=0
+if command -v rsvg-convert >/dev/null 2>&1; then
+  have_rsvg=1
+elif [[ ! -f "$repo_root/icon/png/256.png" ]]; then
   echo 'rsvg-convert is required to generate Kuytu PNG branding assets. On CachyOS: sudo pacman -S librsvg' >&2
   exit 1
-}
+fi
 
 upstream_brand="$source_dir/browser/branding/unofficial"
 brand_dir="$source_dir/browser/branding/kuytu"
@@ -60,18 +63,37 @@ done
 logo="$repo_root/icon/kuytu.svg"
 # The full logo's thin lines vanish at small sizes, so those use a bolder variant.
 small_logo="$repo_root/icon/kuytu-small.svg"
-for size in 16 22 24 32 48; do
-  rsvg-convert --width "$size" --height "$size" "$small_logo" > "$brand_dir/default$size.png"
-done
-for size in 64 128 256; do
-  rsvg-convert --width "$size" --height "$size" "$logo" > "$brand_dir/default$size.png"
-done
-rsvg-convert --width 128 --height 128 "$logo" > "$brand_dir/content/about-logo.png"
-rsvg-convert --width 256 --height 256 "$logo" > "$brand_dir/content/about-logo@2x.png"
+if (( have_rsvg )); then
+  for size in 16 22 24 32 48; do
+    rsvg-convert --width "$size" --height "$size" "$small_logo" > "$brand_dir/default$size.png"
+  done
+  for size in 64 128 256; do
+    rsvg-convert --width "$size" --height "$size" "$logo" > "$brand_dir/default$size.png"
+  done
+  rsvg-convert --width 128 --height 128 "$logo" > "$brand_dir/content/about-logo.png"
+  rsvg-convert --width 256 --height 256 "$logo" > "$brand_dir/content/about-logo@2x.png"
+else
+  # MozillaBuild on Windows has no rsvg-convert; reuse the committed PNG renders.
+  for size in 16 22 24 32 48 64 128 256; do
+    install -m 644 "$repo_root/icon/png/$size.png" "$brand_dir/default$size.png"
+  done
+  install -m 644 "$repo_root/icon/png/128.png" "$brand_dir/content/about-logo.png"
+  install -m 644 "$repo_root/icon/png/256.png" "$brand_dir/content/about-logo@2x.png"
+fi
 cp "$brand_dir/content/about-logo.png" "$brand_dir/content/about-logo-private.png"
 cp "$brand_dir/content/about-logo@2x.png" "$brand_dir/content/about-logo-private@2x.png"
-rsvg-convert --width 70 --height 70 "$logo" > "$brand_dir/PrivateBrowsing_70.png"
-rsvg-convert --width 150 --height 150 "$logo" > "$brand_dir/PrivateBrowsing_150.png"
+install -m 644 "$repo_root/gecko/branding/content/about.png" "$brand_dir/content/about.png"
+
+# Windows branding assets (NSIS installer, Start menu VisualElements tiles, application icons).
+for file in branding.nsi firefox.VisualElementsManifest.xml private_browsing.VisualElementsManifest.xml \
+            VisualElements_70.png VisualElements_150.png wizHeader.bmp wizHeaderRTL.bmp wizWatermark.bmp; do
+  install -m 644 "$repo_root/gecko/branding/$file" "$brand_dir/$file"
+done
+install -m 644 "$repo_root/gecko/branding/VisualElements_70.png" "$brand_dir/PrivateBrowsing_70.png"
+install -m 644 "$repo_root/gecko/branding/VisualElements_150.png" "$brand_dir/PrivateBrowsing_150.png"
+for icon in firefox firefox64 document document_pdf newtab newwindow pbmode; do
+  install -m 644 "$repo_root/gecko/branding/kuytu.ico" "$brand_dir/$icon.ico"
+done
 
 printf 'Kuytu branding prepared at %s\n' "$brand_dir"
 printf 'Upstream source remains at commit %s; branding is a local untracked overlay.\n' "$actual"

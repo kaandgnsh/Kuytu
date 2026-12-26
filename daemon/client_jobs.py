@@ -31,6 +31,8 @@ from result_files import SEVERITIES, clean
 from scope import host_in_scope
 
 DEFAULT_FOLDER = "Kuytu-Isler"
+# Windows has no O_NOFOLLOW, and without O_BINARY it changes the line ends of what is written.
+NO_LINK, BINARY = getattr(os, "O_NOFOLLOW", 0), getattr(os, "O_BINARY", 0)
 INBOX, EVIDENCE, REPORTS = "gelen", "kanit", "rapor"
 MAX_INBOX_FILES = 500
 STATES = ("open", "fixed", "accepted", "false", "back")
@@ -61,7 +63,7 @@ CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY, at REAL, kind TEXT, 
 
 def write_private(path: pathlib.Path, data: bytes) -> None:
     temporary = path.with_name(path.name + ".tmp")
-    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | BINARY, 0o600)
     with os.fdopen(descriptor, "wb") as stream:
         stream.write(data)
     os.replace(temporary, path)
@@ -72,7 +74,7 @@ def write_new(folder: pathlib.Path, name: str, data: bytes) -> str:
     stem, suffix = pathlib.PurePath(name).stem, pathlib.PurePath(name).suffix
     for number in range(1, 1000):
         try:
-            descriptor = os.open(folder / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            descriptor = os.open(folder / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | NO_LINK | BINARY, 0o600)
         except FileExistsError:
             name = f"{stem}-{number + 1}{suffix}"
             continue

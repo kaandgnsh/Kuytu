@@ -1,0 +1,110 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kuytu-windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Windows runtime, daemon and JavaScript checks
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Compile Python modules
+        run: python -m compileall -q daemon scripts tests
+
+      - name: Run Windows-compatible Python tests
+        shell: bash
+        run: |
+          python -m unittest -v \
+            tests/test_windows_runtime.py \
+            tests/test_daemon_import.py \
+            tests/test_tor_bridges.py \
+            tests/test_tor_probe.py \
+            tests/test_release_version.py \
+            tests/test_scope.py
+          python scripts/verify-gecko-profile.py
+          python scripts/check-gecko-docs.py
+
+      - name: Check and test JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          find extension gecko tests \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n 1 node --check
+          for test in tests/*.js; do
+            echo "$test"
+            node "$test"
+          done
+
+  # NOTE ON HOSTED RUNNER LIMITS:
+  # Standard GitHub-hosted windows-latest runners provide ~14 GB free disk space on C:
+  # and a 6-hour maximum job timeout. A full Firefox ESR 153.9.0 source checkout + objdir
+  # needs ~65 GB of disk space and typically 1.5-3+ hours on a 4-vCPU runner.
+  # On a standard hosted runner this manual build job will likely run out of disk space
+  # unless you point it at a larger hosted runner or a self-hosted Windows x64 runner with
+  # >=70 GB free space and MozillaBuild preinstalled.
+  build:
+    name: Build Kuytu for Windows x64 (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out Kuytu
+        uses: actions/checkout@v4
+
+      - name: Install MozillaBuild if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'C:\mozilla-build\msys2\usr\bin\bash.exe')) {
+            $installer = "$env:RUNNER_TEMP\MozillaBuildSetup.exe"
+            Invoke-WebRequest -Uri 'https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe' -OutFile $installer
+            Start-Process -FilePath $installer -ArgumentList '/S' -Wait
+          }
+
+      - name: Checkout pinned Firefox ESR and bootstrap
+        shell: C:\mozilla-build\msys2\usr\bin\bash.exe --login -eo pipefail {0}
+        run: |
+          src="/c/mozilla-source/kuytu-firefox-esr153"
+          if [[ ! -d "$src/.git" ]]; then
+            bash scripts/gecko-checkout.sh --yes "$src"
+          fi
+          cd "$src"
+          ./mach --no-interactive bootstrap --application-choice browser
+
+      - name: Build and package Windows zip
+        shell: C:\mozilla-build\msys2\usr\bin\bash.exe --login -eo pipefail {0}
+        run: |
+          bash scripts/gecko-build-windows.sh --build-only --package "$PWD/release-win" /c/mozilla-source/kuytu-firefox-esr153
+
+      - name: Upload Windows portable zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kuytu-windows-x86_64-firefox-esr-${{ github.run_number }}
+          path: |
+            release-win/*.zip
+            release-win/*.zip.sha256
+            build-reports/gecko-build-manifest-windows.txt
+          if-no-files-found: error
+          retention-days: 30

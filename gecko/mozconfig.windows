@@ -1,0 +1,19 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+ac_add_options --enable-project=browser
+ac_add_options --target=x86_64-pc-windows-msvc
+ac_add_options --enable-release
+ac_add_options --enable-optimize
+# Full debug info makes the gkrust step need more than 15 GB of memory.
+ac_add_options --disable-debug-symbols
+# No update checks, crash uploads or privileged maintenance service.
+ac_add_options --disable-updater
+ac_add_options --disable-maintenance-service
+ac_add_options --disable-crashreporter
+ac_add_options --with-branding=browser/branding/kuytu
+# Filled by scripts/gecko-prepare-l10n.sh.
+ac_add_options --with-l10n-base="${L10NBASEDIR:-$HOME/src/kuytu-firefox-l10n}"
+
+mk_add_options MOZ_PARALLEL_BUILD=6

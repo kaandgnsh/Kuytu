@@ -7,6 +7,7 @@
 - README in English, with the Turkish guide in `README.tr.md`; security policy and contribution guide.
 
 ### Added
+- Windows 10/11 x64, experimental: build script, installer, start menu entries, local service and import from Windows browsers. The browser was not compiled or tried on Windows yet (`docs/WINDOWS.md`).
 - Own pages, side panels and the new tab page use Spline Sans Mono when it is installed; KaOS Sans and Inter are the next choices.
 - Tree of tabs in the vertical tab bar, from the page that opened each tab, with folding. New tabs never cut a branch.
 - Media bar: a button that appears when a tab plays sound, with play, pause, next, mute, volume and audio output for each tab. Volume and output are part of the engine (`gecko/patches/tab-sound.patch`), so they also hold for Web Audio and frames, and pages do not see them.

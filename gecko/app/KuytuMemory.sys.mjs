@@ -239,6 +239,7 @@ const prefixesOf = model => PREFIXES.find(([name]) => name.test(model))?.slice(1
 const GAME = "reaper SteamLaunch AppId=|/proton (waitforexitandrun|run) |umu-run|gamescope |gamemoderun|legendary launch";
 
 async function gameRuns() {
+  if (Services.appinfo?.OS === "WINNT") return false;
   try {
     const process = await Subprocess.call({ command: await Subprocess.pathSearch("pgrep"), arguments: ["-f", "--", GAME], stderr: "ignore" });
     return (await process.wait()).exitCode === 0;
@@ -291,7 +292,7 @@ const pref = {
 /** A temporary profile never remembers anything, and neither does one that Kuytu did not start. */
 function isLastingProfile() {
   const profile = Services.env.get("KUYTU_PROFILE");
-  return Boolean(profile) && !/\/kuytu-private\.[^/]+\/?$/.test(profile);
+  return Boolean(profile) && !/[/\\]kuytu-private\.[^/\\]+[/\\]?$/.test(profile);
 }
 
 /** Whether a frame of the page asks for a password or a card. Throws when a frame does not answer. */

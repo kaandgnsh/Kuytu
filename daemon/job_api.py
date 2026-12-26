@@ -24,7 +24,7 @@ import local_model
 import result_files
 import tool_jobs
 import watch
-from client_jobs import INBOX, REPORTS, TEXTS, Job, Jobs, headline, long_text, safe_name, write_new
+from client_jobs import BINARY, INBOX, NO_LINK, REPORTS, TEXTS, Job, Jobs, headline, long_text, safe_name, write_new
 from scope import host_in_scope
 
 if TYPE_CHECKING:
@@ -223,7 +223,7 @@ def upload(daemon: KuytuDaemon, params: dict[str, Any]) -> dict[str, Any]:
     if (path.stat().st_size if path.exists() else 0) + len(data) > result_files.MAX_FILE_BYTES:
         path.unlink(missing_ok=True)
         raise ValueError("The file is larger than 50 MB")
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | NO_LINK | BINARY, 0o600)
     with os.fdopen(descriptor, "ab") as stream:
         stream.write(data)
     if not params.get("last"):
@@ -270,14 +270,16 @@ def show(daemon: KuytuDaemon, params: dict[str, Any]) -> dict[str, Any]:
     job = jobs_of(daemon).get()
     if params.get("report"):
         path = job.path / REPORTS / pathlib.PurePath(str(params["report"])).name
-        launcher = os.environ.get("KUYTU_LAUNCHER", "")
         if not path.is_file():
             raise ValueError("This report does not exist any more")
-        if not os.access(launcher, os.X_OK):
+        command = daemon.launcher_command("--mode", os.environ.get("KUYTU_MODE") or "normal", path.as_uri())
+        if not command:
             return {"opened": False, "path": str(path)}
-        command = [launcher, "--mode", os.environ.get("KUYTU_MODE") or "normal", path.as_uri()]
     else:
         path = job.path / INBOX if params.get("inbox") else job.path
+        if os.name == "nt":
+            os.startfile(str(path))  # type: ignore[attr-defined]
+            return {"opened": True, "path": str(path)}
         opener = shutil.which("xdg-open")
         if not opener:
             return {"opened": False, "path": str(path)}

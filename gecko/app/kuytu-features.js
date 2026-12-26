@@ -174,7 +174,9 @@ function openWindow(mode) {
       "This mode did not open. Start Kuytu from the application menu and try again.");
   };
   byId("features-status").textContent = "";
-  const args = mode === "private" ? ["--private"] : ["--mode", mode];
+  // Windows starts the script with Python.
+  const script = Services.env.get("KUYTU_LAUNCHER_SCRIPT");
+  const args = [...(script ? [script, "run"] : []), ...(mode === "private" ? ["--private"] : ["--mode", mode])];
   try {
     const program = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
     program.initWithPath(Services.env.get("KUYTU_LAUNCHER"));
@@ -193,7 +195,7 @@ function openWindow(mode) {
 
 function bindModes() {
   if (!SECURITY_INSTALLED) byId("modes").querySelector('[data-mode="pentest"]').remove();
-  const temporary = /\/kuytu-private\.[^/]+$/.test(Services.env.get("KUYTU_PROFILE"));
+  const temporary = /[/\\]kuytu-private\.[^/\\]+$/.test(Services.env.get("KUYTU_PROFILE"));
   const current = temporary ? "private" : Services.env.get("KUYTU_MODE");
   for (const row of byId("modes").querySelectorAll("[data-mode]")) {
     const { mode } = row.dataset;

@@ -253,8 +253,10 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
   const { Sqlite } = ChromeUtils.importESModule(
     "resource://gre/modules/Sqlite.sys.mjs"
   );
-  const secret = await getLinuxChromiumSafeStorageSecret(browserKey);
-  const aesKey = await deriveLinuxCookieKey(secret);
+  // Windows Chromium cookies use DPAPI / v20 app-bound encryption; do not attempt decryption,
+  // skip and count encrypted records the same way Linux skips unsupported formats.
+  const isWindows = globalThis.Services?.appinfo?.OS === "WINNT";
+  const aesKey = isWindows ? null : await deriveLinuxCookieKey(await getLinuxChromiumSafeStorageSecret(browserKey));
   let database;
   let imported = 0;
   let skipped = 0;
@@ -323,6 +325,10 @@ export async function importLinuxChromiumCookies(databasePath, browserKey) {
       const encrypted = bytesFromBlob(row.getResultByName("encrypted_value"));
       let value = row.getResultByName("value") || "";
       if (encrypted.length) {
+        if (!aesKey) {
+          skip();
+          continue;
+        }
         const clear = await decryptLinuxChromiumBytes(encrypted, aesKey);
         if (clear === null) {
           skip();
@@ -393,8 +399,8 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
   const { Sqlite } = ChromeUtils.importESModule(
     "resource://gre/modules/Sqlite.sys.mjs"
   );
-  const secret = await getLinuxChromiumSafeStorageSecret(browserKey);
-  const aesKey = await deriveLinuxCookieKey(secret);
+  const isWindows = globalThis.Services?.appinfo?.OS === "WINNT";
+  const aesKey = isWindows ? null : await deriveLinuxCookieKey(await getLinuxChromiumSafeStorageSecret(browserKey));
   let database;
   let imported = 0;
   let skipped = 0;
@@ -452,7 +458,7 @@ export async function importLinuxChromiumLogins(databasePath, browserKey) {
         skipped++;
         continue;
       }
-      const password = await decryptLinuxChromiumValue(encrypted, aesKey);
+      const password = aesKey ? await decryptLinuxChromiumValue(encrypted, aesKey) : null;
       if (!password) {
         skipped++;
         continue;
@@ -532,6 +538,11 @@ export async function importLinuxChromiumCards(databasePath, browserKey) {
   }
   const result = { imported: 0, duplicates: 0, failed: 0 };
   if (!rows.length) return result;
+
+  if (globalThis.Services?.appinfo?.OS === "WINNT") {
+    result.failed = rows.length;
+    return result;
+  }
 
   const aesKey = await deriveLinuxCookieKey(await getLinuxChromiumSafeStorageSecret(browserKey));
   const { OSKeyStore } = ChromeUtils.importESModule("resource://gre/modules/OSKeyStore.sys.mjs");

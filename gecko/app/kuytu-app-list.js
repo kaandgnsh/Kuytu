@@ -15,6 +15,8 @@ const OBSTACLES = {
     "The Flatpak cannot add entries to the application menu. Use the Arch, deb or AppImage package of Kuytu to install sites as apps."),
   launcher: text("Kuytu kendi komutuyla başlatılmadı. Siteleri uygulama olarak kurmak için Kuytu’yu uygulama menüsünden aç.",
     "Kuytu was not started with its own command. Open Kuytu from the application menu to install sites as apps."),
+  windows: text("Siteleri uygulama olarak kurma özelliği şu anda yalnızca Linux'ta destekleniyor.",
+    "Installing sites as apps is currently supported only on Linux."),
 };
 
 // The rules of this page allow images from the browser only, and the icon is a file of the profile.

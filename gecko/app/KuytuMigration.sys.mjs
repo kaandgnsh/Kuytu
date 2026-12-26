@@ -70,6 +70,8 @@ const PASSWORD_CSV_MENU_ID = "kuytu-import-password-csv";
 const MENU_MARKER = "kuytu-migration-entrypoint";
 const MAX_IMPORTED_TABS = 500;
 const IS_LINUX = Services.appinfo.OS === "Linux";
+const IS_WINDOWS = Services.appinfo.OS === "WINNT";
+const CAN_DISCOVER_PROFILES = IS_LINUX || IS_WINDOWS;
 
 function openKuytuMigrationWizard() {
   return MigrationUtils.showMigrationWizard(window, {});
@@ -510,6 +512,14 @@ function configDirectoryPath() {
   return configured?.startsWith("/") ? configured : PathUtils.join(homeDirectoryPath(), ".config");
 }
 
+function localAppDataPath() {
+  return Services.env.get("LOCALAPPDATA") || PathUtils.join(homeDirectoryPath(), "AppData", "Local");
+}
+
+function roamingAppDataPath() {
+  return Services.env.get("APPDATA") || PathUtils.join(homeDirectoryPath(), "AppData", "Roaming");
+}
+
 function parseFirefoxProfilesIni(contents, profilesRoot) {
   const profiles = [];
   let current = null;
@@ -528,20 +538,22 @@ function parseFirefoxProfilesIni(contents, profilesRoot) {
   }
   if (current?.Path) profiles.push(current);
 
+  const normalizedRoot = profilesRoot.replace(/[\\/]+$/, "");
   return profiles.flatMap(profile => {
     const relative = profile.IsRelative !== "0";
+    const parts = profile.Path.split(/[\\/]/);
     if (
       relative &&
-      (profile.Path.startsWith("/") || profile.Path.split("/").includes(".."))
+      (profile.Path.startsWith("/") || profile.Path.startsWith("\\") || /^[A-Za-z]:/.test(profile.Path) || parts.includes(".."))
     ) {
       return [];
     }
     const candidate = relative
-      ? PathUtils.join(profilesRoot, profile.Path)
+      ? PathUtils.join(profilesRoot, ...parts.filter(Boolean))
       : profile.Path;
     // Profiles.ini is user-controlled. Reject paths escaping the profile root
     // when it claims to use a relative profile path.
-    if (relative && !candidate.startsWith(profilesRoot + "/")) {
+    if (relative && !candidate.startsWith(normalizedRoot + "/") && !candidate.startsWith(normalizedRoot + "\\")) {
       return [];
     }
     return [{
@@ -554,14 +566,19 @@ function parseFirefoxProfilesIni(contents, profilesRoot) {
 
 async function discoverFirefoxProfiles() {
   const home = homeDirectoryPath();
-  const roots = [
-    // Newer versions of Firefox start their profiles in the configuration folder.
-    PathUtils.join(configDirectoryPath(), "mozilla", "firefox"),
-    PathUtils.join(home, ".var", "app", "org.mozilla.firefox", "config", "mozilla", "firefox"),
-    PathUtils.join(home, ".mozilla", "firefox"),
-    PathUtils.join(home, ".var", "app", "org.mozilla.firefox", ".mozilla", "firefox"),
-    PathUtils.join(home, "snap", "firefox", "common", ".mozilla", "firefox"),
-  ];
+  const roots = IS_WINDOWS
+    ? [
+        PathUtils.join(roamingAppDataPath(), "Mozilla", "Firefox"),
+        PathUtils.join(roamingAppDataPath(), "Mozilla", "Firefox", "Profiles"),
+      ]
+    : [
+        // Newer versions of Firefox start their profiles in the configuration folder.
+        PathUtils.join(configDirectoryPath(), "mozilla", "firefox"),
+        PathUtils.join(home, ".var", "app", "org.mozilla.firefox", "config", "mozilla", "firefox"),
+        PathUtils.join(home, ".mozilla", "firefox"),
+        PathUtils.join(home, ".var", "app", "org.mozilla.firefox", ".mozilla", "firefox"),
+        PathUtils.join(home, "snap", "firefox", "common", ".mozilla", "firefox"),
+      ];
   const found = [];
   const seen = new Set();
   for (const root of roots) {
@@ -620,8 +637,8 @@ async function chooseFirefoxProfile(profiles) {
 }
 
 async function importFirefoxProfileAutomatically() {
-  if (!IS_LINUX) {
-    Services.prompt.alert(window, "Firefox profili", "Otomatik profil keşfi şu anda Linux'ta destekleniyor. Firefox veritabanlarını ayrı ayrı seçerek aktarabilirsin.");
+  if (!CAN_DISCOVER_PROFILES) {
+    Services.prompt.alert(window, "Firefox profili", "Otomatik profil keşfi şu anda Linux ve Windows'ta destekleniyor. Firefox veritabanlarını ayrı ayrı seçerek aktarabilirsin.");
     return;
   }
   const profile = await chooseFirefoxProfile(await discoverFirefoxProfiles());
@@ -831,6 +848,40 @@ const CHROMIUM_AUTO_PROFILE_MENU_IDS = {
 };
 
 function chromiumProfileRoots(browserKey) {
+  if (IS_WINDOWS) {
+    const local = localAppDataPath();
+    const roaming = roamingAppDataPath();
+    const winRoots = {
+      brave: [
+        PathUtils.join(local, "BraveSoftware", "Brave-Origin", "User Data"),
+        PathUtils.join(local, "BraveSoftware", "Brave-Browser", "User Data"),
+        PathUtils.join(local, "BraveSoftware", "Brave-Browser-Beta", "User Data"),
+        PathUtils.join(local, "BraveSoftware", "Brave-Browser-Nightly", "User Data"),
+      ],
+      chrome: [
+        PathUtils.join(local, "Google", "Chrome", "User Data"),
+        PathUtils.join(local, "Google", "Chrome Beta", "User Data"),
+        PathUtils.join(local, "Google", "Chrome SxS", "User Data"),
+      ],
+      chromium: [
+        PathUtils.join(local, "Chromium", "User Data"),
+      ],
+      vivaldi: [
+        PathUtils.join(local, "Vivaldi", "User Data"),
+      ],
+      opera: [
+        PathUtils.join(roaming, "Opera Software", "Opera Stable"),
+        PathUtils.join(roaming, "Opera Software", "Opera GX Stable"),
+        PathUtils.join(roaming, "Opera Software", "Opera Next"),
+      ],
+      edge: [
+        PathUtils.join(local, "Microsoft", "Edge", "User Data"),
+        PathUtils.join(local, "Microsoft", "Edge Beta", "User Data"),
+        PathUtils.join(local, "Microsoft", "Edge Dev", "User Data"),
+      ],
+    };
+    return winRoots[browserKey] || [];
+  }
   const home = homeDirectoryPath();
   const configHome = configDirectoryPath();
   const roots = {
@@ -1050,8 +1101,8 @@ async function importEverythingFromChromium(browserKey, browserLabel) {
 }
 
 async function importChromiumProfileAutomatically(browserKey, browserLabel) {
-  if (!IS_LINUX) {
-    Services.prompt.alert(window, "Tarayıcı profili", "Otomatik profil keşfi şu anda Linux'ta destekleniyor.");
+  if (!CAN_DISCOVER_PROFILES) {
+    Services.prompt.alert(window, "Tarayıcı profili", "Otomatik profil keşfi şu anda Linux ve Windows'ta destekleniyor.");
     return;
   }
   const profiles = await discoverChromiumProfiles(browserKey);
@@ -1219,7 +1270,7 @@ async function importChromiumLogins(browserKey, browserLabel) {
 
 async function importFromDetectedBrowser() {
   const sources = [];
-  if (IS_LINUX) {
+  if (CAN_DISCOVER_PROFILES) {
     if ((await discoverFirefoxProfiles()).length) {
       sources.push(["Firefox", importFirefoxProfileAutomatically]);
     }
@@ -1284,7 +1335,7 @@ function installMenuItems() {
     "Başka tarayıcıdan veri aktar…",
     importFromDetectedBrowser
   );
-  if (IS_LINUX) {
+  if (CAN_DISCOVER_PROFILES) {
     addToolsMenuItem(
       migrationPopup,
       BRAVE_EVERYTHING_MENU_ID,
@@ -1310,7 +1361,7 @@ function installMenuItems() {
     "Chromium açık sekmelerini ve gruplarını aktar…",
     () => importChromiumSession("chromium", "Chromium")
   );
-  if (IS_LINUX) {
+  if (CAN_DISCOVER_PROFILES) {
     for (const [browserKey, browserLabel] of CHROMIUM_BROWSERS) {
       addToolsMenuItem(
         migrationPopup,
@@ -1320,7 +1371,7 @@ function installMenuItems() {
       );
     }
   }
-  if (IS_LINUX) {
+  if (CAN_DISCOVER_PROFILES) {
     addToolsMenuItem(
       migrationPopup,
       FIREFOX_AUTO_PROFILE_MENU_ID,

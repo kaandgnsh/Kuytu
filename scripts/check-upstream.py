@@ -60,6 +60,9 @@ def latest_version(data: pathlib.Path | None = None) -> str:
 
 
 def state_file() -> pathlib.Path:
+    if sys.platform == "win32":
+        base = pathlib.Path(os.environ.get("LOCALAPPDATA") or (pathlib.Path.home() / "AppData" / "Local"))
+        return base / "Kuytu" / "upstream.json"
     return pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or pathlib.Path.home() / ".config") / "kuytu/upstream.json"
 
 

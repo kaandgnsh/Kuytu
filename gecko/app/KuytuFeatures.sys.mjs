@@ -16,6 +16,7 @@ import { RoutingSettings } from "chrome://browser/content/kuytu-settings.sys.mjs
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   KuytuApps: "chrome://browser/content/kuytu-apps.sys.mjs",
   KuytuMemory: "chrome://browser/content/kuytu-memory.sys.mjs",
   KuytuWorkspaceGuard: "chrome://browser/content/kuytu-workspace-guard.sys.mjs",
@@ -260,7 +261,9 @@ export const FEATURES = [
     tr: ["KRunner'da sekmeler, telefona sayfa", "KRunner açık sekmelerini bulur, KDE Connect sayfayı telefona yollar. Başlıklar ve adresler bu iki programa gider; gizli, Tor ve vekil sunucu sekmeleri gitmez."],
     en: ["Tabs in KRunner, pages to the phone", "KRunner finds your open tabs, and KDE Connect sends a page to your phone. Titles and addresses go to these two programs, but never those of private, Tor and proxy tabs."],
     states: onOff("kuytu.plasma.enabled"),
-    held: () => (new FileUtils.File("/usr/bin/plasma-browser-integration-host").exists() ? null
+    held: () => (lazy.AppConstants?.platform === "win"
+      ? ["Yalnızca Linux (KDE Plasma) üzerinde çalışır.", "Only available on Linux (KDE Plasma)."]
+      : new FileUtils.File("/usr/bin/plasma-browser-integration-host").exists() ? null
       : ["Bunun için plasma-browser-integration paketini kur, sonra Kuytu'yu yeniden başlat.", "Install the package plasma-browser-integration, then restart Kuytu."]),
   },
 
@@ -431,6 +434,8 @@ export const FEATURES = [
     tr: ["Cam üst çubuk", "Sekme ve araç çubuğunun arkasından masaüstü görünür. Sayfalar ve gizli pencereler saydam olmaz."],
     en: ["Glass top bar", "The desktop shows through the tab bar and the toolbar. Pages and private windows stay opaque."],
     states: onOff("kuytu.ui.translucent"),
+    held: () => (lazy.AppConstants?.platform === "win"
+      ? ["Cam üst çubuk yalnızca Linux (Wayland) üzerinde desteklenir.", "The glass top bar is supported only on Linux (Wayland)."] : null),
   },
 
   {

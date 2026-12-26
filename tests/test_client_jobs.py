@@ -105,7 +105,7 @@ class JobCase(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = pathlib.Path(folder.name)
-        patch = mock.patch.dict(os.environ, {"HOME": folder.name, "KUYTU_LAUNCHER": ""})
+        patch = mock.patch.dict(os.environ, {"HOME": folder.name, "USERPROFILE": folder.name, "KUYTU_LAUNCHER": ""})
         patch.start()
         self.addCleanup(patch.stop)
         self.state = self.home / "state"

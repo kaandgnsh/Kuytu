@@ -8,6 +8,7 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   NativeManifests: "resource://gre/modules/NativeManifests.sys.mjs",
   Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
 });
@@ -18,8 +19,15 @@ const HOST = "org.keepassxc.keepassxc_browser";
 export const KuytuKeePass = {
   /** "program", "addon", "connection" (the program does not allow browsers yet) or "ready". */
   async state() {
-    const [program, addon] = await Promise.all([lazy.Subprocess.pathSearch("keepassxc").catch(() => null), lazy.AddonManager.getAddonByID(ID)]);
-    const flatpak = !program && await IOUtils.exists("/var/lib/flatpak/app/org.keepassxc.KeePassXC").catch(() => false);
+    let [program, addon] = await Promise.all([lazy.Subprocess.pathSearch("keepassxc").catch(() => null), lazy.AddonManager.getAddonByID(ID)]);
+    if (!program && lazy.AppConstants?.platform === "win") {
+      for (const base of [Services.env.get("ProgramFiles"), Services.env.get("ProgramFiles(x86)")].filter(Boolean)) {
+        const candidate = PathUtils.join(base, "KeePassXC", "KeePassXC.exe");
+        if (await IOUtils.exists(candidate).catch(() => false)) { program = candidate; break; }
+      }
+    }
+    const flatpak = !program && lazy.AppConstants?.platform !== "win" &&
+      await IOUtils.exists("/var/lib/flatpak/app/org.keepassxc.KeePassXC").catch(() => false);
     if (!program && !flatpak) return "program";
     if (!addon?.isActive) return "addon";
     const { extension } = WebExtensionPolicy.getByID(ID);

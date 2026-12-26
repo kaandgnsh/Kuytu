@@ -16,6 +16,10 @@ const READ_EVERY = 3 * 60 * 60 * 1000;
 const VERSION = /^\d+\.\d+(?:\.\d+)?$/;
 
 const file = () => {
+  if (Services.appinfo?.OS === "WINNT") {
+    const local = Services.env.get("LOCALAPPDATA") || PathUtils.join(Services.dirsvc.get("Home", Ci.nsIFile).path, "AppData", "Local");
+    return PathUtils.join(local, "Kuytu", "upstream.json");
+  }
   const config = Services.env.get("XDG_CONFIG_HOME") || PathUtils.join(Services.dirsvc.get("Home", Ci.nsIFile).path, ".config");
   return PathUtils.join(config, "kuytu", "upstream.json");
 };

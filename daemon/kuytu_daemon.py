@@ -50,6 +50,7 @@ if str(DAEMON_DIR) not in sys.path:
 
 import tor_bridges  # noqa: E402
 
+IS_WINDOWS = os.name == "nt"
 # The security tools are an optional part of the installation (gecko-install.sh --with-security).
 SECURITY_TOOLS = (DAEMON_DIR / "tool_jobs.py").is_file()
 if SECURITY_TOOLS:
@@ -63,6 +64,15 @@ if SECURITY_TOOLS:
 
 # What the browser itself needs; every other command belongs to the security tools.
 BASE_COMMANDS = {"ping", "power_status", "tor_status", "tor_start", "tor_stop", "tor_bridges_check", "connection_probe"}
+# These need Docker's Unix socket, a Linux package manager, bubblewrap or process groups.
+WINDOWS_UNSUPPORTED_COMMANDS = frozenset({
+    "scan_start", "tool_start", "tool_open", "tools_inventory",
+    "lab_target_list", "lab_target_download", "lab_target_start",
+    "lab_target_stop", "lab_target_delete", "lab_environment_status",
+    "lab_network_status", "lab_network_create", "lab_network_remove",
+    "packages_home", "packages_plan", "packages_install", "packages_search", "packages_state",
+    "room_open", "room_state",
+})
 
 DAEMON_VERSION = "0.9.0"
 PENTEST_CA_NAME = "Kuytu Pentest Interception CA"
@@ -90,12 +100,93 @@ SSH_OPTIONS = [f"-o{option}" for option in (
 # Colors, and the raw answers that Nmap prints for a service it does not know.
 TOOL_NOISE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|^(?:SF[-:]|=+NEXT SERVICE).*\n?", re.MULTILINE)
 
-DEFAULT_STATE_DIR = pathlib.Path(
-    os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state"))
-) / "kuytu"
-DEFAULT_DATA_DIR = pathlib.Path(
-    os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
-) / "kuytu"
+if IS_WINDOWS:
+    _win_base = pathlib.Path(os.environ.get("LOCALAPPDATA") or (pathlib.Path.home() / "AppData" / "Local")) / "Kuytu"
+    DEFAULT_STATE_DIR = _win_base / "state"
+    DEFAULT_DATA_DIR = _win_base
+else:
+    DEFAULT_STATE_DIR = pathlib.Path(
+        os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state"))
+    ) / "kuytu"
+    DEFAULT_DATA_DIR = pathlib.Path(
+        os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
+    ) / "kuytu"
+
+
+def _popen_detached_kwargs() -> dict[str, Any]:
+    if IS_WINDOWS:
+        flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        return {"creationflags": flags} if flags else {}
+    return {"start_new_session": True}
+
+
+def _stop_process_tree(proc: subprocess.Popen[Any], *, force: bool = False) -> None:
+    if IS_WINDOWS or not hasattr(os, "killpg"):
+        (proc.kill if force else proc.terminate)()
+    else:
+        os.killpg(proc.pid, signal.SIGKILL if force else signal.SIGTERM)
+
+
+def read_windows_power_status() -> dict[str, Any]:
+    """Read Windows AC/battery state through Win32 GetSystemPowerStatus."""
+    try:
+        import ctypes
+
+        class SYSTEM_POWER_STATUS(ctypes.Structure):
+            _fields_ = [
+                ("ACLineStatus", ctypes.c_ubyte),
+                ("BatteryFlag", ctypes.c_ubyte),
+                ("BatteryLifePercent", ctypes.c_ubyte),
+                ("SystemStatusFlag", ctypes.c_ubyte),
+                ("BatteryLifeTime", ctypes.c_ulong),
+                ("BatteryFullLifeTime", ctypes.c_ulong),
+            ]
+
+        status = SYSTEM_POWER_STATUS()
+        if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(status)):  # type: ignore[attr-defined]
+            raise OSError("GetSystemPowerStatus failed")
+        if status.BatteryFlag == 128 or status.BatteryFlag == 255:
+            return {
+                "available": False, "on_battery": False, "battery_percent": None,
+                "charging": False, "external_power": status.ACLineStatus == 1, "source": "no-battery",
+            }
+        percent = status.BatteryLifePercent if status.BatteryLifePercent <= 100 else None
+        external = status.ACLineStatus == 1
+        return {
+            "available": True,
+            "on_battery": status.ACLineStatus == 0,
+            "battery_percent": percent,
+            "charging": bool(status.BatteryFlag & 8),
+            "external_power": external,
+            "source": "windows-api",
+        }
+    except Exception:
+        return {
+            "available": False, "on_battery": False, "battery_percent": None,
+            "charging": False, "external_power": False, "source": "windows-unavailable",
+        }
+
+
+def find_tor_binary() -> str:
+    """Locate the tor executable on Linux or Windows."""
+    override = os.environ.get("KUYTU_TOR_BIN")
+    if override and os.path.exists(override):
+        return override
+    found = shutil.which("tor")
+    if found:
+        return found
+    if IS_WINDOWS:
+        local = pathlib.Path(os.environ.get("LOCALAPPDATA") or (pathlib.Path.home() / "AppData" / "Local"))
+        prog = pathlib.Path(os.environ.get("ProgramFiles") or r"C:\Program Files")
+        for candidate in (
+            local / "Kuytu" / "tor" / "tor.exe",
+            local / "Tor Browser" / "Browser" / "TorBrowser" / "Tor" / "tor.exe",
+            prog / "Tor" / "tor.exe",
+        ):
+            if candidate.is_file():
+                return str(candidate)
+        return ""
+    return "/usr/sbin/tor"
 
 
 def read_linux_power_status(
@@ -540,13 +631,13 @@ class KuytuDaemon:
                                         + sorted(self.lab_started))
             self.lab_started.clear()
             for proc in alive:
-                os.killpg(proc.pid, signal.SIGTERM)
+                _stop_process_tree(proc, force=False)
             end = time.monotonic() + 1
             for proc in alive:
                 try:
                     proc.wait(max(0, end - time.monotonic()))
                 except subprocess.TimeoutExpired:
-                    os.killpg(proc.pid, signal.SIGKILL)
+                    _stop_process_tree(proc, force=True)
             for job in jobs:
                 self._finish_job(job, "stopped", "browser closed")
         for pull in self.lab_pulls.values():
@@ -577,7 +668,7 @@ class KuytuDaemon:
         try:
             if self.audit_path.exists() and self.audit_path.stat().st_size > AUDIT_LIMIT_BYTES:
                 os.replace(self.audit_path, self.audit_path.with_suffix(".old.jsonl"))
-            descriptor = os.open(self.audit_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            descriptor = os.open(self.audit_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0), 0o600)
             with os.fdopen(descriptor, "a", encoding="utf-8") as stream:
                 stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
         except OSError as exc:
@@ -832,11 +923,11 @@ class KuytuDaemon:
                 pass
         if proc and proc.poll() is None:
             # The job leads its own session, so the group holds everything it started.
-            os.killpg(proc.pid, signal.SIGTERM)
+            _stop_process_tree(proc, force=False)
             try:
                 proc.wait(timeout=3)
             except subprocess.TimeoutExpired:
-                os.killpg(proc.pid, signal.SIGKILL)
+                _stop_process_tree(proc, force=True)
                 proc.wait(timeout=2)
         self._finish_job(entry, "stopped", reason)
         return True
@@ -1887,18 +1978,27 @@ class KuytuDaemon:
 
     # ---- Tor / System status ----
 
+    @staticmethod
+    def launcher_command(*args: str) -> list[str]:
+        """The command that starts Kuytu, or nothing. Windows runs its script with Python and never through
+        cmd.exe, which would take an & in the address of a page for a second command."""
+        launcher = os.environ.get("KUYTU_LAUNCHER", "")
+        script = os.environ.get("KUYTU_LAUNCHER_SCRIPT")
+        return [launcher, *([script, "run"] if script else []), *args] if os.access(launcher, os.X_OK) else []
+
     def tor_status(self, host: str = "127.0.0.1", port: int = 9050) -> dict[str, Any]:
         tcp_reachable = tcp_probe(host, int(port), timeout=0.4)
         socks5_ready = socks5_probe(host, int(port), timeout=0.6)
-        tor_bin = shutil.which("tor") or "/usr/sbin/tor"
-        svc_state = "unknown"
-        try:
-            r = subprocess.run(["systemctl", "is-active", "tor"], capture_output=True, text=True, timeout=2)
-            svc_state = (r.stdout or r.stderr).strip()
-        except Exception:
-            pass
+        tor_bin = find_tor_binary()
+        svc_state = "windows" if IS_WINDOWS else "unknown"
+        if not IS_WINDOWS:
+            try:
+                r = subprocess.run(["systemctl", "is-active", "tor"], capture_output=True, text=True, timeout=2)
+                svc_state = (r.stdout or r.stderr).strip()
+            except Exception:
+                pass
         return {
-            "installed": os.path.exists(tor_bin),
+            "installed": bool(tor_bin) and os.path.exists(tor_bin),
             "host": host,
             "port": int(port),
             "reachable": socks5_ready,
@@ -2015,7 +2115,7 @@ class KuytuDaemon:
             (data_dir / "tor.log").unlink(missing_ok=True)
             self.tor_proc = subprocess.Popen(
                 [
-                    shutil.which("tor") or "/usr/sbin/tor",
+                    find_tor_binary(),
                     "-f", str(torrc), "--defaults-torrc", str(defaults),
                     "--SocksPort", f"127.0.0.1:{port}",
                     "--DataDirectory", str(data_dir),
@@ -2025,7 +2125,7 @@ class KuytuDaemon:
                     "--Log", f"notice file {data_dir / 'tor.log'}",
                 ],
                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                start_new_session=True,
+                **_popen_detached_kwargs(),
             )
         # The port opens at once; pages wait in Tor until its first circuit is ready.
         deadline = time.monotonic() + 6
@@ -2727,13 +2827,13 @@ class KuytuDaemon:
         """Start the browser with its separate pentest profile, on the given page if there is one."""
         if url and urllib.parse.urlsplit(url).scheme not in ("http", "https"):
             raise ValueError("Only http and https pages can be opened")
-        launcher = os.environ.get("KUYTU_LAUNCHER", "")
-        if not os.access(launcher, os.X_OK):
+        command = KuytuDaemon.launcher_command("--mode", "pentest", *([url] if url else []))
+        if not command:
             raise RuntimeError("Open the pentest mode from the context menu of the Kuytu icon")
         subprocess.Popen(
-            [launcher, "--mode", "pentest", *([url] if url else [])],
+            command,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            start_new_session=True,
+            **_popen_detached_kwargs(),
         )
         return {"started": True}
 
@@ -2749,6 +2849,8 @@ class KuytuDaemon:
             return {"ok": False, "id": req_id, "error": "The security tools are not installed"}
         audited = {key: params[key] for key in AUDITED_COMMANDS.get(cmd, ()) if key in params}
         try:
+            if IS_WINDOWS and cmd in WINDOWS_UNSUPPORTED_COMMANDS:
+                return {"ok": False, "id": req_id, "error": "not available on Windows"}
             if cmd == "ping":
                 data = {"pong": True, "version": DAEMON_VERSION, "pid": os.getpid(), "time_utc": utc_now_iso(),
                         "mode": os.environ.get("KUYTU_MODE"), "profile_dir": os.environ.get("KUYTU_PROFILE")}
@@ -2759,7 +2861,7 @@ class KuytuDaemon:
             elif cmd == "hash_text":
                 data = self.hash_text(str(params.get("text") or ""))
             elif cmd == "power_status":
-                data = read_linux_power_status()
+                data = read_windows_power_status() if IS_WINDOWS else read_linux_power_status()
             elif cmd == "status":
                 data = self.system_status()
             elif cmd == "proxy_start":
@@ -2963,7 +3065,13 @@ class KuytuDaemon:
             self.shutdown()
             sys.exit(0)
 
-        signal.signal(signal.SIGTERM, _on_sig)
+        if IS_WINDOWS:
+            import msvcrt
+
+            msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
+            msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
+        if hasattr(signal, "SIGTERM"):
+            signal.signal(signal.SIGTERM, _on_sig)
         signal.signal(signal.SIGINT, _on_sig)
         try:
             while True:

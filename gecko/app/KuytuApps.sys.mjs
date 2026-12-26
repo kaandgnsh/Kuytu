@@ -18,6 +18,7 @@ const MAX_NAME = 60;
 const lazy = {};
 // Node reads this file for the tests.
 globalThis.ChromeUtils?.defineESModuleGetters(lazy, {
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   BrowserDOMWindow: "resource:///modules/BrowserDOMWindow.sys.mjs",
   ContextualIdentityService: "resource://gre/modules/ContextualIdentityService.sys.mjs",
   ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
@@ -86,7 +87,8 @@ const launcherPath = () => Services.env.get("KUYTU_LAUNCHER");
 
 /** Why this Kuytu cannot install apps, or null. The settings page explains it. */
 function findObstacle() {
-  if (/\/kuytu-private\.[^/]+$/.test(Services.env.get("KUYTU_PROFILE"))) return "temporary";
+  if (lazy.AppConstants?.platform === "win") return "windows";
+  if (/[/\\]kuytu-private\.[^/\\]+$/.test(Services.env.get("KUYTU_PROFILE"))) return "temporary";
   if (Services.env.get("FLATPAK_ID")) return "flatpak";
   // Without the start script the profile would open without its settings.
   if (!launcherPath()) return "launcher";

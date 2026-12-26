@@ -5,6 +5,7 @@ makes the traffic look like something else. This is for browsing only; the secur
 use it.
 """
 import ipaddress
+import os
 import re
 import shutil
 
@@ -101,12 +102,13 @@ def bridges_for(settings: dict) -> list[tuple[str | None, str]]:
 def find_programs(bridges: list[tuple[str | None, str]]) -> tuple[dict[str, str], list[str]]:
     """Return the program of each transport, and the transports that have none."""
     found, missing = {}, []
+    bad = r'[\s"#]' if os.name == "nt" else r'[\s"#\\]'
     for transport in sorted({name for name, _line in bridges if name}):
         paths = (shutil.which(name) for name in TRANSPORTS[transport][0])
         # Tor splits the command at spaces.
-        path = next((path for path in paths if path and not re.search(r"[\s\"#\\]", path)), None)
+        path = next((path for path in paths if path and not re.search(bad, path)), None)
         if path:
-            found[transport] = path
+            found[transport] = path.replace("\\", "/") if os.name == "nt" else path
         else:
             missing.append(transport)
     return found, missing

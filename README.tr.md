@@ -211,6 +211,7 @@ Aşağıdaki eski Qt prototipinin özellik listesi Gecko sürümünün özelliğ
 | Kaynak | Gereksinim / öneri |
 |---|---|
 | İşletim sistemi | Arch Linux veya CachyOS |
+| Windows | Deneysel. Kurucu ve yerel hizmet hazır; tarayıcı Windows için henüz derlenmedi ve denenmedi: [docs/WINDOWS.md](docs/WINDOWS.md) |
 | Mimari | x86_64 (ilk paketleme betiği yalnızca x86_64 arşivi üretir) |
 | RAM | En az 8 GiB; daha fazlası önerilir |
 | Disk | Kaynak checkout için en az 45 GiB boş alan; checkout sonrasında derleme için ayrıca en az 20 GiB boş alan |
