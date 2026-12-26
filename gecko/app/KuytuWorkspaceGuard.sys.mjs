@@ -52,6 +52,9 @@ const needsPassword = id => Object.hasOwn(options, id) && options[id].lock && !u
 /** Whether the workspace with this id is locked. */
 export const isLockedId = id => needsPassword(id) && Services.prefs.getBoolPref(LOCKS_PREF, true);
 
+/** Whether the workspace with this id has a password, open or not. */
+export const hasLock = id => !!options[id]?.lock;
+
 /** Whether the workspace of this tab is locked. A pinned tab belongs to every workspace. */
 export function isLocked(tab) {
   return !tab.pinned && isLockedId(parse(SessionStore.getCustomTabValue(tab, TAB_KEY)));

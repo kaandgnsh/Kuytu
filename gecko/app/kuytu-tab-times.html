@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; object-src 'none'">
+  <meta name="viewport" content="width=device-width">
+  <title>Eski sekmeler</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-settings.css">
+  <link rel="stylesheet" href="chrome://browser/content/kuytu-page.css">
+  <script src="chrome://browser/content/kuytu-page.js" defer></script>
+  <script src="chrome://browser/content/kuytu-tab-times.js" defer></script>
+</head>
+<body class="page">
+  <main>
+    <header>
+      <h1 data-en="Earlier tabs">Eski sekmeler</h1>
+      <button id="open-settings" data-en="Settings">Ayarlar</button>
+      <button id="remove-all" data-en="Delete all">Tümünü sil</button>
+    </header>
+    <p data-en="What was open at that hour, for the last two weeks. The records stay on this computer. What you delete from the history leaves them too.">Son iki haftada o saatte neler açıktı. Kayıtlar bu bilgisayarda kalır; geçmişten sildiğin sayfa buradan da çıkar.</p>
+    <p id="off" hidden data-en="The recording is off. You can turn it on under Settings > Features.">Kayıt kapalı. Ayarlar > Özellikler'den açabilirsin.</p>
+    <p id="empty" hidden data-en="There is no record yet. The first one is written a few minutes after the start.">Henüz kayıt yok. İlki, açılıştan birkaç dakika sonra yazılır.</p>
+    <p><label><span data-en="Go to">Şu ana git:</span> <input id="moment" type="datetime-local"></label></p>
+    <div id="days"></div>
+    <p id="result" class="note" role="status"></p>
+  </main>
+</body>
+</html>

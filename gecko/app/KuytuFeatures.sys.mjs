@@ -358,6 +358,12 @@ export const FEATURES = [
     states: onOff("browser.tabs.unloadOnLowMemory"),
   },
   {
+    id: "tab-times", group: "tabs", modes: ["on", "off", "on"],
+    tr: ["Sekme zaman makinesi", "Açık sekmelerin adını ve adresini saatte bir bu bilgisayara yazar ve iki hafta saklar. Ana menü > Eski sekmeler, dün 15.00'teki sekmelerini yeniden açar. Gizli, Tor, vekil sunucu, geçici konteyner ve parolalı çalışma alanı sekmeleri yazılmaz."],
+    en: ["Time machine for tabs", "Writes the name and the address of the open tabs to this computer once an hour and keeps them for two weeks. Main menu > Earlier tabs opens the tabs of yesterday at 3 p.m. again. Tabs that are private, use Tor or a proxy, or belong to a temporary container or a workspace with a password are left out."],
+    states: onOff("kuytu.tabTimes.enabled"),
+  },
+  {
     id: "peek", group: "tabs", modes: inAll("on"),
     tr: ["Hızlı bakış", "Shift ile tıkladığın bağlantı, sayfanın üstünde küçük bir çerçevede açılır. Esc kapatır, Alt+Enter sekme yapar. Kapalıyken Shift+tık yeni pencere açar."],
     en: ["Quick look", "A link that you click with Shift opens in a small frame over the page. Esc closes it, Alt+Enter keeps it as a tab. When off, Shift+click opens a new window."],

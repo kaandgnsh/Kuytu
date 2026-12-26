@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* about:kuytu-durum and about:kuytu-yedek, on top of kuytu-settings.css. */
+/* about:kuytu-durum, about:kuytu-yedek and about:kuytu-sekmeler, on top of kuytu-settings.css. */
 body.page { display: block; max-width: 728px; margin-inline: auto; }
 .page h1 { padding: 0; }
 .page header { display: flex; align-items: center; gap: 16px; }
 .page header h1 { flex: 1; margin: 0; }
 .page header + p { margin-top: 8px; }
-.page :is(input[type="password"], input[type="text"]) {
+.page :is(input[type="password"], input[type="text"], input[type="datetime-local"]) {
   width: 240px; min-height: 32px; padding: 4px 10px; border: 1px solid var(--control); border-radius: 8px;
   background: var(--bg); color: var(--text); font: inherit;
 }
@@ -22,6 +22,8 @@ button.primary:hover:not(:disabled) { background: color-mix(in srgb, AccentColor
 ul.group { margin: 0; padding: 0; list-style: none; }
 details summary { cursor: pointer; border-radius: 4px; }
 details ul { max-height: 220px; margin: 6px 0 0; padding-inline-start: 20px; overflow: auto; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+details a { color: inherit; }
+details a:hover { color: var(--text); }
 
 /* The state never depends on the colour alone: each one has its own sign and word. */
 .state { display: flex; flex: none; align-items: center; gap: 6px; width: 132px; font-weight: 500; }

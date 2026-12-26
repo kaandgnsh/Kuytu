@@ -48,7 +48,7 @@ function contextOf(container) {
 }
 
 /** The windows that belong to the backup, as the session store describes them. */
-function openTabs(containers) {
+export function openTabs(containers) {
   const tabs = [];
   const groups = {};
   SessionStore.getCurrentState().windows.filter(win => !win.isPrivate && !win.extData?.[APP_WINDOW]).forEach((win, index) => {

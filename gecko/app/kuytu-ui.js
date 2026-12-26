@@ -101,6 +101,7 @@
       button("kuytu-appmenu-import", turkish ? "Başka tarayıcıdan veri aktar…" : "Import from another browser…", () =>
         document.getElementById("kuytu-import-browser-data").doCommand()),
       button("kuytu-appmenu-backup", turkish ? "Yedek ve eşitleme" : "Backup and sync", () => openPage("about:kuytu-yedek")),
+      button("kuytu-appmenu-tab-times", turkish ? "Eski sekmeler" : "Earlier tabs", () => openPage("about:kuytu-sekmeler")),
       button("kuytu-appmenu-status", turkish ? "Kuytu durumu" : "Kuytu status", () => openPage("about:kuytu-durum"))
     );
   };
@@ -295,6 +296,7 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-lookalike.sys.mjs").KuytuLookalike.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-leak-check.sys.mjs").KuytuLeakCheck.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-care.sys.mjs").KuytuTabCare.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-times.sys.mjs").KuytuTabTimes.start().catch(console.error);
     await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
   };
 
