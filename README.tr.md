@@ -11,20 +11,26 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>Türkçe</strong></p>
 
-<p align="center"><a href="https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0-windows-test1/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip"><strong>⬇ Windows için indir (deneme sürümü)</strong></a></p>
+<p align="center"><a href="#windows"><strong>⬇ Windows</strong></a> · <a href="#arch-cachyos-manjaro"><strong>⬇ Arch</strong></a> · <a href="#debian-ubuntu-mint-kali"><strong>⬇ Debian / Ubuntu</strong></a> · <a href="#her-linux-appimage"><strong>⬇ AppImage</strong></a> · <a href="https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0">bütün dosyalar</a></p>
 
 ![Wikimedia Commons'tan bir tabloyla Kuytu'nun yeni sekme sayfası](docs/images/kuytu-yeni-sekme.png)
 
 Kuytu kendi başına bir tarayıcıdır; eklenti ya da tema değildir. Mozilla Firefox ESR kaynağından derlenir. Profilleri, başlangıç sayfası, ayarları, menüleri ve yan panelleri kendisinindir. Arayüzü Türkçe ve İngilizcedir.
 
-> **Durum: geliştiriliyor.** Linux'ta kaynaktan derlenir; Windows için gerçek bilgisayarda denenmemiş bir [deneme sürümü](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0-windows-test1) var. Özellikler gerçek tarayıcıda denendi, neyin denenip denenmediği [yol haritasında](docs/ROADMAP.md) yazar. **Kuytu'yu bağımsız olarak kimse denetlemedi.** Güvenliğin anonim kalmana bağlıysa Tor Browser kullan.
+> **Durum: geliştiriliyor.** [0.9.0 sürümünde](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0) Linux paketleri ve gerçek bir bilgisayarda henüz denenmemiş bir Windows deneme sürümü var. Özellikler gerçek tarayıcıda denendi, neyin denenip denenmediği [yol haritasında](docs/ROADMAP.md) yazar. **Kuytu'yu bağımsız olarak kimse denetlemedi.** Güvenliğin anonim kalmana bağlıysa Tor Browser kullan.
 
 ## İçindekiler
 
 - [Neler yapar](#neler-yapar)
 - [Dosyayı indir](#dosyayı-indir)
-- [Gereksinimler](#gereksinimler)
 - [Kurulum](#kurulum)
+  - [Windows](#windows)
+  - [Arch, CachyOS, Manjaro](#arch-cachyos-manjaro)
+  - [Debian, Ubuntu, Mint, Kali](#debian-ubuntu-mint-kali)
+  - [Her Linux: AppImage](#her-linux-appimage)
+  - [Her Linux: Flatpak](#her-linux-flatpak)
+  - [Her Linux: tek kullanıcılık arşiv](#her-linux-tek-kullanıcılık-arşiv)
+  - [Kaynaktan derleme](#kaynaktan-derleme)
 - [İsteğe bağlı güvenlik araçları](#isteğe-bağlı-güvenlik-araçları)
 - [Kullanım](#kullanım)
 - [Gizlilik: Kuytu nerelere bağlanır](#gizlilik-kuytu-nerelere-bağlanır)
@@ -66,25 +72,97 @@ Her özelliğin **Ayarlar > Özellikler** içinde kendi anahtarı vardır. Resim
 
 ## Dosyayı indir
 
-| Sistem | |
-|---|---|
-| Windows 10/11 x64 | **[Deneme sürümünü indir (zip, 115 MB)](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0-windows-test1/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip)** · [notlar ve SHA-256](https://github.com/kaandgnsh/Kuytu/releases) |
-| Linux | Hazır paket henüz yok: [tek komutla derle](#kurulum) |
+Hepsi x86_64 içindir. Özetler: [SHA256SUMS](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/SHA256SUMS).
 
-Windows: [Python 3.12 veya yenisini](https://www.python.org/downloads/windows/) **Add python.exe to PATH** kutusunu işaretleyerek kur, zip'in tamamını çıkar, `install.cmd` dosyasını çalıştır ve **Kuytu**'yu Başlat menüsünden aç. Dosyalar imzalı değil, SmartScreen uyarabilir.
+| Sistem | Dosya | Boyut |
+|---|---|---|
+| Windows 10/11 *(deneme sürümü)* | [zip](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip) | 115 MB |
+| Arch, CachyOS, Manjaro | [pkg.tar.zst](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-bin-0.9.0-1-x86_64.pkg.tar.zst) | 113 MB |
+| Debian 13, Ubuntu 24.04 veya yenisi, Mint, Kali | [deb](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu_0.9.0_amd64.deb) | 94 MB |
+| Her Linux, tek dosya | [AppImage](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-0.9.0-x86_64.AppImage) | 120 MB |
+| Her Linux, Flatpak | [flatpak](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-0.9.0-x86_64.flatpak) | 77 MB |
+| Her Linux, tek kullanıcı için | [tar.gz](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Linux-x86_64-0.9.0-ESR-153.9.0.tar.gz) | 131 MB |
 
-## Gereksinimler
+Debian 13, Arch ve CachyOS'ta denendi. Diğer sistemlerde de çalışması beklenir, ama kimse denemedi.
+
+## Kurulum
+
+### Windows
+
+1. [Python 3.12 veya yenisini](https://www.python.org/downloads/windows/) kur, **Add python.exe to PATH** kutusunu işaretle.
+2. [Zip arşivinin](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip) tamamını bir klasöre çıkar.
+3. `install.cmd` dosyasına çift tıkla. Yönetici izni gerekmez.
+4. **Kuytu**'yu Başlat menüsünden aç, `firefox.exe` ile değil.
+
+Dosyalar imzalı değil. SmartScreen uyarırsa **Ek bilgi > Yine de çalıştır** seç. Sürüm Wine'da çalıştı, gerçek bir Windows bilgisayarda hiç denenmedi: [ne çalışıyor, ne çalışmıyor (İngilizce)](docs/WINDOWS.md).
+
+Kaldırma: aynı klasörde `uninstall.cmd` dosyasını çalıştır. Profiller kalır.
+
+### Arch, CachyOS, Manjaro
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-bin-0.9.0-1-x86_64.pkg.tar.zst
+sudo pacman -U kuytu-bin-0.9.0-1-x86_64.pkg.tar.zst
+```
+
+Kaldırma: `sudo pacman -R kuytu-bin`
+
+### Debian, Ubuntu, Mint, Kali
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu_0.9.0_amd64.deb
+sudo apt install ./kuytu_0.9.0_amd64.deb
+```
+
+Kaldırma: `sudo apt remove kuytu`
+
+### Her Linux: AppImage
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-0.9.0-x86_64.AppImage
+chmod +x Kuytu-0.9.0-x86_64.AppImage
+./Kuytu-0.9.0-x86_64.AppImage
+```
+
+Kaldırma: dosyayı sil.
+
+### Her Linux: Flatpak
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-0.9.0-x86_64.flatpak
+flatpak install --user Kuytu-0.9.0-x86_64.flatpak
+flatpak run io.github.kaandgnsh.Kuytu
+```
+
+Flatpak'ta Prism yoktur; sistemdeki Tor'a ve Docker'a erişemez. Kaldırma: `flatpak uninstall --user io.github.kaandgnsh.Kuytu`
+
+### Her Linux: tek kullanıcılık arşiv
+
+Ev klasörüne kurulur, yönetici izni gerekmez. Yalnızca bu tür `kuytu --update` ile kendini günceller.
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Linux-x86_64-0.9.0-ESR-153.9.0.tar.gz
+tar -xzf Kuytu-Linux-x86_64-0.9.0-ESR-153.9.0.tar.gz
+bash Kuytu-Linux-x86_64-0.9.0-ESR-153.9.0/install.sh
+```
+
+Sonra uygulama menüsünden **Kuytu**'yu aç ya da `~/.local/bin/kuytu` komutunu çalıştır.
+
+Kaldırma:
+
+```bash
+curl -LO https://raw.githubusercontent.com/kaandgnsh/Kuytu/main/scripts/gecko-uninstall.sh
+bash gecko-uninstall.sh
+```
+
+### Kaynaktan derleme
 
 | | |
 |---|---|
-| Sistem | Arch Linux ya da CachyOS'ta denendi. Diğer dağıtımlarda derlenebilir ama kimse denemedi. |
-| Windows | Deneysel. Derleniyor, Wine'da kuruluyor ve açılıyor, ama gerçek bir Windows bilgisayarda hiç denenmedi. [Deneme sürümünü indir](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0-windows-test1) · [docs/WINDOWS.md](docs/WINDOWS.md) |
-| Mimari | x86_64 |
+| Sistem | Arch Linux ya da CachyOS'ta denendi. Windows için: [docs/WINDOWS.md](docs/WINDOWS.md) (İngilizce). |
 | Bellek | En az 8 GiB, 16 GiB daha iyi |
 | Disk | İlk kaynak indirme için 45 GiB, derleme için 20 GiB daha boş alan. Toplam 65 GiB ayır. |
 | Süre | İlk derleme, işlemciye göre bir saatten kısa sürebilir ya da birkaç saat alabilir. |
-
-## Kurulum
 
 ```bash
 git clone https://github.com/kaandgnsh/Kuytu.git
@@ -118,11 +196,14 @@ bash scripts/gecko-verify-install.sh       # kurulumu denetle
 
 Kuytu bunlar olmadan kurulur. Araçlar, sistemleri **sahibinin izniyle** test edenler içindir.
 
-```bash
-bash install.sh --with-security            # ilk kurulum, araçlarla
-bash scripts/gecko-install.sh --with-security      # sonradan ekle, yeniden derleme yok
-bash scripts/gecko-install.sh --without-security   # kaldır
-```
+| Kurulum türü | Araçları ekleme |
+|---|---|
+| Windows | çıkardığın klasörde terminal aç: `install.cmd --with-security` |
+| Arch | [bu paketi](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-security-0.9.0-1-x86_64.pkg.tar.zst) indir, sonra `sudo pacman -U kuytu-security-0.9.0-1-x86_64.pkg.tar.zst` |
+| Debian, Ubuntu | [bu paketi](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-security_0.9.0_all.deb) indir, sonra `sudo apt install ./kuytu-security_0.9.0_all.deb` |
+| Tek kullanıcılık arşiv | çıkardığın klasörde `bash install.sh --with-security`; `--without-security` kaldırır |
+| Kaynaktan | `bash scripts/gecko-install.sh --with-security`; `--without-security` kaldırır |
+| AppImage, Flatpak | olmuyor |
 
 Eklemeden ya da kaldırmadan önce Kuytu'yu kapat.
 
@@ -132,7 +213,7 @@ Eklemeden ya da kaldırmadan önce Kuytu'yu kapat.
 | Ayrı Pentest profili (`kuytu --mode pentest`) | yok | var |
 | Yerel hizmet | yalnızca Tor, pil ve bağlantı denemesi | ayrıca yakalama, tarama, işler ve raporlar |
 
-Güncelleme seçimini korur. Araçları kaldırmak iş klasörlerini ve Pentest profilini silmez. Taşınabilir arşivin `install.sh` betiği aynı seçenekleri alır; Arch ve Debian paketlerinde ikinci bir paket vardır: `kuytu-security`.
+Güncelleme seçimini korur. Araçları kaldırmak iş klasörlerini ve Pentest profilini silmez.
 
 Nmap, Nuclei, mitmproxy ya da Docker gibi programlar dahil değildir. Panel kurulu olanları bulur, diğerlerinin kurulumunu terminalinde başlatabilir. Etkin testler yalnızca listeye yazdığın hedeflerde çalışır. Kılavuz (İngilizce): [Security Tools](docs/SECURITY_TOOLS.md), sınırlar: [Lab Security Model](docs/LAB_SECURITY_MODEL.md).
 
@@ -169,12 +250,16 @@ Sen açana kadar kapalı olanlar: Kuytu'nun güncelleme denetimi, haftalık sız
 
 ## Güncelleme ve kaldırma
 
+Paketler: yeni dosyayı [sürüm sayfasından](https://github.com/kaandgnsh/Kuytu/releases) indir ve eskisinin üstüne kur. Tek kullanıcılık arşiv kendini günceller: `kuytu --update` önce imzayı denetler. Her türün nasıl kaldırılacağı [Kurulum](#kurulum) bölümünde yazar; profiller her zaman kalır.
+
+Kaynaktan:
+
 ```bash
 git pull
 bash scripts/gecko-build.sh            # derle, denemek için aç, kur
 ```
 
-Aynı ana sürümün yeni Firefox ESR'si için `python3 scripts/update-engine.py` kaynağı indirir, yamaları dener, derler, test eder ve kurar. İmzalı güncelleyici (`kuytu --update`) hazırdır, ama henüz olmayan yayımlanmış sürümlere gerek duyar. Ayrıntı: [Güncelleme ve paketler](docs/UPDATES.md).
+Aynı ana sürümün yeni Firefox ESR'si için `python3 scripts/update-engine.py` kaynağı indirir, yamaları dener, derler, test eder ve kurar. Ayrıntı: [Güncelleme ve paketler](docs/UPDATES.md).
 
 ```bash
 bash uninstall.sh                      # profiller, indirmeler ve kaynak klasörü kalır

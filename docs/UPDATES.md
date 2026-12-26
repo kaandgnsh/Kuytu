@@ -35,7 +35,7 @@ python3 scripts/update-engine.py              # hepsini yap
 3. `bash scripts/gecko-package-linux.sh <arşiv> <klasör>` Arch paketi, AUR dosyaları, Debian paketi, AppImage ve Flatpak üretir. Arch ve Debian için güvenlik araçları ayrı `kuytu-security` paketidir; AppImage ve Flatpak onları yalnızca `KUYTU_SECURITY=1` ile içerir. AppImage için `appimagetool` gerekir (`APPIMAGETOOL` ile yolu verilebilir).
 4. Arşivi, `.sha256` ve `.sig` dosyalarıyla `v<sürüm>` etiketli bir GitHub yayınına ekle.
 
-**Durum (2026-12-26): Kaynak kod herkese açık, hazır derlenmiş sürüm yok.** Güncelleyici ve AUR paketi dosyaları GitHub yayınından indirdiği için, ilk yayına kadar ikisi de kullanılmaz ve güncelleme denetimi varsayılan olarak kapalıdır. Yeni sürüm bu bilgisayarda `bash scripts/gecko-build.sh` ile derlenip kurulur.
+**Durum (2026-12-26):** İlk yayın `v0.9.0`: Linux paketleri, imzalı arşiv ve Windows deneme sürümü. AUR'da paket yok; `PKGBUILD` 3. adımda üretilir. Güncelleme denetimi varsayılan olarak kapalıdır.
 
 ## Prism
 

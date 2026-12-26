@@ -11,20 +11,26 @@
 
 <p align="center"><strong>English</strong> · <a href="README.tr.md">Türkçe</a></p>
 
-<p align="center"><a href="https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0-windows-test1/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip"><strong>⬇ Download for Windows (test build)</strong></a></p>
+<p align="center"><a href="#windows"><strong>⬇ Windows</strong></a> · <a href="#arch-cachyos-manjaro"><strong>⬇ Arch</strong></a> · <a href="#debian-ubuntu-mint-kali"><strong>⬇ Debian / Ubuntu</strong></a> · <a href="#any-linux-appimage"><strong>⬇ AppImage</strong></a> · <a href="https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0">all files</a></p>
 
 ![New tab page of Kuytu with a painting from Wikimedia Commons](docs/images/kuytu-yeni-sekme.png)
 
 Kuytu (Turkish for *a sheltered, quiet corner*) is a browser of its own, not an add-on and not a theme. It is compiled from the source of Mozilla Firefox ESR, with its own profiles, start page, settings, menus and side panels. The interface speaks Turkish and English.
 
-> **Status: in development.** On Linux you build it from source; for Windows there is a [test build](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0-windows-test1) that nobody has tried on a real computer yet. The features were tried in the real browser, and the [roadmap](docs/ROADMAP.md) says what was and was not tested. **Nobody has audited Kuytu independently.** If your safety depends on anonymity, use Tor Browser.
+> **Status: in development.** [Version 0.9.0](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0) has packages for Linux and a test build for Windows, which nobody has tried on a real computer yet. The features were tried in the real browser, and the [roadmap](docs/ROADMAP.md) says what was and was not tested. **Nobody has audited Kuytu independently.** If your safety depends on anonymity, use Tor Browser.
 
 ## Contents
 
 - [What it does](#what-it-does)
 - [Download](#download)
-- [Requirements](#requirements)
 - [Install](#install)
+  - [Windows](#windows)
+  - [Arch, CachyOS, Manjaro](#arch-cachyos-manjaro)
+  - [Debian, Ubuntu, Mint, Kali](#debian-ubuntu-mint-kali)
+  - [Any Linux: AppImage](#any-linux-appimage)
+  - [Any Linux: Flatpak](#any-linux-flatpak)
+  - [Any Linux: archive for one user](#any-linux-archive-for-one-user)
+  - [Build from source](#build-from-source)
 - [Optional security tools](#optional-security-tools)
 - [Use](#use)
 - [Privacy: what Kuytu connects to](#privacy-what-kuytu-connects-to)
@@ -66,25 +72,97 @@ Every feature has its own switch in **Settings > Features**. The full list with 
 
 ## Download
 
-| System | |
-|---|---|
-| Windows 10/11 x64 | **[Download the test build (zip, 115 MB)](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0-windows-test1/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip)** · [notes and SHA-256](https://github.com/kaandgnsh/Kuytu/releases) |
-| Linux | No ready-made package yet: [build it with one command](#install) |
+Everything is x86_64. Checksums: [SHA256SUMS](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/SHA256SUMS).
 
-Windows: install [Python 3.12 or newer](https://www.python.org/downloads/windows/) with **Add python.exe to PATH**, extract the whole zip archive, run `install.cmd`, and start **Kuytu** from the Start menu. The files are not signed, so SmartScreen may warn.
+| System | File | Size |
+|---|---|---|
+| Windows 10/11 *(test build)* | [zip](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip) | 115 MB |
+| Arch, CachyOS, Manjaro | [pkg.tar.zst](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-bin-0.9.0-1-x86_64.pkg.tar.zst) | 113 MB |
+| Debian 13, Ubuntu 24.04 or newer, Mint, Kali | [deb](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu_0.9.0_amd64.deb) | 94 MB |
+| Any Linux, one file | [AppImage](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-0.9.0-x86_64.AppImage) | 120 MB |
+| Any Linux, Flatpak | [flatpak](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-0.9.0-x86_64.flatpak) | 77 MB |
+| Any Linux, for one user | [tar.gz](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Linux-x86_64-0.9.0-ESR-153.9.0.tar.gz) | 131 MB |
 
-## Requirements
+Tried on Debian 13, Arch and CachyOS. The other systems should work, but nobody has tried them.
+
+## Install
+
+### Windows
+
+1. Install [Python 3.12 or newer](https://www.python.org/downloads/windows/) and tick **Add python.exe to PATH**.
+2. Extract the whole [zip archive](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip) into a folder.
+3. Double-click `install.cmd`. No administrator rights are needed.
+4. Start **Kuytu** from the Start menu, not `firefox.exe`.
+
+The files are not signed. If SmartScreen warns, choose **More info > Run anyway**. The build ran under Wine, never on a real Windows computer: [what works and what does not](docs/WINDOWS.md).
+
+Remove: run `uninstall.cmd` in the same folder. Profiles stay.
+
+### Arch, CachyOS, Manjaro
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-bin-0.9.0-1-x86_64.pkg.tar.zst
+sudo pacman -U kuytu-bin-0.9.0-1-x86_64.pkg.tar.zst
+```
+
+Remove: `sudo pacman -R kuytu-bin`
+
+### Debian, Ubuntu, Mint, Kali
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu_0.9.0_amd64.deb
+sudo apt install ./kuytu_0.9.0_amd64.deb
+```
+
+Remove: `sudo apt remove kuytu`
+
+### Any Linux: AppImage
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-0.9.0-x86_64.AppImage
+chmod +x Kuytu-0.9.0-x86_64.AppImage
+./Kuytu-0.9.0-x86_64.AppImage
+```
+
+Remove: delete the file.
+
+### Any Linux: Flatpak
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-0.9.0-x86_64.flatpak
+flatpak install --user Kuytu-0.9.0-x86_64.flatpak
+flatpak run io.github.kaandgnsh.Kuytu
+```
+
+The Flatpak has no Prism and cannot reach Tor or Docker of the system. Remove: `flatpak uninstall --user io.github.kaandgnsh.Kuytu`
+
+### Any Linux: archive for one user
+
+Installs into your home folder, without root rights. Only this kind can update itself with `kuytu --update`.
+
+```bash
+curl -LO https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Linux-x86_64-0.9.0-ESR-153.9.0.tar.gz
+tar -xzf Kuytu-Linux-x86_64-0.9.0-ESR-153.9.0.tar.gz
+bash Kuytu-Linux-x86_64-0.9.0-ESR-153.9.0/install.sh
+```
+
+Then start **Kuytu** from the application menu, or run `~/.local/bin/kuytu`.
+
+Remove:
+
+```bash
+curl -LO https://raw.githubusercontent.com/kaandgnsh/Kuytu/main/scripts/gecko-uninstall.sh
+bash gecko-uninstall.sh
+```
+
+### Build from source
 
 | | |
 |---|---|
-| System | Arch Linux or CachyOS is the tested host. Other distributions may build, but nobody has tried it. |
-| Windows | Experimental. It compiles, starts and installs under Wine, but was never tried on a real Windows computer. [Download the test build](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0-windows-test1) · [docs/WINDOWS.md](docs/WINDOWS.md) |
-| Architecture | x86_64 |
+| System | Arch Linux or CachyOS is the tested host. For Windows see [docs/WINDOWS.md](docs/WINDOWS.md). |
 | Memory | 8 GiB at least, 16 GiB is better |
 | Disk | 45 GiB free for the first checkout, then another 20 GiB for the build. Plan for 65 GiB. |
 | Time | The first build takes from under an hour to several hours, depending on the processor. |
-
-## Install
 
 ```bash
 git clone https://github.com/kaandgnsh/Kuytu.git
@@ -118,11 +196,14 @@ bash scripts/gecko-verify-install.sh       # check the installation
 
 Kuytu installs without them. They are for people who test systems **with permission of the owner**.
 
-```bash
-bash install.sh --with-security            # first installation, with the tools
-bash scripts/gecko-install.sh --with-security      # add them later, no new build
-bash scripts/gecko-install.sh --without-security   # remove them
-```
+| Installed as | Add the tools |
+|---|---|
+| Windows | open a terminal in the extracted folder: `install.cmd --with-security` |
+| Arch | download [this package](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-security-0.9.0-1-x86_64.pkg.tar.zst), then `sudo pacman -U kuytu-security-0.9.0-1-x86_64.pkg.tar.zst` |
+| Debian, Ubuntu | download [this package](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-security_0.9.0_all.deb), then `sudo apt install ./kuytu-security_0.9.0_all.deb` |
+| Archive for one user | `bash install.sh --with-security` in the extracted folder; `--without-security` removes them |
+| From source | `bash scripts/gecko-install.sh --with-security`; `--without-security` removes them |
+| AppImage, Flatpak | not possible |
 
 Close Kuytu before you add or remove them.
 
@@ -132,7 +213,7 @@ Close Kuytu before you add or remove them.
 | Separate Pentest profile (`kuytu --mode pentest`) | no | yes |
 | Local service | Tor, battery and connection test only | also capture, scans, jobs and reports |
 
-An update keeps your choice. Removing the tools keeps your job folders and the Pentest profile. In a portable archive the same flags work with its `install.sh`; the Arch and Debian packages have a second package, `kuytu-security`.
+An update keeps your choice. Removing the tools keeps your job folders and the Pentest profile.
 
 Programs such as Nmap, Nuclei, mitmproxy or Docker are not included. The panel finds installed ones and can start the installation of others in your terminal. Active tests run only against targets that you put on the list. Guide: [Security Tools](docs/SECURITY_TOOLS.md), limits: [Lab Security Model](docs/LAB_SECURITY_MODEL.md).
 
@@ -169,12 +250,16 @@ Off until you turn them on: update check of Kuytu, weekly leaked password check,
 
 ## Update and remove
 
+Packages: download the new file from the [release page](https://github.com/kaandgnsh/Kuytu/releases) and install it over the old one. The archive for one user updates itself: `kuytu --update` checks the signature first. How to remove each kind is written under [Install](#install); profiles always stay.
+
+From source:
+
 ```bash
 git pull
 bash scripts/gecko-build.sh            # build, test start, install
 ```
 
-For a new Firefox ESR of the same main version, `python3 scripts/update-engine.py` fetches the source, tries the patches, builds, tests and installs. The signed updater (`kuytu --update`) is ready, but needs published releases, which do not exist yet. Details, in Turkish: [Updates and packages](docs/UPDATES.md).
+For a new Firefox ESR of the same main version, `python3 scripts/update-engine.py` fetches the source, tries the patches, builds, tests and installs. Details, in Turkish: [Updates and packages](docs/UPDATES.md).
 
 ```bash
 bash uninstall.sh                      # keeps profiles, downloads and the source folder
