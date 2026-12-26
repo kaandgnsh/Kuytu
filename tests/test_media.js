@@ -15,6 +15,8 @@ process.exitCode = 1;
   assert.equal(hasMedia({}, quiet, { volume: 1, output: "" }), false);
   assert.equal(hasMedia({}, quiet, { volume: 0, output: "" }), true, "a tab without volume must stay in reach");
   assert.equal(hasMedia({}, null, { volume: 1, output: "Headset" }), true);
+  assert.equal(hasMedia({ muted: true }, null, { volume: 1, output: "" }), true, "muted in the panel: it can be undone there");
+  assert.equal(hasMedia({ muted: true }, null), false, "a tab that never had sound here");
   assert.equal(hasMedia({ soundPlaying: true, closing: true }, active), false);
   process.exitCode = 0;
 })();

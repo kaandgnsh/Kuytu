@@ -130,6 +130,8 @@ Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapat
 
 ![İzlenen sayfalar: önceki ve şimdiki yazı](docs/images/kuytu-izlenen.png)
 
+![Yerel modelin konuya göre önerdiği sekme grupları](docs/images/kuytu-topla.png)
+
 ![Odak modunda kapalı bir site](docs/images/kuytu-odak.png)
 
 ![Site karnesi](docs/images/kuytu-site-karnesi.png)

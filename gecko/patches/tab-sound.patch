@@ -1,0 +1,394 @@
+diff --git a/docshell/base/BrowsingContext.cpp b/docshell/base/BrowsingContext.cpp
+index 3194d436f7b5..815898b0ca99 100644
+--- a/docshell/base/BrowsingContext.cpp
++++ b/docshell/base/BrowsingContext.cpp
+@@ -3625,6 +3625,16 @@ void BrowsingContext::DidSet(FieldIndex<IDX_Muted>) {
+   USER_ACTIVATION_LOG("Set audio muted %d for %s browsing context 0x%08" PRIx64,
+                       GetMuted(), XRE_IsParentProcess() ? "Parent" : "Child",
+                       Id());
++  RefreshTabSound();
++}
++
++void BrowsingContext::DidSet(FieldIndex<IDX_TabVolume>) { RefreshTabSound(); }
++
++void BrowsingContext::DidSet(FieldIndex<IDX_TabAudioOutput>) {
++  RefreshTabSound();
++}
++
++void BrowsingContext::RefreshTabSound() {
+   PreOrderWalk([&](BrowsingContext* aContext) {
+     nsPIDOMWindowOuter* win = aContext->GetDOMWindow();
+     if (win) {
+diff --git a/docshell/base/BrowsingContext.h b/docshell/base/BrowsingContext.h
+index 57d221eb4521..8eb46e322450 100644
+--- a/docshell/base/BrowsingContext.h
++++ b/docshell/base/BrowsingContext.h
+@@ -155,6 +155,13 @@ struct EmbedderColorSchemes {
+   /* Hold the audio muted state and should be used on top level browsing       \
+    * contexts only */                                                          \
+   FIELD(Muted, bool, {.mCanSet = CanSet::Unrestricted})                        \
++  /* Kuytu: how loud a tab is, and the name of its audio output. */            \
++  FIELD(TabVolume, float,                                                      \
++        {.mTopOnly = true, .mCanSet = CanSet::ParentOnly, .mDefault = [] {     \
++           return 1.0f;                                                        \
++         }})                                                                   \
++  FIELD(TabAudioOutput, nsString,                                              \
++        {.mTopOnly = true, .mCanSet = CanSet::ParentOnly})                     \
+   /* Hold the pinned/app-tab state and should be used on top level browsing    \
+    * contexts only */                                                          \
+   FIELD(IsAppTab, bool, {.mTopOnly = true, .mCanSet = CanSet::ParentOnly})     \
+@@ -741,6 +748,12 @@ class BrowsingContext : public nsILoadContext,
+   bool IsActive() const;
+   bool ForceOffline() const { return GetForceOffline(); }
+ 
++  float TabVolume() const { return GetTabVolume(); }
++
++  void GetTabAudioOutput(nsAString& aName) const {
++    aName = GetTabAudioOutput();
++  }
++
+   nsILoadInfo::IPAddressSpace GetCurrentIPAddressSpace() const {
+     return GetIPAddressSpace();
+   }
+@@ -1413,6 +1426,9 @@ class BrowsingContext : public nsILoadContext,
+   // And then, we do a pre-order walk in the tree to refresh the
+   // volume of all media elements.
+   void DidSet(FieldIndex<IDX_Muted>);
++  void DidSet(FieldIndex<IDX_TabVolume>);
++  void DidSet(FieldIndex<IDX_TabAudioOutput>);
++  void RefreshTabSound();
+ 
+   void DidSet(FieldIndex<IDX_ShouldDelayMediaFromStart>, bool aOldValue);
+ 
+diff --git a/docshell/base/CanonicalBrowsingContext.cpp b/docshell/base/CanonicalBrowsingContext.cpp
+index b998e331cce1..7923085ddba9 100644
+--- a/docshell/base/CanonicalBrowsingContext.cpp
++++ b/docshell/base/CanonicalBrowsingContext.cpp
+@@ -315,6 +315,8 @@ void CanonicalBrowsingContext::ReplacedBy(
+   txn.SetHasRestoreData(GetHasRestoreData());
+   txn.SetShouldDelayMediaFromStart(GetShouldDelayMediaFromStart());
+   txn.SetForceOffline(GetForceOffline());
++  txn.SetTabVolume(GetTabVolume());
++  txn.SetTabAudioOutput(GetTabAudioOutput());
+   txn.SetInnerSizeSpoofedForRFP(GetInnerSizeSpoofedForRFP());
+   txn.SetIPAddressSpace(GetIPAddressSpace());
+   txn.SetParentalControlsEnabled(GetParentalControlsEnabled());
+diff --git a/dom/audiochannel/AudioChannelService.cpp b/dom/audiochannel/AudioChannelService.cpp
+index 4c5db66e20ca..a0645728048b 100644
+--- a/dom/audiochannel/AudioChannelService.cpp
++++ b/dom/audiochannel/AudioChannelService.cpp
+@@ -8,6 +8,7 @@
+ #include "mozilla/Preferences.h"
+ #include "mozilla/Services.h"
+ #include "mozilla/StaticPtr.h"
++#include "mozilla/dom/BrowsingContext.h"
+ #include "mozilla/dom/Document.h"
+ #include "nsComponentManagerUtils.h"
+ #include "nsContentUtils.h"
+@@ -15,6 +16,7 @@
+ #include "nsIObserverService.h"
+ #include "nsISupportsPrimitives.h"
+ #include "nsPIDOMWindow.h"
++#include "nsPIDOMWindowInlines.h"
+ #include "nsServiceManagerUtils.h"
+ #include "nsThreadUtils.h"
+ 
+@@ -211,6 +213,9 @@ AudioPlaybackConfig AudioChannelService::GetMediaConfig(
+ 
+   AudioChannelWindow* winData = nullptr;
+   nsCOMPtr<nsPIDOMWindowOuter> window = aWindow;
++  if (BrowsingContext* bc = aWindow->GetBrowsingContext()) {
++    config.mVolume = bc->Top()->TabVolume();
++  }
+ 
+   // The volume must be calculated based on the window hierarchy. Here we go up
+   // to the top window and we calculate the volume and the muted flag.
+diff --git a/dom/base/nsGlobalWindowOuter.cpp b/dom/base/nsGlobalWindowOuter.cpp
+index a5f443bc61c2..94bc3977d5ca 100644
+--- a/dom/base/nsGlobalWindowOuter.cpp
++++ b/dom/base/nsGlobalWindowOuter.cpp
+@@ -3096,7 +3096,9 @@ void nsPIDOMWindowOuter::RefreshMediaElementsVolume() {
+   RefPtr<AudioChannelService> service = AudioChannelService::GetOrCreate();
+   if (service) {
+     // TODO: RefreshAgentsVolume can probably be simplified further.
+-    service->RefreshAgentsVolume(this, 1.0f, GetAudioMuted());
++    BrowsingContext* bc = GetBrowsingContext();
++    service->RefreshAgentsVolume(this, bc ? bc->Top()->TabVolume() : 1.0f,
++                                 GetAudioMuted());
+   }
+ }
+ 
+diff --git a/dom/chrome-webidl/BrowsingContext.webidl b/dom/chrome-webidl/BrowsingContext.webidl
+index d0508a8c29e5..6f4c47572b2a 100644
+--- a/dom/chrome-webidl/BrowsingContext.webidl
++++ b/dom/chrome-webidl/BrowsingContext.webidl
+@@ -158,6 +158,13 @@ interface BrowsingContext {
+    */
+   [SetterThrows] attribute boolean forceOffline;
+ 
++  /**
++   * How loud the pages of this tab are, from 0 to 1, and the name of the audio
++   * output that they use (empty: the default one). Pages do not see either.
++   */
++  [SetterThrows] attribute float tabVolume;
++  [SetterThrows] attribute DOMString tabAudioOutput;
++
+   /**
+    * Sets whether this is an app tab. Non-same-origin link navigations from app
+    * tabs may be forced to open in new contexts, rather than in the same context.
+diff --git a/dom/media/MediaDevices.cpp b/dom/media/MediaDevices.cpp
+index 5c4939eca527..f87df8fb8bb0 100644
+--- a/dom/media/MediaDevices.cpp
++++ b/dom/media/MediaDevices.cpp
+@@ -782,6 +782,31 @@ RefPtr<MediaDevices::SinkInfoPromise> MediaDevices::GetSinkDevice(
+           });
+ }
+ 
++RefPtr<MediaDevices::SinkInfoPromise> MediaDevices::GetTabSinkDevice(
++    const nsString& aName) {
++  MOZ_ASSERT(NS_IsMainThread());
++  if (aName.IsEmpty()) {
++    return GetSinkDevice(aName);
++  }
++  return MediaManager::Get()->GetPhysicalDevices()->Then(
++      GetCurrentSerialEventTarget(), __func__,
++      [aName](RefPtr<const MediaDeviceSetRefCnt> aDevices) {
++        for (const RefPtr<MediaDevice>& device : *aDevices) {
++          if (device->mKind == dom::MediaDeviceKind::Audiooutput &&
++              device->mRawName.Equals(aName)) {
++            return SinkInfoPromise::CreateAndResolve(device->mAudioDeviceInfo,
++                                                     __func__);
++          }
++        }
++        return SinkInfoPromise::CreateAndReject(NS_ERROR_NOT_AVAILABLE,
++                                                __func__);
++      },
++      [](RefPtr<MediaMgrError>&&) {
++        return SinkInfoPromise::CreateAndReject(NS_ERROR_NOT_AVAILABLE,
++                                                __func__);
++      });
++}
++
+ NS_IMPL_ISUPPORTS_CYCLE_COLLECTION_INHERITED_0(MediaDevices,
+                                                DOMEventTargetHelper)
+ NS_IMPL_CYCLE_COLLECTION_INHERITED(MediaDevices, DOMEventTargetHelper,
+diff --git a/dom/media/MediaDevices.h b/dom/media/MediaDevices.h
+index f9945dac4192..4473df4cca2a 100644
+--- a/dom/media/MediaDevices.h
++++ b/dom/media/MediaDevices.h
+@@ -83,6 +83,10 @@ class MediaDevices final : public DOMEventTargetHelper {
+   // does not match any exposed device.
+   RefPtr<SinkInfoPromise> GetSinkDevice(const nsString& aDeviceId);
+ 
++  // Get the output that the user chose for the whole tab, by its name. The page
++  // is not asked and does not see it. An empty name means the default output.
++  RefPtr<SinkInfoPromise> GetTabSinkDevice(const nsString& aName);
++
+   // Called when MediaManager encountered a change in its device lists.
+   void OnDeviceChange();
+ 
+diff --git a/dom/media/mediaelement/HTMLMediaElement.cpp b/dom/media/mediaelement/HTMLMediaElement.cpp
+index 991bde0da9a6..adf87fda9c48 100644
+--- a/dom/media/mediaelement/HTMLMediaElement.cpp
++++ b/dom/media/mediaelement/HTMLMediaElement.cpp
+@@ -1698,6 +1698,8 @@ class HTMLMediaElement::AudioChannelAgentCallback final
+       mOwner->SetVolumeInternal();
+     }
+ 
++    mOwner->UpdateTabSink();
++
+     const uint32_t muted = mOwner->mMuted;
+     if (aMuted && !mOwner->ComputedMuted()) {
+       mOwner->SetMutedInternal(muted | MUTED_BY_AUDIO_CHANNEL);
+@@ -4002,7 +4004,7 @@ void HTMLMediaElement::UpdateOutputTrackSources() {
+       mDecoder->SetOutputCaptureState(MediaDecoder::OutputCaptureInfo(
+           MediaDecoder::OutputCaptureState::Capture,
+           mTracksCaptured.Ref().get(),
+-          mAudioOutputConfig == AudioOutputConfig::Needed, mSink.second));
++          mAudioOutputConfig == AudioOutputConfig::Needed, UsedSink()));
+     }
+   }
+ 
+@@ -4264,7 +4266,7 @@ already_AddRefed<DOMMediaStream> HTMLMediaElement::CaptureStreamInternal(
+       mDecoder->SetOutputCaptureState(MediaDecoder::OutputCaptureInfo(
+           MediaDecoder::OutputCaptureState::Capture,
+           mTracksCaptured.Ref().get(), /*aShouldConfigAudioOutput=*/false,
+-          mSink.second));
++          UsedSink()));
+     }
+   } else {
+     // This is the first output stream, or there are no tracks. If the former,
+@@ -5825,8 +5827,8 @@ nsresult HTMLMediaElement::FinishDecoderSetup(MediaDecoder* aDecoder) {
+   NotifyDecoderPrincipalChanged();
+ 
+   // Set sink device if we have one. Otherwise the default is used.
+-  if (mSink.second) {
+-    mDecoder->SetSink(mSink.second);
++  if (UsedSink()) {
++    mDecoder->SetSink(UsedSink());
+   }
+ 
+   if (mMediaKeys) {
+@@ -5959,8 +5961,8 @@ void HTMLMediaElement::SetupSrcMediaStreamPlayback(DOMMediaStream* aStream) {
+   mWatchManager.Watch(mMediaStreamRenderer->CurrentGraphTime(),
+                       &HTMLMediaElement::UpdateSrcStreamTime);
+   SetVolumeInternal();
+-  if (mSink.second) {
+-    mMediaStreamRenderer->SetAudioOutputDevice(mSink.second);
++  if (UsedSink()) {
++    mMediaStreamRenderer->SetAudioOutputDevice(UsedSink());
+   }
+ 
+   UpdateSrcMediaStreamPlaying();
+@@ -8488,6 +8490,11 @@ already_AddRefed<Promise> HTMLMediaElement::SetSinkId(const nsAString& aSinkId,
+            this](RefPtr<AudioDeviceInfo>&& aInfo) {
+             // Sink found switch output device.
+             MOZ_ASSERT(aInfo);
++            if (mTabSink) {
++              // The user chose the output of this tab. The choice of the page
++              // counts again when the user takes theirs back.
++              return SinkInfoPromise::CreateAndResolve(aInfo, __func__);
++            }
+             if (mDecoder) {
+               RefPtr<SinkInfoPromise> p = mDecoder->SetSink(aInfo)->Then(
+                   AbstractMainThread(), __func__,
+@@ -8551,6 +8558,42 @@ already_AddRefed<Promise> HTMLMediaElement::SetSinkId(const nsAString& aSinkId,
+   return promise.forget();
+ }
+ 
++void HTMLMediaElement::UpdateTabSink() {
++  nsCOMPtr<nsPIDOMWindowInner> win = OwnerDoc()->GetInnerWindow();
++  BrowsingContext* bc = win ? win->GetBrowsingContext() : nullptr;
++  if (!bc) {
++    return;
++  }
++  nsString name;
++  bc->Top()->GetTabAudioOutput(name);
++  if (name.Equals(mTabSinkName)) {
++    return;
++  }
++  mTabSinkName = name;
++  RefPtr<MediaDevices> devices =
++      win->Navigator()->GetMediaDevices(IgnoreErrors());
++  if (!devices) {
++    return;
++  }
++  devices->GetTabSinkDevice(name)->Then(
++      AbstractMainThread(), __func__,
++      [self = RefPtr<HTMLMediaElement>(this), this,
++       name](const SinkInfoPromise::ResolveOrRejectValue& aValue) {
++        // A later choice wins, and an output that is gone changes nothing.
++        if (!name.Equals(mTabSinkName) || aValue.IsReject()) {
++          return;
++        }
++        RefPtr<AudioDeviceInfo> info = aValue.ResolveValue();
++        mTabSink = name.IsEmpty() ? nullptr : info;
++        RefPtr<AudioDeviceInfo> used = UsedSink() ? UsedSink() : info.get();
++        if (mDecoder) {
++          mDecoder->SetSink(used);
++        } else if (mMediaStreamRenderer) {
++          mMediaStreamRenderer->SetAudioOutputDevice(used);
++        }
++      });
++}
++
+ void HTMLMediaElement::NotifyTextTrackModeChanged() {
+   if (mPendingTextTrackChanged) {
+     return;
+diff --git a/dom/media/mediaelement/HTMLMediaElement.h b/dom/media/mediaelement/HTMLMediaElement.h
+index c77089bdd088..34a4560e04ab 100644
+--- a/dom/media/mediaelement/HTMLMediaElement.h
++++ b/dom/media/mediaelement/HTMLMediaElement.h
+@@ -1981,6 +1981,15 @@ class HTMLMediaElement : public nsGenericHTMLElement,
+   // Read/Write from the main thread only.
+   std::pair<nsString, RefPtr<AudioDeviceInfo>> mSink;
+ 
++  // The output that the user chose for the whole tab. It goes before mSink, and
++  // the page does not see it.
++  void UpdateTabSink();
++  AudioDeviceInfo* UsedSink() const {
++    return mTabSink ? mTabSink.get() : mSink.second.get();
++  }
++  nsString mTabSinkName;
++  RefPtr<AudioDeviceInfo> mTabSink;
++
+   // This flag is used to control when the user agent is to show a poster frame
+   // for a video element instead of showing the video contents.
+   // https://html.spec.whatwg.org/multipage/media.html#show-poster-flag
+diff --git a/dom/media/webaudio/AudioDestinationNode.cpp b/dom/media/webaudio/AudioDestinationNode.cpp
+index 94596f869a56..b977a16d4b20 100644
+--- a/dom/media/webaudio/AudioDestinationNode.cpp
++++ b/dom/media/webaudio/AudioDestinationNode.cpp
+@@ -5,6 +5,7 @@
+ #include "AudioDestinationNode.h"
+ 
+ #include "AlignmentUtils.h"
++#include "AudioDeviceInfo.h"
+ #include "AudibilityMonitor.h"
+ #include "AudioContext.h"
+ #include "AudioNodeEngine.h"
+@@ -19,6 +20,8 @@
+ #include "mozilla/dom/BrowsingContext.h"
+ #include "mozilla/dom/ContentMediaController.h"
+ #include "mozilla/dom/MediaControlUtils.h"
++#include "mozilla/dom/MediaDevices.h"
++#include "mozilla/dom/Navigator.h"
+ #include "mozilla/dom/OfflineAudioCompletionEvent.h"
+ #include "mozilla/dom/Promise.h"
+ #include "mozilla/dom/ScriptSettings.h"
+@@ -657,9 +660,40 @@ AudioDestinationNode::WindowVolumeChanged(float aVolume, bool aMuted) {
+   mAudioChannelVolume = aMuted ? 0.0f : aVolume;
+   mTrack->SetAudioOutputVolume(nullptr, mAudioChannelVolume);
+   UpdateFinalAudibleStateIfNeeded(AudibleChangedReasons::eVolumeChanged);
++  UpdateTabSink();
+   return NS_OK;
+ }
+ 
++void AudioDestinationNode::UpdateTabSink() {
++  nsPIDOMWindowInner* win = GetOwnerWindow();
++  BrowsingContext* bc = win ? win->GetBrowsingContext() : nullptr;
++  if (!bc) {
++    return;
++  }
++  nsString name;
++  bc->Top()->GetTabAudioOutput(name);
++  if (name.Equals(mTabSinkName)) {
++    return;
++  }
++  mTabSinkName = name;
++  RefPtr<MediaDevices> devices =
++      win->Navigator()->GetMediaDevices(IgnoreErrors());
++  if (!devices) {
++    return;
++  }
++  devices->GetTabSinkDevice(name)->Then(
++      GetCurrentSerialEventTarget(), __func__,
++      [self = RefPtr(this), this,
++       name](const MediaDevices::SinkInfoPromise::ResolveOrRejectValue& aValue) {
++        if (!mTrack || !name.Equals(mTabSinkName) || aValue.IsReject()) {
++          return;
++        }
++        mTrack->RemoveAudioOutput(nullptr);
++        mTrack->AddAudioOutput(nullptr, aValue.ResolveValue().get());
++        mTrack->SetAudioOutputVolume(nullptr, mAudioChannelVolume);
++      });
++}
++
+ NS_IMETHODIMP
+ AudioDestinationNode::WindowSuspendChanged(nsSuspendedTypes aSuspend) {
+   MOZ_ASSERT(mAudioChannelAgent);
+diff --git a/dom/media/webaudio/AudioDestinationNode.h b/dom/media/webaudio/AudioDestinationNode.h
+index 4e00933ae2c1..a9f058b3a61a 100644
+--- a/dom/media/webaudio/AudioDestinationNode.h
++++ b/dom/media/webaudio/AudioDestinationNode.h
+@@ -109,6 +109,10 @@ class AudioDestinationNode final : public AudioNode,
+   bool mIsDataAudible = false;
+   float mAudioChannelVolume = 1.0;
+ 
++  // The output that the user chose for the whole tab.
++  void UpdateTabSink();
++  nsString mTabSinkName;
++
+   // True if the audio channel disables the track for unvisited tab, and the
+   // track will be enabled again when the tab gets first visited, or a user
+   // presses the tab play icon.

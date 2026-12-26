@@ -26,7 +26,7 @@ const isEnabled = () => Services.prefs.getBoolPref(PREF, true);
 
 /** Whether a tab belongs into the panel: it plays, it can go on, or the user changed its sound. */
 export function hasMedia(tab, controller, choice) {
-  return !tab.closing && !!(tab.soundPlaying || controller?.isActive || (choice && (choice.volume < 1 || choice.output)));
+  return !tab.closing && !!(tab.soundPlaying || controller?.isActive || (choice && (choice.volume < 1 || choice.output || tab.muted)));
 }
 
 /** The tabs that a window may show. Private tabs stay among themselves. */
@@ -130,7 +130,11 @@ class MediaBar {
     });
     const previous = this.button("previous", () => controllerOf(tab)?.prevTrack());
     const next = this.button("next", () => controllerOf(tab)?.nextTrack());
-    const mute = this.button("mute", () => tab.toggleMuteAudio());
+    const mute = this.button("mute", () => {
+      // From now on the tab stays in reach, also while it makes no sound.
+      choose(tab, {});
+      tab.toggleMuteAudio();
+    });
     for (const [node, label] of [[previous, say("Önceki", "Previous")], [next, say("Sonraki", "Next")]]) {
       node.title = label;
       node.setAttribute("aria-label", label);
@@ -213,11 +217,14 @@ class MediaBar {
   }
 
   update() {
-    const tabs = mediaTabs(this.window);
+    let tabs = mediaTabs(this.window);
     tabs.forEach(listenTo);
     const { node } = CustomizableUI.getWidget(WIDGET).forWindow(this.window);
     if (node) node.hidden = !tabs.length && !this.window.document.documentElement.hasAttribute("customizing");
     if (this.panel.state === "closed") return;
+    // Nothing moves or leaves under the pointer: a row stays until its tab or the panel closes.
+    const open = [...this.rows.keys()].filter(tab => tab.isConnected && !tab.closing && !isLocked(tab));
+    tabs = [...new Set([...open, ...tabs])];
     if (tabs.length) this.show(tabs);
     else this.panel.hidePopup();
   }
