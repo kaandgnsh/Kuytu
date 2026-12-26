@@ -56,7 +56,7 @@ class ToolJobTests(unittest.TestCase):
 
     def allow(self, scope):
         today = datetime.date.today()
-        self.daemon.set_engagement({"name": "Test", "authoriser": "Owner", "confirm_authority": True, "scope": scope,
+        self.daemon.set_engagement({"name": "Test", "authoriser": "Owner", "scope": scope,
                                     "date_from": today.isoformat(), "date_to": today.isoformat()})
         self.assertTrue(self.daemon.handle({"id": 1, "cmd": "proxy_state_set", "params": {
             "operating_mode": "pentest", "scope_enabled": True, "scope_block": True, "scope_allowlist": scope}})["ok"])

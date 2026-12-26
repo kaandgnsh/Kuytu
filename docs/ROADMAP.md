@@ -89,7 +89,7 @@
 - [x] Docker ön kontrolü için mock tabanlı regresyon testleri eklendi ve yerelde geçiyor.
 - [x] İzole alıştırma hedefi (OWASP Juice Shop): incelenmiş imaj kataloğu, indirme, başlatma, durdurma, silme ve uygulanan sınırların geri okunarak denetlenmesi.
 - Kali/BlackArch sanal makine profilleri yapılmayacak (karar: 2026-12-24): Kuytu zaten bu sistemlerin içinde çalışır.
-- [x] Nmap, WhatWeb, Nikto, SSLScan ve Subfinder: sabit argümanlar, kapsam ve yetki denetimi, iş kuyruğu, süre ve çıktı sınırı, durdurma ve işlem kaydı.
+- [x] Nmap, WhatWeb, Nikto, SSLScan ve Subfinder: sabit argümanlar, kapsam denetimi, iş kuyruğu, süre ve çıktı sınırı, durdurma ve işlem kaydı.
 - [x] Native Messaging gerçek binary, Arch paketi, AppImage ve Flatpak üzerinde denendi.
 - [x] Alıştırma hedeflerinin sınırları, ölçülen sonuçlar ve kapsanmayan riskler (`docs/LAB_SECURITY_MODEL.md`).
 
@@ -113,7 +113,8 @@
 - [x] “Bu siteyi hep şurada aç”: site kendi konteynerinde açılır, istek yanlış konteynerden çıkmaz.
 - [x] Konteyner başına indirme klasörü ve site izinleri.
 - [x] Çalışma alanı başına oturum geri yükleme.
-- [x] Uyuyan sekmeler ve bellek yönetimi. Bir saat bakılmayan sekme bellekten çıkar.
+- [x] Uyuyan sekmeler ve bellek yönetimi. Bir saat bakılmayan sekme bellekten çıkar; bellek azalınca en ağır sekme on dakikada çıkar.
+- [x] Arka planda işlemciyi yoran sekmeyi bildirme ve uyutma.
 - [x] Sekme arama ve komut paleti. Firefox sekme listesi araması ve adres çubuğunda `%` / `>` ile.
 - [x] Kuytu yeni sekme WebExtension kaynağı: yerel arama API'si, profil içi kısayol saklama, kısayol ekleme/silme, tarih/saat selamlaması, klavye kısayolu ve açık/koyu tasarım.
 - [x] Yeni sekme XPI paketleyicisi ve manifest/izin/varlık statik doğrulamaları CI'ya eklendi.
@@ -195,6 +196,8 @@
 **Tarama araçları (2026-12-24):** Nmap, WhatWeb, Nikto, SSLScan ve Subfinder panelden çalıştırıldı ve bitti: bu bilgisayarda BlackArch deposunun paketleriyle, resmî Kali konteynerinde SSH üzerinden. Hedefler yerel deneme sunucularıydı; Subfinder ayrılmış example.com adıyla denendi.
 
 **Konteynerler, çalışma alanları ve köprüler (2026-12-25):** ekransız bir KWin/Wayland oturumunda, uydurma sitelerle ve sunucu kaydıyla. Site kuralı: yazılan adres, bağlantı, yeni sekmede açılan bağlantı, yönlendirme, betikle geçiş, yer imi ve sayfa menüsü; her birinde siteye tek istek, yalnız kendi konteynerinden. Form (POST) ve gizli pencere yerinde kaldı. İndirme klasörü: doğrudan kaydetme, her seferinde sorma, sayfayı ve bağlantıyı kaydetme, silinmiş klasör. İzin: bir konteynerde verilen izin ötekinde geçmedi, eski izin konteynersiz sekmede kaldı. Alan: yeni sekme ve başka programdan gelen bağlantı alanın konteynerinde açıldı; vekil sunucu kapalıyken siteye istek gitmedi. Kilit: yanlış parola, zorla seçme, süre dolunca ve yeniden açılışta kilitlenme, sekme listeleri. Köprü: gerçek bir Tor düğümü düz köprü olarak kullanıldı ve check.torproject.org Tor'u onayladı; ölü köprüyle siteye istek gitmedi. Dosya seçme penceresinin yerine bir deneme parçası kullanıldı; video düğmesinin klasörü yalnız birim testinden geçti.
+
+**0.8.0 ile denenenler (2026-12-26):** derlenen gerçek tarayıcı, ayrı bir KWin/Wayland oturumunda, uydurma profil ve yerel sayfalarla. İşlemciyi bitiren bir arka plan sayfası bir dakikada bildirildi ve “Uyut” onu bellekten çıkardı. Bellek eşiği yapay olarak yükseltilince boştaki iki sekme uyutuldu, yazı yazılmış sekme kaldı. Yazı işareti sayfa değişince silindi. Boş bir Pentest profilinde “Hazırla ve başla” tek tıkla hedefi yazdı, sertifikayı kurdu, yakalamayı başlattı ve hiçbir pencere sormadı. Açılışı hızlandırmak için Kuytu modüllerini geç yüklemek ölçüldü: 1,5 saniyelik açılışta en çok 30 ms, bu yüzden yapılmadı.
 
 **0.7.0 ile denenenler (2026-12-26):** derlenen gerçek tarayıcı, ayrı bir KWin/Wayland oturumunda ve ayrı bir ev klasöründe. 0.6.0 ile kullanılmış uydurma bir profil 0.7.0 ile açıldı: değiştirilmiş beş ayar, 30 yer imi, sekmeler, sekme grubu ve konteyner yerinde kaldı. Bütün süreçlerin adı Kuytu. Tor sekmesi, Tor konteyneri ve Tor gizli penceresi sahte bir Tor ve yerel bir siteyle, sunucu kaydına bakılarak denendi: sayfa, `fetch`, servis işçisi, paylaşılan işçi, eklenti betiği, yeni sekmede ve pencerede açılan bağlantı, yeniden açılış; doğrudan giden istek yok, Tor kesilince de yok. Cam çubuk koyu ve açık desenli bir masaüstü önünde, yatay ve dikey sekmelerle, yer imleri çubuğu ve yan panelle; KWin'in bulanıklığı pencerenin her kenarına kadar doğru. Özelliklerin anahtarları, hazır ayarın önizlemesi, uygulanması ve geri dönüşü; yeni profilde uBlock Origin yaklaşık bir dakikada indi ve listeleri aldı. Çerez penceresi ebay.de ve asus.com'da reddedildi ve kalkan paneli bunu yazdı. İpucu harfleriyle bağlantı açma, iki pencerede yapıştırma koruması, site kuralı, çalışma alanı kilidi (yanlış parola, yeniden açılış, zorla seçme), acil kapatma tuşu (0,8 saniyede kapandı; geçmiş ve sekmeler silindi, yer imi kaldı), dikey sekmede ve çerçevede sağ tık menüleri.
 

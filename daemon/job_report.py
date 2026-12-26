@@ -236,7 +236,7 @@ def _top(job: Job, profile: dict[str, Any], words: dict[str, Any], title: str) -
 
 def _scope(job: Job, data: dict[str, Any], words: dict[str, Any]) -> list[tuple[str, str]]:
     record = job.record
-    return [(words["targets"], ", ".join(record["targets"])), (words["permission"], record["authoriser"]),
+    return [(words["targets"], ", ".join(record["targets"])), *([(words["permission"], record["authoriser"])] if record["authoriser"] else []),
             (words["valid"], f"{day(record['date_from'])} – {day(record['date_to'])}"), (words["tools"], ", ".join(data["tools"]) or words["nothing"])]
 
 

@@ -40,7 +40,7 @@ There is no Kali or BlackArch image in the catalogue. Tools run from the install
 
 ## 4. A practice target is not an exception
 
-A target in the lab network passes the same checks as any other: pentest mode, the list of allowed targets and a dated authorization that the user confirms. **Add as target** only fills in the form. Nuclei uses the host network for lab addresses, because the bridge network cannot reach `kuytu-lab`.
+A target in the lab network passes the same checks as any other: pentest mode and the list of allowed targets. **Add as target** only fills in the list. Nuclei uses the host network for lab addresses, because the bridge network cannot reach `kuytu-lab`.
 
 ## 5. Not covered
 

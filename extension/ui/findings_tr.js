@@ -102,7 +102,6 @@ const FINDINGS_TR_PATTERNS = [
     (m) => `${m[1]}: ${findingTr(m[2])} HTTP ${m[3]} aldı; özgün yanıtla benzerlik %${m[4]}. Bu erişim bilerek mi verilmiş, denetle.`],
   [/^Nuclei template (.+) matched\. Matcher: (.+)\.$/s, (m) => `Nuclei şablonu eşleşti: ${m[1]}. Eşleştirici: ${m[2]}.`],
   [/^(?:\w+: )?Target (.+) is outside the active scope guard$/, (m) => `${m[1]} izinli hedefler listesinde değil`],
-  [/^(?:\w+: )?Target (.+) is outside the active engagement authorization$/, (m) => `${m[1]} yetki kaydının kapsamında değil`],
   [/^(?:\w+: )?Malformed scan target URL or port$/, () => 'hedefin adresi ya da portu bozuk'],
   [/^(?:\w+: )?(\w+) needs an https:\/\/ target$/, (m) => `${m[1]} https:// ile başlayan bir hedef ister`],
   [/^(?:\w+: )?(\w+) needs a domain name, not an IP address$/, (m) => `${m[1]} IP değil alan adı ister`],

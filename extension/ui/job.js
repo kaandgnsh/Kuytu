@@ -11,8 +11,8 @@ const JOB_TEXT = {
     jobNone: 'Açık iş yok', jobIntro: 'İşi bir kez tanımla, araçlarını terminalde kullan, sonuçları işin klasörüne kaydet. Kuytu hepsini tek listede toplar ve raporu yazar.',
     jobNew: 'Yeni iş', jobSwitch: 'Açık iş', jobArchived: 'Arşiv', jobMissing: 'klasörü bulunamadı', jobProblem: 'İş açılamadı: {error}',
     jobClient: 'Müşteri', jobTargets: 'İzinli hedefler (alan adı, IP ya da ağ; satır başına bir tane)', jobFrom: 'Başlangıç', jobTo: 'Bitiş', jobAuthoriser: 'İzni veren kişi',
-    jobFolder: 'İşlerin tutulduğu klasör', jobSave: 'Kaydet', jobCreate: 'İşi aç', jobCancel: 'Vazgeç', jobSaved: 'İş kaydedildi.', jobFormHint: 'Bu bilgiler izin kaydıdır; bitiş tarihine kadar yeniden sorulmaz.',
-    jobDays: '{count} gün kaldı', jobToday: 'bugün bitiyor', jobEnded: 'izin süresi doldu', jobStarts: 'henüz başlamadı', jobHours: 'yaklaşık {time} çalışma',
+    jobFolder: 'İşlerin tutulduğu klasör', jobSave: 'Kaydet', jobCreate: 'İşi aç', jobCancel: 'Vazgeç', jobSaved: 'İş kaydedildi.', jobFormHint: 'İzni veren kişi isteğe bağlıdır; yazarsan raporda çıkar.',
+    jobDays: '{count} gün kaldı', jobToday: 'bugün bitiyor', jobEnded: 'süresi doldu', jobStarts: 'henüz başlamadı', jobHours: 'yaklaşık {time} çalışma',
     statNew: 'Yeni', statOpen: 'Açık', statToday: 'Bekleyen',
     reportFull: 'Raporu hazırla', reportFollow: 'Kontrol raporunu hazırla', reportAgain: 'Tam rapor', reportLanguage: 'Rapor dili', reportWriting: 'Rapor hazırlanıyor…',
     reportReady: 'Rapor yeni sekmede açıldı. HTML, Markdown ve CSV olarak işin rapor klasöründe.', reportSaved: 'Rapor yazıldı: {path}', reportPdf: 'PDF olarak kaydet', reportPdfWrong: 'Önce rapor sekmesine geç.',
@@ -21,7 +21,7 @@ const JOB_TEXT = {
     dropCommands: 'Kurulu araçların için komut sonları', dropCommandsHint: 'Seçeneği komutunun sonuna ekle.', dropReading: '{name} okunuyor…',
     fileRead: '{label}: {found} yer, {fresh} yeni bulgu', fileFound: '{count} yer', fileBack: '{count} yeniden görüldü', fileGone: '{count} artık görülmüyor', fileOutside: '{count} kapsam dışı', fileAttachment: '{name}: ek olarak saklandı', fileEmpty: '{name}: dosya boş',
     fileDamaged: '{name} okunamadı. Araç hâlâ yazıyorsa bitince yeniden okunur.', fileFailed: '{name} eklenemedi: {error}', fileState_attachment: 'ek', fileState_empty: 'boş', fileState_damaged: 'okunamadı ya da bitmedi',
-    waiting: 'Bekleyenler', wait_ended: 'İzin süresi {days} gün önce doldu. Yeni test yapma; gerekiyorsa bitiş tarihini uzat.', wait_ending: 'İzin süresinin bitmesine {days} gün var.',
+    waiting: 'Bekleyenler', wait_ended: 'İşin süresi {days} gün önce doldu.', wait_ending: 'İşin bitmesine {days} gün var.',
     wait_back: 'Yeniden görüldü: {title}', wait_gone: 'Düzelmiş olabilir, denetle: {title}', wait_due: 'Tarihi geldi: {title}', wait_draft: 'Taslak onay bekliyor: {title}', wait_evidence: 'Ekran görüntüsü yok: {title}',
     findingsNone: 'Henüz bulgu yok. Bir araç çalıştırıp sonucunu gelen klasörüne kaydet.', findingsMinor: 'Küçük notlar', findingsClosed: 'Kapananlar', findingsOutside: 'İşin dışındaki sonuçlar', findingsMore: 've {count} adres daha', findingsAll: 'Bulgular',
     findingAdd: 'Elle bulgu ekle', findingTitle: 'Bulgu', findingUrl: 'Adres', findingText: 'Ne gördün?', findingSeverity: 'Derece', findingSave: 'Bulguyu kaydet', findingSaved: 'Bulgu eklendi.', isNew: 'yeni',
@@ -35,9 +35,9 @@ const JOB_TEXT = {
     sectionEvidence: 'Kanıtlar', sectionFiles: 'Okunan dosyalar', sectionLog: 'Çalışma kaydı', sectionReports: 'Raporlar', sectionJob: 'İş bilgileri', sectionProfile: 'Raporda görünen bilgiler', sectionJobs: 'Diğer işler',
     logText: 'Yapılan iş', logMinutes: 'Dakika', logAdd: 'Satır ekle', logHint: 'Kuytu okunan dosyaları, kanıtları ve durum değişikliklerini kendi yazar. Terminalde ya da telefonda geçen süreyi elle ekle.',
     log_created: 'İş açıldı', log_changed: 'İş bilgileri değişti', log_opened: 'İşe geçildi', log_archived: 'Arşive kaldırıldı', log_imported: '{tool}: {file}', log_attachment: 'Ek: {file}', log_evidence: 'Kanıt: {url}', log_note: 'Not yazıldı', log_finding: 'Elle bulgu eklendi', log_state: 'Durum: {state}', log_report: 'Rapor: {name}', log_watched: 'Günlük izleme: {changes} değişiklik', log_hand: '{text}',
-    jobArchive: 'Arşive kaldır', jobArchiveHint: 'Klasör ve veriler yerinde kalır; izin kaydı kapanır.', jobReopen: 'Aç',
+    jobArchive: 'Arşive kaldır', jobArchiveHint: 'Klasör ve veriler yerinde kalır; hedefleri izinli listeden çıkar.', jobReopen: 'Aç',
     profileName: 'Ad ya da firma', profileTitle: 'Unvan', profileContact: 'İletişim (birkaç satır olabilir)', profileLogo: 'Logo (PNG, JPEG ya da WebP, en çok 350 KB)', profileLogoRemove: 'Logoyu kaldır', profileSaved: 'Rapor bilgileri kaydedildi.', profileLogoBig: 'Logo 350 KB’tan küçük olmalı.',
-    siteOutside: 'Bu site “{client}” işinin hedefleri arasında değil.', siteAdd: 'İşe ekle', siteAdded: '{host} işin hedeflerine eklendi.', prepareKnown: '{host}, “{client}” işinin izinli hedefi. Trafik yakalama ve sertifika hazırlanır.',
+    siteOutside: 'Bu site “{client}” işinin hedefleri arasında değil.', siteAdd: 'İşe ekle', siteAdded: '{host} işin hedeflerine eklendi.', prepareKnown: '{host}, “{client}” işinin hedefi. Trafik yakalama ve sertifika hazırlanır.',
     requestSave: 'İşe kaydet', requestSaved: 'İstek işin kanıtlarına metin olarak kaydedildi: {file}', hour: 'sa', minute: 'dk', copied: 'Kopyalandı.',
   },
   en: {
@@ -45,8 +45,8 @@ const JOB_TEXT = {
     jobNone: 'No job is open', jobIntro: 'Describe the job once, use your tools in the terminal and save the results into its folder. Kuytu merges them into one list and writes the report.',
     jobNew: 'New job', jobSwitch: 'Open job', jobArchived: 'Archive', jobMissing: 'folder not found', jobProblem: 'The job could not be opened: {error}',
     jobClient: 'Client', jobTargets: 'Allowed targets (domain, IP or network, one per line)', jobFrom: 'Start', jobTo: 'End', jobAuthoriser: 'Permission given by',
-    jobFolder: 'Folder for all jobs', jobSave: 'Save', jobCreate: 'Open the job', jobCancel: 'Cancel', jobSaved: 'Job saved.', jobFormHint: 'This is the permission record; it is not asked again until the end date.',
-    jobDays: '{count} days left', jobToday: 'ends today', jobEnded: 'permission has ended', jobStarts: 'has not started yet', jobHours: 'about {time} of work',
+    jobFolder: 'Folder for all jobs', jobSave: 'Save', jobCreate: 'Open the job', jobCancel: 'Cancel', jobSaved: 'Job saved.', jobFormHint: 'Who gave the permission is optional; the report names it if you write it.',
+    jobDays: '{count} days left', jobToday: 'ends today', jobEnded: 'has ended', jobStarts: 'has not started yet', jobHours: 'about {time} of work',
     statNew: 'New', statOpen: 'Open', statToday: 'To do',
     reportFull: 'Write the report', reportFollow: 'Write the follow-up report', reportAgain: 'Full report', reportLanguage: 'Language of the report', reportWriting: 'Writing the report…',
     reportReady: 'The report opened in a new tab. It is in the report folder of the job as HTML, Markdown and CSV.', reportSaved: 'Report written: {path}', reportPdf: 'Save as PDF', reportPdfWrong: 'Go to the tab of the report first.',
@@ -55,7 +55,7 @@ const JOB_TEXT = {
     dropCommands: 'Options for your installed tools', dropCommandsHint: 'Add the option to the end of your command.', dropReading: 'Reading {name}…',
     fileRead: '{label}: {found} places, {fresh} new findings', fileFound: '{count} places', fileBack: '{count} came back', fileGone: '{count} not seen any more', fileOutside: '{count} outside the job', fileAttachment: '{name}: kept as an attachment', fileEmpty: '{name}: the file is empty',
     fileDamaged: '{name} could not be read. If the tool is still writing, it is read again afterwards.', fileFailed: '{name} could not be added: {error}', fileState_attachment: 'attachment', fileState_empty: 'empty', fileState_damaged: 'unreadable or not finished',
-    waiting: 'To do', wait_ended: 'The permission ended {days} days ago. Do not test any more, or move the end date.', wait_ending: 'The permission ends in {days} days.',
+    waiting: 'To do', wait_ended: 'The job ended {days} days ago.', wait_ending: 'The job ends in {days} days.',
     wait_back: 'Came back: {title}', wait_gone: 'Probably fixed, check it: {title}', wait_due: 'Due: {title}', wait_draft: 'Draft waits for you: {title}', wait_evidence: 'No screenshot yet: {title}',
     findingsNone: 'No finding yet. Run a tool and save its result into the inbox folder.', findingsMinor: 'Small notes', findingsClosed: 'Closed', findingsOutside: 'Results outside the job', findingsMore: 'and {count} more addresses', findingsAll: 'Findings',
     findingAdd: 'Add a finding', findingTitle: 'Finding', findingUrl: 'Address', findingText: 'What did you see?', findingSeverity: 'Severity', findingSave: 'Save the finding', findingSaved: 'Finding added.', isNew: 'new',
@@ -69,7 +69,7 @@ const JOB_TEXT = {
     sectionEvidence: 'Evidence', sectionFiles: 'Files that were read', sectionLog: 'Work log', sectionReports: 'Reports', sectionJob: 'Details of the job', sectionProfile: 'What the report shows about you', sectionJobs: 'Other jobs',
     logText: 'Work done', logMinutes: 'Minutes', logAdd: 'Add line', logHint: 'Kuytu writes down files, evidence and state changes by itself. Add the time in the terminal or on the phone by hand.',
     log_created: 'Job opened', log_changed: 'Details changed', log_opened: 'Switched to this job', log_archived: 'Archived', log_imported: '{tool}: {file}', log_attachment: 'Attachment: {file}', log_evidence: 'Evidence: {url}', log_note: 'Note added', log_finding: 'Finding added by hand', log_state: 'State: {state}', log_report: 'Report: {name}', log_watched: 'Daily look: {changes} changes', log_hand: '{text}',
-    jobArchive: 'Move to the archive', jobArchiveHint: 'The folder and its data stay; the permission record closes.', jobReopen: 'Open',
+    jobArchive: 'Move to the archive', jobArchiveHint: 'The folder and its data stay; its targets leave the allowed list.', jobReopen: 'Open',
     profileName: 'Name or company', profileTitle: 'Title', profileContact: 'Contact (several lines are fine)', profileLogo: 'Logo (PNG, JPEG or WebP, at most 350 KB)', profileLogoRemove: 'Remove the logo', profileSaved: 'Report details saved.', profileLogoBig: 'The logo must be smaller than 350 KB.',
     siteOutside: 'This site is not a target of the job “{client}”.', siteAdd: 'Add to the job', siteAdded: '{host} is now a target of the job.', prepareKnown: '{host} is an allowed target of the job “{client}”. Capture and certificate are prepared.',
     requestSave: 'Save to the job', requestSaved: 'The request was saved as text evidence of the job: {file}', hour: 'h', minute: 'min', copied: 'Copied.',
@@ -77,8 +77,8 @@ const JOB_TEXT = {
 };
 // These answers of the daemon are for the user; the code and the log stay English.
 const JOB_ERRORS = {
-  'Choose at least one target': 'En az bir hedef seç.', 'The permission of this job is not valid today': 'Bu işin izni bugün geçerli değil.', 'The time must look like 09:00': 'Saati 09:00 biçiminde yaz.',
-  'The name of the client is needed': 'Müşterinin adını yaz.', 'Who gave the permission is needed': 'İzni veren kişiyi yaz.', 'At least one target is needed': 'En az bir hedef yaz.',
+  'Choose at least one target': 'En az bir hedef seç.', 'The job does not run today; change its dates': 'İşin tarihleri bugünü kapsamıyor; tarihleri değiştir.', 'The time must look like 09:00': 'Saati 09:00 biçiminde yaz.',
+  'The name of the client is needed': 'Müşterinin adını yaz.', 'At least one target is needed': 'En az bir hedef yaz.',
   'Start and end date are needed': 'Başlangıç ve bitiş tarihini seç.', 'The end date lies before the start date': 'Bitiş tarihi başlangıçtan önce olamaz.', 'The folder must be a full path': 'Klasörün tam yolunu yaz.',
   'A finding needs a title and an address': 'Bulgunun adını ve adresini yaz.', 'The file is larger than 50 MB': 'Dosya 50 MB’tan büyük.', 'This report does not exist any more': 'Bu rapor artık yerinde değil.',
   'No job is open': 'Açık iş yok.', 'There is no earlier report to compare with': 'Karşılaştırılacak önceki rapor yok.', 'The model gave no usable answer': 'Model işe yarar bir yanıt vermedi.',
@@ -459,7 +459,7 @@ function draftBox(issue) {
 }
 
 async function testAgain({ tool, target }) {
-  // The same check with the same limits as the scan tab: pentest mode, scope and permission.
+  // The same check with the same limits as the scan tab: pentest mode and scope.
   if (lastState.mode !== 'pentest') { showMessage(t('againMode')); return; }
   await (tool === 'nuclei' ? daemon('scan_start', { profile: 'deep', targets: [target] }) : daemon('tool_start', { tool, targets: [target] }));
   showMessage(t('againStarted', { tool }));

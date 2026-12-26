@@ -98,7 +98,8 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - **Sızan parola denetimi:** Tek bir parolayı ya da kayıtlı parolaların hepsini Have I Been Pwned ile karşılaştırır. SHA-1 özetinin yalnızca ilk beş karakteri, pencerenin kendi bağlantısından gider. Haftalık denetim istersen açılır.
 - **Acil kapatma:** Ayarlardan açarsan Ctrl+Alt+Shift+Q bütün pencereleri kapatır; geçmişi, çerezleri, önbelleği, site verilerini, sekme kayıtlarını ve indirme listesini sormadan siler. Yer imleri ve parolalar kalır.
 - **Korumalar:** Ayarlar > Korumalar, bu özellikleri açıp kapatır ve bekletilen eklenti güncellemelerini gösterir.
-- **Güç tasarrufu:** Pilde veya düşük şarjda sayfa hareketlerini azaltır; bir saat bakılmayan sekmeleri uyutur.
+- **Güç tasarrufu:** Pilde veya düşük şarjda sayfa hareketlerini azaltır; bir saat bakılmayan sekmeleri uyutur. Boş bellek onda birin altına inince on dakikadır kullanılmayan en ağır sekme uyutulur; ses çalan ve yazı yazdığın sekmeye dokunulmaz.
+- **Ağır sekme uyarısı:** Arka planda bir dakika boyunca işlemciyi yoran siteyi adıyla söyler; tek düğmeyle uyutur ya da gösterirsin. Ayarlar > Özellikler'den kapanır.
 - **Sağ tık menüleri:** Kısa ve sıralı; seyrek kullanılanlar “Diğer” altında durur, Mozilla hizmetleri yer almaz, eklentilerin girişleri kalır. Ayarlar > Görünüm > “Kuytu sağ tık menüleri” kapatılınca Firefox'un tam menüleri hemen geri gelir. Kuytu'nun ekledikleri: grupta aç, tek kullanımlık konteynerde aç, sayfayı tek dosya HTML veya MHTML olarak kaydet, arşiv sürümleri, çevrimiçi çeviri. Firefox'un çevirisi ise bu bilgisayarda çalışır.
 - **Profiller:** Birbirinden ayrı **Normal**, **Sıkı** ve **Pentest** profilleri; kapanınca silinen **Gizli** oturum. Sıkı kipin hazır ayarı HTTPS-Only'yi, güçlü parmak izi korumasını ve uBlock Origin'de daha çok filtre listesini açar.
 - **Gizlilik:** Mozilla telemetrisi, deneyleri, çökme bildirimi ve güncelleyicisi yoktur.
@@ -108,6 +109,8 @@ Tüm özelliklerin işaretli ilerleme listesi için [Geliştirme Yol Haritası](
 - İlk kurulumda AMO üzerinden kurulacak eklentiler: **uBlock Origin**, **SponsorBlock**, **Gesturefy**, **Web Archives**, **Rein: Remove YouTube Suggestions**, **Prism Download Manager**.
 
 Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapatabilir veya kaldırabilirsin. İmza denetimi açık kalır. İlk açılışta internet bağlantısı gerekir. Kuytu bu eklentilerin geliştiricisi değildir.
+
+![İşlemciyi yoran arka plan sekmesi için uyarı](docs/images/kuytu-agir-sekme.png)
 
 ![Yapıştırma koruması bir komutu durduruyor](docs/images/kuytu-yapistirma-korumasi.png)
 
@@ -119,7 +122,7 @@ Eklentiler Firefox'un resmi Add-ons sitesinden normal yöntemle yüklenir; kapat
 
 Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar; Ayarlar > Siber güvenlik ve ana menü de aynı yere götürür. Kullanmıyorsan aynı ayardaki anahtar düğmeyi, menüleri ve paneli gizler; veriler silinmez.
 
-**Müşteri işi:** İşi bir kez tanımla: müşteri, izinli hedefler, tarihler, izni veren. Araçlarını her zamanki gibi terminalde kullan ve sonucu işin `gelen` klasörüne yazdır ya da panele bırak; `kuytu is ekle dosya` da olur. Kuytu Nmap, Nuclei, Nikto, SSLScan, testssl.sh, WhatWeb, ffuf, Subfinder, Burp, ZAP ve HAR dosyalarını içeriğinden tanır, aynı sorunu tek satırda birleştirir, işin dışındakileri ayırır ve önem sırasına koyar. **Raporu hazırla** müşterinin anlayacağı özeti ve teknik bölümü Türkçe ya da İngilizce yazar (HTML, PDF, Markdown, CSV); ikinci turda yalnızca değişenleri anlatan kontrol raporu çıkar. Bir sayfadayken `Alt+Shift+K` ekran görüntüsünü adresi, UTC zamanı ve SHA-256 özetiyle işe ekler.
+**Müşteri işi:** İşi bir kez tanımla: müşteri, hedefler, tarihler. Araçlarını her zamanki gibi terminalde kullan ve sonucu işin `gelen` klasörüne yazdır ya da panele bırak; `kuytu is ekle dosya` da olur. Kuytu Nmap, Nuclei, Nikto, SSLScan, testssl.sh, WhatWeb, ffuf, Subfinder, Burp, ZAP ve HAR dosyalarını içeriğinden tanır, aynı sorunu tek satırda birleştirir, işin dışındakileri ayırır ve önem sırasına koyar. **Raporu hazırla** müşterinin anlayacağı özeti ve teknik bölümü Türkçe ya da İngilizce yazar (HTML, PDF, Markdown, CSV); ikinci turda yalnızca değişenleri anlatan kontrol raporu çıkar. Bir sayfadayken `Alt+Shift+K` ekran görüntüsünü adresi, UTC zamanı ve SHA-256 özetiyle işe ekler.
 
 ![Açık müşteri işi ve birleşik bulgu listesi](docs/images/kuytu-is.png)
 
@@ -137,15 +140,15 @@ Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar
 
 **Çözücü:** Yapıştırdığın metnin Base64, hex, URL, JWT, HTML, Unicode, ikili veya sıkıştırılmış olduğunu kendisi anlar ve çözer; tersine kodlar ve özetini alır. Sayfada seçtiğin metni sağ tıkla > Kuytu > **Güvenlik panelinde çöz** ile de gönderebilirsin.
 
-**Tek adımda hazırlık:** Bunlar, Ayarlar > Özellikler'deki “Trafik, Repeater ve tarama” anahtarı açıkken çalışır; Pentest kipinde açık gelir. HTTPS sertifikası yalnızca ayrı Pentest penceresine kurulur. **Bu sayfayı Pentest kipinde aç**, sonra **Bu siteyi test et**: yetkinin nereden geldiğini seçip onaylarsın; Kuytu izinli hedefi ve yetki kaydını yazar, HTTPS sertifikasını kurar ve yakalamayı başlatır. Trafikte arama yapabilir, bir isteği tek tıkla Repeater'a gönderebilir veya cURL olarak kopyalayabilirsin.
+**Tek adımda hazırlık:** Bunlar, Ayarlar > Özellikler'deki “Trafik, Repeater ve tarama” anahtarı açıkken çalışır; Pentest kipinde açık gelir. HTTPS sertifikası yalnızca ayrı Pentest penceresine kurulur. **Bu sayfayı Pentest kipinde aç**, sonra **Bu siteyi test et**: hiçbir şey sormaz; Kuytu siteyi hedef listesine yazar, HTTPS sertifikasını kurar ve yakalamayı başlatır. Trafikte arama yapabilir, bir isteği tek tıkla Repeater'a gönderebilir veya cURL olarak kopyalayabilirsin.
 
 ![Pentest kipinde yakalanan trafik](docs/images/kuytu-guvenlik-paneli.png)
 
-**Yetki testi:** Her rol için ayrı bir konteynerde oturum aç. Trafik listesi isteği hangi konteynerin gönderdiğini gösterir; bir isteği aç, rolleri seç ve dene. Kuytu isteği her rolle ve oturumsuz yineler, aynı yanıtı alan rolü bulgu olarak yazar. Yalnızca kapsam ve yetki kaydı içindeki hedeflerde çalışır.
+**Yetki testi:** Her rol için ayrı bir konteynerde oturum aç. Trafik listesi isteği hangi konteynerin gönderdiğini gösterir; bir isteği aç, rolleri seç ve dene. Kuytu isteği her rolle ve oturumsuz yineler, aynı yanıtı alan rolü bulgu olarak yazar. Yalnızca listedeki hedeflerde çalışır.
 
 ![Yetki testi sonucu](docs/images/kuytu-yetki-testi.png)
 
-**SSH'taki makinede tarama:** Tarama sekmesindeki beş araç, `~/.ssh/config` içindeki bir makinede de çalışır. Kapsam, yetki, sabit argümanlar ve süre sınırı aynıdır; iş durunca o makinedeki araç da kapanır.
+**SSH'taki makinede tarama:** Tarama sekmesindeki beş araç, `~/.ssh/config` içindeki bir makinede de çalışır. Kapsam, sabit argümanlar ve süre sınırı aynıdır; iş durunca o makinedeki araç da kapanır.
 
 ![SSH makinesinde çalışan Nmap ve çıktısı](docs/images/kuytu-ssh-tarama.png)
 
@@ -382,7 +385,7 @@ Uygulama menüsünde tek bir **Kuytu** vardır. Simgesine sağ tıklayınca yeni
 
 Kip, yeni bir profile yalnızca ilk açılışta hazır ayarını verir; sonra her anahtarı sen belirlersin.
 
-Gizli mod, ağ trafiğini anonimleştirmez; internet servis sağlayıcısından, ziyaret edilen sitelerden veya ağ yöneticisinden etkinliği gizlemez. Pentest profili trafiği kendiliğinden yakalamaz: önce güvenlik panelinde siteyi test etme yetkini onaylarsın. Yakalama başlayana kadar siteler doğrudan açılır; yakalama açıkken proxy kapanırsa istekler engellenir. Repeater ve Scan Center kapsam dışındaki hedefleri reddeder. Yalnızca izinli testlerde kullan.
+Gizli mod, ağ trafiğini anonimleştirmez; internet servis sağlayıcısından, ziyaret edilen sitelerden veya ağ yöneticisinden etkinliği gizlemez. Pentest profili trafiği kendiliğinden yakalamaz: önce güvenlik panelinde siteyi hazırlarsın. Yakalama başlayana kadar siteler doğrudan açılır; yakalama açıkken proxy kapanırsa istekler engellenir. Repeater ve Scan Center kapsam dışındaki hedefleri reddeder. Yalnızca izinli testlerde kullan.
 
 ### Profillerin konumu ve yedeklenmesi
 

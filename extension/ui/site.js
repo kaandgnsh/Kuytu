@@ -31,11 +31,9 @@ const SITE_TEXT = {
     problemEnded:'{name} {version} artık desteklenmiyor',problemEndedDetail:'Yeni bulunan açıklar düzeltilmiyor.',
     problemCookie:'Oturum çerezi zayıf korunuyor: {name}',problemBanner:'Sunucu yazılımının sürümünü söylüyor',
     pentestIntro:'Trafik yakalama, Repeater ve taramalar kapalı. Ayarlar > Özellikler bölümünden bu pencerede aç ya da ayrı profilli Pentest penceresini kullan.',pentestOpen:'Bu sayfayı Pentest kipinde aç',
-    prepareTitle:'Bu siteyi test et',prepareHint:'{host} izinli hedeflere ve {date} tarihine kadar geçerli yetki kaydına eklenir, HTTPS sertifikası bu profile kurulur ve trafik yakalama başlar.',
-    prepareAlso:'Yeni kayıt şu izinli hedefleri de kapsar: {hosts}. Yetkin olmayanı önce ayarlardan çıkar.',
-    prepareBasis:'Yetkin nereden geliyor?',basis_own:'Site benim',basis_written:'Yazılı iznim var',basis_bounty:'Hata ödül programı',basis_practice:'Alıştırma veya CTF',
-    prepareWho:'İzni veren kişi, kurum veya program',prepareConfirm:'Bu siteyi test etme yetkim var.',prepareButton:'Hazırla ve başla',
-    prepareRunning:'Hazırlanıyor…',prepareNeedsWho:'İzni kimin verdiğini yaz.',prepareNeedsConfirm:'Önce yetkin olduğunu onayla.',prepareFailed:'Hazırlanamadı: {error}',
+    prepareTitle:'Bu siteyi test et',prepareHint:'{host} izinli hedeflere eklenir, HTTPS sertifikası bu profile kurulur ve trafik yakalama başlar.',
+    prepareButton:'Hazırla ve başla',
+    prepareRunning:'Hazırlanıyor…',prepareFailed:'Hazırlanamadı: {error}',
     prepareDone:'Hazır. Sayfa yenilendi; trafiği yakalanıyor.',
     prepareDoneHere:'Hazır. Yakalama sertifikası yalnızca Pentest penceresine kurulur; bu pencerede HTTPS sayfaları uyarı verir.',
     readyTitle:'Bu site test edilebilir',readyRepeater:'Repeater’da aç',readyScan:'Tara',readyTraffic:'Trafiğini gör',
@@ -68,11 +66,9 @@ const SITE_TEXT = {
     problemEnded:'{name} {version} is no longer supported',problemEndedDetail:'New weaknesses are not fixed.',
     problemCookie:'Session cookie with weak protection: {name}',problemBanner:'The server names the version of its software',
     pentestIntro:'Traffic capture, Repeater and scans are off. Turn them on for this window in Settings > Features, or use the pentest window with its own profile.',pentestOpen:'Open this page in pentest mode',
-    prepareTitle:'Test this site',prepareHint:'{host} is added to the allowed targets and to the permission record that is valid until {date}, the HTTPS certificate is installed in this profile and the capture starts.',
-    prepareAlso:'The new record also covers these allowed targets: {hosts}. First remove in the settings what you may not test.',
-    prepareBasis:'Where does your permission come from?',basis_own:'The site is mine',basis_written:'I have written permission',basis_bounty:'Bug bounty program',basis_practice:'Practice or CTF',
-    prepareWho:'Person, company or program that gave it',prepareConfirm:'I am allowed to test this site.',prepareButton:'Prepare and start',
-    prepareRunning:'Preparing…',prepareNeedsWho:'Write who gave the permission.',prepareNeedsConfirm:'Confirm first that you are allowed to.',prepareFailed:'It could not be prepared: {error}',
+    prepareTitle:'Test this site',prepareHint:'{host} is added to the allowed targets, the HTTPS certificate is installed in this profile and the capture starts.',
+    prepareButton:'Prepare and start',
+    prepareRunning:'Preparing…',prepareFailed:'It could not be prepared: {error}',
     prepareDone:'Ready. The page was reloaded and its traffic is captured.',
     prepareDoneHere:'Ready. The capture certificate is installed only in the pentest window; in this window HTTPS pages show a warning.',
     readyTitle:'This site can be tested',readyRepeater:'Open in Repeater',readyScan:'Scan',readyTraffic:'Show its traffic',
@@ -253,30 +249,23 @@ function isAllowedTarget(host) {
 function updateSiteTest() {
   const pentest = lastState.mode === 'pentest';
   updateJobScope();
-  const ready = Boolean(siteTab) && pentest && (isAllowedTarget(siteTab.host) || inOpenJob()) && Boolean(lastEngagementStatus?.active) && capturing;
+  const ready = Boolean(siteTab) && pentest && (isAllowedTarget(siteTab.host) || inOpenJob()) && capturing;
   $('site-pentest').hidden = pentest;
   $('prepare-box').hidden = !siteTab || !pentest || ready;
   $('site-ready').hidden = !ready;
   if (siteTab) {
-    const { host, others, end } = preparation();
-    $('prepare-hint').textContent = [
-      t('prepareHint', { host, date: new Date(end + 'T00:00').toLocaleDateString(language) }),
-      // An ended record says nothing about its targets any more.
-      others.length && !lastEngagementStatus?.active && t('prepareAlso', { hosts: others.join(', ') }),
-    ].filter(Boolean).join(' ');
-    if (inOpenJob()) $('prepare-hint').textContent = t('prepareKnown', { host, client: jobView.open.client });
+    const { host } = siteTab;
+    $('prepare-hint').textContent = inOpenJob() ? t('prepareKnown', { host, client: jobView.open.client }) : t('prepareHint', { host });
   }
-  $('prepare-permission').hidden = inOpenJob();
-  $('prepare-who-row').hidden = !['written', 'bounty'].includes($('prepare-basis').value);
 }
 
 const localDay = (offsetDays) => {
   const date = new Date(Date.now() + offsetDays * 86400000);
   return new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
-/** The open job already holds the permission for this site. */
-const inOpenJob = () => Boolean(siteTab && siteMatch.inside && jobView?.open?.valid && lastEngagementStatus?.active);
-/** What a new permission covers. One record holds for all allowed targets: a new site joins it and keeps its end. */
+/** The open job already lists this site. */
+const inOpenJob = () => Boolean(siteTab && siteMatch.inside && jobView?.open && lastEngagementStatus?.active);
+/** What a new record covers. One record holds for all allowed targets: a new site joins it and keeps its end. */
 function preparation() {
   const { host } = siteTab;
   const record = lastEngagementStatus?.active ? lastEngagementStatus.engagement : null;
@@ -295,9 +284,7 @@ async function refreshSite() {
   const earlierHost = siteTab?.host;
   siteTab = isWeb ? { tab, url: tab.url, host: new URL(tab.url).hostname } : null;
   if (siteTab?.host !== earlierHost) {
-    // A confirmation holds for the site that it was given for.
-    $('prepare-confirm').checked = false;
-    $('prepare-who').value = $('prepare-status').textContent = '';
+    $('prepare-status').textContent = '';
   }
   $('site-empty').hidden = isWeb;
   $('site-content').hidden = !isWeb;
@@ -382,11 +369,7 @@ async function prepareSite(event) {
   event.preventDefault();
   const status = $('prepare-status');
   const say = (key, values, error = false) => { status.textContent = t(key, values); status.classList.toggle('error', error); };
-  const basis = $('prepare-basis').value;
-  const who = $('prepare-who').value.trim().replace(/;/g, ','); // "; " separates the permissions
   const known = inOpenJob();
-  if (!known && !$('prepare-who-row').hidden && !who) return say('prepareNeedsWho', {}, true);
-  if (!known && !$('prepare-confirm').checked) return say('prepareNeedsConfirm', {}, true);
   const { tab } = siteTab;
   const { host, others, record, end } = preparation();
   $('prepare-start').disabled = true;
@@ -398,11 +381,9 @@ async function prepareSite(event) {
       const allowlist = [...others, host];
       const scope = await send({ type: 'kuytu_set_scope', scopeGuard: { enabled: true, blockOutOfScope: true, allowlist } });
       if (!scope?.ok) throw new Error(scope?.error || t('daemonFailed'));
-      const permission = `${host}: ${t('basis_' + basis)}${who ? ` (${who})` : ''}`;
-      const earlier = record ? record.authoriser.split('; ').filter((part) => !part.startsWith(host + ':')) : [];
       await daemon('engagement_set', {
-        name: record?.name || host, authoriser: [...earlier, permission].join('; '),
-        date_from: record?.date_from || localDay(0), date_to: end, confirm_authority: $('prepare-confirm').checked,
+        name: record?.name || host, authoriser: record?.authoriser || '',
+        date_from: record?.date_from || localDay(0), date_to: end,
       });
     }
     await daemon('proxy_start', { port: 18080 });
@@ -416,7 +397,6 @@ async function prepareSite(event) {
       }
       await daemon('install_pentest_ca', { profile_dir: profileDir });
     }
-    $('prepare-confirm').checked = false;
     const done = mode === 'pentest' ? 'prepareDone' : 'prepareDoneHere';
     say(done);
     await refreshStatus();
@@ -483,7 +463,6 @@ function startSitePanes() {
   browser.tabs.onUpdated.addListener((_id, change) => { if (change.status === 'complete') soon(); });
   $('site-refresh').addEventListener('click', refreshSite);
   $('site-reload').addEventListener('click', () => void browser.tabs.reload(siteTab.tab.id));
-  $('prepare-basis').addEventListener('change', updateSiteTest);
   $('prepare').addEventListener('submit', prepareSite);
   $('ready-repeater').addEventListener('click', () => openRepeater({ method: 'GET', url: siteTab.url }));
   $('ready-scan').addEventListener('click', () => { $('scan-targets').value = new URL('/', siteTab.url).href; setPane('scanner'); void loadToolPolicies(); });

@@ -28,6 +28,7 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
   });
   const module = await loadModule("KuytuFeatures.sys.mjs", {
     "FileUtils.sys.mjs": { FileUtils: { File: class { exists() { return true; } } } },
+    "ExtensionPermissions.sys.mjs": { ExtensionPermissions: { add: async (_id, { data_collection }) => { world.consent = data_collection; } } },
     "ExtensionParent.sys.mjs": { ExtensionParent: { apiManager: { on() {}, off() {} } } },
     "kuytu-cookie-banners.sys.mjs": { KuytuCookieBanners: { start: lists => { world.bannerLists = lists; } } },
     "kuytu-filter-lists.sys.mjs": { KuytuFilterLists: {

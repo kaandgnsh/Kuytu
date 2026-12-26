@@ -294,6 +294,7 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-upstream.sys.mjs").KuytuUpstream.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-lookalike.sys.mjs").KuytuLookalike.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-leak-check.sys.mjs").KuytuLeakCheck.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-care.sys.mjs").KuytuTabCare.start();
     await ChromeUtils.importESModule("chrome://browser/content/kuytu-addon-guard.sys.mjs").KuytuAddonGuard.start();
   };
 

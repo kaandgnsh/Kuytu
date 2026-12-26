@@ -34,6 +34,12 @@
   }
 }
 
+/* The bar with a message, without the violet and orange of Firefox. Warnings keep their colour. */
+notification-message {
+  --info-bar-background-color: light-dark(#f0f0f0, #2b2b2b) !important;
+  &[type="info"]::before { background-image: none !important; background-color: var(--kuytu-muted) !important; }
+}
+
 /* The panel behind the shield, without the fox and the violet of Firefox. A warning keeps its red. */
 :root {
   --trustpanel-highlight-bg: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 7%)) !important;

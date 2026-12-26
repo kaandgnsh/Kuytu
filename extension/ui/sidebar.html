@@ -115,7 +115,7 @@
           </details>
           <details class="panel site-section">
             <summary data-i18n="watchTitle">Günlük izleme</summary>
-            <p class="privacy-note" data-i18n="watchHint">Seçtiğin hedeflerin sertifika bitişine ve güvenlik başlıklarına günde bir kez bakar, yalnızca değişeni gösterir. Hedefe bu bilgisayardan doğrudan bağlanır; işin izin tarihleri dışında ve Tor ya da proxy açıkken çalışmaz.</p>
+            <p class="privacy-note" data-i18n="watchHint">Seçtiğin hedeflerin sertifika bitişine ve güvenlik başlıklarına günde bir kez bakar, yalnızca değişeni gösterir. Hedefe bu bilgisayardan doğrudan bağlanır; işin tarihleri dışında ve Tor ya da proxy açıkken çalışmaz.</p>
             <form id="watch-form">
               <div class="watch-row"><label><input id="watch-on" type="checkbox"><span data-i18n="watchOn">Her gün bak</span></label><label><span data-i18n="watchTime">Saat</span><input id="watch-time" type="time" required></label></div>
               <div id="watch-hosts"></div>
@@ -146,14 +146,14 @@
       </div>
       <form id="job-form" hidden>
         <h1 id="job-form-title" data-i18n="jobNew">Yeni iş</h1>
-        <p data-i18n="jobFormHint">Bu bilgiler izin kaydıdır; bitiş tarihine kadar yeniden sorulmaz.</p>
+        <p data-i18n="jobFormHint">İzni veren kişi isteğe bağlıdır; yazarsan raporda çıkar.</p>
         <label class="field-label" for="job-client" data-i18n="jobClient">Müşteri</label><input id="job-client" type="text" maxlength="120" required>
         <label class="field-label" for="job-targets" data-i18n="jobTargets">İzinli hedefler (alan adı, IP ya da ağ; satır başına bir tane)</label><textarea id="job-targets" rows="3" maxlength="8000" spellcheck="false" required></textarea>
         <div class="date-grid">
           <div><label class="field-label" for="job-from" data-i18n="jobFrom">Başlangıç</label><input id="job-from" type="date" required></div>
           <div><label class="field-label" for="job-to" data-i18n="jobTo">Bitiş</label><input id="job-to" type="date" required></div>
         </div>
-        <label class="field-label" for="job-authoriser" data-i18n="jobAuthoriser">İzni veren kişi</label><input id="job-authoriser" type="text" maxlength="160" required>
+        <label class="field-label" for="job-authoriser" data-i18n="jobAuthoriser">İzni veren kişi</label><input id="job-authoriser" type="text" maxlength="160">
         <div id="job-folder-row"><label class="field-label" for="job-folder" data-i18n="jobFolder">İşlerin tutulduğu klasör</label><input id="job-folder" type="text" maxlength="1000" spellcheck="false"></div>
         <p id="job-form-status" class="message" role="alert"></p>
         <div class="job-head">
@@ -162,7 +162,7 @@
         </div>
         <div id="job-archive-row" hidden>
           <button id="job-archive" class="secondary full" type="button" data-i18n="jobArchive">Arşive kaldır</button>
-          <p class="privacy-note" data-i18n="jobArchiveHint">Klasör ve veriler yerinde kalır; izin kaydı kapanır.</p>
+          <p class="privacy-note" data-i18n="jobArchiveHint">Klasör ve veriler yerinde kalır; hedefleri izinli listeden çıkar.</p>
         </div>
       </form>
       <div id="job-detail" hidden>
@@ -208,20 +208,6 @@
           <summary data-i18n="prepareTitle">Bu siteyi test et</summary>
           <form id="prepare">
             <p id="prepare-hint" class="privacy-note"></p>
-            <div id="prepare-permission">
-            <label class="field-label" for="prepare-basis" data-i18n="prepareBasis">Yetkin nereden geliyor?</label>
-            <select id="prepare-basis">
-              <option value="own" data-i18n="basis_own">Site benim</option>
-              <option value="written" data-i18n="basis_written">Yazılı iznim var</option>
-              <option value="bounty" data-i18n="basis_bounty">Hata ödül programı</option>
-              <option value="practice" data-i18n="basis_practice">Alıştırma veya CTF</option>
-            </select>
-            <div id="prepare-who-row" hidden>
-              <label class="field-label" for="prepare-who" data-i18n="prepareWho">İzni veren kişi, kurum veya program</label>
-              <input id="prepare-who" type="text" maxlength="120" autocomplete="off">
-            </div>
-            <label class="access-role"><input id="prepare-confirm" type="checkbox"><span data-i18n="prepareConfirm">Bu siteyi test etme yetkim var.</span></label>
-            </div>
             <button id="prepare-start" class="primary full" type="submit" data-i18n="prepareButton">Hazırla ve başla</button>
             <p id="prepare-status" class="message" role="status" aria-live="polite"></p>
           </form>
@@ -283,7 +269,6 @@
         <h2 id="setup-title" data-i18n="setupTitle">Hazırlık</h2>
         <ul id="setup-steps" class="setup-steps">
           <li id="step-scope" data-i18n="stepScope">İzinli hedefler</li>
-          <li id="step-engagement" data-i18n="stepEngagement">Yetki kaydı</li>
           <li id="step-capture" data-i18n="stepCapture">Trafik yakalama</li>
           <li id="step-certificate" data-i18n="stepCertificate">HTTPS sertifikası</li>
         </ul>
@@ -362,12 +347,12 @@
       <div class="section-head">
         <div>
           <h1 data-i18n="scanTitle">Yetkili tarama</h1>
-          <p data-i18n="scanHint">Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır. Docker gerektirir.</p>
+          <p data-i18n="scanHint">İzinli hedefler listesindeki HTTP(S) adresleri taranır.</p>
         </div>
         <button id="refresh-scans" class="secondary" type="button" data-i18n="refresh">Yenile</button>
       </div>
       <div class="panel scan-panel">
-        <p id="scan-guard" class="scope-hint" role="status" aria-live="polite" data-i18n="scanGuardRequired">Pentest modu, kapsam koruması ve geçerli yetki kaydı gerekli.</p>
+        <p id="scan-guard" class="scope-hint" role="status" aria-live="polite" data-i18n="scanGuardRequired">Pentest kipinde önce hedefi listeye ekle.</p>
         <label class="field-label" for="scan-tool" data-i18n="scanTool">Araç</label>
         <select id="scan-tool">
           <option value="nuclei">Nuclei</option>

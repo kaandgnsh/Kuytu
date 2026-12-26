@@ -136,6 +136,7 @@ Downloads that Prism runs appear in the download panel of the browser, where you
 Settings > Protections controls these features:
 
 - **Clipboard check.** A page that puts a harmful command on the clipboard is stopped, and Kuytu asks you. The text never leaves the computer.
+- **Heavy tabs.** A page in the background that keeps the processor busy for a minute is named, with a button that puts it to sleep. When less than a tenth of the memory is free, the heaviest tab that was not used for ten minutes is unloaded; tabs with sound or typed text stay.
 - **Add-on update check.** An update waits when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.
 - **Status page.** Main menu > Kuytu status tries Tor, proxy, uBlock Origin, Prism, local models, protections, passwords, DRM and the engine at that moment and offers the repair. Its leak test compares what the network sees of a normal, a private and a Tor tab, and names the services that it asks before it starts.
 - **Encrypted backup.** One file with settings, workspaces, containers, bookmarks, open tabs, reading list, feeds and site apps, saved passwords only on request. The text of the memory, client jobs and the tabs of locked workspaces stay out. A restore shows first what it adds and changes, and never deletes.
@@ -153,7 +154,7 @@ Settings > Protections controls these features:
 
 The bug button in the toolbar opens the **security panel** beside a page. A switch in Settings > Cyber security hides it.
 
-**Client job:** describe the job once (client, allowed targets, dates, who gave the permission). Use your tools in the terminal as always and let them write into the folder `gelen` of the job, drop a file on the panel, or run `kuytu is ekle <file>`. Kuytu knows the results of Nmap, Nuclei, Nikto, SSLScan, testssl.sh, WhatWeb, ffuf, Subfinder, Burp, ZAP and HAR by their content, merges the same problem into one line, puts results outside the job aside and sorts by severity. **Write the report** makes a summary for the client and a technical part in Turkish or English (HTML, PDF, Markdown, CSV); after a second round it writes a follow-up report with the changes only. `Alt+Shift+K` keeps a screenshot of the page with address, UTC time and SHA-256.
+**Client job:** describe the job once (client, targets and dates). Use your tools in the terminal as always and let them write into the folder `gelen` of the job, drop a file on the panel, or run `kuytu is ekle <file>`. Kuytu knows the results of Nmap, Nuclei, Nikto, SSLScan, testssl.sh, WhatWeb, ffuf, Subfinder, Burp, ZAP and HAR by their content, merges the same problem into one line, puts results outside the job aside and sorts by severity. **Write the report** makes a summary for the client and a technical part in Turkish or English (HTML, PDF, Markdown, CSV); after a second round it writes a follow-up report with the changes only. `Alt+Shift+K` keeps a screenshot of the page with address, UTC time and SHA-256.
 
 ![Open client job with the merged findings](docs/images/kuytu-is.png)
 
@@ -167,7 +168,7 @@ These tabs work in every mode:
 
 ![The check of the open page](docs/images/kuytu-bu-site.png)
 
-Capture, Repeater and scans need the switch “Traffic, Repeater and scans” under Settings > Features, which the pentest mode turns on. The HTTPS certificate is installed only in the separate pentest window. **Open this page in pentest mode**, then **Test this site**: say where your permission comes from and confirm it. Kuytu adds the target and the permission record, installs the HTTPS certificate and starts the capture. You can search the traffic, and send a request to the Repeater or copy it as cURL with one click.
+Capture, Repeater and scans need the switch “Traffic, Repeater and scans” under Settings > Features, which the pentest mode turns on. The HTTPS certificate is installed only in the separate pentest window. **Open this page in pentest mode**, then **Test this site**: it asks nothing. Kuytu adds the site to the targets, installs the HTTPS certificate and starts the capture. You can search the traffic, and send a request to the Repeater or copy it as cURL with one click.
 
 ![Captured traffic in pentest mode](docs/images/kuytu-guvenlik-paneli.png)
 

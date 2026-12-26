@@ -215,7 +215,7 @@ def tick(daemon: KuytuDaemon, now: datetime.datetime | None = None) -> dict[str,
 def _now(daemon: KuytuDaemon, params: dict[str, Any]) -> dict[str, Any]:
     job = Jobs(daemon.state_dir).get()
     if not valid(job, datetime.date.today()):
-        raise ValueError("The permission of this job is not valid today")
+        raise ValueError("The job does not run today; change its dates")
     if not load(job)["hosts"]:
         raise ValueError("Choose at least one target")
     return {"started": start(daemon, job, datetime.datetime.now())}

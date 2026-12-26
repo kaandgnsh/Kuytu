@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 — in development (not stable)
+
+### Changed
+- The security tools never ask whether you have a permission. A target in the list is enough for the capture, Repeater and scans; the confirmation boxes, the permission record and the question of Firefox before the first capture are gone. Requests to addresses outside the list are still refused.
+
+### Fixed
+- A tab in which you had typed once was never put to sleep again, even after it had moved to another page.
+- Message bars had the violet and orange edge of Firefox. They are neutral now; warnings keep their colour.
+
+### Added
+- When less than a tenth of the memory is free, the heaviest tab that was not used for ten minutes is unloaded. Tabs with sound or typed text stay.
+- A page in the background that keeps the processor busy for a minute is named, with a button that puts it to sleep.
+
 ## 0.7.0 — in development (not stable)
 
 ### Security

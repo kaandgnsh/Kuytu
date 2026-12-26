@@ -127,7 +127,6 @@ class UiControlTests(unittest.TestCase):
         # The message, and the part of it that stands in the source of the daemon.
         errors = {
             "PermissionError: Target a.example is outside the active scope guard": "is outside the active scope guard",
-            "PermissionError: Target a.example is outside the active engagement authorization": "is outside the active engagement authorization",
             "ValueError: Malformed scan target URL or port": "Malformed scan target URL or port",
             "ValueError: sslscan needs an https:// target": "needs an https:// target",
             "ValueError: subfinder needs a domain name, not an IP address": "needs a domain name, not an IP address",
@@ -152,8 +151,6 @@ class UiControlTests(unittest.TestCase):
     def test_settings_page_shows_no_untranslated_error(self):
         source = (UI / "options.js").read_text(encoding="utf-8")
         self.assertNotRegex(source, r"error: '[A-Z]")
-        for key in ("guardOff:", "engagementDateOrder:", "confirmAuthorityRequired:"):
-            self.assertEqual(source.count(key), 2, key)
 
 
 if __name__ == "__main__":

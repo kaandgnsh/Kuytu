@@ -34,7 +34,6 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         return self.daemon.set_engagement({
             "name": "Regression Test Authorization",
             "authoriser": "Test owner",
-            "confirm_authority": True,
             "scope": scope or ["example.com"],
             "date_from": date_from or today.isoformat(),
             "date_to": date_to or (today + datetime.timedelta(days=2)).isoformat(),
@@ -599,7 +598,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(PermissionError, "only in Pentest mode"):
             self.daemon.start_scan({"targets": ["https://example.com/"]})
 
-    def test_scan_start_requires_a_current_engagement(self):
+    def test_a_target_in_the_list_needs_no_permission_record(self):
         result = self.daemon.handle({
             "id": 902,
             "cmd": "proxy_state_set",
@@ -612,8 +611,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
             },
         })
         self.assertTrue(result["ok"], result)
-        with self.assertRaisesRegex(PermissionError, "authorization"):
-            self.daemon.start_scan({"targets": ["https://example.com/"]})
+        self.assertEqual(self.daemon._active_scope(), (["example.com"], []))
 
     def test_scan_start_rejects_out_of_scope_targets_before_docker(self):
         self._prepare_pentest_scan()
@@ -962,40 +960,17 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertEqual(paths(hide_static=True), ["/Login", "/index"])
         self.assertEqual(paths(hide_static=True, host="b.example"), [])
 
-    def test_repeater_requires_a_current_authorization_record(self):
+    def test_repeater_needs_no_permission_record(self):
         self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
-        with patch('kuytu_daemon.open_scoped_connection') as connection:
-            with self.assertRaisesRegex(PermissionError, 'No engagement authorization'):
+        with patch('kuytu_daemon.open_scoped_connection', side_effect=OSError('reached')) as connection:
+            with self.assertRaisesRegex(OSError, 'reached'):
                 self.daemon.repeater_send({'url': 'https://example.com/'})
-            connection.assert_not_called()
+            connection.assert_called_once()
 
-    def test_repeater_rejects_an_expired_engagement(self):
+    def test_engagement_requires_a_valid_date_range(self):
         today = datetime.date.today()
-        self.daemon._save_proxy_state({'scope_enabled': True, 'scope_allowlist': ['example.com'], 'scope_denylist': []})
-        self.set_active_engagement(date_from=(today - datetime.timedelta(days=5)).isoformat(), date_to=(today - datetime.timedelta(days=1)).isoformat())
-        with patch('kuytu_daemon.open_scoped_connection') as connection:
-            with self.assertRaisesRegex(PermissionError, 'Engagement expired'):
-                self.daemon.repeater_send({'url': 'https://example.com/'})
-            connection.assert_not_called()
-
-    def test_engagement_requires_explicit_operator_confirmation(self):
-        today = datetime.date.today()
-        with self.assertRaisesRegex(PermissionError, 'Explicit operator confirmation'):
-            self.daemon.set_engagement({
-                'name': 'Test',
-                'authoriser': 'System owner',
-                'scope': ['example.com'],
-                'date_from': today.isoformat(),
-                'date_to': (today + datetime.timedelta(days=1)).isoformat(),
-            })
-
-    def test_engagement_requires_authoriser_and_valid_date_range(self):
-        today = datetime.date.today()
-        base = {'name': 'Test', 'scope': ['example.com'], 'confirm_authority': True, 'date_from': today.isoformat(), 'date_to': (today + datetime.timedelta(days=1)).isoformat()}
-        with self.assertRaisesRegex(ValueError, 'Authoriser is required'):
-            self.daemon.set_engagement(base)
         with self.assertRaisesRegex(ValueError, 'cannot precede'):
-            self.daemon.set_engagement({**base, 'authoriser': 'Owner', 'date_from': (today + datetime.timedelta(days=2)).isoformat(), 'date_to': today.isoformat()})
+            self.daemon.set_engagement({'name': 'Test', 'scope': ['example.com'], 'date_from': (today + datetime.timedelta(days=2)).isoformat(), 'date_to': today.isoformat()})
 
     def test_repeater_fails_closed_when_scope_is_disabled(self):
         with patch('kuytu_daemon.open_scoped_connection') as connection:
@@ -1057,7 +1032,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         with patch("kuytu_daemon.socket.getaddrinfo", return_value=records):
             with self.assertRaisesRegex(PermissionError, "private, reserved"):
                 kuytu_daemon.resolve_repeater_addresses(
-                    "example.com", 443, ["example.com"], [], ["example.com"]
+                    "example.com", 443, ["example.com"], []
                 )
 
     def test_repeater_allows_private_dns_only_when_ip_is_explicitly_scoped(self):
@@ -1066,20 +1041,18 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         ]
         with patch("kuytu_daemon.socket.getaddrinfo", return_value=records):
             result = kuytu_daemon.resolve_repeater_addresses(
-                "example.com", 443, ["example.com", "127.0.0.0/8"], [],
-                ["example.com", "127.0.0.0/8"]
+                "example.com", 443, ["example.com", "127.0.0.0/8"], []
             )
         self.assertEqual(result[0][4], "127.0.0.1")
 
-    def test_repeater_private_ip_must_be_in_both_scope_and_engagement(self):
+    def test_repeater_private_ip_must_be_in_the_scope(self):
         records = [
             (kuytu_daemon.socket.AF_INET, kuytu_daemon.socket.SOCK_STREAM, 0, "", ("127.0.0.1", 443))
         ]
         with patch("kuytu_daemon.socket.getaddrinfo", return_value=records):
             with self.assertRaisesRegex(PermissionError, "private, reserved"):
                 kuytu_daemon.resolve_repeater_addresses(
-                    "example.com", 443, ["example.com", "127.0.0.0/8"], [],
-                    ["example.com"]
+                    "example.com", 443, ["example.com"], []
                 )
 
     def test_repeater_denylist_blocks_a_public_resolved_ip(self):
@@ -1089,15 +1062,14 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         with patch("kuytu_daemon.socket.getaddrinfo", return_value=records):
             with self.assertRaisesRegex(PermissionError, "private, reserved"):
                 kuytu_daemon.resolve_repeater_addresses(
-                    "example.com", 443, ["example.com"], ["93.184.216.0/24"],
-                    ["example.com"]
+                    "example.com", 443, ["example.com"], ["93.184.216.0/24"]
                 )
 
     def test_repeater_rejects_dns_resolution_failures(self):
         with patch("kuytu_daemon.socket.getaddrinfo", side_effect=OSError("resolver unavailable")):
             with self.assertRaisesRegex(OSError, "Could not resolve Repeater target"):
                 kuytu_daemon.resolve_repeater_addresses(
-                    "example.com", 443, ["example.com"], [], ["example.com"]
+                    "example.com", 443, ["example.com"], []
                 )
 
     def test_repeater_connects_to_the_checked_ip_not_the_hostname(self):
@@ -1110,7 +1082,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         ), patch("kuytu_daemon.http.client.HTTPConnection") as connection_cls:
             connection, peer = kuytu_daemon.open_scoped_connection(
                 "example.com", 80, "http", 5.0, True,
-                ["example.com"], [], ["example.com"],
+                ["example.com"], [],
             )
         fake_socket.settimeout.assert_called_once_with(5.0)
         fake_socket.connect.assert_called_once_with(("93.184.216.34", 80))
@@ -1133,7 +1105,7 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         ) as connection_cls:
             connection, peer = kuytu_daemon.open_scoped_connection(
                 "example.com", 443, "https", 5.0, True,
-                ["example.com"], [], ["example.com"],
+                ["example.com"], [],
             )
         context.wrap_socket.assert_called_once_with(fake_socket, server_hostname="example.com")
         self.assertIs(connection.sock, tls_socket)

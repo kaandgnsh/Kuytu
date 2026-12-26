@@ -3,7 +3,7 @@
 const TEXT = {
   tr: {
     setupTitle:'Hazırlık',
-    openPentestFailed:'Pentest kipi açılamadı. Kuytu simgesine sağ tıklayıp Pentest kipini seç.',stepScope:'İzinli hedefler',stepEngagement:'Yetki kaydı',stepCapture:'Trafik yakalama',stepCertificate:'HTTPS sertifikası',
+    openPentestFailed:'Pentest kipi açılamadı. Kuytu simgesine sağ tıklayıp Pentest kipini seç.',stepScope:'İzinli hedefler',stepCapture:'Trafik yakalama',stepCertificate:'HTTPS sertifikası',
     stepDone:'tamam',stepMissing:'eksik',captureOn:'açık',captureOff:'kapalı',openScope:'Ayarla',startCapture:'Yakalamayı başlat',stopCapture:'Yakalamayı durdur',captureFailed:'Yakalama değiştirilemedi: {error}',
     captureConsentDenied:'Site etkinliği ve içerik izni verilmedi; yakalama başlamadı.',
     offline:'Kuytu’nun yardımcı programı çalışmıyor; araçlar ve başlık denetimi kapalı.',
@@ -29,10 +29,10 @@ const TEXT = {
     scopeRequired:'Pentest modunu aç, kapsam denetimini etkinleştir ve en az bir izinli hedef ekle.',scopeReady:'Kapsam etkin. İstek yalnızca izin listesine ve engelleme kurallarına göre gönderilir.',
     invalidHeaders:'Her başlık kendi satırında “Ad: değer” biçiminde olmalı.',sending:'İstek gönderiliyor…',repeaterResponse:'Yanıt',
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bayt',repeaterError:'Repeater isteği başarısız: {error}',
-    repeaterRedacted:'Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. Kapsam denetimi olmadan istek gönderilemez.',engagementRequired:'Geçerli tarih aralığı olan bir yetkilendirme kaydı oluştur. Yetki dönemi dışında Repeater kapalıdır.',
+    repeaterRedacted:'Yanıt hassas başlıklar ve bilinen sırlar maskelenerek gösterilir. Kapsam denetimi olmadan istek gönderilemez.',
     noRepeaterBody:'Yanıt gövdesi yok veya redaksiyon nedeniyle gösterilmiyor.',
-    scanCenter:'Tarama',scanTitle:'Yetkili tarama',scanHint:'Yalnızca aktif kapsam ve tarihli yetkilendirme içindeki HTTP(S) hedefleri taranır.',
-    scanGuardRequired:'Pentest modu, kapsam koruması ve geçerli yetki kaydı gerekli.',scanGuardReady:'Yetki ve kapsam doğrulandı.',
+    scanCenter:'Tarama',scanTitle:'Tarama',scanHint:'İzinli hedefler listesindeki HTTP(S) adresleri taranır.',
+    scanGuardRequired:'Pentest kipinde önce hedefi listeye ekle.',scanGuardReady:'Hedef listesi hazır.',
     scanTool:'Araç',scanSsh:'SSH makinesi (boşsa bu bilgisayar)',scanSshHelp:'{tool} bu bilgisayarda değil, {host} üzerinde çalışır; sonuç burada görünür. Hedef olarak o makineden görünen ağ adresini yaz.',scanOutput:'Aracın çıktısı',scanReason:'Neden: {reason}',scanToolMissing:'Bu araç kurulu değil. Kurulum komutunu Araçlar sekmesi hazırlar.',scanToolBroken:'Bu araç kurulu ama açılmıyor: {problem}',
     scanHelp_nuclei:'Bilinen açıkları şablonlarla arar. Docker gerektirir; resmi imaj sınırlı hız ve kaynakla çalışır. DoS, fuzz ve intrusive şablonlar hariçtir. Sonuçları elle doğrula.',
     scanHelp_nmap:'Hedefin yaygın 47 portuna ve adresteki porta bakar, açık servislerin sürümünü yazar. Yavaş tutulur (saniyede 50 paket), en çok 20 dakika sürer.',
@@ -46,7 +46,7 @@ const TEXT = {
     audit_tool_open:'Araç açıldı',audit_repeater_send:'Repeater isteği',audit_authz_test:'Yetki testi',audit_engagement_set:'Yetki kaydı yazıldı',audit_proxy_start:'Yakalama başladı',audit_proxy_stop:'Yakalama durdu',audit_install_pentest_ca:'HTTPS sertifikası yüklendi',
     audit_lab_target_download:'Alıştırma hedefi indiriliyor',audit_lab_target_start:'Alıştırma hedefi başlatıldı',audit_lab_target_stop:'Alıştırma hedefi durduruldu',audit_lab_target_delete:'Alıştırma imajı silindi',
     scanProfile:'Tarama profili',scanQuick:'Hızlı • Kritik/Yüksek',scanStandard:'Standart • Kritik/Yüksek/Orta',scanDeep:'Derin • Düşük dahil',
-    scanTargets:'Yetkili hedefler: URL, alan adı veya IP (satır başına bir tane)',startScan:'Taramayı başlat',
+    scanTargets:'Hedefler: URL, alan adı veya IP (satır başına bir tane)',startScan:'Taramayı başlat',
     scanJobs:'Tarama işleri',scanNoJobs:'Henüz tarama işi yok.',scanStarting:'Tarama işi başlatılıyor…',scanStarted:'Tarama başladı.',scanQueued:'Sıraya alındı; aynı anda iki iş çalışır.',
     scanStartError:'Tarama başlatılamadı: {error}',scanStop:'Durdur',scanStopError:'Tarama durdurulamadı: {error}',scanStopped:'Tarama durduruldu.',
     scanStatus:'Hedef: {count} • Bulgu: {findings}',scanLog:'Son günlük satırları',scanUnreachable:'Ulaşılamayan hedef: {hosts}. Bu sonuç hedefin güvenli olduğunu göstermez.',
@@ -60,7 +60,7 @@ const TEXT = {
   },
   en: {
     setupTitle:'Setup',
-    openPentestFailed:'Pentest mode did not open. Right-click the Kuytu icon and choose Pentest mode.',stepScope:'Allowed targets',stepEngagement:'Permission record',stepCapture:'Traffic capture',stepCertificate:'HTTPS certificate',
+    openPentestFailed:'Pentest mode did not open. Right-click the Kuytu icon and choose Pentest mode.',stepScope:'Allowed targets',stepCapture:'Traffic capture',stepCertificate:'HTTPS certificate',
     stepDone:'done',stepMissing:'missing',captureOn:'on',captureOff:'off',openScope:'Set up',startCapture:'Start capture',stopCapture:'Stop capture',captureFailed:'The capture could not be changed: {error}',
     captureConsentDenied:'The site activity and content permission was not given; the capture did not start.',
     offline:'The helper program of Kuytu is not running; the tools and the header check are off.',
@@ -86,10 +86,10 @@ const TEXT = {
     scopeRequired:'Switch to Pentest, enable scope enforcement and add at least one allowed target.',scopeReady:'Scope is active. Requests are checked against allow and deny rules.',
     invalidHeaders:'Write each header on its own line as “Name: value”.',sending:'Sending request…',repeaterResponse:'Response',
     repeaterMeta:'HTTP {status} • {duration} ms • {size} bytes',repeaterError:'Repeater request failed: {error}',
-    repeaterRedacted:'Response headers and known secrets are redacted. Requests cannot be sent without scope enforcement.',engagementRequired:'Create an authorization record with a current date range. Repeater stays disabled outside the approved period.',
+    repeaterRedacted:'Response headers and known secrets are redacted. Requests cannot be sent without scope enforcement.',
     noRepeaterBody:'No response body or it is hidden by redaction.',
-    scanCenter:'Scan',scanTitle:'Authorized scan',scanHint:'Only HTTP(S) targets covered by the active scope and dated authorization can be scanned.',
-    scanGuardRequired:'Pentest mode, scope enforcement and a current engagement authorization are required.',scanGuardReady:'Authorization and scope checks passed.',
+    scanCenter:'Scan',scanTitle:'Scan',scanHint:'Scans the HTTP(S) addresses in the list of allowed targets.',
+    scanGuardRequired:'In pentest mode, first add the target to the list.',scanGuardReady:'The list of targets is ready.',
     scanTool:'Tool',scanSsh:'SSH computer (empty means this one)',scanSshHelp:'{tool} runs on {host}, not on this computer; the result appears here. Enter the network address of the target as {host} sees it.',scanOutput:'Output of the tool',scanReason:'Reason: {reason}',scanToolMissing:'This tool is not installed. The Tools tab prepares the install command.',scanToolBroken:'This tool is installed but does not start: {problem}',
     scanHelp_nuclei:'Looks for known weaknesses with templates. Needs Docker; the official image runs with limited rate and resources. DoS, fuzz and intrusive templates are left out. Verify the results by hand.',
     scanHelp_nmap:'Checks 47 common ports and the port of the address, and writes the versions of open services. Kept slow (50 packets a second), 20 minutes at most.',
@@ -103,7 +103,7 @@ const TEXT = {
     audit_tool_open:'Tool opened',audit_repeater_send:'Repeater request',audit_authz_test:'Access test',audit_engagement_set:'Authorization saved',audit_proxy_start:'Capture started',audit_proxy_stop:'Capture stopped',audit_install_pentest_ca:'HTTPS certificate installed',
     audit_lab_target_download:'Practice target download',audit_lab_target_start:'Practice target started',audit_lab_target_stop:'Practice target stopped',audit_lab_target_delete:'Practice image deleted',
     scanProfile:'Scan profile',scanQuick:'Quick • Critical/High',scanStandard:'Standard • Critical/High/Medium',scanDeep:'Deep • Includes Low',
-    scanTargets:'Authorized targets: URL, host name or IP (one per line)',startScan:'Start scan',
+    scanTargets:'Targets: URL, host name or IP (one per line)',startScan:'Start scan',
     scanJobs:'Scan jobs',scanNoJobs:'No scan jobs yet.',scanStarting:'Starting scan job…',scanStarted:'Scan started.',scanQueued:'Added to the queue; two jobs run at the same time.',
     scanStartError:'Scan could not start: {error}',scanStop:'Stop',scanStopError:'Scan could not be stopped: {error}',scanStopped:'Scan stopped.',
     scanStatus:'Targets: {count} • Findings: {findings}',scanLog:'Recent log output',scanUnreachable:'No answer from: {hosts}. This result does not show that the target is safe.',
@@ -125,7 +125,7 @@ let totalFlows = 0;
 let lastState = {};
 let capturing = false;
 let certificateReady = false;
-let lastEngagementStatus = { active: false, reason: 'No authorization record loaded' };
+let lastEngagementStatus = { active: false, reason: 'No record loaded' };
 
 function t(key, values = {}) {
   return (TEXT[language][key] || SITE_TEXT[language][key] || JOB_TEXT[language][key] || INSTALL_TEXT[language][key] || WATCH_TEXT[language][key] || ROOM_TEXT[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
@@ -217,7 +217,7 @@ function isScopeReady() {
 }
 function updateSetup() {
   const pentest = lastState.mode === 'pentest';
-  const steps = { scope: isScopeReady(), engagement: Boolean(lastEngagementStatus?.active), capture: capturing, certificate: certificateReady };
+  const steps = { scope: isScopeReady(), capture: capturing, certificate: certificateReady };
   for (const [name, done] of Object.entries(steps)) {
     const step = $('step-' + name);
     step.classList.toggle('done', done);
@@ -266,8 +266,6 @@ function scanSshHost() {
 }
 function updateScanAvailability() {
   const scopeReady = isScopeReady();
-  const authorized = Boolean(lastEngagementStatus && lastEngagementStatus.active);
-  const ready = scopeReady && authorized;
   const tool = $('scan-tool').value;
   const host = scanSshHost();
   const policy = toolPolicies[tool];
@@ -279,18 +277,14 @@ function updateScanAvailability() {
   $('scan-tool-help').textContent = !broken ? t('scanHelp_' + tool)
     : policy.installed ? t('scanToolBroken', { problem: policy.problem || '—' }) : t('scanToolMissing');
   $('scan-tool-help').classList.toggle('error', Boolean(broken));
-  $('start-scan').disabled = !ready || Boolean(broken);
-  $('scan-guard').textContent = !scopeReady ? t('scanGuardRequired') : (!authorized ? t('engagementRequired') : t('scanGuardReady'));
+  $('start-scan').disabled = !scopeReady || Boolean(broken);
+  $('scan-guard').textContent = t(scopeReady ? 'scanGuardReady' : 'scanGuardRequired');
 }
 
 function updateRepeaterAvailability() {
   const scopeReady = isScopeReady();
-  const authorized = Boolean(lastEngagementStatus && lastEngagementStatus.active);
-  const ready = scopeReady && authorized;
-  $('send-repeater').disabled = !ready;
-  $('repeater-scope').textContent = !scopeReady
-    ? t('scopeRequired')
-    : (!authorized ? t('engagementRequired') : t('scopeReady'));
+  $('send-repeater').disabled = !scopeReady;
+  $('repeater-scope').textContent = t(scopeReady ? 'scopeReady' : 'scopeRequired');
 }
 
 async function refreshStatus() {
@@ -688,7 +682,7 @@ async function refreshScans() {
 async function startScan() {
   const guard = lastState.scopeGuard || {};
   const allowed = Array.isArray(guard.allowlist) ? guard.allowlist.filter(x => typeof x === 'string' && x.trim()) : [];
-  if (lastState.mode !== 'pentest' || !guard.enabled || !allowed.length || !lastEngagementStatus.active) {
+  if (lastState.mode !== 'pentest' || !guard.enabled || !allowed.length) {
     updateScanAvailability();
     return;
   }

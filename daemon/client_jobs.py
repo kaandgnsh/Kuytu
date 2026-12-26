@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """Client jobs: one private folder for each job, from the order to the report.
 
-A job is the permission record too: client, allowed targets, dates and who gave the permission.
+A job names the client, the targets, the dates and, if the user wants it in the report, who gave the permission.
 The user works in the terminal as before and saves results into the folder "gelen". They are read
 here and merged into one list of findings. All times are seconds since 1970.
 """
@@ -546,8 +546,6 @@ class Jobs:
         client, authoriser = clean(params.get("client"), 120), clean(params.get("authoriser"), 160)
         if not client:
             raise ValueError("The name of the client is needed")
-        if not authoriser:
-            raise ValueError("Who gave the permission is needed")
         targets = clean_targets(params.get("targets"))
         try:
             start = datetime.date.fromisoformat(str(params.get("date_from") or datetime.date.today().isoformat()))

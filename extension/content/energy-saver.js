@@ -27,6 +27,12 @@
     dirty = true;
     void browser.runtime.sendMessage({ type: 'kuytu_energy_dirty', dirty: true }).catch(() => {});
   };
+  // "Back" brings the page with its text from the memory, but the tab lost its mark on the way.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted || !dirty) return;
+    dirty = false;
+    markDirty();
+  });
   document.addEventListener('input', markDirty, true);
   document.addEventListener('change', markDirty, true);
 })();

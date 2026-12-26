@@ -8,7 +8,7 @@ The switch in Settings > Cyber security (`kuytu.security.enabled`) hides the too
 
 ## Client jobs
 
-A job keeps everything of one order: client, allowed targets, dates, and who gave the permission. This is the permission record of the pentest mode too, and it is not asked again before the end date. Several jobs stand side by side; a finished one goes to the archive. An older permission record becomes the first job when the panel opens.
+A job keeps everything of one order: client, targets and dates, and, only if you want it in the report, who gave the permission. The targets of the open job are the allowed targets of the pentest mode. Kuytu never asks whether you have a permission: a target in the list is enough. Several jobs stand side by side; a finished one goes to the archive. An older record becomes the first job when the panel opens.
 
 A job is a folder, by default `~/Kuytu-Isler/<job>/`, readable only by the user:
 
@@ -74,10 +74,10 @@ The decoder recognises Base64, Base64URL, hex, binary, URL, HTML and Unicode esc
 
 ## Prepare a test
 
-**Open this page in pentest mode** starts the pentest profile with the page. There, **Test this site** asks where the permission comes from: your own site, a written permission, a bug bounty program or practice. After you confirm it, Kuytu does these steps:
+**Open this page in pentest mode** starts the pentest profile with the page. There, **Test this site** needs one click and asks nothing. Kuytu does these steps:
 
 1. It adds the host to the allowed targets. The pentest mode blocks all other hosts.
-2. It writes the permission record. A new record is valid for seven days. A site that joins an active record takes over its end date.
+2. It writes the record of the job. A new record is valid for seven days. A site that joins an active record takes over its end date.
 3. It starts the capture, installs its certificate in the pentest profile and reloads the page. No restart is needed.
 
 Settings > Cyber security changes the allowed targets and the record by hand.
@@ -132,7 +132,7 @@ The helper is a starting point, not a replacement for the manual page. It never 
 
 ## Scan tab
 
-The Scan tab needs pentest mode, an enabled scope list and an engagement record that is valid today. The daemon checks all three itself, and again when a waiting job starts.
+The Scan tab needs pentest mode and an enabled scope list. The daemon checks both itself, and again when a waiting job starts.
 
 ### Installed tools
 
@@ -156,16 +156,16 @@ Tools that guess passwords or exploit a finding (Hydra, SQLmap, Metasploit and o
 
 With a host alias in **SSH computer**, a tool of the table runs on that computer. Nuclei does not, because it needs the local container.
 
-- The scope, the engagement record, the fixed arguments, the queue and the limits for time and output are the same. The activity log also names the alias.
+- The scope, the fixed arguments, the queue and the limits for time and output are the same. The activity log also names the alias.
 - The SSH options are those of the environment check: a known host key, a key instead of a password, no forwarding. `ProxyJump` and `ProxyCommand` are off, so the computer must be reachable directly.
 - The tool must be in the PATH of that computer. Kuytu runs no other command there.
-- Kuytu refuses loopback targets, because `127.0.0.1` is another computer there. A private address such as `192.168.1.10` can also be another machine in the network of that computer; authorize the one that you mean.
+- Kuytu refuses loopback targets, because `127.0.0.1` is another computer there. A private address such as `192.168.1.10` can also be another machine in the network of that computer; add the one that you mean.
 - Nmap and SSLScan get the address that this computer checked. WhatWeb, Nikto and Subfinder get the name, and the other computer looks it up.
 - The tool ends when the job is stopped, when its time is over and when Kuytu closes, because its connection ends then.
 
 ### Activity log
 
-`audit.jsonl` in the state directory records scans, tools, Repeater requests, access tests, practice targets, the capture and each authorization: the time, the target, the exact command and the result, also for refused requests. The file is readable only by the user, known secrets are masked, and it is rotated at 5 MB with one older file kept. The user of the computer can edit it, so it is a memory aid and not evidence.
+`audit.jsonl` in the state directory records scans, tools, Repeater requests, access tests, practice targets, the capture and each change of the job record: the time, the target, the exact command and the result, also for refused requests. The file is readable only by the user, known secrets are masked, and it is rotated at 5 MB with one older file kept. The user of the computer can edit it, so it is a memory aid and not evidence.
 
 ### Nuclei
 
@@ -189,7 +189,7 @@ Kuytu repeats the request once for each role and once without a session, then co
 
 The cookies of a role come from its container. Token headers (`Authorization`, `X-Api-Key`, `X-Auth-Token`) come from the latest captured request of that container to the same host. Anti-CSRF tokens in a request body are sent unchanged, so a role can be refused for that reason alone.
 
-The limits are those of Repeater: pentest mode, an enabled scope list and a valid engagement record. A method other than GET, HEAD or OPTIONS needs a confirmation each time, because it runs on the target once for each role.
+The limits are those of Repeater: pentest mode and an enabled scope list. A method other than GET, HEAD or OPTIONS needs a confirmation each time, because it runs on the target once for each role.
 
 Only the proxy of Kuytu learns the container name. The browser sends it in `Proxy-Authorization`, and the proxy removes it before the request leaves the computer. Burp, ZAP, Caido and other proxies never get it.
 
@@ -197,7 +197,7 @@ Only the proxy of Kuytu learns the container name. The browser sends it in `Prox
 
 The current helper is deliberately a **command preview only**. It accepts loopback addresses only (`127.0.0.1`, `::1`, `localhost`), a bounded service allowlist and a valid port. It inserts placeholders for the lab username and wordlist; the HTTP POST form option also includes an editable sample login path, form fields and failure marker. It never executes Hydra. It is intended for an isolated local training target, not real accounts or external hosts.
 
-The helper is not a credential testing engine. For approved engagement work, use the separate authorization record and scope controls already enforced by Scan Center and Repeater; those controls do not turn this loopback helper into a remote password-guessing interface.
+The helper is not a credential testing engine. For the targets of a job, use the scope controls already enforced by Scan Center and Repeater; those controls do not turn this loopback helper into a remote password-guessing interface.
 
 ## Next engineering gates
 
@@ -220,7 +220,7 @@ No tool is considered runtime-integrated merely because it appears in the catalo
 
 ## Practice targets and the lab network
 
-The Tools tab runs OWASP Juice Shop, a deliberately weak web shop, in Docker on this computer: **Download** (517 MB on disk), **Start**, **Open**, **Add as target**, **Stop** and **Delete image**. It runs in the network `kuytu-lab`, which has no internet access, and stops when the browser closes. **Add as target** writes its address into the authorization form; the user confirms and saves it like any other target.
+The Tools tab runs OWASP Juice Shop, a deliberately weak web shop, in Docker on this computer: **Download** (517 MB on disk), **Start**, **Open**, **Add as target**, **Stop** and **Delete image**. It runs in the network `kuytu-lab`, which has no internet access, and stops when the browser closes. **Add as target** writes its address into the target list of the settings; one click on Save adds it.
 
 The panel can create, inspect and remove the network as well. Removal needs the Kuytu label and the internal setting, and is refused while a container is connected. [LAB_SECURITY_MODEL.md](LAB_SECURITY_MODEL.md) describes the limits of a practice target and what they do not cover.
 

@@ -57,7 +57,7 @@ import tool_jobs  # noqa: E402
 import tor_bridges  # noqa: E402
 from scope import host_in_scope  # noqa: E402
 
-DAEMON_VERSION = "0.7.0"
+DAEMON_VERSION = "0.8.0"
 PENTEST_CA_NAME = "Kuytu Pentest Interception CA"
 MAX_NATIVE_MSG_BYTES = 1024 * 1024  # 1 MiB Mozilla Native Messaging limit
 SAFE_REPLY_BYTES = 920 * 1024
@@ -328,7 +328,6 @@ def resolve_repeater_addresses(
     port: int,
     allowlist: list[str],
     denylist: list[str],
-    engagement_scope: list[str],
 ) -> list[tuple[int, int, int, tuple[Any, ...], str]]:
     """Resolve a scoped hostname and reject private/reserved DNS escape targets."""
     try:
@@ -354,10 +353,7 @@ def resolve_repeater_addresses(
             continue
         seen.add(key)
 
-        explicitly_allowed = (
-            host_in_scope(ip_text, allowlist, denylist)
-            and host_in_scope(ip_text, engagement_scope)
-        )
+        explicitly_allowed = host_in_scope(ip_text, allowlist, denylist)
         public_and_not_denied = address.is_global and host_in_scope(
             ip_text, public_networks, denylist
         )
@@ -367,7 +363,7 @@ def resolve_repeater_addresses(
     if not candidates:
         raise PermissionError(
             "DNS resolved only to private, reserved, or denylisted IP addresses; "
-            "add the exact IP or CIDR to the active scope and engagement authorization"
+            "add the exact IP or CIDR to the active scope"
         )
     return candidates
 
@@ -380,10 +376,9 @@ def open_scoped_connection(
     verify_tls: bool,
     allowlist: list[str],
     denylist: list[str],
-    engagement_scope: list[str],
 ) -> tuple[http.client.HTTPConnection, str]:
     """Connect to a checked IP while preserving the original Host and TLS SNI."""
-    addresses = resolve_repeater_addresses(host, port, allowlist, denylist, engagement_scope)
+    addresses = resolve_repeater_addresses(host, port, allowlist, denylist)
     last_error: OSError | None = None
 
     for family, socktype, proto, sockaddr, ip_text in addresses:
@@ -595,8 +590,8 @@ class KuytuDaemon:
 
     # ---- Job queue: Nuclei scans and installed tools ----
 
-    def _active_scope(self) -> tuple[list[str], list[str], list[str]]:
-        """Return allowlist, denylist and authorized scope, or refuse the active test."""
+    def _active_scope(self) -> tuple[list[str], list[str]]:
+        """Return allowlist and denylist, or refuse the active test. A target in the list is all it takes."""
         state = self._load_proxy_state()
         if state.get("operating_mode") != "pentest":
             raise PermissionError("Active scans are available only in Pentest mode")
@@ -606,13 +601,7 @@ class KuytuDaemon:
         denylist = state.get("scope_denylist", [])
         if not isinstance(allowlist, list) or not allowlist or not isinstance(denylist, list):
             raise PermissionError("A valid active scope allowlist is required")
-        engagement = self.engagement_status()
-        if not engagement.get("active"):
-            raise PermissionError(engagement.get("reason") or "An active engagement authorization is required")
-        engagement_scope = (engagement.get("engagement") or {}).get("scope", [])
-        if not isinstance(engagement_scope, list) or not engagement_scope:
-            raise PermissionError("The active engagement has no authorized targets")
-        return allowlist, denylist, engagement_scope
+        return allowlist, denylist
 
     def _enqueue(self, job: dict[str, Any]) -> dict[str, Any]:
         """Add a checked job; it starts at once when a slot is free."""
@@ -673,10 +662,10 @@ class KuytuDaemon:
             if job.get("status") != "queued":
                 continue
             try:
-                # The scope or the authorization can have changed while the job waited.
-                allowlist, denylist, engagement_scope = self._active_scope()
+                # The scope can have changed while the job waited.
+                allowlist, denylist = self._active_scope()
                 for host in job["hosts"]:
-                    if not host_in_scope(host, allowlist, denylist) or not host_in_scope(host, engagement_scope):
+                    if not host_in_scope(host, allowlist, denylist):
                         raise PermissionError(f"Target {host} is no longer in scope")
                 with pathlib.Path(job["log_path"]).open("ab") as log:
                     # The open input tells the other computer that the job is still wanted.
@@ -769,9 +758,9 @@ class KuytuDaemon:
         tool = str(params.get("tool", ""))
         if tool not in tool_jobs.POLICIES:
             raise ValueError("Kuytu does not start this tool")
-        allowlist, denylist, engagement_scope = self._active_scope()
+        allowlist, denylist = self._active_scope()
         targets, _mappings, _hosts, _local = self._prepare_scan_targets(
-            params.get("targets"), allowlist, denylist, engagement_scope)
+            params.get("targets"), allowlist, denylist)
         self._check_queue(len(targets))
         path = self._remote_tool_path(alias, tool) if alias else shutil.which(tool)
         if not path:
@@ -781,7 +770,7 @@ class KuytuDaemon:
             parsed = urllib.parse.urlsplit(url)
             host = (parsed.hostname or "").rstrip(".").lower()
             port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
-            address = resolve_repeater_addresses(host, port, allowlist, denylist, engagement_scope)[0][4]
+            address = resolve_repeater_addresses(host, port, allowlist, denylist)[0][4]
             if alias and ipaddress.ip_address(address).is_loopback:
                 raise ValueError(f"On {alias} the address {host} is another computer; use the network address of the target")
             target = tool_jobs.Target(url, parsed.scheme.lower(), host, port, address)
@@ -847,8 +836,7 @@ class KuytuDaemon:
     # ---- Nuclei runs in a container of its own ----
 
     def _prepare_scan_targets(self, raw_targets: Any, allowlist: list[str],
-                              denylist: list[str], engagement_scope: list[str]
-                              ) -> tuple[list[str], list[tuple[str, str]], list[str], bool]:
+                              denylist: list[str]) -> tuple[list[str], list[tuple[str, str]], list[str], bool]:
         if not isinstance(raw_targets, list) or not 1 <= len(raw_targets) <= 100:
             raise ValueError("Provide between 1 and 100 explicit HTTP(S) targets")
         targets: list[str] = []
@@ -877,9 +865,7 @@ class KuytuDaemon:
                 raise ValueError("Scan target port must be between 1 and 65535")
             if not host_in_scope(hostname, allowlist, denylist):
                 raise PermissionError(f"Target {hostname} is outside the active scope guard")
-            if not host_in_scope(hostname, engagement_scope):
-                raise PermissionError(f"Target {hostname} is outside the active engagement authorization")
-            resolved = resolve_repeater_addresses(hostname, port, allowlist, denylist, engagement_scope)
+            resolved = resolve_repeater_addresses(hostname, port, allowlist, denylist)
             local = local or any(ipaddress.ip_address(entry[4]).is_loopback or entry[4] in lab_addresses
                                  for entry in resolved)
             try:
@@ -899,7 +885,7 @@ class KuytuDaemon:
 
     @with_jobs_lock
     def start_scan(self, params: dict[str, Any]) -> dict[str, Any]:
-        allowlist, denylist, engagement_scope = self._active_scope()
+        allowlist, denylist = self._active_scope()
 
         profiles = {
             # Thousands of templates run: far below Nuclei's default of 150 requests
@@ -914,7 +900,7 @@ class KuytuDaemon:
         severity, rate, concurrency = profiles[profile]
 
         targets, mappings, hosts, local = self._prepare_scan_targets(
-            params.get("targets"), allowlist, denylist, engagement_scope
+            params.get("targets"), allowlist, denylist
         )
         docker = shutil.which("docker")
         if not docker:
@@ -1651,7 +1637,7 @@ class KuytuDaemon:
     def _authorized_request(
         self, url: str, method: str, headers: Any, body: bytes, timeout: float, verify_tls: bool
     ) -> dict[str, Any]:
-        """Send one request, but only to a host that the scope and the engagement allow."""
+        """Send one request, but only to a host that the scope allows."""
         if not url or len(url) > 8192:
             raise ValueError("URL must contain 1-8192 characters")
         if method not in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}:
@@ -1686,14 +1672,6 @@ class KuytuDaemon:
         ):
             raise PermissionError(f"Host {parsed.hostname} is outside active scope guard")
 
-        engagement = self.engagement_status()
-        if not engagement.get("active"):
-            raise PermissionError(engagement.get("reason") or "An active engagement authorization is required")
-        engagement_record = engagement.get("engagement") or {}
-        engagement_scope = engagement_record.get("scope", [])
-        if not host_in_scope(parsed.hostname, engagement_scope):
-            raise PermissionError(f"Host {parsed.hostname} is outside the active engagement scope")
-
         if not isinstance(headers, dict) or len(headers) > 64:
             raise ValueError("headers must be an object containing at most 64 entries")
         forbidden_headers = {
@@ -1724,7 +1702,6 @@ class KuytuDaemon:
             verify_tls,
             allowlist,
             pstate.get("scope_denylist", []),
-            engagement_scope,
         )
         try:
             path = parsed.path or "/"
@@ -2088,16 +2065,10 @@ class KuytuDaemon:
     def engagement_status(self) -> dict[str, Any]:
         record = self._get_engagement()
         if not record:
-            return {"active": False, "reason": "No engagement authorization is recorded", "engagement": None}
-        authoriser = str(record.get("authoriser", "")).strip()
+            return {"active": False, "reason": "No engagement is recorded", "engagement": None}
         scope = record.get("scope")
-        if (
-            not authoriser
-            or record.get("operator_confirmed") is not True
-            or not isinstance(scope, list)
-            or not any(isinstance(rule, str) and rule.strip() for rule in scope)
-        ):
-            return {"active": False, "reason": "Engagement authorization record is incomplete or not explicitly confirmed", "engagement": record}
+        if not isinstance(scope, list) or not any(isinstance(rule, str) and rule.strip() for rule in scope):
+            return {"active": False, "reason": "Engagement record is incomplete", "engagement": record}
         try:
             date_from = datetime.date.fromisoformat(str(record.get("date_from", "")))
             date_to = datetime.date.fromisoformat(str(record.get("date_to", "")))
@@ -2128,10 +2099,6 @@ class KuytuDaemon:
         clean_scope = [item.strip() for item in scope if isinstance(item, str) and item.strip()]
         if not clean_scope:
             raise ValueError("Engagement scope must contain at least one non-empty rule")
-        if not authoriser:
-            raise ValueError("Authoriser is required before active testing")
-        if params.get("confirm_authority") is not True:
-            raise PermissionError("Explicit operator confirmation of authorization is required")
         if not name:
             raise ValueError("Engagement name is required")
         if not date_to:
@@ -2149,8 +2116,6 @@ class KuytuDaemon:
             "name": name,
             "scope": clean_scope,
             "authoriser": authoriser,
-            "operator_confirmed": True,
-            "operator_confirmed_at": utc_now_iso(),
             "date_from": start_date.isoformat(),
             "date_to": end_date.isoformat(),
             "created_at": utc_now_iso(),
@@ -2161,7 +2126,7 @@ class KuytuDaemon:
         os.chmod(temporary, 0o600)
         os.replace(temporary, self.engagement_path)
 
-        # The signed-off engagement scope becomes the daemon allowlist.
+        # The engagement scope becomes the daemon allowlist.
         pstate = self._load_proxy_state()
         pstate["scope_enabled"] = True
         pstate["scope_allowlist"] = rec["scope"]

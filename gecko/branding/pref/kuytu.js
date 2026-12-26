@@ -35,6 +35,11 @@ pref("browser.tabs.groups.alternateMenu", true);
 pref("browser.tabs.groups.smart.enabled", false);
 pref("browser.tabs.groups.smart.userEnabled", false);
 pref("browser.tabs.notes.enabled", true);
+// Firefox leaves this off on Linux. The tab that costs most is unloaded while less than a tenth of the
+// memory is free; Linux gets slow long before the 5 percent of the engine.
+pref("browser.tabs.unloadOnLowMemory", true);
+pref("browser.low_commit_space_threshold_percent", 10);
+pref("kuytu.tabs.warnHeavy", true);
 // The new sidebar carries vertical tabs; the launcher stays hidden until asked for, and without the
 // promotion card of Firefox.
 pref("sidebar.revamp", true);

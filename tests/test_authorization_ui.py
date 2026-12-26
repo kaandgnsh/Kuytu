@@ -3,36 +3,18 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import pathlib
-import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-OPTIONS_JS = ROOT / "extension" / "ui" / "options.js"
 BACKGROUND_JS = ROOT / "extension" / "background.js"
 
 
 class AuthorizationUiContractTests(unittest.TestCase):
-    def test_stored_attestation_is_not_automatically_rechecked(self):
-        source = OPTIONS_JS.read_text(encoding="utf-8")
-        self.assertIn("$('confirm-authority').checked = false;", source)
-        self.assertNotIn(
-            "$('confirm-authority').checked = engagement.operator_confirmed === true;",
-            source,
-        )
-
-    def test_successful_save_consumes_the_one_time_confirmation(self):
-        source = OPTIONS_JS.read_text(encoding="utf-8")
-        success = source.index("if (!result || !result.id)")
-        reset = source.index("$('confirm-authority').checked = false;", success)
-        saved = source.index("$('engagement-message').textContent = t('engSaved');", success)
-        self.assertLess(reset, saved)
-
-    def test_confirmation_is_sent_to_the_native_daemon(self):
-        source = OPTIONS_JS.read_text(encoding="utf-8")
-        self.assertRegex(
-            source,
-            re.compile(r"confirm_authority:\s*\$\('confirm-authority'\)\.checked"),
-        )
+    def test_the_panel_never_asks_for_a_permission(self):
+        for path in (ROOT / "extension" / "ui").glob("*.*"):
+            text = path.read_text(encoding="utf-8")
+            for question in ("confirm-authority", "prepare-confirm", "authorityConfirm", "yetkim", "engagementRequired"):
+                self.assertNotIn(question, text, path.name)
 
     def test_scan_start_uses_the_same_pentest_scope_guard_as_other_active_actions(self):
         source = BACKGROUND_JS.read_text(encoding="utf-8")
@@ -51,11 +33,6 @@ class AuthorizationUiContractTests(unittest.TestCase):
         scan_command = source.index("msg.cmd === 'scan_start'", source.index("case 'kuytu_daemon_call'"))
         scope_check = source.index("!guard.enabled || allowlist.length === 0", scan_command)
         self.assertLess(scan_command, scope_check)
-
-
-    def test_both_locales_explain_reconfirmation(self):
-        source = OPTIONS_JS.read_text(encoding="utf-8")
-        self.assertGreaterEqual(source.count("attestationRefreshRequired:"), 2)
 
 
 if __name__ == "__main__":

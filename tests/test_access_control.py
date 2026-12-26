@@ -73,7 +73,7 @@ class AccessTest(unittest.TestCase):
         self.daemon._save_proxy_state({"scope_enabled": True, "scope_allowlist": ["127.0.0.1"], "scope_denylist": []})
         today = datetime.date.today()
         self.daemon.set_engagement({
-            "name": "Lab", "authoriser": "Owner", "scope": ["127.0.0.1"], "confirm_authority": True,
+            "name": "Lab", "authoriser": "Owner", "scope": ["127.0.0.1"],
             "date_from": today.isoformat(), "date_to": today.isoformat(),
         })
 
@@ -136,7 +136,7 @@ class AccessTest(unittest.TestCase):
         self.verdicts("delete", allow_changes=True)
         self.assertEqual([command for command, *_ in Shop.seen], ["DELETE", "DELETE"])
 
-    def test_scope_and_engagement_still_apply(self):
+    def test_scope_still_applies(self):
         self.capture("page", "/orders", "x")
         self.daemon._save_proxy_state({"scope_enabled": True, "scope_allowlist": ["example.com"], "scope_denylist": []})
         with self.assertRaisesRegex(PermissionError, "outside active scope"):
@@ -194,25 +194,25 @@ class ContainerCaptureTest(unittest.TestCase):
             path = pathlib.Path(folder) / "capture.db"
             with patch.object(proxy_addon, "DB_PATH", path), patch.object(proxy_addon, "STATE_PATH", path.with_suffix(".json")):
                 addon = proxy_addon.KuytuProxyAddon()
-            plain = tflow.tflow(resp=tutils.tresp(content=gzip.compress(b"hello role")))
-            plain.response.headers["content-encoding"] = "gzip"
-            plain.request.headers["Proxy-Authorization"] = proxy_auth(f"kuytu:{USER}")
-            addon.request(plain)
-            self.assertNotIn("Proxy-Authorization", plain.request.headers)
-            addon.response(plain)
+                plain = tflow.tflow(resp=tutils.tresp(content=gzip.compress(b"hello role")))
+                plain.response.headers["content-encoding"] = "gzip"
+                plain.request.headers["Proxy-Authorization"] = proxy_auth(f"kuytu:{USER}")
+                addon.request(plain)
+                self.assertNotIn("Proxy-Authorization", plain.request.headers)
+                addon.response(plain)
 
-            # Over HTTPS only the CONNECT request names the container.
-            tunnel, inner = tflow.tflow(), tflow.tflow(resp=True)
-            tunnel.request.headers["Proxy-Authorization"] = proxy_auth(f"kuytu:{ADMIN}")
-            inner.client_conn = tunnel.client_conn
-            addon.http_connect(tunnel)
-            self.assertNotIn("Proxy-Authorization", tunnel.request.headers)
-            addon.request(inner)
-            addon.response(inner)
-            addon.client_disconnected(tunnel.client_conn)
-            self.assertNotIn(tunnel.client_conn.id, addon._containers)
-            rows = addon.conn.execute("SELECT container, resp_body_b64 FROM flows ORDER BY rowid").fetchall()
-            addon.conn.close()
+                # Over HTTPS only the CONNECT request names the container.
+                tunnel, inner = tflow.tflow(), tflow.tflow(resp=True)
+                tunnel.request.headers["Proxy-Authorization"] = proxy_auth(f"kuytu:{ADMIN}")
+                inner.client_conn = tunnel.client_conn
+                addon.http_connect(tunnel)
+                self.assertNotIn("Proxy-Authorization", tunnel.request.headers)
+                addon.request(inner)
+                addon.response(inner)
+                addon.client_disconnected(tunnel.client_conn)
+                self.assertNotIn(tunnel.client_conn.id, addon._containers)
+                rows = addon.conn.execute("SELECT container, resp_body_b64 FROM flows ORDER BY rowid").fetchall()
+                addon.conn.close()
         self.assertEqual([row[0] for row in rows], [USER, ADMIN])
         self.assertEqual(base64.b64decode(rows[0][1]), b"hello role")
 

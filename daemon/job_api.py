@@ -39,17 +39,19 @@ def jobs_of(daemon: KuytuDaemon) -> Jobs:
 
 
 def apply_permission(daemon: KuytuDaemon, job: Job | None) -> None:
-    """The open job is the permission record and the list of allowed targets of all active tests."""
+    """The targets of the open job are the allowed targets of all active tests."""
     if job is None:
         daemon.engagement_path.unlink(missing_ok=True)
+        # Without an open job no target is left, also for a scan that still waits.
+        daemon._save_proxy_state({**daemon._load_proxy_state(), "scope_allowlist": []})
         return
     record = job.record
     daemon.write_engagement({"name": record["client"], "authoriser": record["authoriser"], "scope": record["targets"],
-                             "date_from": record["date_from"], "date_to": record["date_to"], "confirm_authority": True}, job=record["id"])
+                             "date_from": record["date_from"], "date_to": record["date_to"]}, job=record["id"])
 
 
 def adopt(daemon: KuytuDaemon, record: dict[str, Any]) -> None:
-    """A permission record that was typed elsewhere goes into its own job, or changes the one of that client."""
+    """A record that was made elsewhere goes into its own job, or changes the one of that client."""
     jobs = jobs_of(daemon)
     if not jobs.index_path.exists():
         return  # Nothing is created before the user opens the panel; see home().
@@ -98,11 +100,11 @@ def home(daemon: KuytuDaemon, params: dict[str, Any]) -> dict[str, Any]:
     if not jobs.index_path.exists():
         jobs._write(jobs.index())
         record = daemon.engagement_status()["engagement"]
-        if record and record.get("operator_confirmed") is True:
+        if record:
             try:
                 adopt(daemon, record)
             except (KeyError, ValueError, OSError) as exc:
-                print(f"Kuytu: the permission record could not become a job: {exc}", file=sys.stderr)
+                print(f"Kuytu: the record could not become a job: {exc}", file=sys.stderr)
     listing = jobs.list()
     answer: dict[str, Any] = {**listing, "open": None, "problem": None, "profile_ready": bool(jobs.profile().get("name")), "home": str(pathlib.Path.home())}
     if not listing["open"]:

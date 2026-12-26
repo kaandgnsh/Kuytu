@@ -43,8 +43,6 @@ class BrowserFeatureContractTests(unittest.TestCase):
     def test_settings_and_sidebar_runtime_errors_are_localized(self):
         settings = (EXT / "ui" / "options.js").read_text(encoding="utf-8")
         sidebar = (EXT / "ui" / "sidebar.js").read_text(encoding="utf-8")
-        self.assertIn("confirmAuthorityRequired:", settings)
-        self.assertIn("engagementFieldsRequired:", settings)
         self.assertIn("t('scopeUpdateFailed')", settings)
         self.assertIn("t('daemonFailed')", sidebar)
 

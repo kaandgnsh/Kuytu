@@ -29,34 +29,17 @@ const TXT = {
     deny:'Engellenen alan adları / IP aralıkları',
     save:'Ayarları kaydet',
     saved:'Kapsam ayarları kaydedildi.',
-    empty:'Korumayı etkinleştirmek için en az bir izin kuralı gir.', guardOff:'Önce “Kapsam denetimini etkinleştir” kutusunu işaretle.',
-    safety:'Yetkilendirme sınırı',
-    safetyText:'Kapsam kaydı teknik bir güvenlik önlemidir; hukuki izin yerine geçmez. Yalnızca sahibi olduğunuz veya açıkça test etme yetkiniz bulunan sistemleri ekleyin.',
+    empty:'Korumayı etkinleştirmek için en az bir izin kuralı gir.',
     failed:'İşlem başarısız: {e}',
     daemonFailed:'Yerel daemon isteği başarısız.', scopeUpdateFailed:'Kapsam ayarları güncellenemedi.',
-    confirmAuthorityRequired:'Bu sistemleri test etme yetkini açıkça onaylamalısın.', engagementFieldsRequired:'Çalışma adı, yetkilendiren kişi/kurum ve iki tarih de zorunludur.', engagementDateOrder:'Bitiş tarihi başlangıç tarihinden önce olamaz.',
-    invalidDateRange:'Bitiş tarihi başlangıç tarihinden önce olamaz.', engagementRecordMissing:'Daemon yetkilendirme kaydı döndürmedi.', energySettingsFailed:'Güç ayarları kaydedilemedi.', profileRequired:'Profil klasörünün yolunu gir.',
+    energySettingsFailed:'Güç ayarları kaydedilemedi.', profileRequired:'Profil klasörünün yolunu gir.',
     caTitle:'Pentest TLS sertifikası',
     caHelp:'Önce yakalama proxy’sini başlat. Pentest profilini kullanıyorsan klasör yolu hazır gelir. Yüklemeden sonra Kuytu Pentest’i yeniden başlat. Normal veya Sıkı profillere CA yüklenmez.',
     profilePath:'Pentest profil klasörü (mutlak yol)',
     installCa:'CA’yı bu profile yükle',
     caDone:'CA yüklendi • SHA-256: {fingerprint}',
     caFailed:'CA yüklenemedi: {error}',
-    practiceName:'Alıştırma',practiceAuthoriser:'Kendim (kendi bilgisayarım)',practiceAdded:'{target} izin listesine yazıldı. Yetkini onaylayıp yetkilendirmeyi kaydet.',
-    engagementTitle:'Yetkilendirme kaydı',
-    engagementHelp:'Repeater gibi aktif istekler için yetkilendiren kişi/kurum ve geçerli tarih aralığı kaydedilir. Hedefler, yukarıdaki izin listesiyle sınırlıdır.',
-    engagementNameLabel:'Çalışma / müşteri adı',
-    authoriserLabel:'Yetkilendiren kişi / kurum',
-    authorityConfirm:'Bu sistemleri test etme yetkim olduğunu onaylıyorum',
-    authorityConfirmHint:'Bu, yerel bir operatör beyanıdır; dijital imza veya bağımsız hukuki doğrulama değildir.',
-    attestationRefreshRequired:'Önceki beyan: {when}. Yeni kapsam/tarih kaydı için kutuyu yeniden işaretle.',
-    dateFromLabel:'Başlangıç tarihi',
-    dateToLabel:'Bitiş tarihi',
-    saveEngagement:'Yetkilendirmeyi kaydet',
-    engSaved:'Yetkilendirme kaydedildi. Repeater yalnızca bu tarih aralığında ve kayıtlı kapsamda çalışır.',
-    engFailed:'Yetkilendirme kaydedilemedi: {error}',
-    engPentestOnly:'Yetkilendirme kaydetmek için güvenlik araçlarını aç (Ayarlar > Özellikler).',
-    engExpired:'Kayıtlı yetkilendirme etkin değil: {reason}'
+    practiceAdded:'{target} listeye yazıldı. Kaydetmen yeterli.'
   },
   en: {
     energyTitle:'Automatic Energy Saver',
@@ -86,34 +69,17 @@ const TXT = {
     deny:'Blocked hostnames / IP ranges',
     save:'Save settings',
     saved:'Scope settings saved.',
-    empty:'Add at least one allow rule before enabling enforcement.', guardOff:'Turn on scope enforcement first.',
-    safety:'Authorization boundary',
-    safetyText:'A scope record is a technical safeguard, not legal permission. Add only systems you own or are explicitly authorized to test.',
+    empty:'Add at least one allow rule before enabling enforcement.',
     failed:'Operation failed: {e}',
     daemonFailed:'The local daemon request failed.', scopeUpdateFailed:'Could not update scope settings.',
-    confirmAuthorityRequired:'Confirm explicitly that you are authorised to test these systems.', engagementFieldsRequired:'Engagement name, authoriser and both dates are required.', engagementDateOrder:'The end date cannot be before the start date.',
-    invalidDateRange:'The end date cannot be before the start date.', engagementRecordMissing:'The daemon did not return an engagement record.', energySettingsFailed:'Could not save power settings.', profileRequired:'Enter the profile directory path.',
+    energySettingsFailed:'Could not save power settings.', profileRequired:'Enter the profile directory path.',
     caTitle:'Pentest TLS certificate',
     caHelp:'Start the capture proxy first. In the Pentest profile the directory is filled in for you. Restart Kuytu Pentest after installing. The CA is never installed into Normal or Strict profiles.',
     profilePath:'Pentest profile directory (absolute path)',
     installCa:'Install CA into this profile',
     caDone:'CA installed • SHA-256: {fingerprint}',
     caFailed:'Could not install CA: {error}',
-    practiceName:'Practice',practiceAuthoriser:'Myself (my own computer)',practiceAdded:'{target} was added to the allowlist. Confirm your authority and save the authorization.',
-    engagementTitle:'Authorization record',
-    engagementHelp:'Active requests such as Repeater require an authorising person/organisation and a valid date range. Targets are limited to the allowlist above.',
-    engagementNameLabel:'Engagement / client name',
-    authoriserLabel:'Authorising person / organisation',
-    authorityConfirm:'I confirm that I am authorised to test these systems',
-    authorityConfirmHint:'This is a local operator attestation, not a digital signature or independent legal verification.',
-    attestationRefreshRequired:'Previous attestation: {when}. Tick the box again to save a new scope/date record.',
-    dateFromLabel:'Start date',
-    dateToLabel:'End date',
-    saveEngagement:'Save authorization',
-    engSaved:'Authorization saved. Repeater is available only during this date range and within the recorded scope.',
-    engFailed:'Could not save authorization: {error}',
-    engPentestOnly:'Turn on the security tools to save an authorization record (Settings > Features).',
-    engExpired:'Stored authorization is not active: {reason}'
+    practiceAdded:'{target} was added to the list. Save it and you are done.'
   }
 };
 
@@ -174,7 +140,7 @@ async function loadPowerSettings() {
   renderEnergyStatus(energy.active, energy.lastStatus);
 }
 
-async function loadScopeAndEngagement() {
+async function loadScope() {
   const result = await send({ type: 'kuytu_get_state' });
   const state = result.state || {};
   currentMode = state.mode || 'normal';
@@ -183,54 +149,26 @@ async function loadScopeAndEngagement() {
   $('allow').value = (guard.allowlist || []).join('\n');
   $('deny').value = (guard.denylist || []).join('\n');
 
-  const today = new Date();
-  const nextWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7);
-  $('engagement-from').value = localDateISO(today);
-  $('engagement-to').value = localDateISO(nextWeek);
-
   $('pentest-settings').open = currentMode === 'pentest';
   if (currentMode === 'pentest') {
     try {
       const { mode, profile_dir: profileDir } = await daemon('ping');
       if (mode === 'pentest' && profileDir) $('profile-dir').value = profileDir;
-      const stored = await daemon('engagement_get');
-      const engagement = stored.engagement;
-      if (engagement) {
-        $('engagement-name').value = engagement.name || '';
-        $('engagement-authoriser').value = engagement.authoriser || '';
-        $('confirm-authority').checked = false;
-        if (engagement.operator_confirmed === true) {
-          $('engagement-message').textContent = t('attestationRefreshRequired', {
-            when: engagement.operator_confirmed_at || '—'
-          });
-          $('engagement-message').classList.remove('error');
-        }
-        $('engagement-from').value = engagement.date_from || localDateISO(today);
-        $('engagement-to').value = engagement.date_to || localDateISO(nextWeek);
-        if (!stored.active) {
-          $('engagement-message').textContent = t('engExpired', { reason: stored.reason || '' });
-          $('engagement-message').classList.add('error');
-        }
-      }
     } catch (_error) {
-      // Loading an existing engagement is best effort; a new one can still be created.
+      // The folder can be typed as well.
     }
   }
 }
 
 // The Security Tools pane hands over the address of a running practice target. Nothing is saved
-// here: the user confirms the authorization like for any other target.
+// before the user clicks.
 function addPracticeTarget() {
   const target = new URLSearchParams(location.search).get('target');
   if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(target || '')) return;
   $('pentest-settings').open = true;
   $('enabled').checked = true;
   if (!lines('allow').includes(target)) $('allow').value = [...lines('allow'), target].join('\n');
-  $('engagement-name').value ||= t('practiceName');
-  $('engagement-authoriser').value ||= t('practiceAuthoriser');
-  const pentest = currentMode === 'pentest';
-  $('engagement-message').textContent = pentest ? t('practiceAdded', { target }) : t('engPentestOnly');
-  $('engagement-message').classList.toggle('error', !pentest);
+  $('message').textContent = t('practiceAdded', { target });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -245,7 +183,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   try {
-    await loadScopeAndEngagement();
+    await loadScope();
     addPracticeTarget();
     await loadPowerSettings();
     // The sections above grew after the browser had scrolled to the address.
@@ -285,70 +223,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (error) {
       $('message').textContent = t('failed', { e: error.message || error });
       $('message').classList.add('error');
-    }
-  });
-
-  $('save-engagement').addEventListener('click', async () => {
-    if (currentMode !== 'pentest') {
-      $('engagement-message').textContent = t('engPentestOnly');
-      $('engagement-message').classList.add('error');
-      return;
-    }
-    const allowlist = lines('allow');
-    if (!$('enabled').checked || allowlist.length === 0) {
-      $('engagement-message').textContent = t(allowlist.length ? 'guardOff' : 'empty');
-      $('engagement-message').classList.add('error');
-      return;
-    }
-    const name = $('engagement-name').value.trim();
-    const authoriser = $('engagement-authoriser').value.trim();
-    const date_from = $('engagement-from').value;
-    const date_to = $('engagement-to').value;
-    if (!$('confirm-authority').checked) {
-      $('engagement-message').textContent = t('engFailed', { error: t('confirmAuthorityRequired') });
-      $('engagement-message').classList.add('error');
-      return;
-    }
-    if (!name || !authoriser || !date_from || !date_to) {
-      $('engagement-message').textContent = t('engFailed', { error: t('engagementFieldsRequired') });
-      $('engagement-message').classList.add('error');
-      return;
-    }
-    if (date_to < date_from) {
-      $('engagement-message').textContent = t('engFailed', { error: t('engagementDateOrder') });
-      $('engagement-message').classList.add('error');
-      return;
-    }
-
-    $('save-engagement').disabled = true;
-    try {
-      const scope = await send({
-        type: 'kuytu_set_scope',
-        scopeGuard: {
-          enabled: true,
-          blockOutOfScope: true,
-          allowlist,
-          denylist: lines('deny')
-        }
-      });
-      if (!scope || scope.ok !== true) throw new Error(scope && scope.error || 'Scope update failed');
-
-      const result = await daemon('engagement_set', {
-        name,
-        authoriser,
-        date_from,
-        date_to,
-        confirm_authority: $('confirm-authority').checked
-      });
-      if (!result || !result.id) throw new Error(t('engagementRecordMissing'));
-      $('confirm-authority').checked = false;
-      $('engagement-message').textContent = t('engSaved');
-      $('engagement-message').classList.remove('error');
-    } catch (error) {
-      $('engagement-message').textContent = t('engFailed', { error: error.message || error });
-      $('engagement-message').classList.add('error');
-    } finally {
-      $('save-engagement').disabled = false;
     }
   });
 

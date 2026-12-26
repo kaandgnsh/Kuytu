@@ -7,6 +7,7 @@
  * are in gecko/branding/pref/kuytu.js; they are the values of the normal mode. The sync is not in
  * the list, because it needs a folder and a password, and turning it off forgets both. */
 
+import { ExtensionPermissions } from "resource://gre/modules/ExtensionPermissions.sys.mjs";
 import { ExtensionParent } from "resource://gre/modules/ExtensionParent.sys.mjs";
 import { FileUtils } from "resource://gre/modules/FileUtils.sys.mjs";
 import { KuytuCookieBanners } from "chrome://browser/content/kuytu-cookie-banners.sys.mjs";
@@ -351,6 +352,18 @@ export const FEATURES = [
     states: onOff("browser.tabs.warnOnClose", "browser.tabs.warnOnCloseOtherTabs"),
   },
   {
+    id: "low-memory", group: "tabs", modes: inAll("on"),
+    tr: ["Bellek azalınca sekme uyut", "Bilgisayarda boş bellek onda birin altına inince, on dakikadır bakmadığın en ağır sekme bellekten çıkar. Ses çalan ve yazı yazdığın sekmeye dokunulmaz; tıklayınca sayfa yeniden yüklenir."],
+    en: ["Put tabs to sleep when memory runs low", "When less than a tenth of the memory is free, the heaviest tab that you have not used for ten minutes leaves the memory. Tabs with sound or with text that you typed stay; a click loads the page again."],
+    states: onOff("browser.tabs.unloadOnLowMemory"),
+  },
+  {
+    id: "heavy-tabs", group: "tabs", modes: inAll("on"),
+    tr: ["İşlemciyi yoran sekmeyi bildir", "Arka plandaki bir sayfa bir dakika boyunca işlemciyi yorarsa Kuytu adını söyler ve uyutmayı önerir. Her site için bir kez."],
+    en: ["Report tabs that keep the processor busy", "When a page in the background keeps the processor busy for a minute, Kuytu names it and offers to put it to sleep. Once for each site."],
+    states: onOff("kuytu.tabs.warnHeavy"),
+  },
+  {
     id: "tab-notes", group: "tabs", modes: inAll("on"),
     tr: ["Sekme notları", "Sekmeye sağ tıklayıp sayfasına not eklersin. Notlar bu profilde kalır."],
     en: ["Tab notes", "Right-click a tab to add a note to its page. Notes stay in this profile."],
@@ -499,6 +512,11 @@ async function linkPanel(oldProfile) {
     const copy = Object.fromEntries(Object.entries(PANEL_PREFS).map(([key, name]) => [key, prefs.getBoolPref(name)]));
     // Without the panel nobody could see or stop what the tools do.
     copy.tools &&= prefs.getBoolPref(SECURITY_PREF);
+    // Switching the tools on is the consent to the capture; Firefox would ask once more at its first start.
+    if (copy.tools && copy.capture) {
+      const { extension } = WebExtensionPolicy.getByID(PANEL);
+      ExtensionPermissions.add(PANEL, { permissions: [], origins: [], data_collection: ["websiteActivity", "websiteContent"] }, extension).catch(console.error);
+    }
     return RoutingSettings.set({ [PANEL_KEY]: copy }).catch(console.error);
   };
   await push();

@@ -7,7 +7,7 @@
 // In the open job: the daily look at its targets, and known weaknesses of the software that was seen there.
 const WATCH_TEXT = {
   tr: {
-    watchTitle: 'Günlük izleme', watchHint: 'Seçtiğin hedeflerin sertifika bitişine ve güvenlik başlıklarına günde bir kez bakar, yalnızca değişeni gösterir. Hedefe bu bilgisayardan doğrudan bağlanır; işin izin tarihleri dışında ve Tor ya da proxy açıkken çalışmaz.',
+    watchTitle: 'Günlük izleme', watchHint: 'Seçtiğin hedeflerin sertifika bitişine ve güvenlik başlıklarına günde bir kez bakar, yalnızca değişeni gösterir. Hedefe bu bilgisayardan doğrudan bağlanır; işin tarihleri dışında ve Tor ya da proxy açıkken çalışmaz.',
     watchOn: 'Her gün bak', watchTime: 'Saat', watchPorts: 'port', watchPortsHint: 'Port denetimi yalnızca Pentest kipinde, Tarama sekmesindeki Nmap işiyle çalışır.', watchNow: 'Şimdi bak', watchRunning: 'Bakılıyor…', watchStarted: 'Hedeflere bakılıyor. Değişiklik varsa burada görünür.',
     watchNoHosts: 'İşin hedefleri arasında tek bir alan adı yok; ağlar ve joker adlar izlenmez.', watchLast: 'Son bakış: {day}', watchChanges: 'Değişiklikler', watchSeen: 'Gördüm', watchSaved: 'İzleme ayarı kaydedildi.',
     'watch_cert-ends': 'sertifikanın bitmesine {days} gün var', watch_expired: 'sertifikanın süresi doldu', 'watch_cert-new': 'sertifika yenilendi, bitiş {date}', 'watch_cert-problem': 'sertifika geçersiz: {text}', watch_down: 'yanıt vermiyor', watch_up: 'yeniden yanıt veriyor',
@@ -17,7 +17,7 @@ const WATCH_TEXT = {
     weakProof: 'Ad eşleşmesi kanıt değildir: listede sürüm yoktur. Bağlantıdan etkilenen sürümleri denetle.', weakRow: '{software} · {hosts} · listeye giriş {date}', weakRansom: 'fidye yazılımlarında kullanıldı', weakOpen: 'Ayrıntı', weakNote: 'Bulgu yap', weakMore: '{count} eşleşme daha; en yeniler gösteriliyor.',
   },
   en: {
-    watchTitle: 'Daily look', watchHint: 'Looks at the certificate end and the security headers of the chosen targets once a day and shows only what changed. It connects to the target directly from this computer; it does not run outside the permission dates of the job or while Tor or a proxy is on.',
+    watchTitle: 'Daily look', watchHint: 'Looks at the certificate end and the security headers of the chosen targets once a day and shows only what changed. It connects to the target directly from this computer; it does not run outside the dates of the job or while Tor or a proxy is on.',
     watchOn: 'Look every day', watchTime: 'Time', watchPorts: 'ports', watchPortsHint: 'The port check runs in the pentest mode only, as the Nmap job of the scan tab.', watchNow: 'Look now', watchRunning: 'Looking…', watchStarted: 'Looking at the targets. Changes appear here.',
     watchNoHosts: 'The targets of the job contain no single domain name; networks and wildcards are not watched.', watchLast: 'Last look: {day}', watchChanges: 'Changes', watchSeen: 'Seen', watchSaved: 'Setting of the daily look saved.',
     'watch_cert-ends': 'the certificate ends in {days} days', watch_expired: 'the certificate has expired', 'watch_cert-new': 'new certificate, ends {date}', 'watch_cert-problem': 'invalid certificate: {text}', watch_down: 'does not answer', watch_up: 'answers again',

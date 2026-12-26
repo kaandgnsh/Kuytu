@@ -47,6 +47,7 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-filter-lists.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFilterLists.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-filter-lists-child.js"): ROOT / "gecko" / "app" / "kuytu-filter-lists-child.js",
     pathlib.Path("browser/base/content/kuytu-cookie-banners.sys.mjs"): ROOT / "gecko" / "app" / "KuytuCookieBanners.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-tab-care.sys.mjs"): ROOT / "gecko" / "app" / "KuytuTabCare.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-cookie-cleaner.sys.mjs"): ROOT / "gecko" / "app" / "KuytuCookieCleaner.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-prism.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPrism.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-dark-colors.sys.mjs"): ROOT / "gecko" / "app" / "KuytuDarkColors.sys.mjs",

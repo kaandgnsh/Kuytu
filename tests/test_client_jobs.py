@@ -141,7 +141,7 @@ class JobTests(JobCase):
         for name in ("job.json", "job.db"):
             self.assertEqual((job.path / name).stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.new_job().path.name, f"ornek-magaza-{datetime.date.today():%Y-%m}-2")
-        for wrong in ({"client": " "}, {"authoriser": ""}, {"targets": []}, {"targets": "*"}, {"targets": "a`b"}, {"date_to": ""}, {"date_to": "2001-01-01"}, {"folder": "relative"}):
+        for wrong in ({"client": " "}, {"targets": []}, {"targets": "*"}, {"targets": "a`b"}, {"date_to": ""}, {"date_to": "2001-01-01"}, {"folder": "relative"}):
             with self.subTest(wrong), self.assertRaises(ValueError):
                 self.new_job(**wrong)
 
@@ -309,13 +309,13 @@ class DaemonTests(JobCase):
         return answer["data"]
 
     def test_present_permission_record_becomes_the_first_job(self):
-        self.call("engagement_set", name="Eski iş", scope=["old.example"], authoriser="Deneme Kişi", date_to=END, confirm_authority=True)
+        self.call("engagement_set", name="Eski iş", scope=["old.example"], authoriser="Deneme Kişi", date_to=END)
         self.assertFalse((self.home / "Kuytu-Isler").exists())  # nothing appears before the panel is opened
         view = self.call("job_home")["open"]
         self.assertEqual((view["client"], view["targets"]), ("Eski iş", ["old.example"]))
         self.assertEqual(self.daemon.engagement_status()["engagement"]["job"], view["id"])
 
-    def test_the_open_job_is_the_permission(self):
+    def test_the_open_job_sets_the_targets(self):
         self.assertIsNone(self.call("job_home")["open"])
         first = self.call("job_save", client="Bir", authoriser="A", targets="one.example", date_to=END)["id"]
         second = self.call("job_save", client="İki", authoriser="B", targets="two.example", date_to=END)["id"]
@@ -327,12 +327,12 @@ class DaemonTests(JobCase):
         self.call("job_add_target", target="https://three.example/x")
         self.assertEqual(self.daemon.engagement_status()["engagement"]["scope"], ["one.example", "three.example"])
         self.call("job_archive", id=first)
-        self.assertFalse(self.daemon.engagement_status()["active"])
+        self.assertEqual(self.daemon._load_proxy_state()["scope_allowlist"], [])
         listing = self.call("job_home")
         self.assertIsNone(listing["open"])
         self.assertEqual({job["id"]: job["archived"] for job in listing["jobs"]}, {first: True, second: False})
         # The older form writes into the job with this name instead of a second one.
-        self.call("engagement_set", name="İki", scope=["four.example"], authoriser="B", date_to=END, confirm_authority=True)
+        self.call("engagement_set", name="İki", scope=["four.example"], authoriser="B", date_to=END)
         self.assertEqual(self.call("job_home")["open"]["targets"], ["four.example"])
 
     def test_upload_in_parts_and_path_from_outside(self):

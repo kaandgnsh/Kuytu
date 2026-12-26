@@ -1077,6 +1077,13 @@ async function newIdentity(details) {
   };
 }
 
+// A new page starts without typed text; otherwise one search would keep the tab awake forever.
+browser.webNavigation.onCommitted.addListener(async ({ tabId, frameId }) => {
+  if (frameId !== 0) return;
+  await dirtyTabsReady;
+  if (dirtyTabs.delete(tabId)) await persistDirtyTabs();
+});
+
 // Clean up ephemeral/disposable container data on tab close (X4, Y7).
 browser.tabs.onRemoved.addListener(async (tabId) => {
   await dirtyTabsReady;
@@ -1244,7 +1251,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         if (!guard.enabled || allowlist.length === 0) {
           return Promise.resolve({
             ok: false,
-            error: 'Enable scope enforcement and add at least one authorized target before this operation.',
+            error: 'Enable scope enforcement and add at least one target before this operation.',
           });
         }
         const params = Object.assign({}, msg.params || {});
