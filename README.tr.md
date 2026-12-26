@@ -15,7 +15,7 @@
 
 Kuytu kendi başına bir tarayıcıdır; eklenti ya da tema değildir. Mozilla Firefox ESR kaynağından derlenir. Profilleri, başlangıç sayfası, ayarları, menüleri ve yan panelleri kendisinindir. Arayüzü Türkçe ve İngilizcedir.
 
-> **Durum: geliştiriliyor.** İndirilip kurulacak hazır bir sürüm henüz yok; kaynaktan derlenir. Özellikler gerçek tarayıcıda denendi, neyin denenip denenmediği [yol haritasında](docs/ROADMAP.md) yazar. **Kuytu'yu bağımsız olarak kimse denetlemedi.** Güvenliğin anonim kalmana bağlıysa Tor Browser kullan.
+> **Durum: geliştiriliyor.** Linux'ta kaynaktan derlenir; Windows için gerçek bilgisayarda denenmemiş bir [deneme sürümü](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0-windows-test1) var. Özellikler gerçek tarayıcıda denendi, neyin denenip denenmediği [yol haritasında](docs/ROADMAP.md) yazar. **Kuytu'yu bağımsız olarak kimse denetlemedi.** Güvenliğin anonim kalmana bağlıysa Tor Browser kullan.
 
 ## İçindekiler
 
@@ -66,7 +66,7 @@ Her özelliğin **Ayarlar > Özellikler** içinde kendi anahtarı vardır. Resim
 | | |
 |---|---|
 | Sistem | Arch Linux ya da CachyOS'ta denendi. Diğer dağıtımlarda derlenebilir ama kimse denemedi. |
-| Windows | Deneysel. Derleniyor, Wine'da kuruluyor ve açılıyor, ama gerçek bir Windows bilgisayarda hiç denenmedi: [docs/WINDOWS.md](docs/WINDOWS.md). |
+| Windows | Deneysel. Derleniyor, Wine'da kuruluyor ve açılıyor, ama gerçek bir Windows bilgisayarda hiç denenmedi. [Deneme sürümünü indir](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0-windows-test1) · [docs/WINDOWS.md](docs/WINDOWS.md) |
 | Mimari | x86_64 |
 | Bellek | En az 8 GiB, 16 GiB daha iyi |
 | Disk | İlk kaynak indirme için 45 GiB, derleme için 20 GiB daha boş alan. Toplam 65 GiB ayır. |

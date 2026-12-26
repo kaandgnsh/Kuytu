@@ -15,7 +15,7 @@
 
 Kuytu (Turkish for *a sheltered, quiet corner*) is a browser of its own, not an add-on and not a theme. It is compiled from the source of Mozilla Firefox ESR, with its own profiles, start page, settings, menus and side panels. The interface speaks Turkish and English.
 
-> **Status: in development.** There is no ready-made download yet; you build it from source. The features were tried in the real browser, and the [roadmap](docs/ROADMAP.md) says what was and was not tested. **Nobody has audited Kuytu independently.** If your safety depends on anonymity, use Tor Browser.
+> **Status: in development.** On Linux you build it from source; for Windows there is a [test build](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0-windows-test1) that nobody has tried on a real computer yet. The features were tried in the real browser, and the [roadmap](docs/ROADMAP.md) says what was and was not tested. **Nobody has audited Kuytu independently.** If your safety depends on anonymity, use Tor Browser.
 
 ## Contents
 
@@ -66,7 +66,7 @@ Every feature has its own switch in **Settings > Features**. The full list with 
 | | |
 |---|---|
 | System | Arch Linux or CachyOS is the tested host. Other distributions may build, but nobody has tried it. |
-| Windows | Experimental. It compiles, starts and installs under Wine, but was never tried on a real Windows computer: [docs/WINDOWS.md](docs/WINDOWS.md). |
+| Windows | Experimental. It compiles, starts and installs under Wine, but was never tried on a real Windows computer. [Download the test build](https://github.com/kaandgnsh/Kuytu/releases/tag/v0.9.0-windows-test1) · [docs/WINDOWS.md](docs/WINDOWS.md) |
 | Architecture | x86_64 |
 | Memory | 8 GiB at least, 16 GiB is better |
 | Disk | 45 GiB free for the first checkout, then another 20 GiB for the build. Plan for 65 GiB. |
