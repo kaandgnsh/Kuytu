@@ -11,6 +11,8 @@
 
 <p align="center"><strong>English</strong> · <a href="README.tr.md">Türkçe</a></p>
 
+<p align="center"><a href="https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0-windows-test1/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip"><strong>⬇ Download for Windows (test build)</strong></a></p>
+
 ![New tab page of Kuytu with a painting from Wikimedia Commons](docs/images/kuytu-yeni-sekme.png)
 
 Kuytu (Turkish for *a sheltered, quiet corner*) is a browser of its own, not an add-on and not a theme. It is compiled from the source of Mozilla Firefox ESR, with its own profiles, start page, settings, menus and side panels. The interface speaks Turkish and English.
@@ -20,6 +22,7 @@ Kuytu (Turkish for *a sheltered, quiet corner*) is a browser of its own, not an 
 ## Contents
 
 - [What it does](#what-it-does)
+- [Download](#download)
 - [Requirements](#requirements)
 - [Install](#install)
 - [Optional security tools](#optional-security-tools)
@@ -60,6 +63,15 @@ Every feature has its own switch in **Settings > Features**. The full list with 
 ![A page without a dark theme of its own](docs/images/kuytu-koyu-sayfa.png)
 
 </details>
+
+## Download
+
+| System | |
+|---|---|
+| Windows 10/11 x64 | **[Download the test build (zip, 115 MB)](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0-windows-test1/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip)** · [notes and SHA-256](https://github.com/kaandgnsh/Kuytu/releases) |
+| Linux | No ready-made package yet: [build it with one command](#install) |
+
+Windows: install [Python 3.12 or newer](https://www.python.org/downloads/windows/) with **Add python.exe to PATH**, extract the whole zip archive, run `install.cmd`, and start **Kuytu** from the Start menu. The files are not signed, so SmartScreen may warn.
 
 ## Requirements
 

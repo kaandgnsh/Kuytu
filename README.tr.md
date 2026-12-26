@@ -11,6 +11,8 @@
 
 <p align="center"><a href="README.md">English</a> · <strong>Türkçe</strong></p>
 
+<p align="center"><a href="https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0-windows-test1/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip"><strong>⬇ Windows için indir (deneme sürümü)</strong></a></p>
+
 ![Wikimedia Commons'tan bir tabloyla Kuytu'nun yeni sekme sayfası](docs/images/kuytu-yeni-sekme.png)
 
 Kuytu kendi başına bir tarayıcıdır; eklenti ya da tema değildir. Mozilla Firefox ESR kaynağından derlenir. Profilleri, başlangıç sayfası, ayarları, menüleri ve yan panelleri kendisinindir. Arayüzü Türkçe ve İngilizcedir.
@@ -20,6 +22,7 @@ Kuytu kendi başına bir tarayıcıdır; eklenti ya da tema değildir. Mozilla F
 ## İçindekiler
 
 - [Neler yapar](#neler-yapar)
+- [Dosyayı indir](#dosyayı-indir)
 - [Gereksinimler](#gereksinimler)
 - [Kurulum](#kurulum)
 - [İsteğe bağlı güvenlik araçları](#isteğe-bağlı-güvenlik-araçları)
@@ -60,6 +63,15 @@ Her özelliğin **Ayarlar > Özellikler** içinde kendi anahtarı vardır. Resim
 ![Kendi koyu teması olmayan bir sayfa](docs/images/kuytu-koyu-sayfa.png)
 
 </details>
+
+## Dosyayı indir
+
+| Sistem | |
+|---|---|
+| Windows 10/11 x64 | **[Deneme sürümünü indir (zip, 115 MB)](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0-windows-test1/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip)** · [notlar ve SHA-256](https://github.com/kaandgnsh/Kuytu/releases) |
+| Linux | Hazır paket henüz yok: [tek komutla derle](#kurulum) |
+
+Windows: [Python 3.12 veya yenisini](https://www.python.org/downloads/windows/) **Add python.exe to PATH** kutusunu işaretleyerek kur, zip'in tamamını çıkar, `install.cmd` dosyasını çalıştır ve **Kuytu**'yu Başlat menüsünden aç. Dosyalar imzalı değil, SmartScreen uyarabilir.
 
 ## Gereksinimler
 
