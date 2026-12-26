@@ -6,6 +6,7 @@ import json
 import re
 import tempfile
 from pathlib import Path
+import subprocess
 import unittest
 
 
@@ -231,6 +232,27 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("browser/branding/unofficial", helper)
         self.assertIn("browser/branding/kuytu", helper)
         self.assertIn("rsvg-convert", helper)
+
+    def test_blur_correction_is_only_for_kwin_before_the_fix(self):
+        lines = self.read("scripts/gecko-run.sh").splitlines()
+        check = next(line for line in lines if "KUYTU_KWIN_FRAME_BLUR" in line)
+        for version, corrected in {"6.7.6": True, "6.8.4": True, "6.8.5": False, "6.10.0": False, "": False}.items():
+            result = subprocess.run(
+                ["bash", "-c", f'kwin="{version}"; {check}; echo "${{KUYTU_KWIN_FRAME_BLUR:-}}"'],
+                capture_output=True, text=True, check=True, env={"PATH": "/usr/bin:/bin"},
+            )
+            self.assertEqual(result.stdout.strip() == "1", corrected, version)
+        self.assertIn('getenv("KUYTU_KWIN_FRAME_BLUR")', self.read("gecko/patches/glass-background-blur.patch"))
+
+    def test_wayland_protocol_patch_keeps_default_visibility_on_libwayland_symbols(self):
+        patch = self.read("gecko/patches/glass-background-blur.patch")
+        self.assertIn(
+            "+#pragma GCC visibility push(default)\n"
+            "+extern const struct wl_interface wl_region_interface;\n"
+            "+extern const struct wl_interface wl_surface_interface;\n"
+            "+#pragma GCC visibility pop",
+            patch,
+        )
 
 
 if __name__ == "__main__":

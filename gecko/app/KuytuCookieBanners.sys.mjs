@@ -18,12 +18,20 @@ const STYLE = "data:text/css," + encodeURIComponent(`
 const rejectedOn = new WeakMap(); // browser -> id of the page on which "reject" was chosen
 
 /** What the row says: { on, usable, about: [tr, en] }. */
-export function describe({ isOff, isException, isRejected }) {
+export function describe({ isOff, isException, isRejected, isAnswered }) {
   if (isOff) return { on: false, usable: false, about: ["Bütün sitelerde kapalı. Ayarlar > Özellikler bölümünden açılır.", "Off for all sites. Turn it on in Settings > Features."] };
   if (isException) return { on: false, usable: true, about: ["Bu sitede kapalı.", "Off for this site."] };
   if (isRejected) return { on: true, usable: true, about: ["Kuytu bu sayfanın çerez penceresini reddetti.", "Kuytu rejected the cookie banner of this page."] };
-  return { on: true, usable: true, about: ["Bu sayfada tanıdığı bir çerez penceresi yok.", "No cookie banner that it knows on this page."] };
+  if (isAnswered) return { on: true, usable: true, about: ["Kuytu bu siteye “reddet” yanıtını önceden verdi. Pencere bu yüzden çıkmaz.", "Kuytu gave this site the answer “reject” in advance, so no banner appears."] };
+  return { on: true, usable: true, about: ["Bu sayfada reddedilecek bir çerez penceresi çıkmadı.", "No cookie banner to reject appeared on this page."] };
 }
+
+/** Whether a cookie of the engine tells this site "reject"; the site can have replaced it. */
+const isAnswered = ({ currentURI, contentPrincipal }, isPrivate) => {
+  const cookies = Services.cookies.getCookiesFromHost(currentURI.host, contentPrincipal.originAttributes);
+  return Services.cookieBanners.getCookiesForURI(currentURI, isPrivate)
+    .some(({ cookie }) => cookies.some(({ name, value }) => name === cookie.name && value === cookie.value));
+};
 
 export const KuytuCookieBanners = {
   /** The engine chooses "reject" only on a banner that it can see. The cookie lists hide the banner
@@ -84,6 +92,7 @@ export const KuytuCookieBanners = {
         // The service answers only while it is on.
         isException: !isOff && Services.cookieBanners.getDomainPref(browser.currentURI, isPrivate) === MODE_DISABLED,
         isRejected: rejectedOn.get(browser) === browser.innerWindowID,
+        isAnswered: !isOff && isAnswered(browser, isPrivate),
       });
       const toggle = row.querySelector("moz-toggle");
       toggle.pressed = on;

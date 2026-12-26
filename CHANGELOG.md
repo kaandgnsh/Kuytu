@@ -25,7 +25,7 @@
 - Own context menus for pages, links, pictures, videos, text, tabs, the empty tab bar and bookmarks: short, in a fixed order, with the rest under More. Entries of Mozilla services and the Share menu of Firefox are gone, entries of add-ons stay. A switch in Settings > Appearance brings the full menus of Firefox back at once.
 - Open tabs become a group or a split view: a panel lists the tabs of the window and the workspace, from the menu of a tab, the menu of the empty tab bar and the list of all tabs. Links and bookmarks open directly in a group.
 - Settings > Features: a switch with one plain sentence for every feature, in every mode. Normal, Strict and Pentest are presets of these switches: Kuytu shows what a preset changes before it applies it, and each switch can be changed alone afterwards. A mode still opens as a separate window with its own history.
-- Cookies: rejecting cookie banners is now visible, in the settings and in the panel behind the shield, and the cookie lists of uBlock Origin hide the banners, also those that cannot be rejected. New switches block third-party cookies and delete the cookies of a site when it closes, with exceptions.
+- Cookies: rejecting cookie banners is now visible, in the settings and in the panel behind the shield, which also says when Kuytu gave the site the answer in advance, and the cookie lists of uBlock Origin hide the banners, also those that cannot be rejected. New switches block third-party cookies and delete the cookies of a site when it closes, with exceptions.
 - Always open a site in its container, from the page menu or the container settings. The request is cancelled before it leaves, and the page opens in a tab of the container. Forms, private windows and disposable containers are left alone. A tab with Tor or a proxy only moves to a container with the same connection.
 - A download folder for each container (Settings > Downloads), also when Kuytu asks where to save a file. If the folder is gone, the general one is used and a message says so.
 - A workspace can carry a container and with it a connection. New tabs and links from other programs open there. If the connection is down, the page does not open.
@@ -44,6 +44,7 @@
 - Share a link as a QR code from the address bar, page, link and tab context menus, or the main menu, with the full link to copy directly below it and buttons to copy or save the QR image. Generated locally without network requests, strips URL credentials, works in private windows, and can be switched off live in Settings > Appearance (`kuytu.share.enabled`).
 
 ### Changed
+- The panel behind the shield is plain: no fox and no violet card. A warning keeps its color.
 - Mouse gestures and SponsorBlock were there twice. Only the add-ons Gesturefy and SponsorBlock are left, because they can do more; Settings > Add-ons opens their settings. A profile that used the own version keeps its gestures and its categories: they move to the add-on. Two own gestures have no command there: the four-pane page and the archive, which stay in the context menu.
 - Kuytu no longer sets preferences at every start, so every choice stays. The defaults are part of the browser, and existing profiles are moved once without losing a value. Search suggestions are off by default, but no longer locked.
 - A site permission counts only in the container where it was given. The permissions from before stay for tabs without a container; inside a container the site asks again.
@@ -56,6 +57,7 @@
 - A link opened in a new tab or window from a tab with Tor used the direct connection. The new tab now uses Tor as well, and its first request waits until this is known. The choice also stays with the tab after a restart; before, it could move to another tab.
 - “Open in a disposable container” used the direct connection for a link in a Tor or proxy tab. The new tab now keeps the connection of its page. The item also appears on the page itself.
 - The text on buttons in the accent color was hard to read with some wallpapers. It is now black or white, whichever is clearer.
+- With KWin before 6.8.5 the blur behind a window with a shadow was moved by the width of the shadow. Kuytu corrects that for these versions.
 - The panel and the menu entries of Kuytu stayed Turkish in an English browser.
 - The new tab page stayed Turkish when Kuytu ran in English. Its Wikipedia search now uses the English Wikipedia in that case.
 - The label of a tab group stayed in the tab bar when its tabs were in another workspace.

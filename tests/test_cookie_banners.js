@@ -29,9 +29,9 @@ Object.assign(globalThis, { Ci: { nsICookieBannerService: { MODE_DISABLED: 0 } }
 
   // The row in the panel: the switch for all sites comes before the one of the site.
   const seen = state => { const { on, usable } = describe(state); return [on, usable]; };
-  assert.deepEqual([seen({ isOff: true, isRejected: true }), seen({ isException: true }), seen({ isRejected: true }), seen({})],
-    [[false, false], [false, true], [true, true], [true, true]]);
-  assert.equal(new Set([{ isOff: true }, { isException: true }, { isRejected: true }, {}].flatMap(state => describe(state).about)).size, 8);
+  assert.deepEqual([seen({ isOff: true, isRejected: true }), seen({ isException: true }), seen({ isRejected: true }), seen({ isAnswered: true }), seen({})],
+    [[false, false], [false, true], [true, true], [true, true], [true, true]]);
+  assert.equal(new Set([{ isOff: true }, { isException: true }, { isRejected: true }, { isAnswered: true }, {}].flatMap(state => describe(state).about)).size, 10);
   process.exitCode = 0;
   console.log("cookie banner tests passed");
 })().catch(error => { console.error(error); process.exit(1); });

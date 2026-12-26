@@ -6,9 +6,13 @@ Bu dosya yalnızca bitmemiş işleri tutar. Yapılanlar ve nasıl denendikleri [
 
 - [ ] `scripts/update-engine.py` komutunu ilk gerçek ESR nokta sürümünde çalıştır. Uydurma sürümler ve küçük depolarla denendi; gerçek derlemeyle henüz denenmedi. Şu anki taban 153.9.0.
 - [ ] Windows ve macOS. Kaan karar verene kadar başlanmaz.
+- [ ] KWin 6.8.5 yaygınlaşınca `KUYTU_KWIN_FRAME_BLUR` düzeltmesini `gecko-run.sh` ve `glass-background-blur.patch` içinden çıkar.
 
 ## Denenmeyenler
 
+- [ ] Güvenlik araçlarının panelden gerçek kurulumu (parola gerekir).
+- [ ] Gerçek Plasma oturumunda KRunner, telefona gönderme ve site uygulamalarının görev çubuğundaki yeri.
+- [ ] Tor için obfs4 ve Snowflake köprüleri.
 - [ ] Yapay zekâ panelinde gerçek hesapla oturum açma.
 - [ ] Kurulu bir Kali veya BlackArch makinesi. Resmî konteynerlerde denendi.
 - [ ] Bağımsız güvenlik denetimi.

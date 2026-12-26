@@ -171,4 +171,7 @@ done
 export KUYTU_MODE="$mode" KUYTU_PROFILE="$profile_dir"
 # The settings page starts the other modes with this command.
 export KUYTU_LAUNCHER="${KUYTU_LAUNCHER:-$repo_root/scripts/gecko-run.sh}"
+# KWin before 6.8.5 puts the blur of a window with a shadow in the wrong place; the engine corrects that.
+kwin="$(readlink -f /usr/lib/libkwin.so.6 /usr/lib64/libkwin.so.6 /usr/lib/x86_64-linux-gnu/libkwin.so.6 2>/dev/null | grep -om1 '6\.[0-9]\+\.[0-9]\+$' || true)"
+if [[ -n "$kwin" && "$(printf '%s\n' "$kwin" 6.8.5 | sort -V | head -n1)" != 6.8.5 ]]; then export KUYTU_KWIN_FRAME_BLUR=1; fi
 "$binary" --profile "$profile_dir" "${launch_args[@]}" "$@"

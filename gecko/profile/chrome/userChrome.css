@@ -34,6 +34,15 @@
   }
 }
 
+/* The panel behind the shield, without the fox and the violet of Firefox. A warning keeps its red. */
+:root {
+  --trustpanel-highlight-bg: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 7%)) !important;
+  --trustpanel-inner-border: 1px solid var(--kuytu-border) !important;
+}
+#trustpanel-graphic-image-legacy { display: none !important; }
+#trustpanel-graphic-section { padding-block-start: var(--space-large) !important; }
+#trustpanel-graphic-section-text { margin-inline-start: 0 !important; }
+
 /* Tabs */
 .tabbrowser-tab:not([selected]) .tab-label { color: var(--kuytu-muted) !important; }
 .tabbrowser-tab:not([selected], [multiselected]):hover .tab-background { background-color: var(--kuytu-hover) !important; }
@@ -215,6 +224,7 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
     #TabsToolbar, #toolbar-menubar { background-color: transparent !important; }
     #nav-bar, #PersonalToolbar { background-color: var(--kuytu-glass-bar) !important; }
     #tabbrowser-tabbox, #sidebar-box, #sidebar-splitter { background-color: var(--kuytu-bg) !important; }
+    #sidebar-splitter { background-clip: border-box !important; margin-block-end: 0 !important; } /* its borders and the gap below it are transparent */
     #urlbar:not([breakout-extend]) .urlbar-background { border-color: transparent !important; background-color: var(--kuytu-glass-field) !important; }
     :is(#navigator-toolbox, sidebar-main) {
       --kuytu-muted: light-dark(#2c2c30, #ededef);
