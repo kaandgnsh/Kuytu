@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://kuytu.dev/schemas/workspaces-v1.schema.json",
+  "$id": "https://github.com/kaandgnsh/Kuytu/blob/main/gecko/app/workspaces-v1.schema.json",
   "title": "Kuytu workspace state",
   "description": "Workspace metadata only. Browser cookies, authentication tokens, and site storage must remain in Gecko profiles.",
   "type": "object",

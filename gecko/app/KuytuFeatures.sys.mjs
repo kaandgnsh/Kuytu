@@ -21,7 +21,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   KuytuWorkspaceGuard: "chrome://browser/content/kuytu-workspace-guard.sys.mjs",
 });
 
-export const MODES = ["normal", "strict", "pentest"];
+/** The security tools are an optional part of the installation; gecko-run.sh tells whether they are there. */
+export const SECURITY_INSTALLED = Services.env.get("KUYTU_SECURITY") !== "0";
+
+export const MODES = ["normal", "strict", ...(SECURITY_INSTALLED ? ["pentest"] : [])];
 
 /** The headings of the settings page: id, Turkish, English. */
 export const GROUPS = [
@@ -562,6 +565,8 @@ async function linkPanel(oldProfile) {
     return RoutingSettings.set({ [PANEL_KEY]: copy }).catch(console.error);
   };
   await push();
+  // The menu items of the add-on follow this one.
+  await RoutingSettings.set({ kuytu_security_enabled: prefs.getBoolPref(SECURITY_PREF) });
   for (const name of [...Object.values(PANEL_PREFS), SECURITY_PREF]) prefs.addObserver(name, push);
   RoutingSettings.watch(async changes => {
     if (!(REQUEST_KEY in changes)) return;
@@ -580,6 +585,11 @@ export const KuytuFeatures = {
     if (this.started) return;
     this.started = true;
     setDefaults();
+    if (!SECURITY_INSTALLED) {
+      // A lock is not saved: what the user chose is back when the tools are installed.
+      prefs.getDefaultBranch("").setBoolPref(SECURITY_PREF, false);
+      prefs.lockPref(SECURITY_PREF);
+    }
     const mode = Services.env.get("KUYTU_MODE");
     const isFirst = !prefs.prefHasUserValue(KNOWN_PREF);
     // The first window of every profile sets this one.
@@ -612,6 +622,7 @@ export const KuytuFeatures = {
 
   /** Why the user cannot change a feature now, as [tr, en], or null. */
   obstacle(feature) {
+    if (feature.group === "tools" && !SECURITY_INSTALLED) return ["Güvenlik araçları kurulu değil.", "The security tools are not installed."];
     if (feature.lists && !KuytuFilterLists.running) return ["uBlock Origin kapalı ya da henüz inmedi.", "uBlock Origin is off or not downloaded yet."];
     if (namesOf(feature).some(name => prefs.prefIsLocked(name))) return ["Bir kural bunu kilitliyor.", "A policy locks this."];
     return feature.held?.() ?? null;

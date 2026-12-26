@@ -11,7 +11,6 @@ LOCK = ROOT / "gecko" / "UPSTREAM.lock"
 DOCS = (
     ROOT / "README.md",
     ROOT / "README.tr.md",
-    ROOT / "README.en.md",
     ROOT / "gecko" / "README.md",
 )
 REQUIRED = (
@@ -69,7 +68,7 @@ def main() -> int:
         return 1
 
     print(f"Gecko documentation is synchronized: Firefox ESR {version} ({commit}).")
-    print("All four guides reference the same one-command build, package command and Actions workflow.")
+    print("All three guides reference the same one-command build, package command and Actions workflow.")
     return 0
 
 

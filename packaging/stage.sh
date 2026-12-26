@@ -2,14 +2,16 @@
 set -Eeuo pipefail
 
 # Lay out a system-wide Kuytu tree. Used by the Arch, AppImage and Flatpak packages.
-# Usage: stage.sh <extracted-release-bundle> <destination-root> <prefix> [app-id]
+# Usage: [KUYTU_SECURITY=1] stage.sh <extracted-release-bundle> <destination-root> <prefix> [app-id]
+# KUYTU_SECURITY=1 puts the optional security tools in; Arch and Debian have a package of their own for them.
 bundle="$(cd "${1:?bundle directory}" && pwd -P)"
 prefix="${3?prefix}" # empty for Flatpak, whose root is already /app
 dest="${2:?destination}$prefix"
 app_id="${4:-kuytu}"
 
 install -d "$dest/lib/kuytu" "$dest/bin" "$dest/share/applications" "$dest/lib/mozilla/native-messaging-hosts"
-cp -r "$bundle/app" "$bundle/runtime" "$dest/lib/kuytu/"
+cp -R "$bundle/app" "$bundle/runtime" "$dest/lib/kuytu/"
+if [[ "${KUYTU_SECURITY:-0}" == 1 ]]; then cp "$bundle/security"/* "$dest/lib/kuytu/runtime/daemon/"; fi
 install -m 755 "$bundle/launcher.sh" "$dest/lib/kuytu/kuytu"
 # The package manager updates this copy; the built-in updater must not.
 rm -f "$dest/lib/kuytu/runtime/scripts/kuytu_update.py"
@@ -27,3 +29,6 @@ sed "s#@KUYTU_DAEMON_PATH@#$daemon#" "$bundle/runtime/daemon/org.kuytu.daemon.js
 
 install -m 644 "$bundle/kuytu.desktop" "$dest/share/applications/$app_id.desktop"
 sed -i -e 's/@EXEC@/kuytu/' -e "s/@ICON@/$app_id/" "$dest/share/applications/$app_id.desktop"
+if [[ "${KUYTU_SECURITY:-0}" != 1 ]]; then
+  sed -i -e 's/strict;pentest;/strict;/' -e '/^\[Desktop Action pentest\]/,$d' "$dest/share/applications/$app_id.desktop"
+fi

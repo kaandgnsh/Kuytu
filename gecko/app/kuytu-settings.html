@@ -342,7 +342,13 @@
     <section id="security" aria-labelledby="security-title">
       <h2 id="security-title" data-en="Cyber security">Siber güvenlik</h2>
       <p data-en="Test only systems that you own or have permission to test.">Yalnızca sahibi olduğun veya test iznin olan sistemleri dene.</p>
-      <div class="group">
+      <div class="group" id="security-missing" hidden>
+        <div class="row">
+          <div><b data-en="Not installed">Kurulu değil</b>
+            <small data-en="The security tools are optional. To add them, close Kuytu and run the installer again with --with-security. In Arch and Debian packages they are the package kuytu-security.">Güvenlik araçları isteğe bağlıdır. Eklemek için Kuytu'yu kapat ve kurulumu --with-security ile yeniden çalıştır. Arch ve Debian paketlerinde kuytu-security paketidir.</small></div>
+        </div>
+      </div>
+      <div class="group" id="security-installed">
         <label class="row"><span><b data-en="Security tools">Güvenlik araçları</b>
             <small data-en="Toolbar button, menu items and panel. When it is off they disappear; jobs and results stay.">Araç çubuğundaki düğme, menü öğeleri ve panel. Kapatınca görünmezler; işler ve sonuçlar silinmez.</small></span>
           <input id="security-enabled" type="checkbox" role="switch" data-pref="kuytu.security.enabled"></label>

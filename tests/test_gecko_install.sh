@@ -52,6 +52,23 @@ mkdir -p "$data/applications"
 printf 'Exec="%s/.local/bin/kuytu" --mode strict %%U\n' "$home" > "$data/applications/kuytu-strict.desktop"
 printf 'Exec=my-own-program\n' > "$data/applications/kuytu-pentest.desktop"
 PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" KUYTU_TEST_EXPECTED_SHA="$tmp/expected" bash "$repo_root/scripts/gecko-install.sh" "$source"
+# The security tools are optional. A new installation has none, and an update keeps the answer.
+install_again() { PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" KUYTU_TEST_EXPECTED_SHA="$tmp/expected" bash "$repo_root/scripts/gecko-install.sh" "$source" "$@" >/dev/null; }
+verify() { HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-verify-install.sh" >/dev/null; }
+tools="$data/kuytu/runtime/daemon"
+without=$'kuytu_daemon.py\norg.kuytu.daemon.json\nrender_native_host.py\ntor_bridges.py'
+tool_files() { find "$tools" -type f -printf "%f\n" | LC_ALL=C sort; }
+[[ "$(tool_files)" == "$without" ]]
+[[ "$(grep -ci pentest "$data/applications/kuytu.desktop")" == 0 ]]
+verify
+code=0; HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode pentest 2>"$tmp/refused" || code=$?
+[[ "$code" == 1 ]]
+grep -q -- --with-security "$tmp/refused"
+install_again --with-security && verify
+[[ -f "$tools/tool_jobs.py" && -f "$tools/finding_texts.json" ]] && grep -q 'mode pentest' "$data/applications/kuytu.desktop"
+install_again && [[ -f "$tools/tool_jobs.py" ]]
+install_again --without-security && verify && [[ "$(tool_files)" == "$without" ]]
+install_again --with-security
 grep -qF "python3 \"$data/kuytu/runtime/scripts/check-upstream.py\" --daily" "$config/systemd/user/kuytu-upstream.service"
 grep -q 'enable --now kuytu-upstream.timer' "$tmp/systemctl"
 printf '{"FIREFOX_ESR": "999.1.0esr"}' > "$tmp/versions.json"
@@ -59,7 +76,7 @@ code=0
 XDG_CONFIG_HOME="$config" python3 "$data/kuytu/runtime/scripts/check-upstream.py" --data "$tmp/versions.json" >/dev/null || code=$?
 [[ "$code" == 3 ]] && grep -q '999.1.0' "$config/kuytu/upstream.json"
 [[ "$data/kuytu/app/kuytu" -ef "$data/kuytu/app/firefox" ]]
-[[ "$(ls "$data"/icons/hicolor/{16x16,22x22,24x24,32x32,48x48,64x64,128x128,256x256}/apps/kuytu.png | wc -l)" == 8 ]]
+[[ "$(find "$data/icons/hicolor" -path '*x*/apps/kuytu.png' | wc -l)" == 8 ]]
 [[ ! -e "$data/applications/kuytu-strict.desktop" && -e "$data/applications/kuytu-pentest.desktop" ]]
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-verify-install.sh"
 HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" "$home/.local/bin/kuytu" --mode normal https://example.org
@@ -71,7 +88,7 @@ printf 'Exec="/usr/bin/kuytu" "--mode" "normal"\n' > "$data/applications/kuytu.w
 PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-uninstall.sh" >/dev/null
 grep -q 'disable --now kuytu-upstream.timer' "$tmp/systemctl"
 [[ -z "$(ls "$config/systemd/user")" ]]
-[[ "$(ls "$data/applications" | grep '\.desktop$')" == $'kuytu-pentest.desktop\nkuytu.webapp-2.desktop' ]]
+[[ "$(find "$data/applications" -name '*.desktop' -printf '%f\n' | sort)" == $'kuytu-pentest.desktop\nkuytu.webapp-2.desktop' ]]
 # Another home folder never reaches the services.
 rm -f "$tmp/systemctl"
 PATH="$shim:$PATH" KUYTU_TEST_LOGIN_HOME="$tmp/other" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-uninstall.sh" >/dev/null

@@ -7,7 +7,7 @@ process.exitCode = 1;
 const settle = () => new Promise(resolve => setTimeout(resolve, 5));
 
 /** One start of the browser with this profile: preferences, filter lists and the storage of the add-on. */
-async function start(profile, { mode = "normal", blocker = true, apps = null } = {}) {
+async function start(profile, { mode = "normal", blocker = true, apps = null, security = "1" } = {}) {
   profile.user ??= {};
   profile.lists ??= new Set(["easylist"]);
   profile.storage ??= {};
@@ -15,7 +15,7 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
   const watchers = [];
   const world = { locked: false, memory: [], memoryError: null };
   Object.assign(globalThis, {
-    Services: { prefs, env: { get: name => (name === "KUYTU_MODE" ? mode : "") } },
+    Services: { prefs, env: { get: name => ({ KUYTU_MODE: mode, KUYTU_SECURITY: security }[name] ?? "") } },
     WebExtensionPolicy: { getByID: () => ({ extension: {} }) },
     ChromeUtils: { defineESModuleGetters: lazy => Object.assign(lazy, {
       KuytuApps: { obstacle: apps },
@@ -196,6 +196,18 @@ async function start(profile, { mode = "normal", blocker = true, apps = null } =
   run = await start({});
   run.prefs.locked.add("geo.enabled");
   assert.equal(run.features.obstacle(FEATURES.find(({ id }) => id === "location")).length, 2);
+
+  // Without the optional security tools there is no trace of them, and the choice of the user waits.
+  const plain = {};
+  run = await start(plain, { security: "0" });
+  assert.deepEqual(run.MODES, ["normal", "strict"]);
+  assert.equal(run.prefs.getBoolPref("kuytu.security.enabled"), false);
+  assert.deepEqual([plain.storage.kuytu_security_enabled, plain.storage.kuytu_features.tools], [false, false]);
+  assert.deepEqual(FEATURES.filter(({ group }) => group === "tools").filter(feature => !run.features.obstacle(feature)), []);
+  assert.equal(run.features.current(await run.features.states()), "normal");
+  run = await start(plain);
+  assert.equal(run.prefs.getBoolPref("kuytu.security.enabled"), true);
+  assert.equal(plain.storage.kuytu_security_enabled, true);
 
   // The memory needs a keyring first.
   const memory = await start({});

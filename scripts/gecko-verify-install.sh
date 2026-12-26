@@ -38,7 +38,9 @@ pass "Strict and pentest profiles are provisioned separately"
 
 desktop="$data_home/applications/kuytu.desktop"
 [[ -f "$desktop" ]] || fail "Desktop entry missing: $desktop"
-for args in " %U" " --new-window" " --private-window" " --private" " --mode strict" " --mode pentest"; do
+starts=(" %U" " --new-window" " --private-window" " --private" " --mode strict")
+[[ ! -f "$runtime/daemon/tool_jobs.py" ]] || starts+=(" --mode pentest")
+for args in "${starts[@]}"; do
   grep -qxF "Exec=\"$HOME/.local/bin/kuytu\"$args" "$desktop" || fail "Desktop entry does not start: kuytu$args"
 done
 for mode in strict pentest private; do

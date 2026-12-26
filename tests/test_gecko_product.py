@@ -189,7 +189,7 @@ class GeckoProductScaffoldTests(unittest.TestCase):
         self.assertIn("runtime/scripts/gecko-run.sh", desktop)
         self.assertIn("runtime/gecko/profile", desktop)
         self.assertIn("$bin_dir/kuytu", desktop)
-        self.assertIn('cp -rL --preserve=mode,timestamps "$dist_bin/." "$app_dir/"', desktop)
+        self.assertIn('cp -RL --preserve=mode,timestamps "$dist_bin/." "$app_dir/"', desktop)
         self.assertIn('KUYTU_FIREFOX_BIN="$app_dir/firefox"', desktop)
         self.assertIn('config_home="${XDG_CONFIG_HOME:-${HOME}/.config}"', desktop)
         self.assertIn('profiles/default/chrome', desktop)

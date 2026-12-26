@@ -169,7 +169,7 @@
 - [x] Otomatik indir-kur, onay iste, yalnızca bildir ve tamamen kapat seçenekleri.
 - [x] Başarısız güncellemede güvenli rollback.
 - [x] Yeni Firefox ESR bildirimi ve motoru güncelleyen komut. Gerçek derlemeyle henüz denenmedi.
-- [x] Arch paketi ve AUR dosyaları. Kuytu herkese açık yayımlanmayacağı için AUR'a yüklenmeyecek.
+- [x] Arch paketi ve AUR dosyaları. Hazır sürüm yayımlanmadığı için AUR'a yüklenmedi.
 - [x] AppImage.
 - [x] Flatpak.
 - [x] Yaygın Linux dağıtımları: Debian, Ubuntu ve Kali için deb. RPM yok; Fedora ve openSUSE için AppImage veya Flatpak.

@@ -11,6 +11,16 @@ echo "Hedef: $source_dir"
 echo "Bu işlem kaynak kodunu indirir, Mozilla build bağımlılıklarını kurmayı teklif eder ve Kuytu'yu derler."
 echo "Checkout için en az 45 GiB, derleme için en az 20 GiB boş alan gerekir."
 
+# Asked first, because the build runs for hours. A new answer needs no new build.
+# An installation that has the tools keeps them without a question.
+if [[ -z "${KUYTU_SECURITY:-}" && -t 0 && ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/kuytu/runtime/daemon/tool_jobs.py" ]]; then
+  echo "Güvenlik araçları isteğe bağlıdır: trafik yakalama, Repeater, tarama, müşteri işleri ve raporlar (izinli testler için)."
+  read -r -p "Onlar da kurulsun mu? [y/N] " answer
+  KUYTU_SECURITY=0
+  [[ "$answer" != [yYeE]* ]] || KUYTU_SECURITY=1
+  export KUYTU_SECURITY
+fi
+
 bash "$repo_root/scripts/gecko-preflight.sh" "$source_dir"
 
 if [[ ! -d "$source_dir" ]]; then

@@ -172,7 +172,7 @@ async function checkDrm() {
 
 async function checkDaemon() {
   await daemon("ping");
-  return ok(text("Yanıt verdi. Tor, pil ve güvenlik araçları bunun üzerinden çalışır.", "It answered. Tor, battery and security tools work through it."));
+  return ok(text("Yanıt verdi. Tor, pil ve kuruluysa güvenlik araçları bunun üzerinden çalışır.", "It answered. Tor, battery and, when installed, the security tools work through it."));
 }
 
 async function checkPrism() {

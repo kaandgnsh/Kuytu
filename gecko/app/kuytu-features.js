@@ -8,7 +8,7 @@
  * their own, and below them every feature of KuytuFeatures.sys.mjs. `text`, `byId`, `turkish` and
  * `browserWindow` come from kuytu-settings.js. */
 
-const { FEATURES, GROUPS, KuytuFeatures } = ChromeUtils.importESModule(
+const { FEATURES, GROUPS, KuytuFeatures, MODES, SECURITY_INSTALLED } = ChromeUtils.importESModule(
   "chrome://browser/content/kuytu-features.sys.mjs"
 );
 const { cleanSites } = ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-cleaner.sys.mjs");
@@ -97,6 +97,7 @@ async function showFeatures() {
   if (own !== round) return;
   states = now;
   for (const feature of FEATURES) {
+    if (!controls.has(feature.id)) continue;
     const { control, note, sites } = controls.get(feature.id);
     const state = states[feature.id];
     const obstacle = KuytuFeatures.obstacle(feature);
@@ -123,7 +124,7 @@ async function showFeatures() {
 
 /** Name what differs from the mode that is closest. */
 function customText() {
-  const [mode, changes] = ["normal", "strict", "pentest"].map(mode => [mode, KuytuFeatures.changes(states, mode)])
+  const [mode, changes] = MODES.map(mode => [mode, KuytuFeatures.changes(states, mode)])
     .reduce((best, next) => (next[1].length < best[1].length ? next : best));
   const names = changes.slice(0, 3).map(({ feature }) => words(feature)[0]).join(", ");
   const more = changes.length > 3 ? text(` ve ${changes.length - 3} anahtar daha`, ` and ${changes.length - 3} more`) : "";
@@ -191,6 +192,7 @@ function openWindow(mode) {
 }
 
 function bindModes() {
+  if (!SECURITY_INSTALLED) byId("modes").querySelector('[data-mode="pentest"]').remove();
   const temporary = /\/kuytu-private\.[^/]+$/.test(Services.env.get("KUYTU_PROFILE"));
   const current = temporary ? "private" : Services.env.get("KUYTU_MODE");
   for (const row of byId("modes").querySelectorAll("[data-mode]")) {
@@ -211,7 +213,7 @@ function bindModes() {
 }
 
 function buildFeatures() {
-  byId("feature-groups").append(...GROUPS.flatMap(([group, ...title]) => {
+  byId("feature-groups").append(...GROUPS.filter(([group]) => group !== "tools" || SECURITY_INSTALLED).flatMap(([group, ...title]) => {
     const heading = make("h3", title[turkish ? 0 : 1], { id: `group-${group}` });
     const box = make("div", "", { className: "group", role: "group" });
     box.setAttribute("aria-labelledby", heading.id);

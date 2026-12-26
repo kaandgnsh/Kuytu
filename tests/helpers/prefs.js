@@ -23,7 +23,7 @@ exports.fakePrefs = (user = {}) => {
   const types = { boolean: 128, number: 64, string: 32 };
   const typeOf = value => types[typeof value] ?? 0;
   const changed = name => observers.get(name)?.forEach(listener => listener(null, "nsPref:changed", name));
-  const read = (name, standard) => user[name] ?? defaults[name] ?? standard;
+  const read = (name, standard) => (locked.has(name) ? undefined : user[name]) ?? defaults[name] ?? standard;
   const write = (name, value) => {
     const before = read(name);
     // Like Firefox: the value of the default is no value of the user.
@@ -39,6 +39,7 @@ exports.fakePrefs = (user = {}) => {
     getBoolPref: read, getIntPref: read, getStringPref: read,
     setBoolPref: write, setIntPref: write, setStringPref: write,
     prefHasUserValue: name => name in user,
+    lockPref: name => { locked.add(name); },
     prefIsLocked: name => locked.has(name),
     clearUserPref: name => { const had = name in user; delete user[name]; if (had) changed(name); },
     addObserver: (name, listener) => { observers.set(name, [...(observers.get(name) ?? []), listener]); },

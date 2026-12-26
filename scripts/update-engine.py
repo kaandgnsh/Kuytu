@@ -31,7 +31,7 @@ UpstreamError = upstream.UpstreamError
 
 # These name the locked release as the current one. Other documents tell what was true at their time.
 VERSION_FILES = (
-    "README.md", "README.en.md", "README.tr.md", "gecko/README.md", "gecko/UPSTREAM.lock", "docs/GECKO_MIGRATION_PLAN.md",
+    "README.md", "README.tr.md", "gecko/README.md", "gecko/UPSTREAM.lock", "docs/GECKO_MIGRATION_PLAN.md",
     "scripts/gecko-checkout.sh", "scripts/gecko-setup.sh", ".github/workflows/ci.yml",
 )
 CHECKS = (

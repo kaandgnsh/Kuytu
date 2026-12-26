@@ -269,6 +269,9 @@ function bindActions() {
     byId(id).disabled = !extension;
     byId(id).addEventListener("click", () => openTab(extension.baseURI.resolve(page), extension.principal));
   }
+  const missing = Services.env.get("KUYTU_SECURITY") === "0";
+  byId("security-missing").hidden = !missing;
+  byId("security-installed").hidden = missing;
   const showScope = () => {
     const tools = Services.prefs.getBoolPref("kuytu.tools.enabled");
     byId("security-scope").hidden = !tools;

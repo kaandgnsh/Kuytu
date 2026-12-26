@@ -1,5 +1,6 @@
 # Maintainer: kaandgnsh <125386712+kaandgnsh@users.noreply.github.com>
-pkgname=kuytu-bin
+pkgbase=kuytu-bin
+pkgname=(kuytu-bin kuytu-security)
 pkgver=@VERSION@
 pkgrel=1
 _esr=@ESR@
@@ -10,14 +11,21 @@ license=(MPL-2.0)
 depends=(dbus-glib gtk3 libpulse libxt mime-types nss python ttf-font)
 optdepends=('webkit2gtk-4.1: Prism download manager'
             'libayatana-appindicator: Prism download manager'
-            'tor: Tor tabs and containers' 'mitmproxy: capture proxy of the pentest profile' 'docker: scan center')
-provides=(kuytu)
-conflicts=(kuytu)
+            'tor: Tor tabs and containers' 'kuytu-security: optional tools for authorized security tests')
 options=(!strip !debug)
 _bundle="Kuytu-Linux-x86_64-$pkgver-ESR-$_esr"
 source=("$url/releases/download/v$pkgver/$_bundle.tar.gz")
 sha256sums=('@SHA256@')
 
-package() {
-  bash "$srcdir/$_bundle/stage.sh" "$srcdir/$_bundle" "$pkgdir" /usr
+package_kuytu-bin() {
+  provides=(kuytu)
+  conflicts=(kuytu)
+  KUYTU_SECURITY=0 bash "$srcdir/$_bundle/stage.sh" "$srcdir/$_bundle" "$pkgdir" /usr
+}
+
+package_kuytu-security() {
+  pkgdesc='Optional security tools of the Kuytu browser: capture, repeater, scans and client jobs'
+  depends=("kuytu-bin=$pkgver")
+  optdepends=('mitmproxy: capture proxy of the pentest profile' 'docker: scan center')
+  install -D -m 644 -t "$pkgdir/usr/lib/kuytu/runtime/daemon" "$srcdir/$_bundle/security"/*
 }

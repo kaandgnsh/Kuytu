@@ -47,6 +47,15 @@ mkdir -p "$stage/$bundle"
 cp -a "$app" "$stage/$bundle/app"
 ln -f "$stage/$bundle/app/firefox" "$stage/$bundle/app/kuytu"
 cp -a "$runtime" "$stage/$bundle/runtime"
+# The security tools stay beside the runtime; the installer copies them only when asked.
+mkdir "$stage/$bundle/security"
+for file in "$repo_root"/daemon/*.py "$repo_root"/daemon/*.json; do
+  case "${file##*/}" in
+    kuytu_daemon.py|tor_bridges.py|org.kuytu.daemon.json) ;;
+    *) install -m 644 "$file" "$stage/$bundle/security/"; rm -f -- "$stage/$bundle/runtime/daemon/${file##*/}" ;;
+  esac
+done
+rm -rf -- "$stage/$bundle/runtime/daemon/__pycache__"
 [[ "${KUYTU_BUNDLE_PRISM:-1}" == 0 ]] || bash "$repo_root/scripts/gecko-prepare-prism.sh" "$stage/$bundle/runtime/prism"
 cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"
 {
@@ -56,11 +65,12 @@ cp "$repo_root/LICENSE" "$stage/$bundle/LICENSE-Kuytu"
 Kuytu $version is a modified Firefox ESR $esr. It is not made or endorsed by Mozilla.
 
 - **Firefox:** Mozilla Public License 2.0. Source: $upstream, tag \`$tag\`, commit \`$commit\`.
-- **Changes of Kuytu:** Mozilla Public License 2.0, see \`LICENSE-Kuytu\`. Source: https://github.com/kaandgnsh/Kuytu, commit \`$kuytu_commit\`. The repository is private; whoever received this package can ask its owner for the source.
+- **Changes of Kuytu:** Mozilla Public License 2.0, see \`LICENSE-Kuytu\`. Source: https://github.com/kaandgnsh/Kuytu, commit \`$kuytu_commit\`.
 - **List of weak libraries in the security panel:** from RetireJS, Copyright Erlend Oftedal and contributors, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0), shortened.
 - **Libraries, fonts and other parts inside Firefox:** open \`about:license\` in the browser.
 EOF
   if [[ -d "$stage/$bundle/runtime/prism" ]]; then
+    # shellcheck disable=SC2016 # Markdown, no command
     echo '- **Prism download manager:** MIT License, unmodified. Its license and the notices of its libraries are in `runtime/prism`.'
   fi
   cat <<'EOF'
@@ -69,7 +79,7 @@ The browser downloads uBlock Origin (GPL-3.0), SponsorBlock (LGPL-3.0) and the P
 EOF
 } > "$stage/$bundle/NOTICE.md"
 cp "$repo_root/icon/kuytu.svg" "$stage/$bundle/kuytu.svg"
-cp -r "$repo_root/icon/png" "$stage/$bundle/icons"
+cp -R "$repo_root/icon/png" "$stage/$bundle/icons"
 cp "$repo_root/packaging/stage.sh" "$repo_root/packaging/launcher.sh" "$repo_root/packaging/kuytu.desktop" "$stage/$bundle/"
 cat > "$stage/$bundle/INSTALL.md" <<'EOF'
 # Kuytu Linux user install bundle
@@ -82,11 +92,14 @@ It is not an official Mozilla Firefox distribution and has not been independentl
 Extract this archive, then run:
 
 ```bash
-bash install.sh
+bash install.sh                   # the browser
+bash install.sh --with-security   # and the optional security tools
 ```
 
+Without an option an update keeps what is installed; `--without-security` takes the tools away.
+
 The installer places the app/runtime in `~/.local/share/kuytu`, creates `~/.local/bin/kuytu`,
-and adds Kuytu to the application menu. The menu of its icon opens the strict, pentest and private modes.
+and adds Kuytu to the application menu. The menu of its icon opens the other modes.
 No root access is required. Existing Kuytu profiles are preserved.
 
 ## Launch
@@ -94,7 +107,7 @@ No root access is required. Existing Kuytu profiles are preserved.
 ```bash
 ~/.local/bin/kuytu
 ~/.local/bin/kuytu --mode strict
-~/.local/bin/kuytu --mode pentest
+~/.local/bin/kuytu --mode pentest   # with the security tools
 ~/.local/bin/kuytu --private
 ```
 
@@ -114,10 +127,21 @@ config_home="${XDG_CONFIG_HOME:-${HOME}/.config}"
 bin_dir="$HOME/.local/bin"
 applications="$data_home/applications"
 icons="$data_home/icons/hicolor/scalable/apps"
+daemon="$data_home/kuytu/runtime/daemon"
+security=0
+[[ ! -f "$daemon/tool_jobs.py" ]] || security=1
+case "${1:-}" in
+  '') ;;
+  --with-security) security=1 ;;
+  --without-security) security=0 ;;
+  *) echo 'Usage: install.sh [--with-security | --without-security]' >&2; exit 2 ;;
+esac
 mkdir -p "$data_home/kuytu" "$bin_dir" "$applications" "$icons" "$config_home/kuytu/profiles"
 cp -a "$root/app" "$data_home/kuytu/"
 cp -a "$root/runtime" "$data_home/kuytu/"
-daemon="$data_home/kuytu/runtime/daemon"
+for file in "$root/security"/*; do
+  if (( security )); then install -D -m 644 "$file" "$daemon/${file##*/}"; else rm -f -- "$daemon/${file##*/}"; fi
+done
 if [[ -f "$daemon/render_native_host.py" ]]; then
   python3 "$daemon/render_native_host.py" --template "$daemon/org.kuytu.daemon.json" \
     --daemon "$daemon/kuytu_daemon.py" --output "$HOME/.mozilla/native-messaging-hosts/org.kuytu.daemon.json"
@@ -147,6 +171,10 @@ EOF
 chmod 755 "$bin_dir/kuytu"
 desktop="$(<"$root/kuytu.desktop")"
 desktop="${desktop//@EXEC@/"\"$bin_dir/kuytu\""}"
+if (( ! security )); then
+  desktop="${desktop/strict;pentest;/strict;}"
+  desktop="${desktop%$'\n\n[Desktop Action pentest]'*}"
+fi
 printf '%s\n' "${desktop//@ICON@/kuytu}" > "$applications/kuytu.desktop"
 # Up to 0.4, each mode was an application of its own. Remove only the files this installer wrote.
 for mode in strict pentest private; do

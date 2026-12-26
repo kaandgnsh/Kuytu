@@ -94,5 +94,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
  $('containers').onclick=()=>browser.tabs.create({url:browser.runtime.getURL('ui/containers.html')});
  $('settings').onclick=()=>browser.runtime.openOptionsPage();
  $('workspace-form').onsubmit=async event=>{event.preventDefault();const name=$('workspace-name').value;$('workspace-form').reset();await changeWorkspace({type:'kuytu_workspace_add',windowId:tab.windowId,name});};
+ const{kuytu_security_enabled:security}=await browser.storage.local.get({kuytu_security_enabled:true});
+ $('capture-card').hidden=security===false;
  try{await refresh();await renderConnection();await renderWorkspaces();}catch(e){say(tr('failed',{e:e.message||e}),true);}
 });

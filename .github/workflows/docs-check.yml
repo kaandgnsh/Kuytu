@@ -6,7 +6,6 @@ on:
     paths:
       - "README.md"
       - "README.tr.md"
-      - "README.en.md"
       - "gecko/README.md"
       - "gecko/UPSTREAM.lock"
       - "scripts/check-gecko-docs.py"
@@ -15,7 +14,6 @@ on:
     paths:
       - "README.md"
       - "README.tr.md"
-      - "README.en.md"
       - "gecko/README.md"
       - "gecko/UPSTREAM.lock"
       - "scripts/check-gecko-docs.py"

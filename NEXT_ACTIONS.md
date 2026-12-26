@@ -5,7 +5,8 @@ Bu dosya yalnızca bitmemiş işleri tutar. Yapılanlar ve nasıl denendikleri [
 ## Yapılacaklar
 
 - [ ] `scripts/update-engine.py` komutunu ilk gerçek ESR nokta sürümünde çalıştır. Uydurma sürümler ve küçük depolarla denendi; gerçek derlemeyle henüz denenmedi. Şu anki taban 153.9.0.
-- [ ] Windows ve macOS. Kaan karar verene kadar başlanmaz.
+- [ ] Windows sürümü. 2026-12-26'da başlandı.
+- [ ] macOS. Karar verilene kadar başlanmaz.
 - [ ] KWin 6.8.5 yaygınlaşınca `KUYTU_KWIN_FRAME_BLUR` düzeltmesini `gecko-run.sh` ve `glass-background-blur.patch` içinden çıkar.
 
 ## Denenmeyenler
@@ -20,6 +21,7 @@ Bu dosya yalnızca bitmemiş işleri tutar. Yapılanlar ve nasıl denendikleri [
 ## Kararlar
 
 - Chromium'un v12 ve v20 şifrelemesi için okuyucu yazılmaz: Linux'taki Chromium v12'yi varsayılan olarak yazmaz, v20 yalnızca Windows'tadır. Böyle bir kayıt atlanır ve raporda sayılır.
-- Kuytu herkese açık yayımlanmaz; depo özel kalır, AUR'a yüklenmez. Güncelleyici herkese açık bir yayın istediği için yeni sürüm elle kurulur.
+- Depo 2026-12-26'dan beri herkese açıktır. Hazır derlenmiş sürüm yayımlanmaz ve AUR'a yüklenmez; güncelleyici böyle bir yayın istediği için yeni sürüm elle kurulur. Depoya API anahtarı konmaz.
+- Güvenlik araçları kurulumun isteğe bağlı parçasıdır (2026-12-26).
 - Kali/BlackArch konteyner ve sanal makine profilleri yapılmaz: Kuytu zaten bu sistemlerin içinde çalışır.
 - Eski QtWebEngine uygulaması (`browser/`) tarihsel prototiptir; geliştirilmez.

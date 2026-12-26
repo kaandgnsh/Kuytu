@@ -2,6 +2,10 @@
 
 ## 0.9.0 — in development (not stable)
 
+### Changed
+- The security tools are an optional part of the installation: `--with-security` and `--without-security`, and the package `kuytu-security` for Arch and Debian. A new installation comes without them; an existing one keeps them.
+- README in English, with the Turkish guide in `README.tr.md`; security policy and contribution guide.
+
 ### Added
 - Own pages, side panels and the new tab page use Spline Sans Mono when it is installed; KaOS Sans and Inter are the next choices.
 - Tree of tabs in the vertical tab bar, from the page that opened each tab, with folding. New tabs never cut a branch.

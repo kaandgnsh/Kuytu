@@ -7,7 +7,24 @@ config_home="${XDG_CONFIG_HOME:-${HOME}/.config}"
 bin_dir="$HOME/.local/bin"
 runtime="$data_home/kuytu/runtime"
 app_dir="$data_home/kuytu/app"
-source_dir="${1:-${KUYTU_FIREFOX_SOURCE:-${HOME}/src/kuytu-firefox-esr153}}"
+usage='Usage: gecko-install.sh [--with-security | --without-security] [firefox-source-directory]'
+security="${KUYTU_SECURITY:-}"
+source_dir=""
+for argument in "$@"; do
+  case "$argument" in
+    --with-security) security=1 ;;
+    --without-security) security=0 ;;
+    -h|--help) echo "$usage"; exit 0 ;;
+    -*) echo "$usage" >&2; exit 2 ;;
+    *) source_dir="$argument" ;;
+  esac
+done
+source_dir="${source_dir:-${KUYTU_FIREFOX_SOURCE:-${HOME}/src/kuytu-firefox-esr153}}"
+# Without an answer an installation keeps what it has, and a new one comes without the security tools.
+if [[ -z "$security" ]]; then
+  security=0
+  [[ ! -f "$runtime/daemon/tool_jobs.py" ]] || security=1
+fi
 expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$repo_root/gecko/UPSTREAM.lock")"
 actual="$(git -C "$source_dir" rev-parse HEAD 2>/dev/null || true)"
 [[ "$actual" == "$expected" ]] || {
@@ -30,7 +47,7 @@ icons="$data_home/icons/hicolor/scalable/apps"
 
 mkdir -p "$bin_dir" "$runtime/scripts" "$runtime/gecko/profile" "$runtime/gecko/distribution" "$app_dir" "$applications" "$icons"
 # Links would break as soon as the build tree changes, so copy what they point to.
-cp -rL --preserve=mode,timestamps "$dist_bin/." "$app_dir/"
+cp -RL --preserve=mode,timestamps "$dist_bin/." "$app_dir/"
 # gecko-run.sh starts this name; a link must be a hard one, or the desktop still sees "firefox".
 ln -f "$app_dir/firefox" "$app_dir/kuytu"
 printf '%s\n' "$expected" > "$app_dir/.kuytu-upstream-commit"
@@ -64,9 +81,15 @@ for png in "$repo_root/icon/png"/*.png; do
   size="$(basename "$png" .png)"
   install -D -m 644 "$png" "$data_home/icons/hicolor/${size}x$size/apps/kuytu.png"
 done
-# The panel reads battery, Tor and security-tool state through this local helper.
+# The browser reads battery and Tor state through this local helper; the security tools are its other files.
 mkdir -p "$runtime/daemon"
-install -m 644 "$repo_root"/daemon/*.py "$repo_root"/daemon/*.json "$repo_root/scripts/render_native_host.py" "$runtime/daemon/"
+for file in "$repo_root"/daemon/*.py "$repo_root"/daemon/*.json "$repo_root/scripts/render_native_host.py"; do
+  case "${file##*/}" in
+    kuytu_daemon.py|tor_bridges.py|org.kuytu.daemon.json|render_native_host.py) ;;
+    *) if [[ "$security" != 1 ]]; then rm -f -- "$runtime/daemon/${file##*/}"; continue; fi ;;
+  esac
+  install -m 644 "$file" "$runtime/daemon/"
+done
 chmod 755 "$runtime/daemon/kuytu_daemon.py"
 python3 "$runtime/daemon/render_native_host.py" \
   --template "$runtime/daemon/org.kuytu.daemon.json" \
@@ -89,6 +112,10 @@ chmod 755 "$bin_dir/kuytu"
 
 desktop="$(<"$repo_root/packaging/kuytu.desktop")"
 desktop="${desktop//@EXEC@/"\"$bin_dir/kuytu\""}"
+if [[ "$security" != 1 ]]; then
+  desktop="${desktop/strict;pentest;/strict;}"
+  desktop="${desktop%$'\n\n[Desktop Action pentest]'*}"
+fi
 printf '%s\n' "${desktop//@ICON@/kuytu}" > "$applications/kuytu.desktop"
 # Up to 0.4, each mode was an application of its own. Remove only the files this installer wrote.
 for mode in strict pentest private; do
@@ -112,6 +139,11 @@ fi
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$applications" || true
 fi
-printf 'Kuytu uygulama menüsüne eklendi; Sıkı, Pentest ve Gizli oturum simgenin sağ tık menüsünde.\n'
+printf 'Kuytu uygulama menüsüne eklendi; kipler ve Gizli oturum simgenin sağ tık menüsünde.\n'
+if [[ "$security" == 1 ]]; then
+  printf 'Güvenlik araçları kuruldu. Kaldırmak için: bash scripts/gecko-install.sh --without-security\n'
+else
+  printf 'Güvenlik araçları kurulmadı. Eklemek için: bash scripts/gecko-install.sh --with-security\n'
+fi
 printf 'Komut: %s/kuytu\n' "$bin_dir"
 printf 'Profiller: %s/kuytu/profiles/\n' "${XDG_CONFIG_HOME:-${HOME}/.config}"

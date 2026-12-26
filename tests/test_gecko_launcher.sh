@@ -60,7 +60,7 @@ echo 'user_pref("geo.enabled", false);' > "$normal_profile/user.js"
 run_kuytu --mode normal
 grep -q 'new release' "$normal_profile/chrome/userChrome.css"
 grep -q 'mine' "$normal_profile/chrome/userContent.css"
-! grep -q 'new release' "$normal_profile/chrome/userContent.css"
+[[ "$(grep -c 'new release' "$normal_profile/chrome/userContent.css")" == 0 ]]
 [[ "$(cat "$normal_profile/user.js")" == 'user_pref("geo.enabled", false);' ]]
 rm "$normal_profile/user.js"
 
@@ -100,6 +100,10 @@ grep -qx 'mode-env=strict' "$tmp/args"
 # The settings page starts the other modes with this command.
 grep -qx "launcher=$data_home/kuytu/runtime/scripts/gecko-run.sh" "$tmp/args"
 
+# The security tools are optional: without them this mode says so and starts nothing.
+code=0; run_kuytu --mode pentest 2>"$tmp/refused" || code=$?
+[[ "$code" == 1 ]] && grep -q -- --with-security "$tmp/refused"
+install -D -m 644 "$repo_root/daemon/tool_jobs.py" "$data_home/kuytu/runtime/daemon/tool_jobs.py"
 run_kuytu --mode pentest https://example.org
 pentest_profile="$config_home/kuytu/profiles/pentest"
 grep -q -- '--profile' "$tmp/args"

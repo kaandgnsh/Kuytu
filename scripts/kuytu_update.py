@@ -132,6 +132,10 @@ def stage(root: pathlib.Path, archive: pathlib.Path, signature: pathlib.Path) ->
             raise UpdateError(f"{version} kurulu sürümden yeni değil.")
         if not os.access(content / "app/firefox", os.X_OK):
             raise UpdateError("Pakette tarayıcı yok.")
+        # The optional security tools stay when this installation has them.
+        if (root / "runtime/daemon/tool_jobs.py").exists():
+            for tool in (content / "security").glob("*"):
+                shutil.copy(tool, content / "runtime/daemon")
         shutil.rmtree(root / "next", ignore_errors=True)
         content.rename(root / "next")
     finally:

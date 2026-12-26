@@ -48,14 +48,21 @@ DAEMON_DIR = pathlib.Path(__file__).resolve().parent
 if str(DAEMON_DIR) not in sys.path:
     sys.path.insert(0, str(DAEMON_DIR))
 
-import proxy_addon  # noqa: E402
-import job_api  # noqa: E402
-import lab_images  # noqa: E402
-import link_room  # noqa: E402
-import packages  # noqa: E402
-import tool_jobs  # noqa: E402
 import tor_bridges  # noqa: E402
-from scope import host_in_scope  # noqa: E402
+
+# The security tools are an optional part of the installation (gecko-install.sh --with-security).
+SECURITY_TOOLS = (DAEMON_DIR / "tool_jobs.py").is_file()
+if SECURITY_TOOLS:
+    import proxy_addon  # noqa: E402
+    import job_api  # noqa: E402
+    import lab_images  # noqa: E402
+    import link_room  # noqa: E402
+    import packages  # noqa: E402
+    import tool_jobs  # noqa: E402
+    from scope import host_in_scope  # noqa: E402
+
+# What the browser itself needs; every other command belongs to the security tools.
+BASE_COMMANDS = {"ping", "power_status", "tor_status", "tor_start", "tor_stop", "tor_bridges_check", "connection_probe"}
 
 DAEMON_VERSION = "0.9.0"
 PENTEST_CA_NAME = "Kuytu Pentest Interception CA"
@@ -489,7 +496,8 @@ class KuytuDaemon:
         self.tool_checks: dict[str, dict[str, Any]] = {}
         self.lab_pulls: dict[str, subprocess.Popen[bytes]] = {}
         self.lab_started: set[str] = set()
-        self._init_db()
+        if SECURITY_TOOLS:
+            self._init_db()
         atexit.register(self.shutdown)
 
     def _init_db(self) -> None:
@@ -2737,6 +2745,8 @@ class KuytuDaemon:
         params = req.get("params") or {}
         if not isinstance(params, dict):
             return {"ok": False, "id": req_id, "error": "params must be an object"}
+        if not SECURITY_TOOLS and cmd not in BASE_COMMANDS:
+            return {"ok": False, "id": req_id, "error": "The security tools are not installed"}
         audited = {key: params[key] for key in AUDITED_COMMANDS.get(cmd, ()) if key in params}
         try:
             if cmd == "ping":
@@ -2968,7 +2978,8 @@ class KuytuDaemon:
 
 
 def main() -> int:
-    packages.extend_path()
+    if SECURITY_TOOLS:
+        packages.extend_path()
     daemon = KuytuDaemon()
     return daemon.serve_stdio()
 

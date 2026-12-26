@@ -1,5 +1,9 @@
 # Kuytu Security Tools
 
+## Installation
+
+The tools are an optional part of Kuytu. Close the browser and run `bash scripts/gecko-install.sh --with-security` to add them, or the same with `--without-security` to remove them; no new build is needed. Archives take the same flags in their `install.sh`, and the Arch and Debian packages have the package `kuytu-security`. Without the tools the panel, its button and menus and the pentest mode do not exist, and the local service answers only the commands for Tor, battery and connection tests. Jobs and the pentest profile stay when the tools are removed.
+
 ## Open the panel
 
 The bug button in the toolbar opens the security panel beside a page. The main menu and Settings > Cyber security lead to it as well. It starts with the client job. **This site** and **Decoder** stand beside it; **More tools** holds the rest. Traffic, Findings, Repeater and Scan appear while the switch “Traffic, Repeater and scans” under Settings > Features is on; the pentest mode starts with it.

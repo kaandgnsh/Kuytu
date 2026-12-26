@@ -27,7 +27,7 @@ class UpdateTests(unittest.TestCase):
         self.make_tree(self.root, "1.0.0")
 
     def make_tree(self, root, version):
-        (root / "app").mkdir(parents=True)
+        (root / "app").mkdir(parents=True, exist_ok=True)
         (root / "app/firefox").write_text(version)
         (root / "app/firefox").chmod(0o755)
         (root / "runtime/gecko/update").mkdir(parents=True)
@@ -55,6 +55,20 @@ class UpdateTests(unittest.TestCase):
         self.assertIsNone(update.apply(self.root))
         self.assertEqual(update.apply(self.root, "previous"), "1.0.0")
         self.assertEqual(self.installed(), "1.0.0")
+
+    def test_optional_security_tools_stay_where_they_are_installed(self):
+        for part in ("Kuytu-1.1.0/security", "Kuytu-1.1.0/runtime/daemon", "Kuytu-1.2.0/security", "Kuytu-1.2.0/runtime/daemon"):
+            (self.tmp / part).mkdir(parents=True)
+        for version in ("1.1.0", "1.2.0"):
+            (self.tmp / f"Kuytu-{version}/security/tool_jobs.py").write_text(version)
+        installed = self.root / "runtime/daemon/tool_jobs.py"
+        update.stage(self.root, *self.release("1.1.0"))
+        update.apply(self.root)
+        self.assertFalse(installed.exists())
+        installed.write_text("1.1.0")
+        update.stage(self.root, *self.release("1.2.0"))
+        update.apply(self.root)
+        self.assertEqual(installed.read_text(), "1.2.0")
 
     def test_changed_foreign_or_old_archives_are_refused(self):
         archive, signature = self.release("1.1.0")

@@ -6,6 +6,17 @@ config_root="${XDG_CONFIG_HOME:-${HOME}/.config}/kuytu"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 expected="$(awk -F': ' '/^release_commit: / { print $2; exit }' "$repo_root/gecko/UPSTREAM.lock")"
 
+# The security tools are an optional part; the browser hides its switches for them without it.
+KUYTU_SECURITY=0
+[[ ! -f "$repo_root/daemon/tool_jobs.py" ]] || KUYTU_SECURITY=1
+export KUYTU_SECURITY
+need_security() {
+  (( KUYTU_SECURITY )) || {
+    echo 'The security tools of Kuytu are not installed. Run the installer again with --with-security.' >&2
+    exit 1
+  }
+}
+
 # Small systems have no "cmp".
 same() { [[ -r "$1" && -r "$2" && "$(<"$1")" == "$(<"$2")" ]]; }
 
@@ -14,14 +25,14 @@ usage() {
 Usage: kuytu [--mode normal|strict|pentest] [--private] [--new-window | --private-window] [URL ...]
   --mode normal   Daily profile (default)
   --mode strict   Separate strict privacy profile
-  --mode pentest  Separate profile for authorized security testing
+  --mode pentest  Separate profile for authorized security testing (needs the security tools)
   --private       Temporary profile removed when the browser exits
   --new-window, --private-window
                   New window of the profile, also when its browser is already open
   --update [mode notify|ask|auto|off | rollback]
                   Update now, or change how updates work
   is [durum | ekle FILE ... | klasor]
-                  Client job: show it, add result files, print its folder
+                  Client job: show it, add result files, print its folder (needs the security tools)
 EOF
 }
 
@@ -33,6 +44,7 @@ if [[ "${1:-}" == --update ]]; then
 fi
 if [[ "${1:-}" == is ]]; then
   shift
+  need_security
   exec python3 "$repo_root/daemon/kuytu_is.py" "$@"
 fi
 
@@ -50,6 +62,7 @@ while (($#)); do
   esac
 done
 case "$mode" in normal|strict|pentest) ;; *) echo "Unknown Kuytu mode: $mode" >&2; usage >&2; exit 2 ;; esac
+[[ "$mode" != pentest ]] || need_security
 
 # Only a user install has the updater. A failed update must never stop the browser.
 install_root="${XDG_DATA_HOME:-${HOME}/.local/share}/kuytu"
@@ -172,6 +185,6 @@ export KUYTU_MODE="$mode" KUYTU_PROFILE="$profile_dir"
 # The settings page starts the other modes with this command.
 export KUYTU_LAUNCHER="${KUYTU_LAUNCHER:-$repo_root/scripts/gecko-run.sh}"
 # KWin before 6.8.5 puts the blur of a window with a shadow in the wrong place; the engine corrects that.
-kwin="$(readlink -f /usr/lib/libkwin.so.6 /usr/lib64/libkwin.so.6 /usr/lib/x86_64-linux-gnu/libkwin.so.6 2>/dev/null | grep -om1 '6\.[0-9]\+\.[0-9]\+$' || true)"
+kwin="$(readlink -f /usr/lib/libkwin.so.6 /usr/lib64/libkwin.so.6 /usr/lib/x86_64-linux-gnu/libkwin.so.6 2>/dev/null | grep -o '6\.[0-9]\+\.[0-9]\+$' || true)"
 if [[ -n "$kwin" && "$(printf '%s\n' "$kwin" 6.8.5 | sort -V | head -n1)" != 6.8.5 ]]; then export KUYTU_KWIN_FRAME_BLUR=1; fi
 "$binary" --profile "$profile_dir" "${launch_args[@]}" "$@"

@@ -32,10 +32,10 @@ python3 scripts/update-engine.py              # hepsini yap
 
 1. `gecko/VERSION` numarasını artır ve `bash scripts/gecko-build.sh` ile derleyip kur.
 2. `bash scripts/gecko-package.sh <klasör>` arşivi, SHA-256 dosyasını ve `.sig` imzasını üretir. İmza anahtarı `~/.config/kuytu-release/signing_key` dosyasıdır (`KUYTU_SIGNING_KEY` ile değişir). **Anahtarı yedekle ve kimseyle paylaşma:** kaybolursa kurulu Kuytu'lar yeni sürümü kabul etmez.
-3. `bash scripts/gecko-package-linux.sh <arşiv> <klasör>` Arch paketi, AUR dosyaları, AppImage ve Flatpak üretir. AppImage için `appimagetool` gerekir (`APPIMAGETOOL` ile yolu verilebilir).
+3. `bash scripts/gecko-package-linux.sh <arşiv> <klasör>` Arch paketi, AUR dosyaları, Debian paketi, AppImage ve Flatpak üretir. Arch ve Debian için güvenlik araçları ayrı `kuytu-security` paketidir; AppImage ve Flatpak onları yalnızca `KUYTU_SECURITY=1` ile içerir. AppImage için `appimagetool` gerekir (`APPIMAGETOOL` ile yolu verilebilir).
 4. Arşivi, `.sha256` ve `.sig` dosyalarıyla `v<sürüm>` etiketli bir GitHub yayınına ekle.
 
-**Karar (2026-12-24): Kuytu herkese açık yayımlanmayacak.** Güncelleyici ve AUR paketi dosyaları açık yayından indirdiği için ikisi de kullanılmaz ve güncelleme denetimi varsayılan olarak kapalıdır. Yeni sürüm bu bilgisayarda `bash scripts/gecko-build.sh` ile derlenip kurulur.
+**Durum (2026-12-26): Kaynak kod herkese açık, hazır derlenmiş sürüm yok.** Güncelleyici ve AUR paketi dosyaları GitHub yayınından indirdiği için, ilk yayına kadar ikisi de kullanılmaz ve güncelleme denetimi varsayılan olarak kapalıdır. Yeni sürüm bu bilgisayarda `bash scripts/gecko-build.sh` ile derlenip kurulur.
 
 ## Prism
 
