@@ -103,3 +103,7 @@ pref("security.OCSP.enabled", 0);
 // Kuytu shares links through its own QR panel with a copyable link below it.
 pref("kuytu.share.enabled", true);
 pref("browser.shareqrcode.enabled", false);
+
+// Windows: Firefox puts a private window entry into the Start menu that starts the browser without
+// the launcher, so with another profile. The installer of Kuytu makes its own entry.
+pref("browser.privateWindowSeparation.enabled", false);

@@ -16,4 +16,10 @@ ac_add_options --with-branding=browser/branding/kuytu
 # Filled by scripts/gecko-prepare-l10n.sh.
 ac_add_options --with-l10n-base="${L10NBASEDIR:-$HOME/src/kuytu-firefox-l10n}"
 
-mk_add_options MOZ_PARALLEL_BUILD=6
+# Kuytu has an installer of its own. With the default format ZIP, Mozilla's NSIS installer
+# would be built as well, and packaging fails without makensis.
+export MOZ_PKG_FORMAT=TAR
+
+# A build on Linux keeps its own folder beside the Linux build.
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-x86_64-pc-windows-msvc
+mk_add_options MOZ_PARALLEL_BUILD=${KUYTU_JOBS:-6}

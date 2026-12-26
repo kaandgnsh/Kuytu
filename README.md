@@ -66,7 +66,7 @@ Every feature has its own switch in **Settings > Features**. The full list with 
 | | |
 |---|---|
 | System | Arch Linux or CachyOS is the tested host. Other distributions may build, but nobody has tried it. |
-| Windows | Experimental. Installer and local service exist, but the browser was not built or tried on Windows yet: [docs/WINDOWS.md](docs/WINDOWS.md). |
+| Windows | Experimental. It compiles, starts and installs under Wine, but was never tried on a real Windows computer: [docs/WINDOWS.md](docs/WINDOWS.md). |
 | Architecture | x86_64 |
 | Memory | 8 GiB at least, 16 GiB is better |
 | Disk | 45 GiB free for the first checkout, then another 20 GiB for the build. Plan for 65 GiB. |

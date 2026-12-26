@@ -66,7 +66,7 @@ Her özelliğin **Ayarlar > Özellikler** içinde kendi anahtarı vardır. Resim
 | | |
 |---|---|
 | Sistem | Arch Linux ya da CachyOS'ta denendi. Diğer dağıtımlarda derlenebilir ama kimse denemedi. |
-| Windows | Deneysel. Kurucu ve yerel hizmet var, ama tarayıcı Windows için henüz derlenmedi ve denenmedi: [docs/WINDOWS.md](docs/WINDOWS.md). |
+| Windows | Deneysel. Derleniyor, Wine'da kuruluyor ve açılıyor, ama gerçek bir Windows bilgisayarda hiç denenmedi: [docs/WINDOWS.md](docs/WINDOWS.md). |
 | Mimari | x86_64 |
 | Bellek | En az 8 GiB, 16 GiB daha iyi |
 | Disk | İlk kaynak indirme için 45 GiB, derleme için 20 GiB daha boş alan. Toplam 65 GiB ayır. |

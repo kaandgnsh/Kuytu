@@ -407,6 +407,18 @@ def cmd_run(args: argparse.Namespace) -> int:
             shutil.rmtree(profile_dir, ignore_errors=True)
 
 
+def set_app_aside(prefix: pathlib.Path) -> pathlib.Path:
+    """Rename the program folder. Windows refuses that while Kuytu runs, before anything has changed."""
+    old_app = prefix / "app.old"
+    if (prefix / "app").exists():
+        shutil.rmtree(old_app, ignore_errors=True)
+        try:
+            (prefix / "app").rename(old_app)
+        except PermissionError as error:
+            raise RuntimeError("Close Kuytu first, then try again.") from error
+    return old_app
+
+
 def install_kuytu(
     *,
     repo_root: pathlib.Path,
@@ -430,15 +442,8 @@ def install_kuytu(
     if with_security is None:
         # Without an answer an installation keeps what it has, and a new one comes without the tools.
         with_security = has_security_tools(runtime_dir)
-    # Files of an older version must not stay behind. Windows refuses to rename a folder whose program
-    # runs, so an open Kuytu stops the installation before anything changed.
-    old_app = prefix / "app.old"
-    if app_dir.exists():
-        shutil.rmtree(old_app, ignore_errors=True)
-        try:
-            app_dir.rename(old_app)
-        except PermissionError as error:
-            raise RuntimeError("Close Kuytu first, then run the installer again.") from error
+    # Files of an older version must not stay behind.
+    old_app = set_app_aside(prefix)
 
     if bundle_dir is not None:
         bundle_dir = bundle_dir.resolve()
@@ -544,14 +549,17 @@ def uninstall_kuytu(
 ) -> dict[str, Any]:
     """Remove app, runtime, launcher, Start menu shortcuts and owned HKCU registration; preserve profiles."""
     prefix = prefix.resolve()
+    had_app = (prefix / "app").exists()
+    old_app = set_app_aside(prefix)
     removed_reg = unregister_native_host(prefix, registry=registry) if unregister_host else False
     menu = start_menu_dir or default_start_menu_dir()
     removed_menu = False
     if menu.is_dir():
         shutil.rmtree(menu, ignore_errors=True)
         removed_menu = True
-    removed_dirs: list[str] = []
-    for item in ("app", "runtime", "bin"):
+    shutil.rmtree(old_app, ignore_errors=True)
+    removed_dirs = ["app"] if had_app else []
+    for item in ("runtime", "bin"):
         target = prefix / item
         if target.exists():
             shutil.rmtree(target)

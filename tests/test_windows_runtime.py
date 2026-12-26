@@ -113,6 +113,14 @@ class WindowsRuntimeInstallerTests(unittest.TestCase):
             pathlib.Path(r"C:\Users\demo\AppData\Roaming") / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Kuytu",
         )
 
+    def test_uninstall_while_kuytu_runs_changes_nothing(self):
+        (self.prefix / "app").mkdir(parents=True)
+        (self.prefix / "runtime").mkdir()
+        self.menu.mkdir(parents=True, exist_ok=True)
+        with mock.patch.object(pathlib.Path, "rename", side_effect=PermissionError), self.assertRaisesRegex(RuntimeError, "Close Kuytu first"):
+            kuytu_win.uninstall_kuytu(prefix=self.prefix, start_menu_dir=self.menu, registry=self.registry)
+        self.assertTrue((self.prefix / "app").is_dir() and (self.prefix / "runtime").is_dir() and self.menu.is_dir())
+
     def test_install_without_security_default_and_uninstall(self):
         info = kuytu_win.install_kuytu(
             repo_root=ROOT,

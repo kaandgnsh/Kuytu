@@ -2,7 +2,9 @@
 
 This document records every Linux-only part of Kuytu, how it is handled on Windows 10/11 x64, and how to build, install and run Kuytu for a single user without administrator rights.
 
-**What was tried (2026-12-26):** the installer, the start commands, the registry entry, the uninstaller and the local service ran under Wine 11 with Windows Python 3.12, with a stand-in for the browser and a folder name with Turkish letters. **The browser itself has not been compiled for Windows yet, and nothing ran on a real Windows computer.** The Windows port is experimental until then.
+**What was tried (2026-12-26):** Kuytu 0.9.0 was compiled for Windows on Linux. The finished zip archive was installed, updated and removed under Wine 11 with Windows Python 3.12, from a folder name with Turkish letters. The browser started through its own start command, with an empty and with a used profile; the new tab, the settings page, the Security panel and the bundled add-ons loaded, and the local service answered (power, Tor state, jobs, scans).
+
+**Nothing ran on a real Windows computer yet**, so the port stays experimental. Not tried: graphics acceleration, sound, the sandbox of real Windows, import from Windows browsers, Tor, and the check that stops the uninstaller while Kuytu is open (Wine lets a program rename the folder of a running browser; the unit test covers it).
 
 ## Platform inventory
 
@@ -68,22 +70,41 @@ Requirements: Windows 10/11 x64, 16 GB RAM recommended (8 GB minimum), at least 
 
 Checked against the pinned Firefox ESR 153.9.0 source (`build/moz.configure/windows-toolchain.configure`, `build/moz.configure/toolchain.configure`, `taskcluster/scripts/misc/get_vs.py`, `build/vs/vs2026.yaml`): **yes, Linux-to-Windows x64 cross-compilation is supported by Mozilla's build system** using `clang-cl`, `lld-link`, and a `WINSYSROOT` containing the MSVC headers/libraries, Windows 10 SDK, and a case-folding `overlay.yaml`.
 
-Exact steps on Linux x86_64 (requires Python `pyyaml`, `certifi`, Rust `x86_64-pc-windows-msvc`, and accepting Microsoft Visual Studio / Windows SDK licenses):
+This is how the first Windows build of Kuytu was made on 2026-12-26 (Arch Linux, 15 GB of memory). The downloads come from Microsoft, about 2.7 GB in all, and need your consent to the licences of Visual Studio and of the Windows SDK. Unpacked they take 6.5 GB, the build about 6 GB.
+
+Needed: `msitools`, `wine`, `llvm`, `lld`, `clang`, Python with `pyyaml` and `certifi`, and a source tree that `./mach bootstrap` has prepared.
 
 ```bash
 rustup target add x86_64-pc-windows-msvc
 cd ~/src/kuytu-firefox-esr153
-# Downloads Visual Studio / Windows SDK packages and generates overlay.yaml:
-./mach python taskcluster/scripts/misc/get_vs.py build/vs/vs2026.yaml "$HOME/.mozbuild/vs"
 
-cd /path/to/Kuytu
+# 1. Compiler libraries and Windows SDK, with overlay.yaml
+PYTHONPATH=$PWD/third_party/python/vsdownload \
+  ./mach python taskcluster/scripts/misc/get_vs.py build/vs/vs2026.yaml "$HOME/.mozbuild/vs"
+
+# 2. Source of the "windows" crate; URL and SHA-256 are in taskcluster/kinds/fetch/toolchains.yml
+curl -fL https://static.crates.io/crates/windows/windows-0.62.2.crate | tar -xz -C ~/.mozbuild
+
+# 3. Windows App SDK: take Microsoft.WindowsAppRuntime.Redist.2.2.zip (same file for URL and SHA-256),
+#    unpack MSIX/win10-x64/Microsoft.WindowsAppRuntime.2.msix from it, and copy the ten DLLs that
+#    taskcluster/scripts/misc/build-WindowsAppSDK.sh names to
+#    ~/.mozbuild/winappsdk-x86_64-pc-windows-msvc
+
 export WINSYSROOT="$HOME/.mozbuild/vs"
+export MOZ_WINDOWS_RS_DIR="$HOME/.mozbuild/windows-0.62.2"
+export MOZ_WINDOWS_APP_SDK_DIR="$HOME/.mozbuild/winappsdk-x86_64-pc-windows-msvc"
+export WINEPREFIX="$HOME/.mozbuild/kuytu-wine" KUYTU_JOBS=4
+cd /path/to/Kuytu
 bash scripts/gecko-build-windows.sh --build-only --package ./release ~/src/kuytu-firefox-esr153
 ```
 
-Because `get_vs.py` downloads several gigabytes of proprietary Microsoft SDK packages and cross-builds cannot run smoke tests on Linux, native compilation inside MozillaBuild on Windows remains the recommended build path.
+- With 16 GB of memory the large Rust library (`gkrust`) must not compile beside many C++ files. If the build is killed, run `./mach build -j1 toolkit/library/rust` once with the same variables and `MOZCONFIG`, stop it when `gkrust.lib` exists, and start the script again.
+- The Windows build has its own folder, `obj-x86_64-pc-windows-msvc`, and leaves the Linux build alone.
+- **WebGPU is off** in this build: Mozilla's own build of `dxcompiler.dll` is not part of these steps.
 
 ## Installing, running and uninstalling on Windows
+
+Start Kuytu from its own Start menu entries or with `kuytu.cmd`. `app\firefox.exe` started directly knows nothing of the Kuytu folders and uses a separate Firefox profile under `%APPDATA%\Mozilla\Firefox`.
 
 Python 3.12 or newer must be installed and in `PATH`; the start commands and the local service use it. Close Kuytu before you install a new version.
 
