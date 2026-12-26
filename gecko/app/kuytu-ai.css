@@ -12,7 +12,7 @@
   --text: light-dark(#1c1c1e, #ededef);
   --muted: light-dark(#5c5c63, #a6a6ad);
   --danger: light-dark(#b3261e, #ff9a92);
-  font: 14px/1.5 "KaOS Sans", "Inter Variable", Inter, system-ui, sans-serif;
+  font: 14px/1.5 "Spline Sans Mono", "KaOS Sans", "Inter Variable", Inter, system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -43,7 +43,7 @@ small, p { color: var(--muted); }
 small { font-size: 13px; }
 
 #start { flex: 1; padding: 24px 16px; overflow-y: auto; }
-#start h1 { margin: 0 0 4px; font: 500 22px/1.25 "KaOS Serif", "Source Serif 4", Georgia, serif; }
+#start h1 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
 #start p { margin: 0 0 16px; }
 #start form { margin-top: 16px; }
 #start form > label { display: block; margin-bottom: 6px; }
@@ -67,13 +67,12 @@ small { font-size: 13px; }
 .question small { display: block; white-space: normal; }
 .answer > :first-child { margin-top: 0; }
 .answer > :last-child { margin-bottom: 0; }
-.answer { font: 15.5px/1.55 "KaOS Serif", "Source Serif 4", Georgia, serif; }
 .answer :is(p, ul, ol, pre, h3) { margin: 0 0 10px; color: var(--text); }
 .answer h3 { font-size: 15px; font-weight: 600; }
 .answer blockquote { margin: 0 0 10px; padding-inline-start: 12px; border-inline-start: 2px solid var(--border); color: var(--muted); }
 .answer :is(ul, ol) { padding-inline-start: 22px; }
 .answer pre { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow-x: auto; white-space: pre; }
-.answer code { font: 13px/1.5 "JetBrains Mono", ui-monospace, monospace; }
+.answer code { font: 13px/1.5 "Spline Sans Mono", "JetBrains Mono", ui-monospace, monospace; }
 .answer.waiting { color: var(--muted); }
 .answer.failed { color: var(--danger); }
 #ask { display: flex; flex-direction: column; gap: 8px; }

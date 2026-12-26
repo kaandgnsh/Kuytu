@@ -14,7 +14,7 @@
   --text: light-dark(#1c1c1e, #ededef);
   --muted: light-dark(#5c5c63, #a6a6ad);
   --danger: light-dark(#b3261e, #ff9a92);
-  font: 14px/1.45 "KaOS Sans", "Inter Variable", Inter, system-ui, sans-serif;
+  font: 14px/1.45 "Spline Sans Mono", "KaOS Sans", "Inter Variable", Inter, system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   scroll-padding-top: 24px;
@@ -24,7 +24,7 @@
 
 body { display: grid; grid-template-columns: 184px minmax(0, 680px); justify-content: center; gap: 40px; margin: 0; padding: 0 24px; }
 nav { position: sticky; top: 0; display: flex; flex-direction: column; align-self: start; gap: 2px; padding-block: 32px; }
-h1 { margin: 0 0 16px; padding-inline: 12px; font: 500 26px/1.2 "KaOS Serif", "Source Serif 4", Georgia, serif; }
+h1 { margin: 0 0 16px; padding-inline: 12px; font-size: 22px; font-weight: 600; line-height: 1.2; }
 nav a { padding: 7px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; }
 nav a:hover { background: var(--surface-2); color: var(--text); }
 nav a[aria-current] { background: var(--surface-2); color: var(--text); font-weight: 600; }
