@@ -52,6 +52,12 @@ def main() -> int:
             if not (ROOT / referenced).is_file():
                 errors.append(f"{path.relative_to(ROOT)} references missing script: {referenced}")
 
+    # The Turkish guide says the same as the English one.
+    outline = [[line.split(" ")[0] for line in re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S).splitlines()
+                if re.match(r"#{2,} |\|", line)] for path in DOCS[:2]]
+    if outline[0] != outline[1]:
+        errors.append("README.md and README.tr.md differ in their sections or tables")
+
     workflow = ROOT / ".github" / "workflows" / "gecko-build.yml"
     if not workflow.is_file():
         errors.append("Missing .github/workflows/gecko-build.yml")

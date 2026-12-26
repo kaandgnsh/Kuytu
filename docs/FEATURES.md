@@ -1,5 +1,7 @@
 # Features of Kuytu
 
+**English** · [Türkçe](FEATURES.tr.md)
+
 Kuytu is built around separate Normal, Strict and Pentest profiles, a temporary Private session, Kuytu branding and a Gecko-based browser shell. The features were tried in the real browser; the [roadmap](ROADMAP.md) lists what was and was not tested. There was no independent security audit.
 
 **Settings > Features** has a switch for every feature, in every mode, and your choice survives restarts and updates. Normal, Strict and Pentest are presets of these switches: “Apply here” first shows what will change, “Separate window” opens a profile with its own history and sign-ins.
