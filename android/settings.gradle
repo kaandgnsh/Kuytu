@@ -1,0 +1,2 @@
+rootProject.name = "KuytuAndroid"
+include(":app")

@@ -49,6 +49,8 @@ async function bindSwitches() {
     kuytu_ws_inspector_enabled: false,
     kuytu_cert_watch_enabled: false,
     kuytu_reading_aid_enabled: false,
+    kuytu_vuln_monitor_enabled: true,
+    kuytu_vuln_notify_level: 'high',
   };
   const cfg = await browser.storage.local.get(keys);
   const map = [
@@ -62,6 +64,7 @@ async function bindSwitches() {
     ['sw-ws', 'kuytu_ws_inspector_enabled'],
     ['sw-cert', 'kuytu_cert_watch_enabled'],
     ['sw-reading', 'kuytu_reading_aid_enabled'],
+    ['sw-vuln', 'kuytu_vuln_monitor_enabled'],
   ];
   for (const [id, key] of map) {
     $(id).checked = Boolean(cfg[key]);
@@ -72,6 +75,11 @@ async function bindSwitches() {
   }
   $('email-domain').value = cfg.kuytu_email_mask_domain || '';
   $('osint-keywords').value = (cfg.kuytu_osint_keywords || []).join(', ');
+  $('vuln-notify-level').value = cfg.kuytu_vuln_notify_level || 'high';
+  $('vuln-notify-level').addEventListener('change', async () => {
+    await browser.storage.local.set({ kuytu_vuln_notify_level: $('vuln-notify-level').value });
+    say('Bildirim eşiği kaydedildi.');
+  });
 }
 
 async function renderRules() {
@@ -184,6 +192,47 @@ async function renderOsint() {
 document.addEventListener('DOMContentLoaded', async () => {
   await resolveTargetTab();
   await bindSwitches();
+  let lastVulnReport = null;
+  async function renderVulnReport(rescan = false) {
+    if (!activeTabId) { $('vuln-summary').textContent = 'Web sekmesi bulunamadı.'; return; }
+    lastVulnReport = await browser.runtime.sendMessage({ type: rescan ? 'kuytu_power_vuln_rescan' : 'kuytu_power_vuln_get', tabId: activeTabId }).catch(() => null);
+    const root = $('list-vulns');
+    root.replaceChildren();
+    if (!lastVulnReport) { $('vuln-summary').textContent = 'Bu sayfa taranamadı (yalnız http/https).'; return; }
+    const c = lastVulnReport.counts;
+    $('vuln-summary').textContent = `Not: ${lastVulnReport.grade} (${lastVulnReport.score}/100) · Kritik ${c.critical} · Yüksek ${c.high} · Orta ${c.medium} · Düşük ${c.low} · Bilgi ${c.info}`;
+    if (!lastVulnReport.findings.length) {
+      const p = document.createElement('p');
+      p.textContent = 'Pasif taramada açık veya eksik başlık bulunmadı.';
+      root.append(p);
+      return;
+    }
+    for (const f of lastVulnReport.findings) {
+      const card = document.createElement('div');
+      card.className = 'entry';
+      const head = document.createElement('div');
+      head.className = 'finding-heading';
+      const title = document.createElement('b');
+      title.textContent = f.title;
+      const badge = document.createElement('span');
+      badge.className = `severity severity-${f.severity === 'critical' ? 'high' : f.severity}`;
+      badge.textContent = f.severity.toUpperCase();
+      head.append(title, badge);
+      const detail = document.createElement('p');
+      detail.textContent = f.detail + (f.evidence ? ` · Kanıt: ${f.evidence}` : '');
+      const fix = document.createElement('small');
+      fix.textContent = `Çözüm: ${f.fix}`;
+      card.append(head, detail, fix);
+      root.append(card);
+    }
+  }
+  await renderVulnReport(false);
+  $('btn-vuln-rescan').onclick = () => renderVulnReport(true);
+  $('btn-vuln-copy').onclick = async () => {
+    if (!lastVulnReport) return;
+    await navigator.clipboard.writeText(KuytuVulnEngine.formatReportMarkdown(lastVulnReport));
+    say('Güvenlik raporu Markdown olarak panoya kopyalandı.');
+  };
   await renderRules();
   await renderMatrix();
   await renderHighlights();

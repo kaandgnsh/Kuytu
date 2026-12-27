@@ -26,6 +26,8 @@
     kuytu_ws_inspector_enabled: false,
     kuytu_reading_aid_enabled: false,
     kuytu_reading_progress: {},
+    kuytu_vuln_monitor_enabled: true,
+    kuytu_vuln_notify_level: 'high',
   };
 
   let cfg = { ...DEFAULTS };
@@ -33,6 +35,9 @@
   const tabMatrix = new Map(); // tabId -> Map<targetHost, Set<type>>
   const tabWsFrames = new Map(); // tabId -> Array<frame>
   const tabReloaders = new Map(); // tabId -> { timer, seconds }
+  const tabHeaders = new Map(); // tabId -> { url, headers, security }
+  const tabVulnReports = new Map(); // tabId -> report
+  const lastNotifiedHost = new Map(); // host -> timestamp
 
   async function reloadCfg() {
     cfg = await browser.storage.local.get(DEFAULTS);
@@ -44,9 +49,104 @@
     tabHosts.delete(tabId);
     tabMatrix.delete(tabId);
     tabWsFrames.delete(tabId);
+    tabHeaders.delete(tabId);
+    tabVulnReports.delete(tabId);
     const r = tabReloaders.get(tabId);
     if (r) { clearInterval(r.timer); tabReloaders.delete(tabId); }
   });
+
+  // Capture main-frame headers + TLS info for passive vulnerability monitoring.
+  browser.webRequest.onHeadersReceived.addListener(
+    async details => {
+      if (details.tabId < 0 || details.type !== 'main_frame') return;
+      const headers = (details.responseHeaders || []).map(h => [h.name, String(h.value ?? '')]);
+      let security = null;
+      if (details.url.startsWith('https://') && typeof browser.webRequest.getSecurityInfo === 'function') {
+        try {
+          const info = await browser.webRequest.getSecurityInfo(details.requestId, { certificateChain: false });
+          const cert = info?.certificates?.[0];
+          if (info && cert) {
+            security = {
+              version: info.protocolVersion || '',
+              cipher: info.cipherSuite || '',
+              weak: info.state === 'weak',
+              issuer: cert.issuer || '',
+              validTo: cert.validity?.end || 0,
+              selfSigned: Boolean(info.isUntrusted),
+            };
+          }
+        } catch { /* ignore */ }
+      }
+      tabHeaders.set(details.tabId, { url: details.url, headers, security });
+    },
+    { urls: ['http://*/*', 'https://*/*'], types: ['main_frame'] },
+    ['blocking', 'responseHeaders']
+  );
+
+  async function scanTabVulnerabilities(tab, notify = true) {
+    if (!tab || !tab.id || !/^https?:\/\//i.test(tab.url || '')) return null;
+    const captured = tabHeaders.get(tab.id) || { headers: [], security: null };
+    let dom = {};
+    let secrets = null;
+    try {
+      const [probe] = await browser.tabs.executeScript(tab.id, {
+        code: `(() => {
+          const isHttps = location.protocol === 'https:';
+          const host = location.hostname;
+          const hasPasswordInput = Boolean(document.querySelector('input[type="password"]'));
+          const insecureFormActions = [...document.querySelectorAll('form[action]')].map(f => f.action).filter(a => /^http:\/\//i.test(a)).slice(0, 5);
+          const mixedContent = isHttps ? [...document.querySelectorAll('script[src], img[src], iframe[src], link[href]')].map(e => e.src || e.href).filter(u => /^http:\/\//i.test(u)).slice(0, 10) : [];
+          const thirdPartyScriptsNoSri = [...document.querySelectorAll('script[src]')].filter(s => {
+            try { return new URL(s.src).hostname !== host && !s.integrity; } catch { return false; }
+          }).map(s => s.src).slice(0, 10);
+          const inlineScripts = [...document.scripts].filter(s => !s.src && s.textContent).map(s => s.textContent.slice(0, 40000)).slice(0, 20);
+          const tabnabbingCount = [...document.querySelectorAll('a[target="_blank"]')].filter(a => !/(?:noopener|noreferrer)/i.test(a.rel || '')).length;
+          const textSample = (document.body && document.body.innerText || '').slice(0, 30000);
+          const htmlSample = (document.documentElement && document.documentElement.innerHTML || '').slice(0, 180000);
+          return { dom: { hasPasswordInput, insecureFormActions, mixedContent, thirdPartyScriptsNoSri, inlineScripts, tabnabbingCount, textSample }, rawText: htmlSample + '\\n' + inlineScripts.join('\\n') };
+        })()`,
+      });
+      if (probe) {
+        dom = probe.dom || {};
+        secrets = KuytuSecretHunter.scanText(probe.rawText || '', 'DOM/JS');
+      }
+    } catch { /* non-scriptable page */ }
+
+    const report = KuytuVulnEngine.analyzePage({
+      url: tab.url,
+      headers: captured.headers,
+      security: captured.security,
+      dom,
+      secrets,
+    });
+    tabVulnReports.set(tab.id, report);
+
+    const critHigh = report.counts.critical + report.counts.high;
+    if (critHigh > 0) {
+      browser.browserAction.setBadgeText({ tabId: tab.id, text: String(critHigh) }).catch(() => {});
+      browser.browserAction.setBadgeBackgroundColor({ tabId: tab.id, color: '#d93025' }).catch(() => {});
+    } else if (report.counts.medium > 0) {
+      browser.browserAction.setBadgeText({ tabId: tab.id, text: String(report.counts.medium) }).catch(() => {});
+      browser.browserAction.setBadgeBackgroundColor({ tabId: tab.id, color: '#d97706' }).catch(() => {});
+    } else {
+      browser.browserAction.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
+    }
+
+    if (notify && KuytuVulnEngine.shouldNotify(report, cfg.kuytu_vuln_notify_level)) {
+      const host = KuytuRequestMatrix.hostOf(tab.url);
+      const last = lastNotifiedHost.get(host) || 0;
+      if (Date.now() - last > 10 * 60 * 1000) {
+        lastNotifiedHost.set(host, Date.now());
+        const top = report.findings[0];
+        browser.notifications.create({
+          type: 'basic',
+          title: `Kuytu Güvenlik Uyarısı (${report.grade} · ${host})`,
+          message: `${report.counts.critical} kritik, ${report.counts.high} yüksek bulgu. İlk bulgu: ${top ? top.title : ''}`,
+        }).catch(() => {});
+      }
+    }
+    return report;
+  }
 
   // Defensive TLS certificate fingerprint monitor (Gecko getSecurityInfo).
   browser.webRequest.onHeadersReceived.addListener(
@@ -93,6 +193,9 @@
       tabHosts.set(tabId, KuytuRequestMatrix.hostOf(tab.url));
       if (cfg.kuytu_osint_vault_enabled && !tab.incognito) {
         void captureOsintTab(tab).catch(() => {});
+      }
+      if (cfg.kuytu_vuln_monitor_enabled !== false) {
+        void scanTabVulnerabilities(tab, true).catch(() => {});
       }
     }
   });
@@ -257,6 +360,18 @@
 
     if (message.type === 'kuytu_power_ws_get') {
       return Promise.resolve({ frames: tabWsFrames.get(Number(message.tabId)) || [] });
+    }
+
+    if (message.type === 'kuytu_power_vuln_get') {
+      const tabId = Number(message.tabId);
+      const cached = tabVulnReports.get(tabId);
+      if (cached) return Promise.resolve(cached);
+      return browser.tabs.get(tabId).then(tab => scanTabVulnerabilities(tab, false));
+    }
+
+    if (message.type === 'kuytu_power_vuln_rescan') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(tab => scanTabVulnerabilities(tab, false));
     }
 
     if (message.type === 'kuytu_power_autoreload_set') {

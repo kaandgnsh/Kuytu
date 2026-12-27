@@ -89,6 +89,7 @@
       "color_tools.js",
       "link_extractor.js",
       "pomodoro.js",
+      "vuln_engine.js",
       "power_tools_bg.js",
       "background.js"
     ],

@@ -23,6 +23,7 @@
   <script defer src="../color_tools.js"></script>
   <script defer src="../link_extractor.js"></script>
   <script defer src="../pomodoro.js"></script>
+  <script defer src="../vuln_engine.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -33,6 +34,18 @@
         <p id="target-tab">Etkin sekme hazırlanıyor…</p>
       </div>
     </header>
+
+    <section class="card">
+      <h2>Anlık Güvenlik ve Açık Tarayıcısı (Canlı Bildirimli)</h2>
+      <label class="switch"><span><b>Otomatik açık tarama açık</b><small>Gezilen her sayfayı başlık, çerez, TLS, CORS, karma içerik, DOM XSS, debug izi ve açık anahtarlar için pasif tarar; araç çubuğunda rozet gösterir.</small></span><input id="sw-vuln" type="checkbox"></label>
+      <label>Masaüstü bildirim eşiği<select id="vuln-notify-level"><option value="critical">Yalnız Kritik</option><option value="high">Kritik ve Yüksek</option><option value="medium">Orta ve üzeri</option><option value="off">Bildirim kapalı</option></select></label>
+      <div class="actions">
+        <button id="btn-vuln-rescan" class="primary" type="button">Etkin sekmeyi yeniden tara</button>
+        <button id="btn-vuln-copy" class="secondary" type="button">Markdown Rapor Kopyala</button>
+      </div>
+      <p id="vuln-summary">Taranıyor…</p>
+      <div id="list-vulns" class="entry-list"></div>
+    </section>
 
     <section class="card">
       <h2>Pasif Sır ve Endpoint Avcısı</h2>
