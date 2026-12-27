@@ -123,6 +123,10 @@
       "csp_builder.js",
       "wellknown_audit.js",
       "tracker_score.js",
+      "tls_inspector.js",
+      "dom_intel.js",
+      "lan_guard.js",
+      "perf_audit.js",
       "power_tools_bg.js",
       "background.js"
     ],

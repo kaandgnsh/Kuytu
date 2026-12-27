@@ -56,6 +56,10 @@
   <script defer src="../csp_builder.js"></script>
   <script defer src="../wellknown_audit.js"></script>
   <script defer src="../tracker_score.js"></script>
+  <script defer src="../tls_inspector.js"></script>
+  <script defer src="../dom_intel.js"></script>
+  <script defer src="../lan_guard.js"></script>
+  <script defer src="../perf_audit.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -599,6 +603,44 @@
         <button id="btn-tracker-score" class="primary" type="button">Gizlilik puanını hesapla</button>
       </div>
       <pre id="out-tracker-score">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>TLS Sertifika Zinciri ve Şifreleme İnceleyici</h2>
+      <p>Ek istek göndermeden aktif HTTPS bağlantısının protokol, şifre paketi, HSTS ve tüm sertifika zincirini (kalan gün + SHA-256) gösterir.</p>
+      <div class="actions">
+        <button id="btn-tls-inspect" class="primary" type="button">Sertifika zincirini incele</button>
+      </div>
+      <pre id="out-tls-inspect">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Gizli Form Alanı, HTML Yorum ve Meta-Veri Kazıyıcı</h2>
+      <p>Sayfadaki gizli form alanlarını, dikkat çeken HTML yorumlarını (TODO/API/debug), meta etiketleri ve hydration verilerini pasif listeler.</p>
+      <div class="actions">
+        <button id="btn-dom-intel" class="primary" type="button">DOM istihbaratını çıkar</button>
+      </div>
+      <pre id="out-dom-intel">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Yerel Ağ (LAN / Localhost) Sızıntı ve DNS Rebinding Kalkanı</h2>
+      <label class="switch"><span><b>LAN / Localhost erişim izleyici açık</b><small>Genel web sitelerinin 127.0.0.1 / 192.168.x.x / 10.x.x.x gibi yerel adreslere erişim girişimlerini yakalar.</small></span><input id="sw-lan-guard" type="checkbox"></label>
+      <label class="switch"><span><b>Genel siteden yerel ağa istekleri engelle</b><small>Açıkken genel web sitelerinin localhost ve ev ağına yaptığı alt istekleri keser.</small></span><input id="sw-lan-block" type="checkbox"></label>
+      <div class="actions">
+        <button id="btn-lan-refresh" class="secondary" type="button">Olayları yenile</button>
+        <button id="btn-lan-clear" class="secondary" type="button">Temizle</button>
+      </div>
+      <pre id="out-lan-events">Kayıt yok.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Sayfa Performans ve Kaynak Ağırlık Profili</h2>
+      <p>TTFB, DOM hazır olma, yükleme süresi, toplam aktarılan KB, 3. taraf yük oranı ve en ağır 10 kaynağı gösterir.</p>
+      <div class="actions">
+        <button id="btn-perf-audit" class="primary" type="button">Performans profilini çıkar</button>
+      </div>
+      <pre id="out-perf-audit">Hazır.</pre>
     </section>
 
     <section class="card">

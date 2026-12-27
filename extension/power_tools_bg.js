@@ -37,6 +37,8 @@
     kuytu_download_shield_enabled: true,
     kuytu_site_css_enabled: true,
     kuytu_vision_ocr_enabled: true,
+    kuytu_lan_guard_enabled: true,
+    kuytu_lan_guard_block: false,
   };
 
   let cfg = { ...DEFAULTS };
@@ -74,10 +76,12 @@
       if (details.tabId < 0 || details.type !== 'main_frame') return;
       const headers = (details.responseHeaders || []).map(h => [h.name, String(h.value ?? '')]);
       let security = null;
+      let tlsChain = null;
       if (details.url.startsWith('https://') && typeof browser.webRequest.getSecurityInfo === 'function') {
         try {
-          const info = await browser.webRequest.getSecurityInfo(details.requestId, { certificateChain: false });
+          const info = await browser.webRequest.getSecurityInfo(details.requestId, { certificateChain: true });
           const cert = info?.certificates?.[0];
+          if (info) tlsChain = KuytuTlsInspector.summarizeTlsInfo(info);
           if (info && cert) {
             security = {
               version: info.protocolVersion || '',
@@ -90,7 +94,7 @@
           }
         } catch { /* ignore */ }
       }
-      tabHeaders.set(details.tabId, { url: details.url, headers, security });
+      tabHeaders.set(details.tabId, { url: details.url, headers, security, tlsChain });
     },
     { urls: ['http://*/*', 'https://*/*'], types: ['main_frame'] },
     ['blocking', 'responseHeaders']
@@ -301,9 +305,21 @@
     });
   }
 
-  // Live request rules (redirects) + 3rd-party request matrix observer/blocker.
+  // Live request rules (redirects) + 3rd-party request matrix + LAN rebinding guard.
   browser.webRequest.onBeforeRequest.addListener(
     details => {
+      if (cfg.kuytu_lan_guard_enabled !== false && details.tabId >= 0 && details.type !== 'main_frame') {
+        const pageUrl = tabHeaders.get(details.tabId)?.url || (tabHosts.get(details.tabId) ? `https://${tabHosts.get(details.tabId)}` : '');
+        if (pageUrl && KuytuLanGuard.isPublicToPrivate(pageUrl, details.url)) {
+          const blocked = Boolean(cfg.kuytu_lan_guard_block);
+          const pageHost = tabHosts.get(details.tabId) || '';
+          browser.storage.local.get({ kuytu_lan_events: [] }).then(({ kuytu_lan_events: ev }) => {
+            const next = KuytuLanGuard.recordLanEvent(ev, { pageHost, targetUrl: details.url, blocked });
+            return browser.storage.local.set({ kuytu_lan_events: next });
+          }).catch(() => {});
+          if (blocked) return { cancel: true };
+        }
+      }
       if (cfg.kuytu_request_rules_enabled && Array.isArray(cfg.kuytu_request_rules) && cfg.kuytu_request_rules.length) {
         const redirectUrl = KuytuRequestRules.matchRedirectRule(details.url, cfg.kuytu_request_rules, {
           cookieStoreId: details.cookieStoreId,
@@ -797,6 +813,50 @@
           }
         }
         return { sources };
+      });
+    }
+
+    if (message.type === 'kuytu_power_tls_inspect') {
+      const tabId = Number(message.tabId);
+      const chain = tabHeaders.get(tabId)?.tlsChain || null;
+      return Promise.resolve({ chain, text: KuytuTlsInspector.formatTlsReport(chain) });
+    }
+
+    if (message.type === 'kuytu_power_dom_intel') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.executeScript(tabId, {
+        code: `(() => {
+          const hiddenInputs = [...document.querySelectorAll('input[type="hidden"]')].map(i => ({ name: i.name, id: i.id, value: i.value }));
+          const comments = [];
+          const w = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT);
+          while (w.nextNode() && comments.length < 200) comments.push(w.currentNode.nodeValue || '');
+          const metas = [...document.querySelectorAll('meta')].map(m => ({ name: m.name, property: m.getAttribute('property'), content: m.content }));
+          const hydration = [];
+          for (const k of ['__NEXT_DATA__', '__NUXT__', '__INITIAL_STATE__', '__PRELOADED_STATE__']) {
+            const el = document.getElementById(k);
+            if (el) hydration.push({ name: k, bytes: (el.textContent || '').length });
+          }
+          return { hiddenInputs, comments, metas, hydration };
+        })()`,
+      }).then(([raw]) => KuytuDomIntel.analyzeDomIntel(raw || {}));
+    }
+
+    if (message.type === 'kuytu_power_perf_audit') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(async tab => {
+        const [raw] = await browser.tabs.executeScript(tabId, {
+          code: `(() => {
+            const nav = performance.getEntriesByType('navigation')[0];
+            const res = performance.getEntriesByType('resource').slice(0, 300).map(r => ({
+              name: r.name, initiatorType: r.initiatorType, transferSize: r.transferSize, encodedBodySize: r.encodedBodySize,
+            }));
+            return {
+              nav: nav ? { requestStart: nav.requestStart, responseStart: nav.responseStart, domContentLoadedEventEnd: nav.domContentLoadedEventEnd, loadEventEnd: nav.loadEventEnd } : null,
+              resources: res,
+            };
+          })()`,
+        });
+        return KuytuPerfAudit.summarizePerf({ pageUrl: tab.url, ...(raw || {}) });
       });
     }
 

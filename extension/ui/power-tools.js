@@ -64,6 +64,8 @@ async function bindSwitches() {
     kuytu_download_shield_enabled: true,
     kuytu_site_css_enabled: true,
     kuytu_vision_ocr_enabled: true,
+    kuytu_lan_guard_enabled: true,
+    kuytu_lan_guard_block: false,
   };
   const cfg = await browser.storage.local.get(keys);
   const map = [
@@ -91,6 +93,8 @@ async function bindSwitches() {
     ['sw-dl-shield', 'kuytu_download_shield_enabled'],
     ['sw-site-css', 'kuytu_site_css_enabled'],
     ['sw-vision-ocr', 'kuytu_vision_ocr_enabled'],
+    ['sw-lan-guard', 'kuytu_lan_guard_enabled'],
+    ['sw-lan-block', 'kuytu_lan_guard_block'],
   ];
   for (const [id, key] of map) {
     $(id).checked = Boolean(cfg[key]);
@@ -1328,9 +1332,62 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('out-tracker-score').textContent = `Gizlilik Notu: ${res.grade} (${res.score}/100) · Toplam 3. taraf: ${res.total}\n\nKategoriler:\n${cats}${top ? `\n\nAlan adları:\n${top}` : ''}`;
   };
 
+  // 21) Full TLS Certificate Chain Inspector
+  $('btn-tls-inspect').onclick = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_tls_inspect', tabId: activeTabId });
+    $('out-tls-inspect').textContent = res.text || 'TLS bilgisi yakalanmadı (sayfayı yenile).';
+  };
+
+  // 22) Passive DOM Intelligence
+  $('btn-dom-intel').onclick = async () => {
+    if (!activeTabId) return;
+    const di = await browser.runtime.sendMessage({ type: 'kuytu_power_dom_intel', tabId: activeTabId });
+    const lines = [
+      `Gizli input: ${di.hiddenCount} · Toplam HTML yorumu: ${di.totalComments} (dikkat çeken: ${di.interestingComments.length}) · Meta: ${di.metas.length}`,
+      ...(di.hydration?.length ? [`Hydration veri blokları: ${di.hydration.map(h => `${h.name} (${h.bytes}B)`).join(', ')}`] : []),
+      '',
+      'Gizli form alanları:',
+      ...(di.hiddenInputs.slice(0, 20).map(i => `- ${i.name} = ${i.valuePreview}`) || ['Yok']),
+      '',
+      'Dikkat çeken HTML yorumları:',
+      ...(di.interestingComments.slice(0, 15).map(c => `- ${c}`) || ['Yok']),
+    ];
+    $('out-dom-intel').textContent = lines.join('\n');
+  };
+
+  // 23) LAN / Localhost Rebinding Guard log
+  const renderLanEvents = async () => {
+    const { kuytu_lan_events: list } = await browser.storage.local.get({ kuytu_lan_events: [] });
+    $('out-lan-events').textContent = list.length
+      ? list.slice(0, 25).map(e => `[${e.blocked ? 'ENGELLENDİ' : 'İZLENDİ'}] ${e.pageHost} → ${e.targetUrl}`).join('\n')
+      : 'Genel siteden yerel ağa erişim girişimi kaydedilmedi.';
+  };
+  await renderLanEvents();
+  $('btn-lan-refresh').onclick = renderLanEvents;
+  $('btn-lan-clear').onclick = async () => {
+    await browser.storage.local.set({ kuytu_lan_events: [] });
+    await renderLanEvents();
+    say('LAN olay günlüğü temizlendi.');
+  };
+
+  // 24) Page Performance & Resource Weight Profiler
+  $('btn-perf-audit').onclick = async () => {
+    if (!activeTabId) return;
+    const p = await browser.runtime.sendMessage({ type: 'kuytu_power_perf_audit', tabId: activeTabId });
+    const lines = [
+      `TTFB: ${p.ttfbMs ?? '—'} ms · DOM Hazır: ${p.domReadyMs ?? '—'} ms · Tam Yükleme: ${p.loadMs ?? '—'} ms`,
+      `Kaynak: ${p.resourceCount} adet · Toplam: ${p.totalKb} KB · 3. Taraf oranı: %${p.thirdPartyPct}`,
+      '',
+      'En ağır kaynaklar:',
+      ...(p.heaviest.map(h => `- [${h.type}] ${h.kb} KB — ${h.name.slice(0, 100)}`) || ['Yok']),
+    ];
+    $('out-perf-audit').textContent = lines.join('\n');
+  };
+
   // Instant search + category tabs for all tool cards.
-  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama|alan adı|api|graphql|sri|cdn|indirme kalkanı|siber denetim|csp|security\.txt/i;
-  const PRIVACY_RE = /matris|çerez|dlp|parmak izi|farbling|sertifika|e-posta|ağ ilişki|istek ve başlık|şifreli eşitleme|izleyici ve gizlilik/i;
+  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama|alan adı|api|graphql|sri|cdn|indirme kalkanı|siber denetim|csp|security\.txt|tls sertifika zinciri|gizli form/i;
+  const PRIVACY_RE = /matris|çerez|dlp|parmak izi|farbling|sertifika|e-posta|ağ ilişki|istek ve başlık|şifreli eşitleme|izleyici ve gizlilik|lan \/ localhost/i;
   let activeCat = 'all';
   const cards = [...document.querySelectorAll('main > section.card:not([data-pinned])')];
   for (const card of cards) {
