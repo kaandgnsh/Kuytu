@@ -20,11 +20,18 @@
     kuytu_osint_vault_enabled: false,
     kuytu_osint_keywords: [],
     kuytu_osint_vault: [],
+    kuytu_cert_watch_enabled: false,
+    kuytu_cert_store: {},
+    kuytu_cert_alerts: [],
+    kuytu_ws_inspector_enabled: false,
+    kuytu_reading_aid_enabled: false,
+    kuytu_reading_progress: {},
   };
 
   let cfg = { ...DEFAULTS };
   const tabHosts = new Map(); // tabId -> pageHost
   const tabMatrix = new Map(); // tabId -> Map<targetHost, Set<type>>
+  const tabWsFrames = new Map(); // tabId -> Array<frame>
 
   async function reloadCfg() {
     cfg = await browser.storage.local.get(DEFAULTS);
@@ -35,7 +42,44 @@
   browser.tabs.onRemoved.addListener(tabId => {
     tabHosts.delete(tabId);
     tabMatrix.delete(tabId);
+    tabWsFrames.delete(tabId);
   });
+
+  // Defensive TLS certificate fingerprint monitor (Gecko getSecurityInfo).
+  browser.webRequest.onHeadersReceived.addListener(
+    async details => {
+      if (!cfg.kuytu_cert_watch_enabled || details.type !== 'main_frame') return;
+      if (typeof browser.webRequest.getSecurityInfo !== 'function') return;
+      try {
+        const info = await browser.webRequest.getSecurityInfo(details.requestId, { certificateChain: false });
+        const cert = info?.certificates?.[0];
+        const fp = cert?.fingerprint?.sha256;
+        const host = KuytuRequestMatrix.hostOf(details.url);
+        if (!fp || !host) return;
+        const stored = await browser.storage.local.get({ kuytu_cert_store: {}, kuytu_cert_alerts: [] });
+        const res = KuytuCertWatch.checkCertificate(stored.kuytu_cert_store, {
+          host,
+          fingerprint: fp,
+          issuer: cert.issuer || '',
+        });
+        if (res.status === 'changed') {
+          const alerts = [{ host, issuer: cert.issuer || '', previousIssuer: res.previous?.issuer || '', at: Date.now() }, ...(stored.kuytu_cert_alerts || [])].slice(0, 50);
+          await browser.storage.local.set({ kuytu_cert_store: res.store, kuytu_cert_alerts: alerts });
+          browser.notifications.create({
+            type: 'basic',
+            title: 'Kuytu TLS Sertifika Değişimi',
+            message: `${host} sertifika parmak izi değişti (${cert.issuer || 'bilinmeyen CA'}).`,
+          }).catch(() => {});
+        } else if (res.status === 'new') {
+          await browser.storage.local.set({ kuytu_cert_store: res.store });
+        }
+      } catch {
+        // Ignore non-TLS or aborted requests.
+      }
+    },
+    { urls: ['https://*/*'], types: ['main_frame'] },
+    ['blocking']
+  );
 
   browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (changeInfo.url) {
@@ -174,10 +218,72 @@
     }
   });
 
+  // Content-script reading progress save (strictly scoped to reading_progress only).
+  browser.runtime.onMessage.addListener((message, sender) => {
+    if (!sender || sender.id !== browser.runtime.id) return undefined;
+    if (message && message.type === 'kuytu_reading_progress_save' && cfg.kuytu_reading_aid_enabled) {
+      return browser.storage.local.get({ kuytu_reading_progress: {} }).then(({ kuytu_reading_progress: map }) => {
+        const next = KuytuReadingProgress.updateReadingProgress(map, message.url, Number(message.ratio));
+        return browser.storage.local.set({ kuytu_reading_progress: next });
+      });
+    }
+    if (message && message.type === 'kuytu_ws_frame' && cfg.kuytu_ws_inspector_enabled && sender.tab?.id) {
+      const id = sender.tab.id;
+      tabWsFrames.set(id, KuytuWsInspector.recordWsFrame(tabWsFrames.get(id), message.frame));
+      return undefined;
+    }
+    return undefined;
+  });
+
   // Strict internal-only message handlers for power-tools.html.
   browser.runtime.onMessage.addListener((message, sender) => {
     if (!sender || sender.id !== browser.runtime.id || sender.tab) return undefined;
     if (!message || typeof message.type !== 'string' || !message.type.startsWith('kuytu_power_')) return undefined;
+
+    if (message.type === 'kuytu_power_ws_get') {
+      return Promise.resolve({ frames: tabWsFrames.get(Number(message.tabId)) || [] });
+    }
+
+    if (message.type === 'kuytu_power_audio_eq') {
+      const tabId = Number(message.tabId);
+      const gain = KuytuAudioEq.clampGainPercent(message.gain) / 100;
+      const bands = KuytuAudioEq.normalizeBands(message.bands);
+      const freqs = KuytuAudioEq.FREQUENCIES;
+      return browser.tabs.executeScript(tabId, {
+        code: `(() => {
+          const media = [...document.querySelectorAll('video, audio')];
+          if (!media.length) return { count: 0 };
+          window.__kuytuAudio = window.__kuytuAudio || { ctx: new AudioContext(), map: new WeakMap() };
+          const { ctx, map } = window.__kuytuAudio;
+          if (ctx.state === 'suspended') ctx.resume();
+          const freqs = ${JSON.stringify(freqs)};
+          const bands = ${JSON.stringify(bands)};
+          const gainVal = ${JSON.stringify(gain)};
+          for (const el of media) {
+            let chain = map.get(el);
+            if (!chain) {
+              const src = ctx.createMediaElementSource(el);
+              const gainNode = ctx.createGain();
+              const filters = freqs.map((f, i) => {
+                const bq = ctx.createBiquadFilter();
+                bq.type = i === 0 ? 'lowshelf' : (i === freqs.length - 1 ? 'highshelf' : 'peaking');
+                bq.frequency.value = f;
+                return bq;
+              });
+              src.connect(filters[0]);
+              for (let i = 0; i < filters.length - 1; i++) filters[i].connect(filters[i + 1]);
+              filters[filters.length - 1].connect(gainNode);
+              gainNode.connect(ctx.destination);
+              chain = { gainNode, filters };
+              map.set(el, chain);
+            }
+            chain.gainNode.gain.value = gainVal;
+            chain.filters.forEach((f, i) => { f.gain.value = bands[i]; });
+          }
+          return { count: media.length };
+        })()`,
+      }).then(([res]) => res || { count: 0 });
+    }
 
     if (message.type === 'kuytu_power_matrix_get') {
       const tabId = Number(message.tabId);

@@ -12,6 +12,13 @@
   <script defer src="../email_mask.js"></script>
   <script defer src="../osint_vault.js"></script>
   <script defer src="../bookmarks_clean.js"></script>
+  <script defer src="../session_snapshots.js"></script>
+  <script defer src="../text_expander.js"></script>
+  <script defer src="../jwt_inspector.js"></script>
+  <script defer src="../ws_inspector.js"></script>
+  <script defer src="../cert_watch.js"></script>
+  <script defer src="../reading_progress.js"></script>
+  <script defer src="../audio_eq.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -93,8 +100,65 @@
       <div class="actions">
         <button id="btn-scan-dups" class="primary" type="button">Çift yer imlerini bul</button>
         <button id="btn-remove-dups" class="secondary" type="button" disabled>Bulunan kopyaları sil</button>
+        <button id="btn-scan-dead" class="secondary" type="button">Ölü yer imlerini tara (404)</button>
+        <button id="btn-remove-dead" class="secondary" type="button" disabled>Ölü yer imlerini sil</button>
       </div>
       <div id="list-bookmarks" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Adlı Oturum Anlık Görüntüleri</h2>
+      <form id="form-session">
+        <label>Oturum adı<input id="session-name" type="text" placeholder="Araştırma, Ders, İş…" required></label>
+        <button class="primary" type="submit">Bu pencereyi kaydet</button>
+      </form>
+      <div id="list-sessions" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Metin Genişletici (Text Expander)</h2>
+      <label class="switch"><span><b>Metin genişletici açık</b><small>Yazı alanlarında ;tarih, ;saat, ;iso gibi kısa kodları otomatik açar.</small></span><input id="sw-expander" type="checkbox"></label>
+      <form id="form-snippet">
+        <label>Tetikleyici<input id="snip-trigger" type="text" placeholder=";imza" required></label>
+        <label>Metin ({{date}}, {{time}}, {{iso}} destekli)<input id="snip-value" type="text" placeholder="Saygılarla, Kaan" required></label>
+        <button class="primary" type="submit">Kısaltma ekle</button>
+      </form>
+      <div id="list-snippets" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>JWT Çözücü ve İnceleyici (Salt Okunur)</h2>
+      <textarea id="jwt-input" rows="3" placeholder="JWT yapıştır veya etkin sekmeden tara…"></textarea>
+      <div class="actions">
+        <button id="btn-jwt-decode" class="primary" type="button">Çöz</button>
+        <button id="btn-jwt-scan" class="secondary" type="button">Etkin sekmede JWT ara</button>
+      </div>
+      <pre id="out-jwt">Henüz JWT çözülmedi.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Canlı WebSocket Çerçeve Günlüğü</h2>
+      <label class="switch"><span><b>WebSocket günlüğü açık</b><small>Etkin sekmenin WebSocket çerçevelerini salt okunur kaydeder.</small></span><input id="sw-ws" type="checkbox"></label>
+      <button id="btn-ws-refresh" class="secondary" type="button">Günlüğü yenile</button>
+      <pre id="out-ws">Henüz çerçeve yok.</pre>
+    </section>
+
+    <section class="card">
+      <h2>TLS Sertifika Değişim Alarmı</h2>
+      <label class="switch"><span><b>Sertifika izleme açık</b><small>Sık girdiğin sitelerin TLS parmak izi değişirse masaüstü uyarısı verir.</small></span><input id="sw-cert" type="checkbox"></label>
+      <pre id="out-cert">Henüz sertifika değişimi uyarısı yok.</pre>
+    </section>
+
+    <section class="card">
+      <h2>İçindekiler Haritası ve Okuma İlerlemesi</h2>
+      <label class="switch"><span><b>Okuma yardımcısı açık</b><small>Uzun sayfalarda sağ altta İçindekiler düğmesi çıkar ve kaldığın yeri hatırlar.</small></span><input id="sw-reading" type="checkbox"></label>
+    </section>
+
+    <section class="card">
+      <h2>Sekme Başına Ses Yükseltici (%300) ve 5 Bant EQ</h2>
+      <label>Ses düzeyi (%0–300): <strong id="eq-gain-label">100%</strong><input id="eq-gain" type="range" min="0" max="300" value="100"></label>
+      <label>EQ hazır ayarı<select id="eq-preset"><option value="flat">Düz</option><option value="voice">Konuşma / Ders</option><option value="bass">Bas</option><option value="clear">Net tiz</option></select></label>
+      <button id="btn-eq-apply" class="primary" type="button">Etkin sekmeye uygula</button>
     </section>
 
     <p id="message" class="message" role="status" aria-live="polite"></p>

@@ -78,6 +78,13 @@
       "email_mask.js",
       "osint_vault.js",
       "bookmarks_clean.js",
+      "session_snapshots.js",
+      "text_expander.js",
+      "jwt_inspector.js",
+      "ws_inspector.js",
+      "cert_watch.js",
+      "reading_progress.js",
+      "audio_eq.js",
       "power_tools_bg.js",
       "background.js"
     ],
@@ -118,7 +125,8 @@
         "<all_urls>"
       ],
       "js": [
-        "content/video-button.js"
+        "content/video-button.js",
+        "content/reading-and-expander.js"
       ],
       "run_at": "document_idle",
       "all_frames": true

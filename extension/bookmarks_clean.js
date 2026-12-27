@@ -30,7 +30,37 @@
     return duplicates;
   }
 
-  const api = { normalizeBookmarkUrl, findDuplicates };
+  function classifyLinkStatus(status, error = null) {
+    if (error) return 'unreachable';
+    if (status === 404 || status === 410) return 'dead';
+    if (status >= 500) return 'server-error';
+    return 'alive';
+  }
+
+  async function checkDeadBookmarks(bookmarks, fetchFn = fetch, concurrency = 5) {
+    const queue = (Array.isArray(bookmarks) ? bookmarks : []).filter(b => b && /^https?:\/\//i.test(b.url || ''));
+    const dead = [];
+    let index = 0;
+    async function worker() {
+      while (index < queue.length) {
+        const bm = queue[index++];
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 6000);
+          const res = await fetchFn(bm.url, { method: 'HEAD', redirect: 'follow', credentials: 'omit', signal: ctrl.signal });
+          clearTimeout(timer);
+          const kind = classifyLinkStatus(res.status);
+          if (kind === 'dead') dead.push({ id: bm.id, title: bm.title || bm.url, url: bm.url, status: res.status, kind });
+        } catch (err) {
+          dead.push({ id: bm.id, title: bm.title || bm.url, url: bm.url, status: 0, kind: classifyLinkStatus(0, err) });
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, queue.length)) }, worker));
+    return dead;
+  }
+
+  const api = { normalizeBookmarkUrl, findDuplicates, classifyLinkStatus, checkDeadBookmarks };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KuytuBookmarksClean = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

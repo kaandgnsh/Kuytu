@@ -11,6 +11,7 @@ let activeTabId = null;
 let activeTabUrl = '';
 let lastStorage = null;
 let foundDuplicates = [];
+let foundDead = [];
 
 async function resolveTargetTab() {
   const param = Number(new URLSearchParams(location.search).get('tabId'));
@@ -44,6 +45,10 @@ async function bindSwitches() {
     kuytu_email_mask_domain: '',
     kuytu_osint_vault_enabled: false,
     kuytu_osint_keywords: [],
+    kuytu_text_expander_enabled: false,
+    kuytu_ws_inspector_enabled: false,
+    kuytu_cert_watch_enabled: false,
+    kuytu_reading_aid_enabled: false,
   };
   const cfg = await browser.storage.local.get(keys);
   const map = [
@@ -53,6 +58,10 @@ async function bindSwitches() {
     ['sw-highlights', 'kuytu_highlights_enabled'],
     ['sw-email', 'kuytu_email_mask_enabled'],
     ['sw-osint', 'kuytu_osint_vault_enabled'],
+    ['sw-expander', 'kuytu_text_expander_enabled'],
+    ['sw-ws', 'kuytu_ws_inspector_enabled'],
+    ['sw-cert', 'kuytu_cert_watch_enabled'],
+    ['sw-reading', 'kuytu_reading_aid_enabled'],
   ];
   for (const [id, key] of map) {
     $(id).checked = Boolean(cfg[key]);
@@ -306,5 +315,148 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('btn-remove-dups').disabled = true;
     $('list-bookmarks').textContent = `${count} çift yer imi silindi.`;
     say(`${count} çift yer imi silindi.`);
+  };
+
+  $('btn-scan-dead').onclick = async () => {
+    $('list-bookmarks').textContent = 'Ölü yer imleri taranıyor…';
+    const tree = await browser.bookmarks.getTree();
+    const flat = [];
+    const walk = nodes => { for (const n of nodes || []) { if (n.url) flat.push(n); if (n.children) walk(n.children); } };
+    walk(tree);
+    foundDead = await KuytuBookmarksClean.checkDeadBookmarks(flat.slice(0, 150));
+    $('btn-remove-dead').disabled = foundDead.length === 0;
+    const root = $('list-bookmarks');
+    root.replaceChildren();
+    const p = document.createElement('p');
+    p.textContent = foundDead.length ? `${foundDead.length} ölü/erişilemeyen yer imi bulundu.` : 'Ölü yer imi bulunmadı.';
+    root.append(p);
+    for (const d of foundDead.slice(0, 50)) {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      row.textContent = `[${d.status || d.kind}] ${d.title} — ${d.url}`;
+      root.append(row);
+    }
+  };
+
+  $('btn-remove-dead').onclick = async () => {
+    for (const d of foundDead) await browser.bookmarks.remove(d.id).catch(() => {});
+    const count = foundDead.length;
+    foundDead = [];
+    $('btn-remove-dead').disabled = true;
+    $('list-bookmarks').textContent = `${count} ölü yer imi silindi.`;
+    say(`${count} ölü yer imi silindi.`);
+  };
+
+  async function renderSessions() {
+    const { kuytu_session_snapshots: snaps } = await browser.storage.local.get({ kuytu_session_snapshots: [] });
+    const root = $('list-sessions');
+    root.replaceChildren();
+    snaps.forEach((snap, idx) => {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      const head = document.createElement('b');
+      head.textContent = `${snap.name} (${snap.tabs.length} sekme)`;
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'small';
+      open.textContent = 'Yeni pencerede aç';
+      open.onclick = async () => {
+        const urls = snap.tabs.map(t => t.url);
+        if (urls.length) await browser.windows.create({ url: urls });
+      };
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'small';
+      del.textContent = 'Sil';
+      del.onclick = async () => {
+        snaps.splice(idx, 1);
+        await browser.storage.local.set({ kuytu_session_snapshots: snaps });
+        await renderSessions();
+      };
+      row.append(head, ' ', open, ' ', del);
+      root.append(row);
+    });
+  }
+  await renderSessions();
+
+  $('form-session').onsubmit = async event => {
+    event.preventDefault();
+    const tabs = await browser.tabs.query({ currentWindow: true });
+    const snap = KuytuSessions.createSnapshot($('session-name').value, tabs);
+    const { kuytu_session_snapshots: snaps } = await browser.storage.local.get({ kuytu_session_snapshots: [] });
+    snaps.unshift(snap);
+    await browser.storage.local.set({ kuytu_session_snapshots: snaps.slice(0, 50) });
+    $('form-session').reset();
+    await renderSessions();
+    say('Oturum kaydedildi.');
+  };
+
+  async function renderSnippets() {
+    const { kuytu_text_snippets: list } = await browser.storage.local.get({ kuytu_text_snippets: KuytuTextExpander.DEFAULT_SNIPPETS });
+    const root = $('list-snippets');
+    root.replaceChildren();
+    list.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      const label = document.createElement('span');
+      label.textContent = `${item.trigger} → ${item.replacement}`;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'small';
+      del.textContent = 'Sil';
+      del.onclick = async () => {
+        list.splice(idx, 1);
+        await browser.storage.local.set({ kuytu_text_snippets: list });
+        await renderSnippets();
+      };
+      row.append(label, ' ', del);
+      root.append(row);
+    });
+  }
+  await renderSnippets();
+
+  $('form-snippet').onsubmit = async event => {
+    event.preventDefault();
+    const { kuytu_text_snippets: list } = await browser.storage.local.get({ kuytu_text_snippets: KuytuTextExpander.DEFAULT_SNIPPETS });
+    list.push({ trigger: $('snip-trigger').value.trim(), replacement: $('snip-value').value });
+    await browser.storage.local.set({ kuytu_text_snippets: list });
+    $('form-snippet').reset();
+    await renderSnippets();
+    say('Kısaltma eklendi.');
+  };
+
+  $('btn-jwt-decode').onclick = () => {
+    try {
+      $('out-jwt').textContent = JSON.stringify(KuytuJwtInspector.decodeJwt($('jwt-input').value), null, 2);
+    } catch (e) {
+      $('out-jwt').textContent = e.message || String(e);
+    }
+  };
+
+  $('btn-jwt-scan').onclick = async () => {
+    if (!activeTabId) return;
+    const st = await browser.runtime.sendMessage({ type: 'kuytu_power_storage_get', tabId: activeTabId });
+    const tokens = KuytuJwtInspector.findJwts(JSON.stringify(st));
+    if (!tokens.length) { $('out-jwt').textContent = 'Bu sekmede JWT bulunamadı.'; return; }
+    $('jwt-input').value = tokens[0];
+    $('out-jwt').textContent = JSON.stringify(tokens.map(t => KuytuJwtInspector.decodeJwt(t)), null, 2);
+  };
+
+  $('btn-ws-refresh').onclick = async () => {
+    if (!activeTabId) return;
+    const { frames } = await browser.runtime.sendMessage({ type: 'kuytu_power_ws_get', tabId: activeTabId });
+    $('out-ws').textContent = frames.length ? JSON.stringify(frames.slice(0, 50), null, 2) : 'Henüz çerçeve yok.';
+  };
+
+  const { kuytu_cert_alerts: certAlerts } = await browser.storage.local.get({ kuytu_cert_alerts: [] });
+  if (certAlerts.length) $('out-cert').textContent = JSON.stringify(certAlerts, null, 2);
+
+  $('eq-gain').oninput = () => { $('eq-gain-label').textContent = `${$('eq-gain').value}%`; };
+  $('btn-eq-apply').onclick = async () => {
+    if (!activeTabId) return;
+    const gain = Number($('eq-gain').value);
+    const bands = KuytuAudioEq.PRESETS[$('eq-preset').value] || KuytuAudioEq.PRESETS.flat;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_audio_eq', tabId: activeTabId, gain, bands });
+    say(`Ses EQ uygulandı (${res?.count || 0} medya öğesi).`);
   };
 });

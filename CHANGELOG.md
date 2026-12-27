@@ -7,6 +7,7 @@
 - README in English, with the Turkish guide in `README.tr.md`; security policy and contribution guide.
 
 ### Added
+- Named session snapshots, floating mini window for any page, profile-local text expander, network dead-bookmark (404) scanner, read-only JWT inspector, WebSocket frame log, defensive TLS certificate change monitor, page table-of-contents with reading progress memory, and per-tab audio booster (up to 300%) with 5-band EQ — all toggleable in Power tools (`Gelişmiş araçlar`).
 - Command palette (`F2` / `Ctrl+K`) with command chains, auto-hiding compact bars (`Ctrl+Alt+C`), built-in URL cleaner & redirect unwrapper, and automatic tab archiving (`KuytuTabArchive`).
 - Power tools workbench (`Gelişmiş araçlar` in the toolbar popup): passive secret & endpoint hunter, host/container HTTP header & redirect rules, per-site third-party request matrix, cookie & storage inspector, page highlights with Obsidian Markdown clipper, catch-all disposable email alias generator, automatic OSINT evidence vault with SHA-256 timeline export, and duplicate bookmark cleaner — each with an on/off switch.
 - Favorite new-tab background pictures: star any painting to keep it locally in the profile, browse saved pictures in the Favorites gallery (show as background or open in a new tab), or set the new-tab category to "Favorites only". Can be turned off in Edit or Settings > Home page without deleting saved favorites.

@@ -28,7 +28,7 @@ The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat
 
 **Command palette, compact bars, URL cleaner and tab archive.** Press `F2` or `Ctrl+K` for the command palette and command chains; `Ctrl+Alt+C` toggles auto-hiding top/side bars; the built-in URL cleaner strips tracking query parameters (`utm_*`, `fbclid`, `gclid`) and skips redirect wrappers; optional automatic tab archiving moves long-idle tabs into an archive restorable from the palette.
 
-**Power tools workbench.** From the Kuytu toolbar popup > **Power tools**: passive secret & endpoint hunter, HTTP header & redirect rules, per-site third-party request matrix, cookie & storage inspector, page highlights with Obsidian Markdown clipper, catch-all disposable email mask, automatic OSINT evidence vault with SHA-256 timeline export, and duplicate bookmark cleaner. Every tool has its own on/off switch.
+**Power tools workbench.** From the Kuytu toolbar popup > **Power tools**: passive secret & endpoint hunter, HTTP header & redirect rules, per-site third-party request matrix, cookie & storage inspector, page highlights with Obsidian Markdown clipper, catch-all disposable email mask, automatic OSINT evidence vault with SHA-256 timeline export, duplicate & dead (404) bookmark cleaner, named session snapshots, text expander, read-only JWT inspector, WebSocket frame log, TLS certificate change monitor, floating mini window, page table-of-contents with reading progress memory, and per-tab audio booster (300%) + 5-band EQ. Every tool has its own on/off switch.
 
 ![A page without a dark theme of its own, with the look panel](images/kuytu-koyu-sayfa.png)
 
