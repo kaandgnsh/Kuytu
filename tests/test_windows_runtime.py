@@ -294,6 +294,19 @@ class WindowsRuntimeInstallerTests(unittest.TestCase):
             self.assertTrue((self.prefix / "runtime/daemon/kuytu_daemon.py").is_file())
             self.assertEqual((self.prefix / "runtime/daemon/packages.py").is_file(), bool(choice))
 
+    def test_installer_asks_for_the_security_tools(self):
+        runtime = self.prefix / "runtime"
+        for answer, expected in (("", False), ("n", False), ("y", True), ("Evet", True)):
+            with mock.patch.object(kuytu_win.sys, "stdin") as stdin, mock.patch("builtins.input", return_value=answer):
+                stdin.isatty.return_value = True
+                self.assertIs(kuytu_win.ask_for_security(runtime), expected)
+        with mock.patch.object(kuytu_win.sys, "stdin") as stdin, mock.patch("builtins.input", side_effect=AssertionError):
+            stdin.isatty.return_value = False
+            self.assertIsNone(kuytu_win.ask_for_security(runtime))
+            stdin.isatty.return_value = True
+            with mock.patch.object(kuytu_win, "has_security_tools", return_value=True):
+                self.assertIsNone(kuytu_win.ask_for_security(runtime))
+
     def test_command_files_hold_no_user_name(self):
         env = {"LOCALAPPDATA": r"C:\Users\Şule\AppData\Local"}
         text = kuytu_win.render_wrapper(r"C:\Users\Şule\AppData\Local\Programs\Python\python.exe", "kuytu_daemon.py", env)

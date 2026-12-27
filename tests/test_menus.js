@@ -10,7 +10,7 @@ const ids = (groups) => groups.map((group) => group.map((entry) => entry.id || e
 
 (async () => {
   const { LAYOUTS, MORE, REST, WORD_IDS, plan, wordsFor, canChoose, toggle } =
-    await import(path.join(__dirname, '../gecko/app/KuytuMenuLayout.sys.mjs'));
+    await import('../gecko/app/KuytuMenuLayout.sys.mjs');
 
   // Every entry stands in one place of its menu, and each menu has a place for unknown entries.
   for (const [menu, layout] of Object.entries(LAYOUTS)) {

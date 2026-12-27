@@ -91,7 +91,7 @@ Debian 13, Arch ve CachyOS'ta denendi. Diğer sistemlerde de çalışması bekle
 
 1. [Python 3.12 veya yenisini](https://www.python.org/downloads/windows/) kur, **Add python.exe to PATH** kutusunu işaretle.
 2. [Zip arşivinin](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip) tamamını bir klasöre çıkar.
-3. `install.cmd` dosyasına çift tıkla. Yönetici izni gerekmez.
+3. `install.cmd` dosyasına çift tıkla. Yönetici izni gerekmez. [Güvenlik araçlarını](#isteğe-bağlı-güvenlik-araçları) isteyip istemediğini sorar; varsayılan yanıt hayırdır.
 4. **Kuytu**'yu Başlat menüsünden aç, `firefox.exe` ile değil.
 
 Dosyalar imzalı değil. SmartScreen uyarırsa **Ek bilgi > Yine de çalıştır** seç. Sürüm Wine'da çalıştı, gerçek bir Windows bilgisayarda hiç denenmedi: [ne çalışıyor, ne çalışmıyor (İngilizce)](docs/WINDOWS.md).
@@ -198,7 +198,7 @@ Kuytu bunlar olmadan kurulur. Araçlar, sistemleri **sahibinin izniyle** test ed
 
 | Kurulum türü | Araçları ekleme |
 |---|---|
-| Windows | çıkardığın klasörde terminal aç: `install.cmd --with-security` |
+| Windows | `install.cmd` dosyasını yeniden çalıştır ve `y` yanıtını ver; terminalde `install.cmd --without-security` kaldırır |
 | Arch | [bu paketi](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-security-0.9.0-1-x86_64.pkg.tar.zst) indir, sonra `sudo pacman -U kuytu-security-0.9.0-1-x86_64.pkg.tar.zst` |
 | Debian, Ubuntu | [bu paketi](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-security_0.9.0_all.deb) indir, sonra `sudo apt install ./kuytu-security_0.9.0_all.deb` |
 | Tek kullanıcılık arşiv | çıkardığın klasörde `bash install.sh --with-security`; `--without-security` kaldırır |

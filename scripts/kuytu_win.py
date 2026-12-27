@@ -419,6 +419,17 @@ def set_app_aside(prefix: pathlib.Path) -> pathlib.Path:
     return old_app
 
 
+def ask_for_security(runtime_dir: pathlib.Path) -> bool | None:
+    """Ask as gecko-setup.sh does; None keeps what is installed (nobody to ask, or the tools are there)."""
+    if has_security_tools(runtime_dir) or not (sys.stdin and sys.stdin.isatty()):
+        return None
+    print("Security tools are optional: capture, repeater, scans, client jobs and reports (for tests with permission).")
+    try:
+        return input("Install them too? [y/N] ").strip().lower()[:1] in ("y", "e")
+    except EOFError:
+        return None
+
+
 def install_kuytu(
     *,
     repo_root: pathlib.Path,
@@ -609,13 +620,15 @@ def package_windows_zip(
         shutil.rmtree(stage / "runtime" / "daemon")
         copy_daemon_files(repo_root / "daemon", stage / "daemon", with_security=True)
         shutil.copy2(repo_root / "LICENSE", stage / "LICENSE-Kuytu")
+        # A double click opens a window that would close before anybody can read the result.
+        keep_open = 'set "code=%errorlevel%"\r\nif "%~1"=="" pause\r\nexit /b %code%\r\n'
         (stage / "install.cmd").write_text(
-            '@echo off\r\npython "%~dp0runtime\\scripts\\kuytu_win.py" install --bundle "%~dp0." %*\r\n',
+            '@echo off\r\npython "%~dp0runtime\\scripts\\kuytu_win.py" install --bundle "%~dp0." %*\r\n' + keep_open,
             encoding="utf-8",
             newline="",
         )
         (stage / "uninstall.cmd").write_text(
-            '@echo off\r\npython "%~dp0runtime\\scripts\\kuytu_win.py" uninstall %*\r\n',
+            '@echo off\r\npython "%~dp0runtime\\scripts\\kuytu_win.py" uninstall %*\r\n' + keep_open,
             encoding="utf-8",
             newline="",
         )
@@ -623,7 +636,8 @@ def package_windows_zip(
             "# Kuytu Windows x64 per-user bundle\n\n"
             "Extract this archive and run `install.cmd` (no administrator rights required).\n"
             "Python 3.12 or newer must be installed and in PATH.\n"
-            "`install.cmd --with-security` adds the optional security tools, `--without-security` removes them.\n"
+            "It asks whether you want the optional security tools. The default is no.\n"
+            "`install.cmd --with-security` adds them without a question, `--without-security` removes them.\n"
             "To uninstall while keeping profiles, run `uninstall.cmd`.\n",
             encoding="utf-8",
         )
@@ -692,9 +706,12 @@ def main(argv: list[str] | None = None) -> int:
 
 def manage(args: argparse.Namespace, root: pathlib.Path) -> int:
     if args.command == "install":
+        prefix = args.prefix or default_prefix()
+        if args.with_security is None:
+            args.with_security = ask_for_security(prefix / "runtime")
         info = install_kuytu(
             repo_root=root,
-            prefix=args.prefix or default_prefix(),
+            prefix=prefix,
             source_dir=args.source,
             bundle_dir=args.bundle,
             with_security=args.with_security,
@@ -702,6 +719,7 @@ def manage(args: argparse.Namespace, root: pathlib.Path) -> int:
             create_shortcuts=not args.no_shortcuts,
         )
         print(f"Kuytu installed to {info['prefix']}")
+        print(f"Security tools: {'installed' if info['with_security'] else 'not installed'}")
         print(f"Launcher: {info['launcher']}")
         print(f"Profiles: {info['prefix'] / 'profiles'}")
         return 0

@@ -91,7 +91,7 @@ Tried on Debian 13, Arch and CachyOS. The other systems should work, but nobody 
 
 1. Install [Python 3.12 or newer](https://www.python.org/downloads/windows/) and tick **Add python.exe to PATH**.
 2. Extract the whole [zip archive](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/Kuytu-Windows-x86_64-0.9.0-ESR-153.9.0.zip) into a folder.
-3. Double-click `install.cmd`. No administrator rights are needed.
+3. Double-click `install.cmd`. No administrator rights are needed. It asks whether you want the [security tools](#optional-security-tools); the default is no.
 4. Start **Kuytu** from the Start menu, not `firefox.exe`.
 
 The files are not signed. If SmartScreen warns, choose **More info > Run anyway**. The build ran under Wine, never on a real Windows computer: [what works and what does not](docs/WINDOWS.md).
@@ -198,7 +198,7 @@ Kuytu installs without them. They are for people who test systems **with permiss
 
 | Installed as | Add the tools |
 |---|---|
-| Windows | open a terminal in the extracted folder: `install.cmd --with-security` |
+| Windows | run `install.cmd` again and answer `y`; `install.cmd --without-security` in a terminal removes them |
 | Arch | download [this package](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-security-0.9.0-1-x86_64.pkg.tar.zst), then `sudo pacman -U kuytu-security-0.9.0-1-x86_64.pkg.tar.zst` |
 | Debian, Ubuntu | download [this package](https://github.com/kaandgnsh/Kuytu/releases/download/v0.9.0/kuytu-security_0.9.0_all.deb), then `sudo apt install ./kuytu-security_0.9.0_all.deb` |
 | Archive for one user | `bash install.sh --with-security` in the extracted folder; `--without-security` removes them |
