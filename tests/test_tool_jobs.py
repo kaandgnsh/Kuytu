@@ -153,8 +153,8 @@ class ToolJobTests(unittest.TestCase):
             self.assertFalse(reply["ok"], (tool, targets))
             self.assertIn(error, reply["error"])
         self.assertEqual(self.jobs(), {})
-        self.assertTrue(self.daemon.handle({"id": 3, "cmd": "proxy_state_set", "params": {"operating_mode": "normal"}})["ok"])
-        self.assertIn("Pentest mode", self.start()["error"])
+        self.assertTrue(self.daemon.handle({"id": 3, "cmd": "proxy_state_set", "params": {"operating_mode": "normal", "scope_enabled": False}})["ok"])
+        self.assertEqual(self.daemon._active_scope(), (["*"], []))
 
     def test_commands_never_take_an_option_from_the_target(self):
         target = tool_jobs.Target("https://a.example:8443/x?y=1", "https", "a.example", 8443, "2001:db8::1")

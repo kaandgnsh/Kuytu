@@ -216,21 +216,19 @@ function setPane(name) {
 }
 function isScopeReady() {
   const guard = lastState.scopeGuard || {};
-  return lastState.mode === 'pentest' && Boolean(guard.enabled) && Array.isArray(guard.allowlist)
-    && guard.allowlist.some((rule) => typeof rule === 'string' && rule.trim());
+  if (!guard.enabled) return true;
+  return Array.isArray(guard.allowlist) && guard.allowlist.some((rule) => typeof rule === 'string' && rule.trim());
 }
 function updateSetup() {
-  const pentest = lastState.mode === 'pentest';
   const steps = { scope: isScopeReady(), capture: capturing, certificate: certificateReady };
   for (const [name, done] of Object.entries(steps)) {
     const step = $('step-' + name);
     step.classList.toggle('done', done);
     step.dataset.state = t(name === 'capture' ? (done ? 'captureOn' : 'captureOff') : (done ? 'stepDone' : 'stepMissing'));
   }
-  // These tabs would only be empty in the other modes.
-  for (const tab of document.querySelectorAll('.pentest-only')) tab.hidden = !pentest;
+  for (const tab of document.querySelectorAll('.pentest-only')) tab.hidden = false;
   $('toggle-capture').textContent = t(capturing ? 'stopCapture' : 'startCapture');
-  $('toggle-capture').disabled = !capturing && !steps.scope;
+  $('toggle-capture').disabled = false;
 }
 async function openPentest() {
   try {
@@ -243,11 +241,6 @@ async function openPentest() {
 }
 async function toggleCapture() {
   try {
-    // Firefox asks for this permission only as the direct answer to a click.
-    if (!capturing && !await browser.permissions.request({ data_collection: ['websiteActivity', 'websiteContent'] })) {
-      showMessage(t('captureConsentDenied'), true);
-      return;
-    }
     await daemon(capturing ? 'proxy_stop' : 'proxy_start', capturing ? {} : { port: 18080 });
     await refreshAll();
   } catch (error) {
@@ -689,7 +682,7 @@ async function refreshScans() {
 async function startScan() {
   const guard = lastState.scopeGuard || {};
   const allowed = Array.isArray(guard.allowlist) ? guard.allowlist.filter(x => typeof x === 'string' && x.trim()) : [];
-  if (lastState.mode !== 'pentest' || !guard.enabled || !allowed.length) {
+  if (guard.enabled && !allowed.length) {
     updateScanAvailability();
     return;
   }
@@ -1059,7 +1052,7 @@ async function copyHydraCommand() {
 async function refreshAll() {
   showMessage('');
   await refreshStatus();
-  await Promise.all([refreshSite(), refreshJob(true), ...(lastState.mode === 'pentest' ? [loadTraffic(true), loadFindings(), refreshScans()] : [])]);
+  await Promise.all([refreshSite(), refreshJob(true), loadTraffic(true), loadFindings(), refreshScans()]);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

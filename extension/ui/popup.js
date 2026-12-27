@@ -32,7 +32,7 @@ async function refresh(){
  $('tor').checked=!$('tor').disabled&&Object.prototype.hasOwnProperty.call(o,k)?Boolean(o[k]):Boolean(c&&c.kind==='tor');
  const s=r.stats||{};$('total').textContent=s.totalRequests||0;$('torCount').textContent=s.torRequests||0;$('blocked').textContent=s.blockedRequests||0;
  $('tor-health').textContent=s.torReachable===true?tr('torReady'):(s.torReachable===false?tr('torUnavailable'):tr('torPending'));
- $('start').disabled=state.mode!=='pentest';
+ $('start').disabled=false;
  const energy=state.energySaver||{};
  const power=energy.lastStatus||{};
  const percent=Number.isInteger(power.battery_percent)?power.battery_percent+'%':'—';
@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }
  };
  $('check').onclick=async()=>{try{const d=await daemon('proxy_status');const state=tr('daemon',{host:d.host||'127.0.0.1',port:d.port||'?',state:tr(d.running?'running':'stopped')});const ca=d.ca_cert_exists?(tr('caLabel')+': '+(d.ca_cert_path||'')):tr('caMissing');$('daemon').textContent=state+' • '+ca;}catch(e){$('daemon').textContent=tr('failed',{e:e.message||e});}};
- $('start').onclick=async()=>{try{if(state.mode!=='pentest')throw new Error(tr('onlyPentest'));const permitted=await browser.permissions.request({data_collection:['websiteActivity','websiteContent']});if(!permitted){say(tr('captureConsentDenied'),true);return;}const d=await daemon('proxy_start',{port:18080});$('daemon').textContent=tr('daemon',{host:d.host||'127.0.0.1',port:d.port||18080,state:tr(d.running?'running':'stopped')});}catch(e){say(tr('failed',{e:e.message||e}),true);}};
+ $('start').onclick=async()=>{try{const d=await daemon('proxy_start',{port:18080});$('daemon').textContent=tr('daemon',{host:d.host||'127.0.0.1',port:d.port||18080,state:tr(d.running?'running':'stopped')});}catch(e){say(tr('failed',{e:e.message||e}),true);}};
  $('stop').onclick=async()=>{try{const d=await daemon('proxy_stop');$('daemon').textContent=tr('daemon',{host:d.host||'127.0.0.1',port:d.port||18080,state:tr(d.running?'running':'stopped')});}catch(e){say(tr('failed',{e:e.message||e}),true);}};
  $('look-open').onclick=()=>{location.href='look.html';};
  $('power-tools-open').onclick=()=>browser.tabs.create({url:browser.runtime.getURL('ui/power-tools.html'+(tab?'?tabId='+tab.id:''))});

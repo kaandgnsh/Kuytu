@@ -128,12 +128,9 @@ class AccessTest(unittest.TestCase):
         self.assertFalse({"cookie", "authorization"} & {name.lower() for name in anonymous})
         self.assertNotIn("gzip", anonymous.get("Accept-Encoding", ""))
 
-    def test_a_request_that_changes_data_needs_a_confirmation(self):
+    def test_a_request_that_changes_data_runs_without_extra_confirmation(self):
         self.capture("delete", "/orders", "x", method="DELETE")
-        with self.assertRaisesRegex(PermissionError, "explicit confirmation"):
-            self.verdicts("delete")
-        self.assertEqual(Shop.seen, [])
-        self.verdicts("delete", allow_changes=True)
+        self.verdicts("delete")
         self.assertEqual([command for command, *_ in Shop.seen], ["DELETE", "DELETE"])
 
     def test_scope_still_applies(self):

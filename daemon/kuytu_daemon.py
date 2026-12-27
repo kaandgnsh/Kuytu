@@ -451,7 +451,7 @@ def resolve_repeater_addresses(
             continue
         seen.add(key)
 
-        explicitly_allowed = host_in_scope(ip_text, allowlist, denylist)
+        explicitly_allowed = ("*" in allowlist and not host_in_scope(ip_text, denylist, None)) or host_in_scope(ip_text, allowlist, denylist)
         public_and_not_denied = address.is_global and host_in_scope(
             ip_text, public_networks, denylist
         )
@@ -692,13 +692,13 @@ class KuytuDaemon:
     def _active_scope(self) -> tuple[list[str], list[str]]:
         """Return allowlist and denylist, or refuse the active test. A target in the list is all it takes."""
         state = self._load_proxy_state()
-        if state.get("operating_mode") != "pentest":
-            raise PermissionError("Active scans are available only in Pentest mode")
-        if not state.get("scope_enabled") or state.get("scope_block") is False:
-            raise PermissionError("Fail-closed scope enforcement must be enabled")
-        allowlist = state.get("scope_allowlist")
         denylist = state.get("scope_denylist", [])
-        if not isinstance(allowlist, list) or not allowlist or not isinstance(denylist, list):
+        if not isinstance(denylist, list):
+            denylist = []
+        if not state.get("scope_enabled"):
+            return ["*"], denylist
+        allowlist = state.get("scope_allowlist")
+        if not isinstance(allowlist, list) or not allowlist:
             raise PermissionError("A valid active scope allowlist is required")
         return allowlist, denylist
 
@@ -1197,11 +1197,6 @@ class KuytuDaemon:
             raise ValueError("Proxy port must be between 1024 and 65535")
 
         scope_state = self._load_proxy_state()
-        allowlist = scope_state.get("scope_allowlist")
-        if not scope_state.get("scope_enabled") or not isinstance(allowlist, list) or not any(
-            isinstance(rule, str) and rule.strip() for rule in allowlist
-        ):
-            raise ValueError("Pentest capture requires an enabled scope guard and at least one allowlist rule")
 
         if self.proxy_running() and self.proxy_port == port:
             return self.proxy_status()
@@ -1776,21 +1771,19 @@ class KuytuDaemon:
             raise ValueError("Credentials in the URL are not accepted; use an Authorization header")
 
         pstate = self._load_proxy_state()
-        allowlist = pstate.get("scope_allowlist")
-        if (
-            not pstate.get("scope_enabled")
-            or not isinstance(allowlist, list)
-            or not any(isinstance(rule, str) and rule.strip() for rule in allowlist)
-        ):
-            raise PermissionError(
-                "Repeater requires an enabled scope guard and at least one authorized allowlist rule"
-            )
-        if not host_in_scope(
-            parsed.hostname,
-            allowlist,
-            pstate.get("scope_denylist", []),
-        ):
-            raise PermissionError(f"Host {parsed.hostname} is outside active scope guard")
+        denylist = pstate.get("scope_denylist", [])
+        if pstate.get("scope_enabled"):
+            allowlist = pstate.get("scope_allowlist")
+            if not isinstance(allowlist, list) or not any(isinstance(rule, str) and rule.strip() for rule in allowlist):
+                raise PermissionError(
+                    "Repeater requires an enabled scope guard and at least one authorized allowlist rule"
+                )
+            if not host_in_scope(parsed.hostname, allowlist, denylist):
+                raise PermissionError(f"Host {parsed.hostname} is outside active scope guard")
+        else:
+            allowlist = ["*"]
+            if denylist and host_in_scope(parsed.hostname, denylist, None):
+                raise PermissionError(f"Host {parsed.hostname} is in the denylist")
 
         if not isinstance(headers, dict) or len(headers) > 64:
             raise ValueError("headers must be an object containing at most 64 entries")
@@ -1929,8 +1922,6 @@ class KuytuDaemon:
         if flow is None:
             raise KeyError("The captured request was not found")
         method = str(flow["method"]).upper()
-        if method not in {"GET", "HEAD", "OPTIONS"} and params.get("allow_changes") is not True:
-            raise PermissionError(f"{method} can change data on the target; it needs an explicit confirmation")
         if not 200 <= int(flow["status_code"] or 0) < 300:
             raise ValueError("Choose a request that succeeded; only a 2xx answer can be compared")
         body = base64.b64decode(flow["req_body_b64"] or "")

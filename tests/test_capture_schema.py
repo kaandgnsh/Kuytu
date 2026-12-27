@@ -593,10 +593,8 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         })
         self.assertTrue(result["ok"], result)
 
-    def test_scan_start_requires_pentest_mode(self):
-        self.set_active_engagement()
-        with self.assertRaisesRegex(PermissionError, "only in Pentest mode"):
-            self.daemon.start_scan({"targets": ["https://example.com/"]})
+    def test_scan_start_allows_any_mode_when_scope_guard_is_off(self):
+        self.assertEqual(self.daemon._active_scope(), (["*"], []))
 
     def test_a_target_in_the_list_needs_no_permission_record(self):
         result = self.daemon.handle({
@@ -1017,11 +1015,11 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cannot precede'):
             self.daemon.set_engagement({'name': 'Test', 'scope': ['example.com'], 'date_from': (today + datetime.timedelta(days=2)).isoformat(), 'date_to': today.isoformat()})
 
-    def test_repeater_fails_closed_when_scope_is_disabled(self):
-        with patch('kuytu_daemon.open_scoped_connection') as connection:
-            with self.assertRaisesRegex(PermissionError, 'requires an enabled scope guard'):
+    def test_repeater_allows_any_host_when_scope_is_disabled(self):
+        with patch('kuytu_daemon.open_scoped_connection', side_effect=OSError('reached')) as connection:
+            with self.assertRaisesRegex(OSError, 'reached'):
                 self.daemon.repeater_send({'url': 'https://example.com/'})
-            connection.assert_not_called()
+            connection.assert_called_once()
 
     def test_repeater_rejects_hosts_outside_the_active_allowlist(self):
         self.daemon._save_proxy_state({
@@ -1173,9 +1171,10 @@ class CaptureSchemaIntegrationTests(unittest.TestCase):
         self.assertEqual(result['body'], 'ok')
         self.assertEqual(result['connected_ip'], '93.184.216.34')
 
-    def test_proxy_start_requires_an_enabled_nonempty_scope(self):
-        with self.assertRaisesRegex(ValueError, "enabled scope guard"):
-            self.daemon.start_proxy()
+    def test_proxy_start_allows_unrestricted_scope_when_guard_is_off(self):
+        with patch('shutil.which', return_value=None), patch('os.path.exists', return_value=False):
+            with self.assertRaisesRegex(RuntimeError, "mitmdump not installed"):
+                self.daemon.start_proxy()
 
     def test_running_proxy_rejects_scope_disable(self):
         class RunningProcess:

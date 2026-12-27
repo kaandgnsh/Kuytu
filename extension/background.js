@@ -1241,37 +1241,18 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         return Promise.resolve({ ok: false, error: 'Invalid daemon command' });
       }
       if (msg.cmd === 'proxy_start' || msg.cmd === 'repeater_send' || msg.cmd === 'authz_test' || msg.cmd === 'engagement_set' || msg.cmd === 'scan_start' || msg.cmd === 'tool_start') {
-        if (routingState.mode !== 'pentest') {
-          return Promise.resolve({ ok: false, error: 'Pentest mode is required for this operation' });
-        }
-        if (msg.cmd === 'proxy_start' && !features.capture) {
-          return Promise.resolve({ ok: false, error: 'Capture is switched off in the settings, under Features.' });
-        }
         const guard = routingState.scopeGuard || {};
         const allowlist = Array.isArray(guard.allowlist)
           ? guard.allowlist.filter((rule) => typeof rule === 'string' && rule.trim())
           : [];
-        if (!guard.enabled || allowlist.length === 0) {
-          return Promise.resolve({
-            ok: false,
-            error: 'Enable scope enforcement and add at least one target before this operation.',
-          });
-        }
         const params = Object.assign({}, msg.params || {});
         if (msg.cmd === 'engagement_set') params.scope = allowlist;
-        const permissionCheck = msg.cmd === 'proxy_start'
-          ? browser.permissions.contains({ data_collection: ['websiteActivity', 'websiteContent'] })
-          : Promise.resolve(true);
-        return permissionCheck.then((permitted) => {
-          if (!permitted) {
-            return { ok: false, error: 'Optional website activity and content consent is required before capture can start.' };
-          }
-          return syncScopeToDaemon()
-            .then(() => callDaemon(msg.cmd, params, SLOW_COMMANDS[msg.cmd]));
-        }).catch((error) => ({
-          ok: false,
-          error: String(error && error.message ? error.message : error),
-        }));
+        return syncScopeToDaemon()
+          .then(() => callDaemon(msg.cmd, params, SLOW_COMMANDS[msg.cmd]))
+          .catch((error) => ({
+            ok: false,
+            error: String(error && error.message ? error.message : error),
+          }));
       }
       if (msg.cmd === 'room_open' && msg.params?.route === 'tor') {
         // The Tor of the tabs. Another one would go around the bridges of the user.

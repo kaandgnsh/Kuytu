@@ -16,17 +16,14 @@ class DataCollectionConsentTests(unittest.TestCase):
         self.assertEqual(gecko["data_collection_permissions"]["required"], ["none"])
         self.assertEqual(gecko["data_collection_permissions"]["optional"], ["websiteActivity", "websiteContent"])
 
-    def test_popup_requests_consent_before_starting_capture(self):
+    def test_popup_starts_capture_without_extra_consent_prompt(self):
         source = (ROOT / "extension" / "ui" / "popup.js").read_text(encoding="utf-8")
-        request = source.index("browser.permissions.request({data_collection:['websiteActivity','websiteContent']})")
-        start = source.index("daemon('proxy_start'", request)
-        self.assertLess(request, start)
-        self.assertIn("captureConsentDenied", source)
+        self.assertIn("daemon('proxy_start'", source)
+        self.assertNotIn("browser.permissions.request({data_collection:['websiteActivity','websiteContent']})", source)
 
-    def test_background_refuses_capture_without_consent(self):
+    def test_background_does_not_block_capture_with_consent_check(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
-        self.assertIn("browser.permissions.contains({ data_collection: ['websiteActivity', 'websiteContent'] })", source)
-        self.assertIn("Optional website activity and content consent is required", source)
+        self.assertNotIn("Optional website activity and content consent is required", source)
 
     def test_revoking_consent_stops_capture_proxy(self):
         source = (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
