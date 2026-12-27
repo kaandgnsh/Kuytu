@@ -1,0 +1,38 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Auto-hiding top and vertical side bars when kuytu-auto-hide is active. */
+:root[kuytu-auto-hide="true"]:not([customizing]) #navigator-toolbox {
+  position: relative;
+  z-index: 20;
+  margin-top: calc(-1 * (var(--kuytu-toolbox-height, 84px) - 5px));
+  opacity: 0.01;
+  transition: margin-top 160ms ease, opacity 140ms ease;
+}
+
+:root[kuytu-auto-hide="true"]:not([customizing]) #navigator-toolbox:is(:hover, :focus-within, [open="true"]) {
+  margin-top: 0;
+  opacity: 1;
+}
+
+:root[kuytu-auto-hide="true"]:not([customizing]) #sidebar-main {
+  max-width: 6px;
+  min-width: 6px;
+  opacity: 0.02;
+  overflow: hidden;
+  transition: max-width 160ms ease, min-width 160ms ease, opacity 140ms ease;
+}
+
+:root[kuytu-auto-hide="true"]:not([customizing]) #sidebar-main:is(:hover, :focus-within) {
+  max-width: 240px;
+  min-width: 180px;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[kuytu-auto-hide="true"] #navigator-toolbox,
+  :root[kuytu-auto-hide="true"] #sidebar-main {
+    transition: none;
+  }
+}

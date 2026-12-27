@@ -7,6 +7,8 @@
 - README in English, with the Turkish guide in `README.tr.md`; security policy and contribution guide.
 
 ### Added
+- Command palette (`F2` / `Ctrl+K`) with command chains, auto-hiding compact bars (`Ctrl+Alt+C`), built-in URL cleaner & redirect unwrapper, and automatic tab archiving (`KuytuTabArchive`).
+- Power tools workbench (`Gelişmiş araçlar` in the toolbar popup): passive secret & endpoint hunter, host/container HTTP header & redirect rules, per-site third-party request matrix, cookie & storage inspector, page highlights with Obsidian Markdown clipper, catch-all disposable email alias generator, automatic OSINT evidence vault with SHA-256 timeline export, and duplicate bookmark cleaner — each with an on/off switch.
 - Favorite new-tab background pictures: star any painting to keep it locally in the profile, browse saved pictures in the Favorites gallery (show as background or open in a new tab), or set the new-tab category to "Favorites only". Can be turned off in Edit or Settings > Home page without deleting saved favorites.
 - Quick dark-page toggles (global and per-site) directly in the Kuytu toolbar popup.
 - Temporary containers from the "+" button (right-click or hold) and with Alt+Shift+T, numbered so that a new tab can go into a chosen one. Their tabs show no color, name or icon; the menu of a tab hides or shows the mark of any other container. The new tab keeps the connection of the tab in front.

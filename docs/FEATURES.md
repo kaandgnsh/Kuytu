@@ -26,6 +26,10 @@ The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat
 
 **New tab favorites.** Star any new-tab background picture to keep it locally in the profile, view saved pictures in the Favorites gallery (show as background or open in a new tab), or rotate through Favorites only. Can be turned off in Edit or Settings > Home page without deleting saved favorites.
 
+**Command palette, compact bars, URL cleaner and tab archive.** Press `F2` or `Ctrl+K` for the command palette and command chains; `Ctrl+Alt+C` toggles auto-hiding top/side bars; the built-in URL cleaner strips tracking query parameters (`utm_*`, `fbclid`, `gclid`) and skips redirect wrappers; optional automatic tab archiving moves long-idle tabs into an archive restorable from the palette.
+
+**Power tools workbench.** From the Kuytu toolbar popup > **Power tools**: passive secret & endpoint hunter, HTTP header & redirect rules, per-site third-party request matrix, cookie & storage inspector, page highlights with Obsidian Markdown clipper, catch-all disposable email mask, automatic OSINT evidence vault with SHA-256 timeline export, and duplicate bookmark cleaner. Every tool has its own on/off switch.
+
 ![A page without a dark theme of its own, with the look panel](images/kuytu-koyu-sayfa.png)
 
 **Plasma.** One switch in Settings > Desktop lets KRunner find your open tabs and sends a page to a phone that is paired with KDE Connect. It is off by default and needs the package `plasma-browser-integration`. Private, Tor and proxy tabs never report anything.

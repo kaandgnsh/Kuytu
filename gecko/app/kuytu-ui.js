@@ -299,6 +299,8 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-lookalike.sys.mjs").KuytuLookalike.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-leak-check.sys.mjs").KuytuLeakCheck.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-care.sys.mjs").KuytuTabCare.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-url-cleaner.sys.mjs").KuytuUrlCleaner.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-archive.sys.mjs").KuytuTabArchive.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-file-cleaner.sys.mjs").KuytuFileCleaner.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-watch.sys.mjs").KuytuWatch.start().catch(console.error);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-times.sys.mjs").KuytuTabTimes.start().catch(console.error);
@@ -358,6 +360,8 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-tree.sys.mjs").KuytuTabTree.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-focus.sys.mjs").KuytuFocus.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-card.sys.mjs").KuytuCard.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-compact.sys.mjs").KuytuCompact.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-palette.sys.mjs").KuytuPalette.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-tidy.sys.mjs");
     applyDefaultLayout();
     addPrivateWindowKey();

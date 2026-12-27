@@ -1,0 +1,310 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+'use strict';
+
+const $ = id => document.getElementById(id);
+const say = (msg, err = false) => { $('message').textContent = msg; $('message').classList.toggle('error', err); };
+
+let activeTabId = null;
+let activeTabUrl = '';
+let lastStorage = null;
+let foundDuplicates = [];
+
+async function resolveTargetTab() {
+  const param = Number(new URLSearchParams(location.search).get('tabId'));
+  if (Number.isInteger(param) && param > 0) {
+    try {
+      const tab = await browser.tabs.get(param);
+      activeTabId = tab.id;
+      activeTabUrl = tab.url || '';
+      $('target-tab').textContent = `Hedef sekme: ${tab.title || tab.url}`;
+      return;
+    } catch { /* fall through */ }
+  }
+  const tabs = await browser.tabs.query({ currentWindow: true });
+  const web = tabs.find(t => /^https?:\/\//i.test(t.url || '')) || tabs[0];
+  if (web) {
+    activeTabId = web.id;
+    activeTabUrl = web.url || '';
+    $('target-tab').textContent = `Hedef sekme: ${web.title || web.url}`;
+  } else {
+    $('target-tab').textContent = 'Açık web sekmesi bulunamadı.';
+  }
+}
+
+async function bindSwitches() {
+  const keys = {
+    kuytu_secret_hunter_enabled: true,
+    kuytu_request_rules_enabled: false,
+    kuytu_matrix_enabled: false,
+    kuytu_highlights_enabled: true,
+    kuytu_email_mask_enabled: true,
+    kuytu_email_mask_domain: '',
+    kuytu_osint_vault_enabled: false,
+    kuytu_osint_keywords: [],
+  };
+  const cfg = await browser.storage.local.get(keys);
+  const map = [
+    ['sw-secrets', 'kuytu_secret_hunter_enabled'],
+    ['sw-rules', 'kuytu_request_rules_enabled'],
+    ['sw-matrix', 'kuytu_matrix_enabled'],
+    ['sw-highlights', 'kuytu_highlights_enabled'],
+    ['sw-email', 'kuytu_email_mask_enabled'],
+    ['sw-osint', 'kuytu_osint_vault_enabled'],
+  ];
+  for (const [id, key] of map) {
+    $(id).checked = Boolean(cfg[key]);
+    $(id).addEventListener('change', async () => {
+      await browser.storage.local.set({ [key]: $(id).checked });
+      say('Kaydedildi.');
+    });
+  }
+  $('email-domain').value = cfg.kuytu_email_mask_domain || '';
+  $('osint-keywords').value = (cfg.kuytu_osint_keywords || []).join(', ');
+}
+
+async function renderRules() {
+  const { kuytu_request_rules: rules } = await browser.storage.local.get({ kuytu_request_rules: [] });
+  const root = $('list-rules');
+  root.replaceChildren();
+  rules.forEach((r, idx) => {
+    const row = document.createElement('div');
+    row.className = 'entry';
+    const text = document.createElement('span');
+    text.textContent = r.kind === 'redirect' ? `[Yönlendir] ${r.from} → ${r.to}` : `[Başlık] ${r.host} · ${r.name}: ${r.value}`;
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'small';
+    del.textContent = 'Sil';
+    del.onclick = async () => {
+      rules.splice(idx, 1);
+      await browser.storage.local.set({ kuytu_request_rules: rules });
+      await renderRules();
+    };
+    row.append(text, del);
+    root.append(row);
+  });
+}
+
+async function renderMatrix() {
+  if (!activeTabId) return;
+  const [{ pageHost, rows }, { kuytu_matrix_rules: rules }] = await Promise.all([
+    browser.runtime.sendMessage({ type: 'kuytu_power_matrix_get', tabId: activeTabId }),
+    browser.storage.local.get({ kuytu_matrix_rules: {} }),
+  ]);
+  const root = $('list-matrix');
+  root.replaceChildren();
+  if (!rows.length) {
+    const p = document.createElement('p');
+    p.textContent = 'Bu sekmede kaydedilen 3. taraf isteği yok (sayfayı yenileyince dolar).';
+    root.append(p);
+    return;
+  }
+  for (const row of rows) {
+    const card = document.createElement('div');
+    card.className = 'entry';
+    const title = document.createElement('b');
+    title.textContent = row.host;
+    card.append(title);
+    for (const type of row.types) {
+      const blocked = KuytuRequestMatrix.shouldBlock(rules, pageHost, row.host, type);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'small';
+      btn.setAttribute('aria-pressed', String(blocked));
+      btn.textContent = `${type}: ${blocked ? 'Engelli' : 'İzinli'}`;
+      btn.onclick = async () => {
+        const next = KuytuRequestMatrix.toggleCell(rules, pageHost, row.host, type);
+        await browser.storage.local.set({ kuytu_matrix_rules: next });
+        await renderMatrix();
+      };
+      card.append(' ', btn);
+    }
+    root.append(card);
+  }
+}
+
+async function renderHighlights() {
+  const { kuytu_highlights: store } = await browser.storage.local.get({ kuytu_highlights: {} });
+  const root = $('list-highlights');
+  root.replaceChildren();
+  const pages = Object.entries(store);
+  if (!pages.length) {
+    const p = document.createElement('p');
+    p.textContent = 'Henüz vurgu yok. Bir sayfada metin seçip sağ tıkla.';
+    root.append(p);
+    return;
+  }
+  for (const [url, list] of pages) {
+    const card = document.createElement('div');
+    card.className = 'entry';
+    const head = document.createElement('b');
+    head.textContent = `${list[0]?.title || url} (${list.length})`;
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'small';
+    copy.textContent = 'Obsidian Markdown kopyala';
+    copy.onclick = async () => {
+      const md = KuytuHighlighter.toObsidianMarkdown({ url, title: list[0]?.title || url, highlights: list });
+      await navigator.clipboard.writeText(md);
+      say('Obsidian Markdown panoya kopyalandı.');
+    };
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'small';
+    del.textContent = 'Sil';
+    del.onclick = async () => {
+      delete store[url];
+      await browser.storage.local.set({ kuytu_highlights: store });
+      await renderHighlights();
+    };
+    card.append(head, ' ', copy, ' ', del);
+    root.append(card);
+  }
+}
+
+async function renderOsint() {
+  const { kuytu_osint_vault: entries } = await browser.storage.local.get({ kuytu_osint_vault: [] });
+  $('out-osint').textContent = entries.length
+    ? KuytuOsintVault.exportTimelineMarkdown(entries.slice(0, 30), 'OSINT')
+    : 'Henüz kayıt yok.';
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await resolveTargetTab();
+  await bindSwitches();
+  await renderRules();
+  await renderMatrix();
+  await renderHighlights();
+  await renderOsint();
+
+  $('btn-scan-secrets').onclick = async () => {
+    if (!activeTabId) return;
+    try {
+      const res = await browser.runtime.sendMessage({ type: 'kuytu_power_scan_secrets', tabId: activeTabId });
+      $('out-secrets').textContent = JSON.stringify(res, null, 2);
+    } catch (e) {
+      $('out-secrets').textContent = `Taranamadı: ${e.message || e}`;
+    }
+  };
+
+  $('form-rule').onsubmit = async event => {
+    event.preventDefault();
+    const { kuytu_request_rules: rules } = await browser.storage.local.get({ kuytu_request_rules: [] });
+    const kind = $('rule-kind').value;
+    if (kind === 'redirect') {
+      rules.push({ enabled: true, kind: 'redirect', from: $('rule-host').value.trim(), to: $('rule-value').value.trim() });
+    } else {
+      rules.push({ enabled: true, kind: 'header', host: $('rule-host').value.trim(), action: 'set', name: $('rule-name').value.trim(), value: $('rule-value').value });
+    }
+    await browser.storage.local.set({ kuytu_request_rules: rules });
+    $('form-rule').reset();
+    await renderRules();
+    say('Kural eklendi.');
+  };
+
+  $('btn-refresh-matrix').onclick = renderMatrix;
+
+  $('btn-load-storage').onclick = async () => {
+    if (!activeTabId) return;
+    lastStorage = await browser.runtime.sendMessage({ type: 'kuytu_power_storage_get', tabId: activeTabId });
+    const root = $('list-storage');
+    root.replaceChildren();
+    const summary = document.createElement('p');
+    summary.textContent = `Çerez: ${lastStorage.cookies.length} · localStorage: ${lastStorage.local.length} · sessionStorage: ${lastStorage.session.length}`;
+    root.append(summary);
+    for (const c of lastStorage.cookies.slice(0, 40)) {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      const label = document.createElement('span');
+      label.textContent = `[Çerez] ${c.name} = ${String(c.value).slice(0, 40)}`;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'small';
+      del.textContent = 'Sil';
+      del.onclick = async () => {
+        await browser.cookies.remove({ url: lastStorage.url, name: c.name, storeId: lastStorage.storeId });
+        row.remove();
+      };
+      row.append(label, ' ', del);
+      root.append(row);
+    }
+  };
+
+  $('btn-export-storage').onclick = async () => {
+    if (!lastStorage) return;
+    await navigator.clipboard.writeText(JSON.stringify(lastStorage, null, 2));
+    say('Depolama JSON panoya kopyalandı.');
+  };
+
+  $('btn-save-domain').onclick = async () => {
+    await browser.storage.local.set({ kuytu_email_mask_domain: $('email-domain').value.trim() });
+    say('Alan adı kaydedildi.');
+  };
+
+  $('btn-gen-email').onclick = async () => {
+    try {
+      const alias = KuytuEmailMask.generateCatchAll($('email-domain').value.trim(), KuytuRequestMatrix.hostOf(activeTabUrl));
+      await navigator.clipboard.writeText(alias);
+      $('out-email').textContent = `Kopyalandı: ${alias}`;
+    } catch (e) {
+      $('out-email').textContent = e.message || String(e);
+    }
+  };
+
+  $('btn-save-osint').onclick = async () => {
+    const kws = $('osint-keywords').value.split(',').map(s => s.trim()).filter(Boolean);
+    await browser.storage.local.set({ kuytu_osint_keywords: kws });
+    say('Anahtar kelimeler kaydedildi.');
+  };
+
+  $('btn-export-osint').onclick = async () => {
+    const { kuytu_osint_vault: entries } = await browser.storage.local.get({ kuytu_osint_vault: [] });
+    await navigator.clipboard.writeText(KuytuOsintVault.exportTimelineMarkdown(entries, 'OSINT'));
+    say('OSINT zaman çizelgesi panoya kopyalandı.');
+  };
+
+  $('btn-clear-osint').onclick = async () => {
+    await browser.storage.local.set({ kuytu_osint_vault: [] });
+    await renderOsint();
+    say('OSINT kasası temizlendi.');
+  };
+
+  $('btn-scan-dups').onclick = async () => {
+    const tree = await browser.bookmarks.getTree();
+    const flat = [];
+    const walk = nodes => {
+      for (const n of nodes || []) {
+        if (n.url) flat.push(n);
+        if (n.children) walk(n.children);
+      }
+    };
+    walk(tree);
+    foundDuplicates = KuytuBookmarksClean.findDuplicates(flat);
+    $('btn-remove-dups').disabled = foundDuplicates.length === 0;
+    const root = $('list-bookmarks');
+    root.replaceChildren();
+    const p = document.createElement('p');
+    p.textContent = foundDuplicates.length
+      ? `${foundDuplicates.length} çift yer imi bulundu.`
+      : 'Çift yer imi bulunmadı.';
+    root.append(p);
+    for (const d of foundDuplicates.slice(0, 50)) {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      row.textContent = `${d.title} — ${d.url}`;
+      root.append(row);
+    }
+  };
+
+  $('btn-remove-dups').onclick = async () => {
+    for (const d of foundDuplicates) await browser.bookmarks.remove(d.id).catch(() => {});
+    const count = foundDuplicates.length;
+    foundDuplicates = [];
+    $('btn-remove-dups').disabled = true;
+    $('list-bookmarks').textContent = `${count} çift yer imi silindi.`;
+    say(`${count} çift yer imi silindi.`);
+  };
+});

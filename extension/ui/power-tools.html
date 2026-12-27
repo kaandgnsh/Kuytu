@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kuytu • Gelişmiş Araçlar</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="../secret_hunter.js"></script>
+  <script defer src="../request_rules.js"></script>
+  <script defer src="../request_matrix.js"></script>
+  <script defer src="../highlighter.js"></script>
+  <script defer src="../email_mask.js"></script>
+  <script defer src="../osint_vault.js"></script>
+  <script defer src="../bookmarks_clean.js"></script>
+  <script defer src="power-tools.js"></script>
+</head>
+<body class="settings">
+  <main class="workspace">
+    <header class="section-head">
+      <div>
+        <h1>Kuytu Gelişmiş Araçlar</h1>
+        <p id="target-tab">Etkin sekme hazırlanıyor…</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Pasif Sır ve Endpoint Avcısı</h2>
+      <label class="switch"><span><b>Özellik açık</b><small>Açık sayfanın DOM ve satır içi betiklerini ek istek atmadan tarar.</small></span><input id="sw-secrets" type="checkbox"></label>
+      <button id="btn-scan-secrets" class="primary" type="button">Etkin sekmeyi tara</button>
+      <pre id="out-secrets">Henüz taranmadı.</pre>
+    </section>
+
+    <section class="card">
+      <h2>İstek ve Başlık Kuralları (ModHeader + Yönlendirme)</h2>
+      <label class="switch"><span><b>Kuralları uygula</b><small>Hedef alan adına göre HTTP başlığı ekle/sil veya URL yönlendir.</small></span><input id="sw-rules" type="checkbox"></label>
+      <form id="form-rule">
+        <label>Tür<select id="rule-kind"><option value="header">HTTP başlığı</option><option value="redirect">URL yönlendirme / JS override</option></select></label>
+        <label>Alan adı kalıbı veya kaynak eşleşmesi<input id="rule-host" type="text" placeholder="*.example.com veya app.js" required></label>
+        <label>Başlık adı (yönlendirmede boş bırak)<input id="rule-name" type="text" placeholder="X-Forwarded-For"></label>
+        <label>Değer veya hedef URL<input id="rule-value" type="text" placeholder="127.0.0.1 veya http://127.0.0.1:8000/app.js"></label>
+        <button class="primary" type="submit">Kural ekle</button>
+      </form>
+      <div id="list-rules" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Site Bazlı İstek Matrisi (mini uMatrix)</h2>
+      <label class="switch"><span><b>Matris engelleme açık</b><small>3. taraf alan adları için betik, çerçeve, medya ve XHR engelle.</small></span><input id="sw-matrix" type="checkbox"></label>
+      <button id="btn-refresh-matrix" class="secondary" type="button">Etkin sekme isteklerini yenile</button>
+      <div id="list-matrix" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Çerez ve Depolama Müfettişi</h2>
+      <div class="actions">
+        <button id="btn-load-storage" class="primary" type="button">Etkin sekme verilerini yükle</button>
+        <button id="btn-export-storage" class="secondary" type="button">JSON kopyala</button>
+      </div>
+      <div id="list-storage" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Sayfa İçi Vurgulamalar ve Obsidian Kırpıcı</h2>
+      <label class="switch"><span><b>Vurgulama ve kırpıcı açık</b><small>Sağ tıkla vurgulanan metinler burada saklanır.</small></span><input id="sw-highlights" type="checkbox"></label>
+      <div id="list-highlights" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Tek Kullanımlık E-posta Maskesi</h2>
+      <label class="switch"><span><b>E-posta maskesi açık</b><small>Kendi yakala-tümü (catch-all) alan adınla çevrimdışı takma adres üret.</small></span><input id="sw-email" type="checkbox"></label>
+      <label>Alan adın<input id="email-domain" type="text" placeholder="mail.ornek.com"></label>
+      <div class="actions">
+        <button id="btn-save-domain" class="secondary" type="button">Alan adını kaydet</button>
+        <button id="btn-gen-email" class="primary" type="button">Bu site için üret ve kopyala</button>
+      </div>
+      <p id="out-email"></p>
+    </section>
+
+    <section class="card">
+      <h2>Otomatik OSINT Kanıt Kasası</h2>
+      <label class="switch"><span><b>Otomatik kayıt açık</b><small>Gezilen her HTTP(S) sayfasını SHA-256 özeti ve zaman damgasıyla kaydeder.</small></span><input id="sw-osint" type="checkbox"></label>
+      <label>İzlenecek anahtar kelimeler (virgülle ayır)<input id="osint-keywords" type="text" placeholder="hedef, sızıntı, api"></label>
+      <div class="actions">
+        <button id="btn-save-osint" class="secondary" type="button">Kelimeleri kaydet</button>
+        <button id="btn-export-osint" class="primary" type="button">Zaman çizelgesini (Markdown) kopyala</button>
+        <button id="btn-clear-osint" class="secondary" type="button">Kasayı temizle</button>
+      </div>
+      <pre id="out-osint">Henüz kayıt yok.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Ölü ve Çift Yer İmi Temizleyici</h2>
+      <div class="actions">
+        <button id="btn-scan-dups" class="primary" type="button">Çift yer imlerini bul</button>
+        <button id="btn-remove-dups" class="secondary" type="button" disabled>Bulunan kopyaları sil</button>
+      </div>
+      <div id="list-bookmarks" class="entry-list"></div>
+    </section>
+
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

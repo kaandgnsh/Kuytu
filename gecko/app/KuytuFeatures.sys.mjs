@@ -130,6 +130,12 @@ export const FEATURES = [
     states: onOff("privacy.globalprivacycontrol.enabled", "privacy.donottrackheader.enabled"),
   },
   {
+    id: "url-cleaner", group: "tracking", modes: inAll("on"),
+    tr: ["URL temizleyici ve yönlendirme atlayıcı", "Adreslerdeki izleme parametrelerini (utm, fbclid, gclid) siler ve ara yönlendirmeleri atlar."],
+    en: ["URL cleaner and redirect unwrapper", "Strips tracking parameters (utm, fbclid, gclid) from addresses and skips redirect wrappers."],
+    states: onOff("kuytu.urlCleaner.enabled"),
+  },
+  {
     id: "window-title", group: "tracking", modes: ["off", "on", "off"],
     tr: ["Pencere başlığında sayfa adını gizle", "Başka programlar pencere başlıklarını okuyabilir. Açıkken başlıkta yalnızca “Kuytu” yazar. Gizli pencerelerde hep böyledir."],
     en: ["Hide page names in window titles", "Other programs can read window titles. The title then shows only “Kuytu”. Private windows always do this."],
@@ -442,6 +448,24 @@ export const FEATURES = [
     states: onOff("kuytu.ui.translucent"),
     held: () => (lazy.AppConstants?.platform === "win"
       ? ["Cam üst çubuk yalnızca Linux (Wayland) üzerinde desteklenir.", "The glass top bar is supported only on Linux (Wayland)."] : null),
+  },
+  {
+    id: "auto-hide-bars", group: "tabs", modes: inAll("off"),
+    tr: ["Otomatik gizlenen cam çubuk", "Üst ve yan çubuk gizlenir, fare kenara gelince açılır (Ctrl+Alt+C)."],
+    en: ["Auto-hiding compact bars", "Hides the top and side bars until the pointer reaches the edge (Ctrl+Alt+C)."],
+    states: onOff("kuytu.ui.autoHideBars"),
+  },
+  {
+    id: "command-palette", group: "tabs", modes: inAll("on"),
+    tr: ["Komut paleti ve komut zincirleri", "F2 veya Ctrl+K ile bütün Kuytu eylemlerine ve komut zincirlerine tek kutudan ulaşılır."],
+    en: ["Command palette and command chains", "Press F2 or Ctrl+K to run any Kuytu action or command chain from one box."],
+    states: onOff("kuytu.palette.enabled"),
+  },
+  {
+    id: "tab-archive", group: "tabs", modes: inAll("off"),
+    tr: ["Otomatik sekme arşivleme", "Uzun süre bakılmayan sekmeleri kapatıp arşive taşır; komut paletinden tek tıkla geri açılır."],
+    en: ["Automatic tab archiving", "Moves long-idle tabs into an archive; restore them anytime from the command palette."],
+    states: onOff("kuytu.tabArchive.enabled"),
   },
 
   {

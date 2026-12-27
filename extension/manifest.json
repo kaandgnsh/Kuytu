@@ -71,6 +71,14 @@
       "site_info.js",
       "plasma.js",
       "job_tools.js",
+      "secret_hunter.js",
+      "request_rules.js",
+      "request_matrix.js",
+      "highlighter.js",
+      "email_mask.js",
+      "osint_vault.js",
+      "bookmarks_clean.js",
+      "power_tools_bg.js",
       "background.js"
     ],
     "persistent": true
