@@ -104,6 +104,11 @@
       "header_advisor.js",
       "bulk_urls.js",
       "fp_monitor.js",
+      "farbling.js",
+      "aitm_guard.js",
+      "webmcp_bridge.js",
+      "research_space.js",
+      "e2ee_sync_pack.js",
       "power_tools_bg.js",
       "background.js"
     ],
@@ -154,7 +159,7 @@
   "web_accessible_resources": [
     "content/ws-page-hook.js"
   ],
-  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'self' https://check.torproject.org https://raw.githubusercontent.com; img-src 'self' data:; frame-src 'self' http: https:",
+  "content_security_policy": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'self' http://127.0.0.1:11434 http://localhost:11434 https://check.torproject.org https://raw.githubusercontent.com; img-src 'self' data:; frame-src 'self' http: https:",
   "commands": {
     "workspace-next": {
       "suggested_key": {

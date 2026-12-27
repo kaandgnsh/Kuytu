@@ -55,6 +55,11 @@ async function bindSwitches() {
     kuytu_paste_dlp_enabled: true,
     kuytu_clipboard_history_enabled: false,
     kuytu_fp_monitor_enabled: false,
+    kuytu_aitm_enabled: true,
+    kuytu_farbling_enabled: false,
+    kuytu_webmcp_enabled: true,
+    kuytu_research_space_enabled: true,
+    kuytu_e2ee_sync_enabled: true,
   };
   const cfg = await browser.storage.local.get(keys);
   const map = [
@@ -73,6 +78,11 @@ async function bindSwitches() {
     ['sw-paste-dlp', 'kuytu_paste_dlp_enabled'],
     ['sw-clip-history', 'kuytu_clipboard_history_enabled'],
     ['sw-fp', 'kuytu_fp_monitor_enabled'],
+    ['sw-aitm', 'kuytu_aitm_enabled'],
+    ['sw-farbling', 'kuytu_farbling_enabled'],
+    ['sw-webmcp', 'kuytu_webmcp_enabled'],
+    ['sw-research', 'kuytu_research_space_enabled'],
+    ['sw-e2ee', 'kuytu_e2ee_sync_enabled'],
   ];
   for (const [id, key] of map) {
     $(id).checked = Boolean(cfg[key]);
@@ -795,9 +805,200 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('out-bulk').textContent = `${urls.length} URL arka planda yeni sekmelerde açıldı.`;
   };
 
+  // 1) Engine Lockdown Mode (JIT/WASM/WebGL/remote fonts)
+  async function syncLockdownUi() {
+    if (!browser.kuytuLook?.getLockdown) {
+      $('out-lockdown').textContent = 'Lockdown API yalnızca Kuytu Gecko derlemesinde etkin.';
+      return;
+    }
+    const st = await browser.kuytuLook.getLockdown();
+    $('sw-lockdown').checked = Boolean(st.enabled);
+    $('out-lockdown').textContent = st.enabled
+      ? 'LOCKDOWN ETKİN: JIT, WASM, WebGL ve uzak yazı tipleri kapalı.'
+      : 'Lockdown kapalı (normal motor performansı).';
+  }
+  await syncLockdownUi();
+  $('sw-lockdown').addEventListener('change', async () => {
+    if (!browser.kuytuLook?.setLockdown) return;
+    await browser.kuytuLook.setLockdown($('sw-lockdown').checked);
+    await syncLockdownUi();
+    say('Lockdown modu güncellendi.');
+  });
+
+  // 2) In-Browser EDR & AiTM Shield
+  $('btn-aitm-scan').onclick = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_aitm_scan', tabId: activeTabId });
+    const egressLines = (res.egress || []).slice(0, 15).map(e => `- ${e.host} (${e.count})`).join('\n') || 'Yok';
+    $('out-aitm').textContent = (res.suspicious
+      ? `⚠️ KRİTİK AiTM UYARISI (${res.brand}): ${res.reason}\n\n`
+      : '✓ Bu sekmede marka taklidi / AiTM oltalama belirtisi görülmedi.\n\n')
+      + `Çıkış hedefleri:\n${egressLines}`;
+  };
+
+  // 3) Local Agentic Browser & WebMCP Bridge
+  let lastWebMcpJson = '';
+  $('btn-webmcp-inspect').onclick = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_webmcp_inspect', tabId: activeTabId });
+    if (res.blocked) {
+      lastWebMcpJson = '';
+      $('out-webmcp').textContent = `Engellendi: ${res.reason}`;
+      return;
+    }
+    lastWebMcpJson = JSON.stringify(res, null, 2);
+    $('out-webmcp').textContent = `Başlık: ${res.title}\nEtkileşimli A11y öğesi: ${res.tree.length}\nWebMCP aracı: ${res.tools.length}\nPrompt-injection filtresi: ${res.sanitized.injectionDetected ? 'TETİKLENDİ' : 'Temiz'}\n\n${lastWebMcpJson.slice(0, 2200)}`;
+  };
+  $('btn-webmcp-copy').onclick = async () => {
+    if (!lastWebMcpJson) return;
+    await navigator.clipboard.writeText(lastWebMcpJson);
+    say('WebMCP & Accessibility Tree JSON panoya kopyalandı.');
+  };
+
+  // 4) Multi-Tab Local GPU Research Space (Ollama + Obsidian)
+  async function loadOllamaModels() {
+    const sel = $('research-model');
+    try {
+      const resp = await fetch('http://127.0.0.1:11434/api/tags');
+      const data = await resp.json();
+      const models = (data.models || []).map(m => m.name);
+      sel.replaceChildren();
+      if (!models.length) {
+        const o = document.createElement('option');
+        o.value = '';
+        o.textContent = 'Ollama model bulunamadı';
+        sel.append(o);
+        return;
+      }
+      for (const name of models) {
+        const o = document.createElement('option');
+        o.value = name;
+        o.textContent = name;
+        sel.append(o);
+      }
+    } catch {
+      sel.replaceChildren();
+      const o = document.createElement('option');
+      o.value = '';
+      o.textContent = 'Ollama erişilemiyor (127.0.0.1:11434)';
+      sel.append(o);
+    }
+  }
+  void loadOllamaModels();
+  $('btn-research-models').onclick = loadOllamaModels;
+
+  let lastResearchMd = '';
+  $('btn-research-run').onclick = async () => {
+    const model = $('research-model').value;
+    if (!model) { $('out-research').textContent = 'Önce yerel Ollama GPU servisini başlatıp model seç.'; return; }
+    $('out-research').textContent = 'Açık sekmeler toplanıyor ve yerel GPU modeline gönderiliyor…';
+    const { sources } = await browser.runtime.sendMessage({ type: 'kuytu_power_research_collect' });
+    if (!sources || !sources.length) {
+      $('out-research').textContent = 'Araştırılabilecek açık web sekmesi bulunamadı (hassas/gizli sekmeler hariç tutulur).';
+      return;
+    }
+    const question = $('research-question').value.trim() || 'Bu sekmelerdeki temel bulguları karşılaştır ve özetle.';
+    const prompt = KuytuResearchSpace.buildResearchPrompt(question, sources);
+    try {
+      const resp = await fetch('http://127.0.0.1:11434/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, prompt, stream: false }),
+      });
+      const json = await resp.json();
+      const answer = json.response || '(Boş yanıt)';
+      lastResearchMd = KuytuResearchSpace.toObsidianResearchNote({ question, model, answer, sources });
+      $('out-research').textContent = `${sources.length} sekmeden sentez (${model}):\n\n${answer}`;
+    } catch (err) {
+      $('out-research').textContent = `Ollama hatası: ${err.message}`;
+    }
+  };
+  $('btn-research-md').onclick = async () => {
+    if (!lastResearchMd) return;
+    await navigator.clipboard.writeText(lastResearchMd);
+    say('Obsidian / SECOND-BRAIN Markdown notu panoya kopyalandı.');
+  };
+
+  // 5) Visual Mod & Theme Studio (Zen Mods style)
+  async function syncStudioUi() {
+    if (!browser.kuytuLook?.getThemeStudio) {
+      $('out-studio').textContent = 'Tema Stüdyosu yalnızca Kuytu Gecko derlemesinde etkin.';
+      return;
+    }
+    const st = await browser.kuytuLook.getThemeStudio();
+    $('sw-studio').checked = Boolean(st.enabled);
+    $('studio-tab-shape').value = st.config.tabShape;
+    $('studio-density').value = st.config.density;
+    $('studio-radius').value = st.config.radius;
+    $('studio-blur').value = st.config.glassBlur;
+    $('studio-accent').value = st.config.accentOverride || '';
+    $('out-studio').textContent = JSON.stringify(st.config);
+  }
+  await syncStudioUi();
+  const applyStudio = async () => {
+    if (!browser.kuytuLook?.setThemeStudio) return;
+    const next = await browser.kuytuLook.setThemeStudio({
+      enabled: $('sw-studio').checked,
+      config: {
+        tabShape: $('studio-tab-shape').value,
+        density: $('studio-density').value,
+        radius: Number($('studio-radius').value),
+        glassBlur: Number($('studio-blur').value),
+        accentOverride: $('studio-accent').value.trim(),
+      },
+    });
+    $('out-studio').textContent = JSON.stringify(next.config);
+    say('Tema Stüdyosu canlı uygulandı.');
+  };
+  $('sw-studio').addEventListener('change', applyStudio);
+  $('btn-studio-apply').onclick = applyStudio;
+  $('btn-studio-export').onclick = async () => {
+    await navigator.clipboard.writeText($('out-studio').textContent || '');
+    say('Tema Stüdyosu preset JSON panoya kopyalandı.');
+  };
+
+  // 6) Cross-Device E2EE Sync Pack
+  $('btn-e2ee-export').onclick = async () => {
+    const pass = $('e2ee-pass').value;
+    try {
+      const [tabs, { kuytu_highlights: highlights }] = await Promise.all([
+        browser.tabs.query({ currentWindow: true }),
+        browser.storage.local.get({ kuytu_highlights: {} }),
+      ]);
+      const payload = {
+        tabs: tabs.filter(t => !t.incognito && /^https?:\/\//i.test(t.url || '')).map(t => ({ title: t.title, url: t.url })),
+        highlights,
+      };
+      const env = await KuytuE2eeSync.encryptBundle(payload, pass);
+      const text = JSON.stringify(env);
+      $('e2ee-box').value = text;
+      await navigator.clipboard.writeText(text).catch(() => {});
+      $('out-e2ee').textContent = `${payload.tabs.length} sekme AES-256-GCM ile şifrelendi ve panoya kopyalandı.`;
+    } catch (err) {
+      $('out-e2ee').textContent = `Hata: ${err.message}`;
+    }
+  };
+  $('btn-e2ee-import').onclick = async () => {
+    const pass = $('e2ee-pass').value;
+    try {
+      const payload = await KuytuE2eeSync.decryptBundle($('e2ee-box').value.trim(), pass);
+      const tabs = Array.isArray(payload.tabs) ? payload.tabs : [];
+      for (const t of tabs.slice(0, 30)) {
+        if (/^https?:\/\//i.test(t.url || '')) await browser.tabs.create({ url: t.url, active: false });
+      }
+      if (payload.highlights && typeof payload.highlights === 'object') {
+        const { kuytu_highlights: cur } = await browser.storage.local.get({ kuytu_highlights: {} });
+        await browser.storage.local.set({ kuytu_highlights: { ...cur, ...payload.highlights } });
+      }
+      $('out-e2ee').textContent = `Paket çözüldü: ${tabs.length} sekme açıldı.`;
+    } catch (err) {
+      $('out-e2ee').textContent = `Çözme hatası (yanlış parola veya bozuk paket): ${err.message}`;
+    }
+  };
+
   // Instant search + category tabs for all tool cards.
-  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık/i;
-  const PRIVACY_RE = /matris|çerez|dlp|parmak izi|sertifika|e-posta|ağ ilişki|istek ve başlık/i;
+  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr/i;
+  const PRIVACY_RE = /matris|çerez|dlp|parmak izi|farbling|sertifika|e-posta|ağ ilişki|istek ve başlık|şifreli eşitleme/i;
   let activeCat = 'all';
   const cards = [...document.querySelectorAll('main > section.card:not([data-pinned])')];
   for (const card of cards) {

@@ -38,6 +38,30 @@
         "type": "function",
         "async": true,
         "parameters": [{ "name": "json", "type": "string" }]
+      },
+      {
+        "name": "getLockdown",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "setLockdown",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "enabled", "type": "boolean" }]
+      },
+      {
+        "name": "getThemeStudio",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "setThemeStudio",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "config", "type": "object", "additionalProperties": { "type": "any" } }]
       }
     ]
   }

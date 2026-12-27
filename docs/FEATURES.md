@@ -112,4 +112,16 @@ The Scan tab runs Nuclei and the installed Nmap, WhatWeb, Nikto, SSLScan and Sub
 
 ![Kuytu new tab page](images/kuytu-yeni-sekme.png)
 
+## Power Tools, Lockdown, Local AI Research & Theme Studio
+
+All advanced tools live in the **Power tools** (`Gelişmiş araçlar`) workbench and **Settings > Features**, each with its own on/off switch:
+
+- **Engine Lockdown Mode** (`KuytuLockdown`, Settings > Features & Command Palette): disables JIT, WebAssembly, WebGL, and remote fonts in one click and restores previous engine settings when turned off.
+- **In-Browser EDR & AiTM Phishing Shield**: inspects login pages for brand impersonation on non-official domains before password entry, shows an immediate warning banner, and summarizes third-party egress hosts.
+- **Active Fingerprint Farbling**: optional per-origin, per-session micro-noise on Canvas, WebGL, and AudioContext without breaking pages.
+- **Local Agentic Browser & WebMCP Bridge**: extracts a compact Accessibility Tree and WebMCP tools (`data-webmcp-tool`) for local AI tools while automatically excluding banking, password-manager, and private tabs and filtering prompt-injection directives.
+- **Multi-Tab Local GPU Research Space**: synthesizes answers with citations across open tabs using local Ollama GPU models and exports directly to Obsidian Markdown.
+- **Visual Mod & Theme Studio**: live tab shape (default/pill/compact), toolbar density, corner radius, blur, and accent overrides with JSON preset export.
+- **Cross-Device E2EE Sync Pack**: encrypts open tabs and highlights with AES-256-GCM (PBKDF2-SHA256) for offline transfer to another device.
+
 The clipboard check knows common attack patterns, not every harmful command. The add-on check cannot see new code that keeps the same owner and permissions. Gecko has no per-container DNS without a proxy. The [roadmap](ROADMAP.md) lists what was tried.

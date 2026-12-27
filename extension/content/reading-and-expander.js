@@ -13,6 +13,7 @@
   let wsOn = false;
   let wsHooked = false;
   let fpOn = false;
+  let farblingOn = false;
   let pasteDlpOn = true;
   let clipHistoryOn = false;
   let saveTimer = null;
@@ -33,6 +34,7 @@
       kuytu_paste_dlp_enabled: true,
       kuytu_clipboard_history_enabled: false,
       kuytu_fp_monitor_enabled: false,
+      kuytu_farbling_enabled: false,
     }).then(cfg => {
       expanderOn = Boolean(cfg.kuytu_text_expander_enabled);
       snippets = Array.isArray(cfg.kuytu_text_snippets) ? cfg.kuytu_text_snippets : [];
@@ -43,7 +45,18 @@
       if (highlightsOn) restoreHighlights();
       wsOn = Boolean(cfg.kuytu_ws_inspector_enabled);
       fpOn = Boolean(cfg.kuytu_fp_monitor_enabled);
-      if ((wsOn || fpOn) && !wsHooked) initWsObserver();
+      farblingOn = Boolean(cfg.kuytu_farbling_enabled);
+      if (document.documentElement) {
+        if (farblingOn) {
+          document.documentElement.dataset.kuytuFarbling = '1';
+          if (!document.documentElement.dataset.kuytuFarbleSalt) {
+            document.documentElement.dataset.kuytuFarbleSalt = Math.random().toString(36).slice(2, 10);
+          }
+        } else {
+          delete document.documentElement.dataset.kuytuFarbling;
+        }
+      }
+      if ((wsOn || fpOn || farblingOn) && !wsHooked) initWsObserver();
       pasteDlpOn = cfg.kuytu_paste_dlp_enabled !== false;
       clipHistoryOn = Boolean(cfg.kuytu_clipboard_history_enabled);
       applyZappedCss(cfg.kuytu_zapper_enabled !== false ? cfg.kuytu_zapped_elements : {});

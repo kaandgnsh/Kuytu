@@ -56,7 +56,7 @@ class BrowserFeatureContractTests(unittest.TestCase):
             self.assertIn(addon_id, move)
         manifest = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
         scripts = {name for entry in manifest["content_scripts"] for name in entry.get("js", [])}
-        self.assertEqual(scripts, {"content/energy-saver.js", "content/video-button.js"})
+        self.assertEqual(scripts, {"content/energy-saver.js", "content/video-button.js", "content/reading-and-expander.js"})
         self.assertEqual({path.name for path in (EXT / "content").glob("*.js")} & {"gestures.js", "sponsorblock.js"}, set())
         self.assertNotIn("sponsor.ajay.app", "".join(path.read_text(encoding="utf-8") for path in EXT.rglob("*.js")))
         # The settings of a profile that used the own part are moved, not lost.

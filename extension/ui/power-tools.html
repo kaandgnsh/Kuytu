@@ -37,6 +37,11 @@
   <script defer src="../header_advisor.js"></script>
   <script defer src="../bulk_urls.js"></script>
   <script defer src="../fp_monitor.js"></script>
+  <script defer src="../farbling.js"></script>
+  <script defer src="../aitm_guard.js"></script>
+  <script defer src="../webmcp_bridge.js"></script>
+  <script defer src="../research_space.js"></script>
+  <script defer src="../e2ee_sync_pack.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -371,6 +376,76 @@
         <button id="btn-copy-links" class="secondary" type="button">Markdown kopyala</button>
       </div>
       <pre id="out-links">Henüz çıkarılmadı.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Motor İçi Lockdown Modu (JIT / WASM / WebGL Kilidi)</h2>
+      <label class="switch"><span><b>Lockdown modu açık</b><small>Gecko içinde JIT, WebAssembly, WebGL ve uzak yazı tiplerini tek tıkla kapatır; kapattığında önceki ayarlarını geri yükler.</small></span><input id="sw-lockdown" type="checkbox"></label>
+      <pre id="out-lockdown">Durum yükleniyor…</pre>
+    </section>
+
+    <section class="card">
+      <h2>Tarayıcı İçi EDR ve AiTM (Oltalama) Kalkanı</h2>
+      <label class="switch"><span><b>AiTM oltalama kalkanı açık</b><small>Bilinen marka/banka giriş ekranlarını sahte alan adlarında parola girmeden önce yakalar ve uyarı şeridi çıkarır.</small></span><input id="sw-aitm" type="checkbox"></label>
+      <div class="actions">
+        <button id="btn-aitm-scan" class="primary" type="button">Etkin sekmeyi ve çıkış ağını denetle</button>
+      </div>
+      <pre id="out-aitm">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Aktif Parmak İzi Karıştırma (Farbling)</h2>
+      <label class="switch"><span><b>Farbling açık (Canvas / WebGL / Audio)</b><small>Siteleri bozmadan her site ve oturum için farklı mikro gürültü üretir (değişiklik sonrası sayfayı yenile).</small></span><input id="sw-farbling" type="checkbox"></label>
+    </section>
+
+    <section class="card">
+      <h2>Yerel Ajanik Tarayıcı ve WebMCP Köprüsü</h2>
+      <label class="switch"><span><b>WebMCP &amp; Accessibility Tree köprüsü açık</b><small>Açık sekmenin etkileşimli öğelerini ve WebMCP araçlarını yerel yapay zekâ (KCode / Ollama) için çıkarır. Banka, parola ve gizli sekmeler otomatik hariç tutulur.</small></span><input id="sw-webmcp" type="checkbox"></label>
+      <div class="actions">
+        <button id="btn-webmcp-inspect" class="primary" type="button">Sekmeyi incele (A11y + WebMCP)</button>
+        <button id="btn-webmcp-copy" class="secondary" type="button">JSON kopyala</button>
+      </div>
+      <pre id="out-webmcp">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Çoklu Sekmeli Akıllı Araştırma Alanı (100% Yerel GPU)</h2>
+      <label class="switch"><span><b>Araştırma alanı açık</b><small>Açık sekmeleri yerel Ollama GPU modeliyle karşılaştırır, kaynaklı özet üretir ve Obsidian / SECOND-BRAIN Markdown olarak dışa aktarır.</small></span><input id="sw-research" type="checkbox"></label>
+      <label>Yerel Ollama GPU modeli<select id="research-model"><option value="">Modeller yükleniyor…</option></select></label>
+      <label>Araştırma sorusu<input id="research-question" type="text" placeholder="Bu sekmelerdeki seçenekleri avantaj/dezavantajlarıyla karşılaştır"></label>
+      <div class="actions">
+        <button id="btn-research-models" class="secondary" type="button">Modelleri yenile</button>
+        <button id="btn-research-run" class="primary" type="button">Açık sekmeleri sentezle</button>
+        <button id="btn-research-md" class="secondary" type="button">Obsidian Markdown kopyala</button>
+      </div>
+      <pre id="out-research">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Görsel Mod ve Tema Stüdyosu (Zen Mods Tarzı)</h2>
+      <label class="switch"><span><b>Tema stüdyosu açık</b><small>Sekme şekli, köşe yarıçapı ve araç çubuğu yoğunluğunu userChrome.css yazmadan canlı değiştirir.</small></span><input id="sw-studio" type="checkbox"></label>
+      <label>Sekme şekli<select id="studio-tab-shape"><option value="default">Varsayılan</option><option value="pill">Hap (Pill)</option><option value="compact">Sıkı (Compact)</option></select></label>
+      <label>Yoğunluk<select id="studio-density"><option value="normal">Normal</option><option value="compact">Kompakt</option><option value="cozy">Ferah</option></select></label>
+      <label>Köşe yarıçapı (px)<input id="studio-radius" type="range" min="0" max="16" value="10"></label>
+      <label>Cam bulanıklığı (px)<input id="studio-blur" type="range" min="0" max="24" value="12"></label>
+      <label>Özel vurgu rengi (isteğe bağlı, #rrggbb)<input id="studio-accent" type="text" placeholder="#38bdf8 veya boş (sistem rengi)"></label>
+      <div class="actions">
+        <button id="btn-studio-apply" class="primary" type="button">Canlı uygula</button>
+        <button id="btn-studio-export" class="secondary" type="button">Preset JSON kopyala</button>
+      </div>
+      <pre id="out-studio">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Cihazlar Arası Şifreli Eşitleme Paketi (E2EE)</h2>
+      <label class="switch"><span><b>Şifreli eşitleme paketi açık</b><small>Açık sekmeleri ve vurguları AES-256-GCM (PBKDF2-SHA256) ile şifreleyip başka cihaza aktarmak için paketler.</small></span><input id="sw-e2ee" type="checkbox"></label>
+      <label>Paket parolası (en az 6 karakter)<input id="e2ee-pass" type="password" placeholder="Güçlü parola"></label>
+      <textarea id="e2ee-box" rows="4" placeholder="Dışa aktarılan şifreli JSON burada görünür veya içe aktarmak için buraya yapıştır…"></textarea>
+      <div class="actions">
+        <button id="btn-e2ee-export" class="primary" type="button">Sekmeleri şifrele ve paketle</button>
+        <button id="btn-e2ee-import" class="secondary" type="button">Paketi çöz ve sekmeleri aç</button>
+      </div>
+      <pre id="out-e2ee">Hazır.</pre>
     </section>
 
     <section class="card">

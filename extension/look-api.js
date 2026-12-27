@@ -9,6 +9,8 @@
 // Gives the panel "Look of this site" the settings that the browser keeps.
 ChromeUtils.defineESModuleGetters(this, {
   KuytuLook: "chrome://browser/content/kuytu-look.sys.mjs",
+  KuytuLockdown: "chrome://browser/content/kuytu-lockdown.sys.mjs",
+  KuytuThemeStudio: "chrome://browser/content/kuytu-theme-studio.sys.mjs",
 });
 
 this.kuytuLook = class extends ExtensionAPI {
@@ -39,6 +41,18 @@ this.kuytuLook = class extends ExtensionAPI {
         async setPaletteChains(json) {
           Services.prefs.setStringPref("kuytu.palette.chains", String(json || ""));
           return true;
+        },
+        async getLockdown() {
+          return KuytuLockdown.state();
+        },
+        async setLockdown(enabled) {
+          return KuytuLockdown.setEnabled(Boolean(enabled));
+        },
+        async getThemeStudio() {
+          return KuytuThemeStudio.get();
+        },
+        async setThemeStudio(config) {
+          return KuytuThemeStudio.set(config);
         },
       },
     };

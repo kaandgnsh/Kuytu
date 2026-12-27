@@ -28,6 +28,11 @@
     kuytu_reading_progress: {},
     kuytu_vuln_monitor_enabled: true,
     kuytu_vuln_notify_level: 'high',
+    kuytu_aitm_enabled: true,
+    kuytu_farbling_enabled: false,
+    kuytu_webmcp_enabled: true,
+    kuytu_research_space_enabled: true,
+    kuytu_e2ee_sync_enabled: true,
   };
 
   let cfg = { ...DEFAULTS };
@@ -203,8 +208,52 @@
       if (cfg.kuytu_vuln_monitor_enabled !== false) {
         void scanTabVulnerabilities(tab, true).catch(() => {});
       }
+      if (cfg.kuytu_aitm_enabled !== false) {
+        void checkTabAitm(tab, true).catch(() => {});
+      }
     }
   });
+
+  async function checkTabAitm(tab, notify) {
+    if (!tab || !tab.id || !/^https?:\/\//i.test(tab.url || '')) return { suspicious: false };
+    try {
+      const [probe] = await browser.tabs.executeScript(tab.id, {
+        code: `(() => ({
+          title: document.title || '',
+          hasPasswordInput: Boolean(document.querySelector('input[type="password"]')),
+          formAction: (document.querySelector('form')?.getAttribute('action') || ''),
+          textSample: (document.body?.innerText || '').slice(0, 1500),
+        }))()`,
+      });
+      const res = KuytuAitmGuard.inspectLoginPage({ url: tab.url, ...(probe || {}) });
+      if (res.suspicious && notify) {
+        browser.notifications.create({
+          type: 'basic',
+          title: `Kuytu AiTM / Oltalama Uyarısı (${res.brand})`,
+          message: res.reason,
+        }).catch(() => {});
+        await browser.tabs.executeScript(tab.id, {
+          code: `(() => {
+            if (document.getElementById('kuytu-aitm-banner')) return;
+            const b = document.createElement('div');
+            b.id = 'kuytu-aitm-banner';
+            b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#991b1b;color:#fff;padding:10px 14px;font:600 13px/1.4 sans-serif;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.45)';
+            const span = document.createElement('span');
+            span.textContent = ${JSON.stringify(`⚠️ KUYTU AiTM KALKANI: ${res.reason}`)};
+            const btn = document.createElement('button');
+            btn.textContent = 'Kapat';
+            btn.style.cssText = 'background:#fff;color:#991b1b;border:0;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:700';
+            btn.onclick = () => b.remove();
+            b.append(span, btn);
+            (document.body || document.documentElement).prepend(b);
+          })()`,
+        }).catch(() => {});
+      }
+      return res;
+    } catch {
+      return { suspicious: false };
+    }
+  }
 
   // Live request rules (redirects) + 3rd-party request matrix observer/blocker.
   browser.webRequest.onBeforeRequest.addListener(
@@ -637,6 +686,72 @@
           return chunks.join("\\n");
         })()`,
       }).then(([text]) => KuytuSecretHunter.scanText(text || '', 'DOM/JS'));
+    }
+
+    if (message.type === 'kuytu_power_aitm_scan') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(async tab => {
+        const res = await checkTabAitm(tab, false);
+        const byHost = tabMatrix.get(tabId) || new Map();
+        const egress = [...byHost.keys()].map(host => ({ url: `https://${host}` }));
+        return { ...res, egress: KuytuAitmGuard.summarizeEgress(egress) };
+      });
+    }
+
+    if (message.type === 'kuytu_power_webmcp_inspect') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(async tab => {
+        if (KuytuWebMcp.isSensitiveTab(tab)) {
+          return { blocked: true, reason: 'Hassas, gizli veya banka/parola sekmesi yerel ajan köprüsünden otomatik hariç tutuldu.' };
+        }
+        const [data] = await browser.tabs.executeScript(tabId, {
+          code: `(() => {
+            const nodes = [...document.querySelectorAll('a,button,input,select,textarea,[role="button"],[role="link"],h1,h2,h3')]
+              .slice(0, 120)
+              .map(el => ({
+                tag: el.tagName.toLowerCase(),
+                role: el.getAttribute('role') || el.tagName.toLowerCase(),
+                name: el.getAttribute('aria-label') || el.innerText || el.getAttribute('placeholder') || el.getAttribute('name') || '',
+                href: el.href || '',
+                type: el.type || '',
+              }));
+            const mcpAttr = [...document.querySelectorAll('[data-webmcp-tool]')].map(el => ({
+              name: el.getAttribute('data-webmcp-tool'),
+              description: el.getAttribute('data-webmcp-desc') || el.innerText || '',
+              readOnly: el.getAttribute('data-webmcp-readonly') !== 'false',
+            }));
+            return {
+              title: document.title || '',
+              text: (document.body?.innerText || '').slice(0, 10000),
+              nodes,
+              mcpTools: mcpAttr,
+            };
+          })()`,
+        });
+        const tree = KuytuWebMcp.buildAccessibilityTree(data?.nodes || []);
+        const tools = KuytuWebMcp.discoverWebMcpTools(data?.mcpTools || []);
+        const sanitized = KuytuWebMcp.sanitizePageText(data?.text || '');
+        return { blocked: false, url: tab.url, title: data?.title || tab.title, tree, tools, sanitized };
+      });
+    }
+
+    if (message.type === 'kuytu_power_research_collect') {
+      return browser.tabs.query({ currentWindow: true }).then(async tabs => {
+        const eligible = KuytuResearchSpace.filterResearchTabs(tabs, KuytuWebMcp.isSensitiveTab);
+        const sources = [];
+        for (const t of eligible) {
+          try {
+            const [text] = await browser.tabs.executeScript(t.id, {
+              code: '(document.body?.innerText || "").slice(0, 3500)',
+            });
+            const clean = KuytuWebMcp.sanitizePageText(text || '', 2400);
+            sources.push({ id: t.id, title: t.title || t.url, url: t.url, text: clean.text, injectionDetected: clean.injectionDetected });
+          } catch {
+            // Skip unscriptable tabs.
+          }
+        }
+        return { sources };
+      });
     }
 
     if (message.type === 'kuytu_power_storage_get') {

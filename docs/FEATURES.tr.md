@@ -165,6 +165,18 @@ Araç çubuğundaki böcek düğmesi güvenlik panelini sayfanın yanında açar
 
 Araçlar sekmesi Kali/BlackArch ve Debian/Arch ailesini algılar; Nmap, Wireshark, Burp Suite, ZAP, FFUF, Gobuster, SQLmap, Hydra, John, Hashcat, Metasploit, Nuclei ve diğer araçların PATH durumunu listeler. Yerel paket veritabanından sürüm bilgisi gösterebilir. Araç Yardımcısı seçili araç için kısa rehber ve güvenli başlangıç komutu üretir; bu komutları çalıştırmaz. Hydra için ayrıca loopback laboratuvar yardımcısı bulunur. Kali/BlackArch SSH envanter denetimi, kullanıcının SSH config takma adı ve strict host-key doğrulamasıyla kullanılabilir; bu bir VM yöneticisi veya uzak araç çalıştırma sistemi değildir. Kali/BlackArch için sanal makine profili yoktur. Ayrıntılar: [Security Tools mimarisi](SECURITY_TOOLS.md).
 
+## Gelişmiş Araçlar, Lockdown, Yerel GPU Araştırma Alanı ve Tema Stüdyosu
+
+Tüm ileri düzey araçlar **Gelişmiş araçlar** penceresinde ve **Ayarlar > Özellikler** altında kendi aç/kapa anahtarıyla sunulur:
+
+- **Motor İçi Lockdown Modu** (`KuytuLockdown`, Ayarlar ve Komut Paleti): JIT, WebAssembly, WebGL ve uzak yazı tiplerini tek tıkla kapatır; kapatıldığında eski motor tercihlerini geri yükler.
+- **Tarayıcı İçi EDR ve AiTM Oltalama Kalkanı**: parola girilmeden önce bilinen marka/banka giriş ekranlarını sahte alan adlarında tespit eder, uyarı şeridi açar ve çıkış hedeflerini özetler.
+- **Aktif Parmak İzi Karıştırma (Farbling)**: siteleri bozmadan Canvas, WebGL ve AudioContext için site ve oturum bazlı mikro gürültü üretir.
+- **Yerel Ajanik Tarayıcı ve WebMCP Köprüsü**: banka, parola yöneticisi ve gizli sekmeleri otomatik hariç tutarak ve prompt-injection yönergelerini süzerek etkileşimli Accessibility Tree ve WebMCP araçlarını çıkarır.
+- **Çoklu Sekmeli Akıllı Araştırma Alanı (100% Yerel GPU)**: açık sekmeleri yerel Ollama GPU modeliyle kaynaklı sentezler ve doğrudan Obsidian / SECOND-BRAIN Markdown olarak dışa aktarır.
+- **Görsel Mod ve Tema Stüdyosu (Zen Mods tarzı)**: `userChrome.css` yazmadan sekme şekli, yoğunluk, köşe yarıçapı, bulanıklık ve vurgu rengini canlı değiştirir.
+- **Cihazlar Arası Şifreli Eşitleme Paketi (E2EE)**: açık sekmeleri ve vurguları AES-256-GCM (PBKDF2-SHA256) ile şifreleyip başka cihaza aktarır.
+
 ## Sınırlar
 
 - Gecko'da konteynere özel DNS yoktur: proxy veya Tor seçilen konteyner adresleri proxy'de çözer, doğrudan bağlananlar ortak DNS'i kullanır.

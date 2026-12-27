@@ -132,6 +132,9 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-palette.sys.mjs"): ROOT / "gecko" / "app" / "KuytuPalette.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-palette.css"): ROOT / "gecko" / "app" / "kuytu-palette.css",
     pathlib.Path("browser/base/content/kuytu-tab-archive.sys.mjs"): ROOT / "gecko" / "app" / "KuytuTabArchive.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-lockdown.sys.mjs"): ROOT / "gecko" / "app" / "KuytuLockdown.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-theme-studio.sys.mjs"): ROOT / "gecko" / "app" / "KuytuThemeStudio.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-theme-studio.css"): ROOT / "gecko" / "app" / "kuytu-theme-studio.css",
     pathlib.Path("browser/base/content/kuytu-navigation.js"): ROOT / "gecko" / "app" / "kuytu-navigation.js",
 }
 # Lines of the chrome manifest: the engine calls these functions at that moment.

@@ -189,6 +189,12 @@ export const FEATURES = [
     en: ["Panic key", "Ctrl+Alt+Shift+Q closes all windows and deletes history, cookies and sign-ins. It does not ask, and nothing comes back."],
     states: onOff("kuytu.panic.enabled"),
   },
+  {
+    id: "lockdown-mode", group: "guards", modes: inAll("off"),
+    tr: ["Motor içi Lockdown modu", "JIT, WebAssembly, WebGL ve uzak yazı tiplerini tek anahtarla kapatarak saldırı yüzeyini daraltır. Bazı ağır web uygulamaları yavaşlayabilir veya çalışmayabilir."],
+    en: ["Engine Lockdown mode", "Disables JIT, WebAssembly, WebGL and remote fonts in one switch to shrink the attack surface. Heavy web apps can run slower or break."],
+    states: onOff("kuytu.lockdown.enabled"),
+  },
 
   {
     id: "https-only", group: "sites", modes: ["off", "all", "off"],
@@ -466,6 +472,12 @@ export const FEATURES = [
     tr: ["Otomatik sekme arşivleme", "Uzun süre bakılmayan sekmeleri kapatıp arşive taşır; komut paletinden tek tıkla geri açılır."],
     en: ["Automatic tab archiving", "Moves long-idle tabs into an archive; restore them anytime from the command palette."],
     states: onOff("kuytu.tabArchive.enabled"),
+  },
+  {
+    id: "theme-studio", group: "tabs", modes: inAll("on"),
+    tr: ["Görsel mod ve tema stüdyosu", "Sekme şekli, köşe yarıçapı ve yoğunluk ayarlarını userChrome.css yazmadan canlı uygular."],
+    en: ["Visual mod and theme studio", "Applies tab shape, corner radius and toolbar density live without editing userChrome.css."],
+    states: onOff("kuytu.themeStudio.enabled"),
   },
 
   {

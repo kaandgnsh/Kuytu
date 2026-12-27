@@ -1,0 +1,35 @@
+/* Kuytu Visual Mod & Theme Studio dynamic chrome styles. */
+
+:root[data-kuytu-tab-shape="pill"] .tab-background {
+  border-radius: 999px !important;
+}
+
+:root[data-kuytu-tab-shape="compact"] .tab-background {
+  border-radius: 4px !important;
+  margin-block: 2px !important;
+}
+
+:root[data-kuytu-tab-shape="default"] .tab-background {
+  border-radius: var(--kuytu-studio-radius, 10px) !important;
+}
+
+:root[data-kuytu-density="compact"] #nav-bar {
+  min-height: 34px !important;
+  padding-block: 1px !important;
+}
+
+:root[data-kuytu-density="cozy"] #nav-bar {
+  min-height: 44px !important;
+  padding-block: 4px !important;
+}
+
+:root #urlbar-background,
+:root .panel-subview-body,
+:root #kuytu-palette-box {
+  border-radius: var(--kuytu-studio-radius, 10px);
+}
+
+:root[style*="--kuytu-studio-accent"] #urlbar[focused="true"] > #urlbar-background,
+:root[style*="--kuytu-studio-accent"] .tabbrowser-tab[selected="true"] .tab-background {
+  outline: 1px solid var(--kuytu-studio-accent) !important;
+}
