@@ -355,12 +355,19 @@
         <p id="scan-guard" class="scope-hint" role="status" aria-live="polite" data-i18n="scanGuardRequired">Pentest kipinde önce hedefi listeye ekle.</p>
         <label class="field-label" for="scan-tool" data-i18n="scanTool">Araç</label>
         <select id="scan-tool">
-          <option value="nuclei">Nuclei</option>
-          <option value="nmap">Nmap</option>
-          <option value="whatweb">WhatWeb</option>
-          <option value="nikto">Nikto</option>
-          <option value="sslscan">SSLScan</option>
-          <option value="subfinder">Subfinder</option>
+          <option value="nuclei">Nuclei (Açık Şablonları)</option>
+          <option value="nmap">Nmap (Port &amp; Servis)</option>
+          <option value="whatweb">WhatWeb (Teknoloji)</option>
+          <option value="nikto">Nikto (Web Sunucu)</option>
+          <option value="sslscan">SSLScan (TLS/Sertifika)</option>
+          <option value="testssl">testssl.sh (Derin TLS)</option>
+          <option value="subfinder">Subfinder (Alt Alan Adı)</option>
+          <option value="httpx">httpx (HTTP/CDN/Teknoloji)</option>
+          <option value="dnsx">dnsx (DNS Kayıtları)</option>
+          <option value="wafw00f">wafw00f (WAF/CDN Tespiti)</option>
+          <option value="katana">Katana (Pasif JS/Uç Nokta)</option>
+          <option value="whois">WHOIS (Alan Kayıt Bilgisi)</option>
+          <option value="dig">dig (DNS Sorgusu)</option>
         </select>
         <p id="scan-tool-help" class="privacy-note" role="status"></p>
         <div id="scan-ssh-row">
@@ -392,6 +399,7 @@
         <label class="field-label" for="scan-targets" data-i18n="scanTargets">Yetkili hedefler: URL, alan adı veya IP (satır başına bir tane)</label>
         <textarea id="scan-targets" rows="5" maxlength="8192" spellcheck="false" placeholder="https://authorized.example/"></textarea>
         <button id="start-scan" class="primary full" type="button" data-i18n="startScan" disabled>Taramayı başlat</button>
+        <button id="start-full-suite" class="secondary full" type="button" data-i18n="startFullSuite">Tam Keşif Zinciri (kurulu tüm tarayıcılar)</button>
       </div>
       <div class="section-head scan-jobs-head">
         <h2 data-i18n="scanJobs">Tarama işleri</h2>

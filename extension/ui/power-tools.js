@@ -1216,8 +1216,59 @@ document.addEventListener('DOMContentLoaded', async () => {
     say(`${ids.length} çift sekme kapatıldı.`);
   };
 
+  // 17) Unified Full Cyber Audit (orchestrates all Kuytu passive security engines in parallel)
+  let lastFullAudit = null;
+  let lastFullAdvice = null;
+  $('btn-full-audit').onclick = async () => {
+    if (!activeTabId) return;
+    $('out-full-audit').textContent = 'Tüm pasif siber motorlar paralel çalıştırılıyor (Web/DOM, SRI/CDN, AiTM, RDAP+DoH, Teknoloji, API)…';
+    const [vuln, sri, aitm, domainIntel, tech, apiMap, headersAdvice] = await Promise.all([
+      browser.runtime.sendMessage({ type: 'kuytu_power_vuln_rescan', tabId: activeTabId }).catch(() => null),
+      browser.runtime.sendMessage({ type: 'kuytu_power_sri_audit', tabId: activeTabId }).catch(() => null),
+      browser.runtime.sendMessage({ type: 'kuytu_power_aitm_scan', tabId: activeTabId }).catch(() => null),
+      browser.runtime.sendMessage({ type: 'kuytu_power_domain_intel', tabId: activeTabId }).catch(() => null),
+      browser.runtime.sendMessage({ type: 'kuytu_power_tech_detect', tabId: activeTabId }).catch(() => []),
+      browser.runtime.sendMessage({ type: 'kuytu_power_api_map_get', tabId: activeTabId }).catch(() => ({ entries: [] })),
+      browser.runtime.sendMessage({ type: 'kuytu_power_header_advisor', tabId: activeTabId }).catch(() => null),
+    ]);
+    lastFullAudit = KuytuCyberAudit.mergeAuditResults({
+      url: activeTabUrl,
+      vuln,
+      sri,
+      aitm,
+      domainIntel,
+      tech,
+      apiEntries: apiMap?.entries || [],
+    });
+    lastFullAdvice = headersAdvice;
+    $('out-full-audit').textContent = KuytuCyberAudit.formatAuditSummary(lastFullAudit);
+  };
+  $('btn-full-audit-html').onclick = () => {
+    if (!lastFullAudit) return;
+    const html = KuytuReportExport.buildHtmlSecurityReport({
+      url: activeTabUrl,
+      title: `Tam Siber Denetim — ${activeTabUrl}`,
+      report: lastFullAudit,
+      tech: lastFullAudit.tech,
+      headersAdvice: lastFullAdvice,
+    });
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kuytu-tam-siber-denetim-${Date.now()}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    say('Birleşik Tam Siber Denetim HTML raporu indirildi.');
+  };
+  $('btn-full-audit-json').onclick = async () => {
+    if (!lastFullAudit) return;
+    await navigator.clipboard.writeText(JSON.stringify(lastFullAudit, null, 2));
+    say('Tam Siber Denetim JSON panoya kopyalandı.');
+  };
+
   // Instant search + category tabs for all tool cards.
-  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama|alan adı|api|graphql|sri|cdn|indirme kalkanı/i;
+  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama|alan adı|api|graphql|sri|cdn|indirme kalkanı|siber denetim/i;
   const PRIVACY_RE = /matris|çerez|dlp|parmak izi|farbling|sertifika|e-posta|ağ ilişki|istek ve başlık|şifreli eşitleme/i;
   let activeCat = 'all';
   const cards = [...document.querySelectorAll('main > section.card:not([data-pinned])')];

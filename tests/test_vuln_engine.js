@@ -38,9 +38,10 @@ assert.ok(md.includes("nginx/1.18.0"));
 const clean = analyzePage({
   url: "https://safe.example/",
   headers: [
-    ["Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'"],
+    ["Content-Security-Policy", "default-src 'self'; object-src 'none'; frame-ancestors 'none'"],
     ["Strict-Transport-Security", "max-age=31536000"],
     ["X-Content-Type-Options", "nosniff"],
+    ["Referrer-Policy", "no-referrer"],
   ],
 });
 assert.equal(clean.grade, "A");

@@ -55,6 +55,13 @@ POLICIES = {
     "nikto": ToolPolicy(("-Version",), 25),
     "sslscan": ToolPolicy(("--version",), 5, "https"),
     "subfinder": ToolPolicy(("-version", "-duc"), 10, "domain"),
+    "httpx": ToolPolicy(("-version",), 10),
+    "dnsx": ToolPolicy(("-version",), 5, "domain"),
+    "testssl": ToolPolicy(("--version",), 15, "https"),
+    "wafw00f": ToolPolicy(("--version",), 5),
+    "katana": ToolPolicy(("-version",), 10),
+    "whois": ToolPolicy(("--version",), 3),
+    "dig": ToolPolicy(("-v",), 3, "domain"),
 }
 
 # Runs a tool on another computer. The tool must not outlive the job: when the connection ends,
@@ -189,5 +196,23 @@ def build_command(tool: str, target: Target, speed: str = "careful", ports: str 
     if tool == "sslscan":
         address = f"[{target.address}]" if ipv6 else target.address
         return ["--no-colour", f"--sni-name={target.host}", f"{address}:{target.port}"]
+    if tool == "httpx":
+        rate = {"careful": "20", "normal": "60", "fast": "150"}[speed]
+        return ["-silent", "-no-color", "-status-code", "-title", "-tech-detect",
+                "-web-server", "-cdn", "-rl", rate, "-u", target.url]
+    if tool == "dnsx":
+        return ["-silent", "-no-color", "-a", "-aaaa", "-cname", "-mx", "-txt", "-ns", "-caa",
+                "-resp", "-d", target.host]
+    if tool == "testssl":
+        return ["--color", "0", "--quiet", "--fast", f"{target.host}:{target.port}"]
+    if tool == "wafw00f":
+        return [target.url]
+    if tool == "katana":
+        depth = {"careful": "1", "normal": "2", "fast": "3"}[speed]
+        return ["-u", target.url, "-d", depth, "-jc", "-silent", "-nc"]
+    if tool == "whois":
+        return [target.host]
+    if tool == "dig":
+        return ["+noall", "+answer", target.host, "ANY"]
     # Subfinder asks public sources about the domain and sends nothing to the target.
     return ["-d", target.host, "-silent", "-duc", "-timeout", "20", "-max-time", "8"]

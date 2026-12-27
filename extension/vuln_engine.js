@@ -128,12 +128,29 @@
           'Satır içi betikler serbestçe çalışabilir.',
           'Nonce veya hash tabanlı CSP kullan.', csp.slice(0, 160));
       }
+      if (/(?:default-src|script-src)[^;]*\s\*(?:[\s;]|$)/i.test(csp)) {
+        add('KUYTU-CSP-WILDCARD', 'high', 'CSP script/default-src için joker (*) izni veriyor',
+          'Herhangi bir harici alandan betik yüklenmesine izin verir.',
+          'Joker (*) yerine açık güvenilir alan adları yaz.', csp.slice(0, 160));
+      }
+      if (!/object-src\s+'none'/i.test(csp) && !/default-src\s+'none'/i.test(csp)) {
+        add('KUYTU-CSP-NO-OBJECT-SRC', 'low', 'CSP içinde object-src \'none\' kısıtlaması yok',
+          'Eklenti/nesne gömme saldırı yüzeyi açık kalabilir.',
+          'CSP politikasına object-src \'none\'; base-uri \'self\' ekle.');
+      }
     }
 
     if (isHttps && !h['strict-transport-security']) {
       add('KUYTU-NO-HSTS', 'medium', 'HSTS (Strict-Transport-Security) başlığı yok',
         'İlk bağlantıda HTTP düşürme (downgrade) saldırısına açık olabilir.',
         'Strict-Transport-Security: max-age=31536000; includeSubDomains ekle.');
+    } else if (isHttps && h['strict-transport-security']) {
+      const m = String(h['strict-transport-security']).match(/max-age=(\d+)/i);
+      if (m && Number(m[1]) < 15552000) {
+        add('KUYTU-HSTS-SHORT', 'low', 'HSTS max-age süresi 6 aydan kısa',
+          'Kısa HSTS süresi düşürme saldırılarına karşı korumayı zayıflatır.',
+          'max-age değerini en az 31536000 (1 yıl) yap.', h['strict-transport-security']);
+      }
     }
     if (!h['x-frame-options'] && !/frame-ancestors/i.test(csp)) {
       add('KUYTU-CLICKJACKING', 'low', 'Clickjacking koruması yok (X-Frame-Options / frame-ancestors)',
@@ -144,6 +161,21 @@
       add('KUYTU-NO-NOSNIFF', 'low', 'X-Content-Type-Options: nosniff eksik',
         'Tarayıcı MIME türü tahminiyle dosya türünü yanlış yorumlayabilir.',
         'X-Content-Type-Options: nosniff başlığını ekle.');
+    }
+    if (!h['referrer-policy'] || /unsafe-url|no-referrer-when-downgrade/i.test(String(h['referrer-policy']))) {
+      add('KUYTU-NO-REFERRER-POLICY', 'low', 'Güvenli Referrer-Policy başlığı eksik veya gevşek',
+        'URL yolları ve sorgu parametreleri 3. taraf sitelere sızabilir.',
+        'Referrer-Policy: strict-origin-when-cross-origin veya no-referrer ekle.', h['referrer-policy'] || '');
+    }
+    if (!h['permissions-policy']) {
+      add('KUYTU-NO-PERMISSIONS-POLICY', 'info', 'Permissions-Policy başlığı tanımlı değil',
+        'Kamera, mikrofon ve konum API erişimleri başlık düzeyinde kısıtlanmamış.',
+        'Permissions-Policy: camera=(), microphone=(), geolocation=() ekle.');
+    }
+    if (isHttps && !h['cross-origin-opener-policy']) {
+      add('KUYTU-NO-COOP', 'info', 'Cross-Origin-Opener-Policy (COOP) başlığı yok',
+        'Pencere/sekme süreç izolasyonu başlık düzeyinde zorlanmıyor.',
+        'Cross-Origin-Opener-Policy: same-origin ekle.');
     }
 
     // 5. Server / stack version disclosure
@@ -171,6 +203,11 @@
           `Güvensiz çerez bayrakları: ${name}`,
           `Eksik bayraklar: ${missing.join(', ')}.`,
           'Oturum çerezlerinde Secure, HttpOnly ve SameSite=Lax/Strict kullan.', `${name}: eksik ${missing.join(', ')}`);
+      }
+      if (sensitive && /;\s*domain=\./i.test(lower)) {
+        add('KUYTU-COOKIE-DOMAIN-WIDE', 'medium', `Geniş kapsamlı oturum çerezi: ${name}`,
+          'Çerez tüm alt alan adlarına gönderiliyor; zayıf bir alt alan adı oturumu okuyabilir.',
+          'Oturum çerezinden Domain özniteliğini kaldırarak host-only yap.', name);
       }
     }
 
@@ -206,6 +243,22 @@
           add('KUYTU-DOM-XSS-SINK', 'high', 'Olası DOM XSS kalıbı tespit edildi',
             'URL/referrer verisi doğrudan tehlikeli bir sink (innerHTML/eval/document.write) içine akıyor olabilir.',
             'textContent kullan ve kullanıcı girdisini doğrula.', code.slice(0, 140));
+          break;
+        }
+      }
+      for (const code of dom.inlineScripts) {
+        if (isHttps && /\bws:\/\//i.test(code)) {
+          add('KUYTU-INSECURE-WS', 'high', 'HTTPS sayfasında şifresiz WebSocket (ws://) kullanımı',
+            'WebSocket trafiği şifrelenmeden iletiliyor.',
+            'ws:// yerine wss:// kullan.', (code.match(/ws:\/\/[^\s'"`]+/i) || ['ws://'])[0]);
+          break;
+        }
+      }
+      for (const code of dom.inlineScripts) {
+        if (/\.postMessage\s*\([^,]+,\s*['"]\*['"]\s*\)/i.test(code)) {
+          add('KUYTU-POSTMESSAGE-WILDCARD', 'medium', 'postMessage("*") joker hedef kullanımı',
+            'Pencere mesajı herhangi bir kökene açık gönderiliyor.',
+            'Hedef kökeni "*" yerine açık origin ile sınırla.', code.slice(0, 140));
           break;
         }
       }

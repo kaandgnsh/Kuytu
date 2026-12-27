@@ -39,7 +39,17 @@ const TEXT = {
     scanHelp_whatweb:'Sitenin hangi yazılımları kullandığını tahmin eder. Dikkatli hızda tek istek atar; Normal ve Hızlı seçimlerde daha ayrıntılı ek istekler gönderir. Yönlendirme izlemez.',
     scanHelp_nikto:'Web sunucusunda bilinen yanlış ayar ve unutulmuş dosyaları arar; çok istek gönderir, sunucu günlüğünde görünür. Hizmet engelleme testleri kapalıdır, en çok 20 dakika sürer.',
     scanHelp_sslscan:'HTTPS hedefinin TLS sürümlerini, şifrelerini ve sertifikasını listeler.',
+    scanHelp_testssl:'HTTPS hedefinde derin TLS/SSL protokol, şifre paketi, sertifika ve zafiyet denetimi yapar.',
     scanHelp_subfinder:'Alan adının alt alanlarını herkese açık kaynaklardan toplar; hedefe istek göndermez, ama alan adını bu kaynaklar öğrenir.',
+    scanHelp_httpx:'Hedefin HTTP durum kodu, başlık, sunucu, CDN ve teknoloji parmak izini hızlıca çıkarır.',
+    scanHelp_dnsx:'Alan adının A, AAAA, CNAME, MX, TXT, NS ve CAA DNS kayıtlarını toplar.',
+    scanHelp_wafw00f:'Hedefin önündeki WAF/CDN korumasını (Cloudflare, AWS WAF, ModSecurity vb.) tespit eder.',
+    scanHelp_katana:'Sayfayı ve JavaScript dosyalarını tarayarak pasif uç nokta (endpoint) listesi çıkarır.',
+    scanHelp_whois:'Alan adı veya IP adresinin kayıt, sahip ve kayıt şirketi bilgilerini sorgular.',
+    scanHelp_dig:'Alan adının DNS kayıtlarını doğrudan sorgular.',
+    startFullSuite:'Tam Keşif Zinciri (kurulu tüm tarayıcılar)',
+    fullSuiteStarted:'Tam keşif zinciri başlatıldı ({count} araç sıraya alındı): {tools}',
+    fullSuiteNone:'Hedef için uygun kurulu tarama aracı bulunamadı (Araç kur sekmesinden ekleyebilirsin).',
     reasonTimeLimit:'süre sınırı doldu',reasonBrowserClosed:'tarayıcı kapandı',
     auditTitle:'İşlem kaydı',auditHint:'Etkin testler, araçlar ve alıştırma hedefleri zamanıyla bu bilgisayarda kaydedilir. Bilinen sırlar maskelenir.',auditEmpty:'Henüz kayıt yok.',auditRefused:'reddedildi',
     audit_job_started:'Başladı',audit_job_finished:'Bitti',audit_scan_start:'Tarama istendi',audit_tool_start:'Araç istendi',audit_scan_stop:'Durdurma istendi',audit_scan_stop_all:'Tüm işler durduruldu',
@@ -98,7 +108,17 @@ const TEXT = {
     scanHelp_whatweb:'Guesses which software a site uses. Careful sends one request; Normal and Fast run deeper checks with more requests. Follows no redirects.',
     scanHelp_nikto:'Looks for known misconfigurations and forgotten files on a web server; sends many requests that show in the server log. Denial-of-service tests are off, 20 minutes at most.',
     scanHelp_sslscan:'Lists the TLS versions, ciphers and the certificate of an HTTPS target.',
+    scanHelp_testssl:'Runs a deep TLS/SSL protocol, cipher, certificate and vulnerability audit on an HTTPS target.',
     scanHelp_subfinder:'Collects subdomains from public sources; sends nothing to the target, but those sources learn the domain name.',
+    scanHelp_httpx:'Probes HTTP status, title, web server, CDN and technology stack.',
+    scanHelp_dnsx:'Resolves A, AAAA, CNAME, MX, TXT, NS and CAA DNS records for a domain.',
+    scanHelp_wafw00f:'Detects Web Application Firewalls and CDNs in front of the target.',
+    scanHelp_katana:'Crawls pages and JavaScript files to map passive endpoints.',
+    scanHelp_whois:'Queries domain or IP registration records.',
+    scanHelp_dig:'Queries DNS records for a domain.',
+    startFullSuite:'Full Recon Suite (all installed scanners)',
+    fullSuiteStarted:'Full recon suite started ({count} tools queued): {tools}',
+    fullSuiteNone:'No applicable installed scanner found for this target (install via Install tools tab).',
     reasonTimeLimit:'time limit reached',reasonBrowserClosed:'browser closed',
     auditTitle:'Activity log',auditHint:'Active tests, tools and practice targets are recorded on this computer with their time. Known secrets are masked.',auditEmpty:'No entries yet.',auditRefused:'refused',
     audit_job_started:'Started',audit_job_finished:'Finished',audit_scan_start:'Scan requested',audit_tool_start:'Tool requested',audit_scan_stop:'Stop requested',audit_scan_stop_all:'All jobs stopped',
@@ -258,7 +278,7 @@ async function loadToolPolicies() {
   daemon('ssh_hosts').then(({ hosts }) => $('scan-ssh-hosts').replaceChildren(...hosts.map((host) => new Option(host, host))), console.error);
 }
 // Nuclei runs in a local container.
-const SPEED_TOOLS = new Set(['nuclei', 'nmap', 'whatweb']);
+const SPEED_TOOLS = new Set(['nuclei', 'nmap', 'whatweb', 'httpx', 'katana']);
 function scanSshHost() {
   return $('scan-tool').value === 'nuclei' ? '' : $('scan-ssh').value.trim();
 }
@@ -687,7 +707,7 @@ async function startScan() {
     return;
   }
   // The daemon wants a URL; a name or an address alone gets the scheme that the tool needs.
-  const scheme = $('scan-tool').value === 'sslscan' ? 'https://' : 'http://';
+  const scheme = ($('scan-tool').value === 'sslscan' || $('scan-tool').value === 'testssl') ? 'https://' : 'http://';
   const targets = $('scan-targets').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
     .map(x => /^[a-z][a-z0-9+.-]*:\/\//i.test(x) ? x : scheme + x);
   if (!targets.length) {
@@ -716,6 +736,43 @@ async function startScan() {
     showMessage(t('scanStartError', { error: daemonText(error.message || error) }), true);
   } finally {
     updateScanAvailability();
+  }
+}
+
+async function startFullSuite() {
+  const rawLines = $('scan-targets').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!rawLines.length) {
+    showMessage(t('scanStartError', { error: t('scanTargets') }), true);
+    return;
+  }
+  const targets = rawLines.map(x => /^[a-z][a-z0-9+.-]*:\/\//i.test(x) ? x : 'https://' + x);
+  const suiteOrder = ['whois', 'dig', 'subfinder', 'dnsx', 'whatweb', 'wafw00f', 'httpx', 'sslscan', 'testssl', 'katana', 'nmap', 'nikto'];
+  const launched = [];
+  const ssh = scanSshHost();
+  const speed = $('scan-speed').value;
+  $('start-full-suite').disabled = true;
+  showMessage(t('scanStarting'));
+  try {
+    for (const tool of suiteOrder) {
+      const check = toolChecks[tool];
+      if (!ssh && check && !check.available) continue;
+      try {
+        const params = { tool, targets, ssh };
+        if (SPEED_TOOLS.has(tool)) params.speed = speed;
+        await daemon('tool_start', params);
+        launched.push(tool);
+      } catch {
+        // Skip tools incompatible with target scheme/IP or unavailable remotely.
+      }
+    }
+    if (launched.length) {
+      showMessage(t('fullSuiteStarted', { count: launched.length, tools: launched.join(', ') }));
+      await refreshScans();
+    } else {
+      showMessage(t('fullSuiteNone'), true);
+    }
+  } finally {
+    $('start-full-suite').disabled = false;
   }
 }
 
@@ -1116,6 +1173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('hydra-copy').addEventListener('click', copyHydraCommand);
   $('refresh-scans').addEventListener('click', refreshScans);
   $('start-scan').addEventListener('click', startScan);
+  $('start-full-suite')?.addEventListener('click', startFullSuite);
   $('send-repeater').addEventListener('click', sendRepeater);
   $('load-more').addEventListener('click', () => loadTraffic(false));
   $('access-run').addEventListener('click', runAccessTest);
