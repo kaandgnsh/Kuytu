@@ -51,6 +51,7 @@ async function bindSwitches() {
     kuytu_reading_aid_enabled: false,
     kuytu_vuln_monitor_enabled: true,
     kuytu_vuln_notify_level: 'high',
+    kuytu_zapper_enabled: true,
   };
   const cfg = await browser.storage.local.get(keys);
   const map = [
@@ -65,6 +66,7 @@ async function bindSwitches() {
     ['sw-cert', 'kuytu_cert_watch_enabled'],
     ['sw-reading', 'kuytu_reading_aid_enabled'],
     ['sw-vuln', 'kuytu_vuln_monitor_enabled'],
+    ['sw-zapper', 'kuytu_zapper_enabled'],
   ];
   for (const [id, key] of map) {
     $(id).checked = Boolean(cfg[key]);
@@ -201,6 +203,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!lastVulnReport) { $('vuln-summary').textContent = 'Bu sayfa taranamadı (yalnız http/https).'; return; }
     const c = lastVulnReport.counts;
     $('vuln-summary').textContent = `Not: ${lastVulnReport.grade} (${lastVulnReport.score}/100) · Kritik ${c.critical} · Yüksek ${c.high} · Orta ${c.medium} · Düşük ${c.low} · Bilgi ${c.info}`;
+    if (lastVulnReport.diff) {
+      const d = lastVulnReport.diff;
+      $('vuln-diff').textContent = `Önceki taramaya göre: ${d.added.length} yeni bulgu, ${d.resolved.length} kapanan, puan farkı ${d.scoreDelta >= 0 ? '+' : ''}${d.scoreDelta}`;
+    } else {
+      $('vuln-diff').textContent = 'Bu alan adı için ilk tarama kaydı oluşturuldu.';
+    }
     if (!lastVulnReport.findings.length) {
       const p = document.createElement('p');
       p.textContent = 'Pasif taramada açık veya eksik başlık bulunmadı.';
@@ -589,5 +597,82 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!extractedLinks.length) return;
     await navigator.clipboard.writeText(KuytuLinkExtractor.toMarkdownLinks(extractedLinks));
     say('Bağlantılar Markdown olarak panoya kopyalandı.');
+  };
+
+  $('btn-tech-detect').onclick = async () => {
+    if (!activeTabId) return;
+    const list = await browser.runtime.sendMessage({ type: 'kuytu_power_tech_detect', tabId: activeTabId });
+    $('out-tech').textContent = list.length ? list.map(t => `[${t.category}] ${t.name}`).join('\n') : 'Belirgin teknoloji imzası bulunmadı.';
+  };
+
+  $('btn-addon-audit').onclick = async () => {
+    const list = await browser.runtime.sendMessage({ type: 'kuytu_power_addon_audit' });
+    $('out-addons').textContent = list.length
+      ? list.map(a => `[${a.risk.toUpperCase()} · ${a.score}] ${a.name} (${a.enabled ? 'Açık' : 'Kapalı'})${a.reasons.length ? ' — ' + a.reasons.join(', ') : ''}`).join('\n')
+      : 'Denetlenecek eklenti bulunamadı.';
+  };
+
+  $('btn-blur-toggle').onclick = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_blur_toggle', tabId: activeTabId });
+    $('out-blur').textContent = res.blurred ? `${res.blurred} hassas alan bulanıklaştırıldı.` : 'Bulanıklaştırma kaldırıldı.';
+  };
+
+  $('form-stash').onsubmit = async event => {
+    event.preventDefault();
+    const tabs = await browser.tabs.query({ currentWindow: true });
+    const stashable = KuytuTabStash.filterStashableTabs(tabs);
+    if (!stashable.length) { $('out-stash').textContent = 'Zulasalanacak başka web sekmesi yok.'; return; }
+    const folder = await browser.bookmarks.create({ title: KuytuTabStash.stashFolderTitle($('stash-name').value) });
+    for (const t of stashable) await browser.bookmarks.create({ parentId: folder.id, title: t.title || t.url, url: t.url });
+    await browser.tabs.remove(stashable.map(t => t.id));
+    $('form-stash').reset();
+    $('out-stash').textContent = `${stashable.length} sekme "${folder.title}" yer imi klasörüne zulasalandı ve kapatıldı.`;
+  };
+
+  $('btn-zapper-start').onclick = async () => {
+    if (!activeTabId) return;
+    await browser.runtime.sendMessage({ type: 'kuytu_power_zapper_start', tabId: activeTabId });
+    await browser.tabs.update(activeTabId, { active: true });
+  };
+
+  $('btn-zapper-clear').onclick = async () => {
+    const host = KuytuRequestMatrix.hostOf(activeTabUrl);
+    if (!host) return;
+    const { kuytu_zapped_elements: st } = await browser.storage.local.get({ kuytu_zapped_elements: {} });
+    delete st[host];
+    await browser.storage.local.set({ kuytu_zapped_elements: st });
+    say(`${host} gizlenen öğeleri sıfırlandı.`);
+  };
+
+  $('tts-rate').oninput = () => { $('tts-rate-label').textContent = `${Number($('tts-rate').value).toFixed(1)}x`; };
+  $('btn-ruler').onclick = async () => {
+    if (!activeTabId) return;
+    const r = await browser.runtime.sendMessage({ type: 'kuytu_power_ruler_toggle', tabId: activeTabId });
+    say(r.active ? 'Okuma cetveli açıldı.' : 'Okuma cetveli kapatıldı.');
+  };
+  $('btn-tts-speak').onclick = async () => {
+    if (!activeTabId) return;
+    await browser.runtime.sendMessage({ type: 'kuytu_power_tts', tabId: activeTabId, action: 'speak', rate: Number($('tts-rate').value) });
+    say('Sesli okuma başladı.');
+  };
+  $('btn-tts-stop').onclick = async () => {
+    if (!activeTabId) return;
+    await browser.runtime.sendMessage({ type: 'kuytu_power_tts', tabId: activeTabId, action: 'stop' });
+    say('Sesli okuma durduruldu.');
+  };
+
+  $('form-chain').onsubmit = async event => {
+    event.preventDefault();
+    const steps = [...document.querySelectorAll('input[name="chain-step"]:checked')].map(i => i.value);
+    if (!steps.length) { say('En az bir adım seç.', true); return; }
+    const { kuytu_custom_chains: chains } = await browser.storage.local.get({ kuytu_custom_chains: [] });
+    chains.push({ name: $('chain-name').value.trim(), steps });
+    await browser.storage.local.set({ kuytu_custom_chains: chains });
+    const json = JSON.stringify(chains);
+    $('out-chain').textContent = json;
+    await navigator.clipboard.writeText(json).catch(() => {});
+    $('form-chain').reset();
+    say('Zincir JSON panoya kopyalandı (about:config → kuytu.palette.chains).');
   };
 });

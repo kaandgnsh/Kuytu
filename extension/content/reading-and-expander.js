@@ -25,6 +25,8 @@
       kuytu_reading_aid_enabled: false,
       kuytu_highlights_enabled: true,
       kuytu_ws_inspector_enabled: false,
+      kuytu_zapper_enabled: true,
+      kuytu_zapped_elements: {},
     }).then(cfg => {
       expanderOn = Boolean(cfg.kuytu_text_expander_enabled);
       snippets = Array.isArray(cfg.kuytu_text_snippets) ? cfg.kuytu_text_snippets : [];
@@ -35,7 +37,21 @@
       if (highlightsOn) restoreHighlights();
       wsOn = Boolean(cfg.kuytu_ws_inspector_enabled);
       if (wsOn && !wsHooked) initWsObserver();
+      applyZappedCss(cfg.kuytu_zapper_enabled !== false ? cfg.kuytu_zapped_elements : {});
     }).catch(() => {});
+  }
+
+  function applyZappedCss(store) {
+    const host = location.hostname.toLowerCase().replace(/^www\./, '');
+    const list = (store && Array.isArray(store[host]) ? store[host] : []).filter(s => s && !/[{}<>]/.test(s));
+    let style = document.getElementById('kuytu-zapper-style');
+    if (!list.length) { if (style) style.remove(); return; }
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'kuytu-zapper-style';
+      (document.head || document.documentElement).append(style);
+    }
+    style.textContent = `${list.join(', ')} { display: none !important; }`;
   }
 
   function restoreHighlights() {

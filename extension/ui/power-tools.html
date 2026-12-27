@@ -24,6 +24,12 @@
   <script defer src="../link_extractor.js"></script>
   <script defer src="../pomodoro.js"></script>
   <script defer src="../vuln_engine.js"></script>
+  <script defer src="../vuln_history.js"></script>
+  <script defer src="../tab_stash.js"></script>
+  <script defer src="../element_zapper.js"></script>
+  <script defer src="../tech_detect.js"></script>
+  <script defer src="../addon_audit.js"></script>
+  <script defer src="../privacy_blur.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -44,7 +50,68 @@
         <button id="btn-vuln-copy" class="secondary" type="button">Markdown Rapor Kopyala</button>
       </div>
       <p id="vuln-summary">Taranıyor…</p>
+      <p id="vuln-diff" class="muted"></p>
       <div id="list-vulns" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Teknoloji Parmak İzleyici (mini Wappalyzer)</h2>
+      <button id="btn-tech-detect" class="primary" type="button">Etkin sekmenin teknolojilerini algıla</button>
+      <pre id="out-tech">Henüz taranmadı.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Eklenti İzin ve Risk Denetçisi</h2>
+      <button id="btn-addon-audit" class="primary" type="button">Kurulu eklentileri denetle</button>
+      <pre id="out-addons">Henüz denetlenmedi.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Hassas Veri Bulanıklaştırıcı (Ekran Görüntüsü Öncesi)</h2>
+      <button id="btn-blur-toggle" class="primary" type="button">E-posta / IP / Token alanlarını bulanıklaştır (Aç/Kapa)</button>
+      <p id="out-blur" class="muted"></p>
+    </section>
+
+    <section class="card">
+      <h2>Tek Tık Sekme Zulası (Tab Stash)</h2>
+      <form id="form-stash">
+        <label>Zula adı (isteğe bağlı)<input id="stash-name" type="text" placeholder="Araştırma, Sonra bak…"></label>
+        <button class="primary" type="submit">Diğer sekmeleri zulasala ve RAM boşalt</button>
+      </form>
+      <p id="out-stash" class="muted"></p>
+    </section>
+
+    <section class="card">
+      <h2>Görsel Öğe Gizleyici (Element Zapper)</h2>
+      <label class="switch"><span><b>Gizlenen öğeleri uygula</b><small>Seçtiğin öğeler o sitede kalıcı olarak gizlenir.</small></span><input id="sw-zapper" type="checkbox"></label>
+      <div class="actions">
+        <button id="btn-zapper-start" class="primary" type="button">Etkin sekmede öğe seç ve gizle</button>
+        <button id="btn-zapper-clear" class="secondary" type="button">Bu sitenin gizlenenlerini sıfırla</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Okuma Cetveli ve Sesli Okuma (TTS)</h2>
+      <label>Okuma hızı: <strong id="tts-rate-label">1.0x</strong><input id="tts-rate" type="range" min="0.7" max="2.0" step="0.1" value="1.0"></label>
+      <div class="actions">
+        <button id="btn-ruler" class="secondary" type="button">Okuma cetvelini aç/kapa</button>
+        <button id="btn-tts-speak" class="primary" type="button">Seçili metni / sayfayı oku</button>
+        <button id="btn-tts-stop" class="secondary" type="button">Okumayı durdur</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Görsel Komut Zinciri Oluşturucu</h2>
+      <form id="form-chain">
+        <label>Zincir adı<input id="chain-name" type="text" placeholder="Gece Odaklanma" required></label>
+        <label><input type="checkbox" name="chain-step" value="compact-toggle"> Otomatik gizlenen çubuk</label>
+        <label><input type="checkbox" name="chain-step" value="dark-toggle-all"> Koyu sayfalar aç/kapa</label>
+        <label><input type="checkbox" name="chain-step" value="open-focus"> Odak modu</label>
+        <label><input type="checkbox" name="chain-step" value="archive-sweep"> Eski sekmeleri arşivle</label>
+        <label><input type="checkbox" name="chain-step" value="open-tidy"> Sekmeleri topla</label>
+        <button class="primary" type="submit">Zincir JSON'unu üret ve kopyala</button>
+      </form>
+      <pre id="out-chain">about:config → kuytu.palette.chains değerine yapıştırabilirsin.</pre>
     </section>
 
     <section class="card">

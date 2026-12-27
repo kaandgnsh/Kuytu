@@ -119,6 +119,10 @@
       dom,
       secrets,
     });
+    const histStored = await browser.storage.local.get({ kuytu_vuln_history: {} });
+    const { history: nextHistory, diff } = KuytuVulnHistory.recordScanAndDiff(histStored.kuytu_vuln_history, report);
+    report.diff = diff;
+    await browser.storage.local.set({ kuytu_vuln_history: nextHistory });
     tabVulnReports.set(tab.id, report);
 
     const critHigh = report.counts.critical + report.counts.high;
@@ -338,6 +342,13 @@
       tabWsFrames.set(id, KuytuWsInspector.recordWsFrame(tabWsFrames.get(id), message.frame));
       return undefined;
     }
+    if (message && message.type === 'kuytu_zapper_save' && sender.tab?.url) {
+      const host = KuytuRequestMatrix.hostOf(sender.tab.url);
+      return browser.storage.local.get({ kuytu_zapped_elements: {} }).then(({ kuytu_zapped_elements: st }) => {
+        const next = KuytuElementZapper.addHiddenSelector(st, host, message.selector);
+        return browser.storage.local.set({ kuytu_zapped_elements: next });
+      });
+    }
     return undefined;
   });
 
@@ -417,6 +428,126 @@
     if (message.type === 'kuytu_power_pomodoro_stop') {
       browser.alarms.clear('kuytu-pomodoro');
       return browser.storage.local.set({ kuytu_pomodoro: { running: false } }).then(() => ({ running: false }));
+    }
+
+    if (message.type === 'kuytu_power_tech_detect') {
+      const tabId = Number(message.tabId);
+      const captured = tabHeaders.get(tabId) || { headers: [] };
+      return browser.tabs.executeScript(tabId, {
+        code: `(() => ({
+          html: (document.documentElement && document.documentElement.innerHTML || '').slice(0, 180000),
+          cookies: document.cookie || '',
+          generator: document.querySelector('meta[name="generator"]')?.content || ''
+        }))()`,
+      }).then(([probe]) => KuytuTechDetect.detectTechnologies({
+        headers: captured.headers,
+        html: probe?.html || '',
+        cookies: probe?.cookies || '',
+        generator: probe?.generator || '',
+      }));
+    }
+
+    if (message.type === 'kuytu_power_addon_audit') {
+      if (!browser.management?.getAll) return Promise.resolve([]);
+      return browser.management.getAll().then(list => KuytuAddonAudit.auditExtensions(list));
+    }
+
+    if (message.type === 'kuytu_power_zapper_start') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.executeScript(tabId, {
+        code: `(() => {
+          if (window.__kuytuZapActive) return { started: true };
+          window.__kuytuZapActive = true;
+          let last = null;
+          const over = e => { if (last) last.style.outline = ''; last = e.target; last.style.outline = '2px solid #ef4444'; };
+          const stop = () => {
+            window.__kuytuZapActive = false;
+            if (last) last.style.outline = '';
+            document.removeEventListener('mouseover', over, true);
+            document.removeEventListener('click', pick, true);
+            document.removeEventListener('keydown', esc, true);
+          };
+          const esc = e => { if (e.key === 'Escape') stop(); };
+          const pick = e => {
+            e.preventDefault(); e.stopPropagation();
+            const el = e.target;
+            let sel = el.tagName.toLowerCase();
+            if (el.id) sel = '#' + CSS.escape(el.id);
+            else if (el.classList && el.classList.length) sel += '.' + [...el.classList].slice(0, 2).map(c => CSS.escape(c)).join('.');
+            el.style.display = 'none';
+            browser.runtime.sendMessage({ type: 'kuytu_zapper_save', selector: sel }).catch(() => {});
+            stop();
+          };
+          document.addEventListener('mouseover', over, true);
+          document.addEventListener('click', pick, true);
+          document.addEventListener('keydown', esc, true);
+          return { started: true };
+        })()`,
+      }).then(() => ({ started: true }));
+    }
+
+    if (message.type === 'kuytu_power_blur_toggle') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.executeScript(tabId, {
+        code: `(() => {
+          const existing = document.querySelectorAll('.kuytu-blur-redact');
+          if (existing.length) {
+            existing.forEach(el => { el.style.filter = ''; el.classList.remove('kuytu-blur-redact'); });
+            return { blurred: 0 };
+          }
+          const re = /\\b(?:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}|(?:\\d{1,3}\\.){3}\\d{1,3}|eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]*|AKIA[0-9A-Z]{16}|(?:\\+90|0)?\\s*5\\d{2}[\\s-]?\\d{3}[\\s-]?\\d{2}[\\s-]?\\d{2})\\b/;
+          let count = 0;
+          for (const el of document.querySelectorAll('p, span, td, li, code, pre, div, a, input')) {
+            if (el.children.length > 0 && el.tagName !== 'INPUT') continue;
+            const txt = el.tagName === 'INPUT' ? el.value : el.textContent;
+            if (txt && re.test(txt)) {
+              el.style.filter = 'blur(6px)';
+              el.classList.add('kuytu-blur-redact');
+              count += 1;
+            }
+          }
+          return { blurred: count };
+        })()`,
+      }).then(([res]) => res || { blurred: 0 });
+    }
+
+    if (message.type === 'kuytu_power_ruler_toggle') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.executeScript(tabId, {
+        code: `(() => {
+          const cur = document.getElementById('kuytu-reading-ruler');
+          if (cur) { cur.remove(); return { active: false }; }
+          const bar = document.createElement('div');
+          bar.id = 'kuytu-reading-ruler';
+          Object.assign(bar.style, {
+            position: 'fixed', left: '0', right: '0', height: '42px', top: '40vh',
+            pointerEvents: 'none', zIndex: '2147483640',
+            background: 'rgba(250, 204, 21, 0.14)', borderTop: '1px solid rgba(250,204,21,0.5)', borderBottom: '1px solid rgba(250,204,21,0.5)',
+          });
+          document.documentElement.append(bar);
+          window.addEventListener('mousemove', e => { if (bar.isConnected) bar.style.top = (e.clientY - 21) + 'px'; }, { passive: true });
+          return { active: true };
+        })()`,
+      }).then(([res]) => res || { active: false });
+    }
+
+    if (message.type === 'kuytu_power_tts') {
+      const tabId = Number(message.tabId);
+      const rate = Math.max(0.5, Math.min(2.5, Number(message.rate || 1)));
+      const action = message.action === 'stop' ? 'stop' : 'speak';
+      return browser.tabs.executeScript(tabId, {
+        code: `(() => {
+          if (!('speechSynthesis' in window)) return { ok: false };
+          speechSynthesis.cancel();
+          if (${JSON.stringify(action)} === 'stop') return { ok: true, stopped: true };
+          const text = (window.getSelection().toString() || document.body.innerText || '').trim().slice(0, 8000);
+          if (!text) return { ok: false };
+          const u = new SpeechSynthesisUtterance(text);
+          u.rate = ${JSON.stringify(rate)};
+          speechSynthesis.speak(u);
+          return { ok: true, chars: text.length };
+        })()`,
+      }).then(([res]) => res || { ok: false });
     }
 
     if (message.type === 'kuytu_power_audio_eq') {
