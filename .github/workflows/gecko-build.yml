@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 360
     steps:
       - name: Check out Kuytu
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Verify the prepared Gecko builder
         shell: bash
@@ -70,7 +70,7 @@ jobs:
         run: bash scripts/gecko-package.sh "$RUNNER_TEMP/kuytu-release"
 
       - name: Upload browser archive, checksum and build manifest
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kuytu-linux-x86_64-firefox-esr-${{ github.run_number }}
           path: |

@@ -11,6 +11,8 @@ Bu dosya yalnızca bitmemiş işleri tutar. Yapılanlar ve nasıl denendikleri [
 
 ## Denenmeyenler
 
+- [ ] `kuytu --update` ile yayımlanmış bir sürümden sonrakine geçiş (şimdilik tek sürüm var).
+- [ ] Yayımlanan paketlerin görüntüsü ve sesi; Ubuntu, Mint, Kali ve Manjaro'da kurulum. Debian 13, Arch ve CachyOS'ta penceresiz açıldılar.
 - [ ] Güvenlik araçlarının panelden gerçek kurulumu (parola gerekir).
 - [ ] Gerçek Plasma oturumunda KRunner, telefona gönderme ve site uygulamalarının görev çubuğundaki yeri.
 - [ ] Tor için obfs4 ve Snowflake köprüleri.
@@ -21,7 +23,7 @@ Bu dosya yalnızca bitmemiş işleri tutar. Yapılanlar ve nasıl denendikleri [
 ## Kararlar
 
 - Chromium'un v12 ve v20 şifrelemesi için okuyucu yazılmaz: Linux'taki Chromium v12'yi varsayılan olarak yazmaz, v20 yalnızca Windows'tadır. Böyle bir kayıt atlanır ve raporda sayılır.
-- Depo 2026-12-26'dan beri herkese açıktır. Hazır derlenmiş sürüm yayımlanmaz ve AUR'a yüklenmez; güncelleyici böyle bir yayın istediği için yeni sürüm elle kurulur. Depoya API anahtarı konmaz.
+- Depo 2026-12-26'dan beri herkese açıktır. Windows ve Linux dosyaları `v0.9.0` ile yayımlandı; sonraki sürümlerde de hepsi birlikte yayımlanır. AUR'a istenmeden yüklenmez. Depoya API anahtarı konmaz.
 - Güvenlik araçları kurulumun isteğe bağlı parçasıdır (2026-12-26).
 - Kali/BlackArch konteyner ve sanal makine profilleri yapılmaz: Kuytu zaten bu sistemlerin içinde çalışır.
 - Eski QtWebEngine uygulaması (`browser/`) tarihsel prototiptir; geliştirilmez.

@@ -20,17 +20,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: "26"
 
       - name: Compile Python modules
         run: python -m compileall -q daemon scripts tests
@@ -72,7 +72,7 @@ jobs:
     timeout-minutes: 360
     steps:
       - name: Check out Kuytu
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install MozillaBuild if missing
         shell: pwsh
@@ -99,7 +99,7 @@ jobs:
           bash scripts/gecko-build-windows.sh --build-only --package "$PWD/release-win" /c/mozilla-source/kuytu-firefox-esr153
 
       - name: Upload Windows portable zip artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kuytu-windows-x86_64-firefox-esr-${{ github.run_number }}
           path: |
