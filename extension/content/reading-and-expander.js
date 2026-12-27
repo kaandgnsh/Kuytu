@@ -80,28 +80,9 @@
       browser.runtime.sendMessage({ type: 'kuytu_ws_frame', frame: event.data.frame }).catch(() => {});
     });
     const script = document.createElement('script');
-    script.textContent = `(() => {
-      if (window.__kuytuWsPatched || typeof window.WebSocket !== 'function') return;
-      window.__kuytuWsPatched = true;
-      const Orig = window.WebSocket;
-      function emit(direction, url, data) {
-        try {
-          const preview = typeof data === 'string' ? data : (data && data.byteLength ? '[binary ' + data.byteLength + 'B]' : String(data));
-          window.postMessage({ type: '${tag}', frame: { direction, url, data: preview.slice(0, 500), size: preview.length, at: Date.now() } }, '*');
-        } catch {}
-      }
-      window.WebSocket = function(url, protocols) {
-        const ws = protocols !== undefined ? new Orig(url, protocols) : new Orig(url);
-        const origSend = ws.send.bind(ws);
-        ws.send = function(data) { emit('out', String(url), data); return origSend(data); };
-        ws.addEventListener('message', ev => emit('in', String(url), ev.data));
-        return ws;
-      };
-      window.WebSocket.prototype = Orig.prototype;
-      Object.assign(window.WebSocket, Orig);
-    })();`;
+    script.src = browser.runtime.getURL('content/ws-page-hook.js');
+    script.onload = () => script.remove();
     (document.documentElement || document.head || document.body)?.append(script);
-    script.remove();
   }
 
   function resolveTokens(template) {

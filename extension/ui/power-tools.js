@@ -503,4 +503,42 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('btn-dev-diff').onclick = () => {
     $('out-dev').textContent = KuytuDevUtils.diffLines($('dev-a').value, $('dev-b').value);
   };
+
+  async function paintPomodoro() {
+    const { kuytu_pomodoro: st } = await browser.storage.local.get({ kuytu_pomodoro: null });
+    const rem = KuytuPomodoro.remainingMs(st);
+    $('pomo-status').textContent = st && st.running && rem > 0
+      ? `${st.phase === 'break' ? 'Mola' : 'Odak'}: ${KuytuPomodoro.formatRemaining(rem)} kaldı`
+      : 'Durduruldu.';
+  }
+  await paintPomodoro();
+  setInterval(() => void paintPomodoro(), 1000);
+  $('btn-pomo-25').onclick = async () => { await browser.runtime.sendMessage({ type: 'kuytu_power_pomodoro_start', minutes: 25, phase: 'work' }); await paintPomodoro(); };
+  $('btn-pomo-50').onclick = async () => { await browser.runtime.sendMessage({ type: 'kuytu_power_pomodoro_start', minutes: 50, phase: 'work' }); await paintPomodoro(); };
+  $('btn-pomo-5').onclick = async () => { await browser.runtime.sendMessage({ type: 'kuytu_power_pomodoro_start', minutes: 5, phase: 'break' }); await paintPomodoro(); };
+  $('btn-pomo-stop').onclick = async () => { await browser.runtime.sendMessage({ type: 'kuytu_power_pomodoro_stop' }); await paintPomodoro(); };
+
+  $('btn-col-check').onclick = () => {
+    try {
+      const r = KuytuColorTools.contrastReport($('col-fg').value, $('col-bg').value);
+      $('out-col').textContent = `Oran: ${r.ratio}:1\nAA Normal (>=4.5): ${r.aaNormal ? 'GEÇTİ' : 'KALDI'}\nAA Büyük (>=3.0): ${r.aaLarge ? 'GEÇTİ' : 'KALDI'}\nAAA (>=7.0): ${r.aaaNormal ? 'GEÇTİ' : 'KALDI'}\n${r.fgRgb} / ${r.bgRgb}`;
+    } catch (e) {
+      $('out-col').textContent = e.message || String(e);
+    }
+  };
+
+  let extractedLinks = [];
+  $('btn-extract-links').onclick = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_extract_links', tabId: activeTabId });
+    extractedLinks = KuytuLinkExtractor.filterLinks([...(res.links || []), ...(res.media || [])], $('link-filter').value);
+    $('out-links').textContent = extractedLinks.length
+      ? `${extractedLinks.length} öğe:\n` + extractedLinks.slice(0, 60).map(i => `${i.text} — ${i.url}`).join('\n')
+      : 'Eşleşen bağlantı bulunamadı.';
+  };
+  $('btn-copy-links').onclick = async () => {
+    if (!extractedLinks.length) return;
+    await navigator.clipboard.writeText(KuytuLinkExtractor.toMarkdownLinks(extractedLinks));
+    say('Bağlantılar Markdown olarak panoya kopyalandı.');
+  };
 });

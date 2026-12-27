@@ -9,6 +9,9 @@ const { checkCertificate } = require("../extension/cert_watch.js");
 const { extractHeadings, updateReadingProgress } = require("../extension/reading_progress.js");
 const { clampGainPercent, normalizeBands, PRESETS } = require("../extension/audio_eq.js");
 const { formatJson, diffLines } = require("../extension/dev_utils.js");
+const { contrastReport } = require("../extension/color_tools.js");
+const { filterLinks, toMarkdownLinks } = require("../extension/link_extractor.js");
+const { startPomodoro, remainingMs, formatRemaining } = require("../extension/pomodoro.js");
 
 (async () => {
   // 1. Session snapshots
@@ -65,6 +68,20 @@ const { formatJson, diffLines } = require("../extension/dev_utils.js");
   // 9. Dev utils (JSON + line diff)
   assert.equal(formatJson('{"a":1}'), '{\n  "a": 1\n}');
   assert.ok(diffLines('a\nb', 'a\nc').includes('- b\n+ c'));
+
+  // 10. WCAG color contrast
+  const c = contrastReport('#ffffff', '#000000');
+  assert.equal(c.ratio, 21);
+  assert.equal(c.aaaNormal, true);
+
+  // 11. Link extractor
+  const links = filterLinks([{ url: 'https://a.example/x.pdf', text: 'Rapor' }, { url: 'https://a.example/x.pdf', text: 'Dup' }], 'pdf');
+  assert.equal(links.length, 1);
+  assert.equal(toMarkdownLinks(links), '- [Rapor](https://a.example/x.pdf)');
+
+  // 12. Pomodoro
+  const p = startPomodoro(25, 'work', 1000);
+  assert.equal(formatRemaining(remainingMs(p, 1000)), '25:00');
 
   console.log("extra power tools tests passed");
 })().catch(error => { console.error(error); process.exit(1); });

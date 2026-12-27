@@ -20,6 +20,9 @@
   <script defer src="../reading_progress.js"></script>
   <script defer src="../audio_eq.js"></script>
   <script defer src="../dev_utils.js"></script>
+  <script defer src="../color_tools.js"></script>
+  <script defer src="../link_extractor.js"></script>
+  <script defer src="../pomodoro.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -187,6 +190,48 @@
         <button id="btn-dev-diff" class="secondary" type="button">A ↔ B farkı</button>
       </div>
       <pre id="out-dev">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Pomodoro Odak Sayacı</h2>
+      <p id="pomo-status">Durduruldu.</p>
+      <div class="actions">
+        <button id="btn-pomo-25" class="primary" type="button">25 dk Çalış</button>
+        <button id="btn-pomo-50" class="secondary" type="button">50 dk Çalış</button>
+        <button id="btn-pomo-5" class="secondary" type="button">5 dk Mola</button>
+        <button id="btn-pomo-stop" class="secondary" type="button">Durdur</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>WCAG Renk Kontrastı Ölçer</h2>
+      <label>Yazı rengi (HEX)<input id="col-fg" type="text" value="#f5f5f6"></label>
+      <label>Arka plan rengi (HEX)<input id="col-bg" type="text" value="#161617"></label>
+      <button id="btn-col-check" class="primary" type="button">Kontrastı ölç</button>
+      <pre id="out-col">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Sayfa Bağlantı ve Medya Çıkarıcı</h2>
+      <label>Filtre (isteğe bağlı)<input id="link-filter" type="text" placeholder=".pdf, github, png…"></label>
+      <div class="actions">
+        <button id="btn-extract-links" class="primary" type="button">Bağlantıları çıkar</button>
+        <button id="btn-copy-links" class="secondary" type="button">Markdown kopyala</button>
+      </div>
+      <pre id="out-links">Henüz çıkarılmadı.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Kuytu Klavye Kısayolları</h2>
+      <pre>F2 / Ctrl+K          Komut paleti ve zincirler
+Ctrl+Alt+C           Otomatik gizlenen cam çubuk (Compact Mode)
+Ctrl+,               Kuytu ayarları (about:kuytu)
+Alt+Shift+T          Yeni geçici konteyner sekmesi
+Alt+Shift+PageUp/Dn  Çalışma alanları arası geçiş
+Ctrl+Shift+F         Okuma hafızasında ara
+Ctrl+Shift+L         Sonra oku listesine ekle
+Ctrl+Shift+N         Yeni gizli pencere
+Alt+Shift+K          Aktif müşteri işi için kanıt al</pre>
     </section>
 
     <p id="message" class="message" role="status" aria-live="polite"></p>

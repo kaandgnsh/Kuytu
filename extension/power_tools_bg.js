@@ -238,6 +238,18 @@
     return undefined;
   });
 
+  browser.alarms.onAlarm.addListener(async alarm => {
+    if (alarm.name !== 'kuytu-pomodoro') return;
+    const { kuytu_pomodoro: st } = await browser.storage.local.get({ kuytu_pomodoro: null });
+    if (!st || !st.running) return;
+    await browser.storage.local.set({ kuytu_pomodoro: { ...st, running: false } });
+    browser.notifications.create({
+      type: 'basic',
+      title: 'Kuytu Pomodoro',
+      message: st.phase === 'break' ? 'Mola bitti, odaklanmaya dön.' : 'Çalışma süresi bitti, kısa bir mola ver.',
+    }).catch(() => {});
+  });
+
   // Strict internal-only message handlers for power-tools.html.
   browser.runtime.onMessage.addListener((message, sender) => {
     if (!sender || sender.id !== browser.runtime.id || sender.tab) return undefined;
@@ -266,6 +278,30 @@
 
     if (message.type === 'kuytu_power_autoreload_get') {
       return Promise.resolve({ seconds: tabReloaders.get(Number(message.tabId))?.seconds || 0 });
+    }
+
+    if (message.type === 'kuytu_power_extract_links') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.executeScript(tabId, {
+        code: `(() => {
+          const links = [...document.querySelectorAll('a[href]')].map(a => ({ url: a.href, text: a.textContent || '' }));
+          const media = [...document.querySelectorAll('img[src], video[src], source[src]')].map(el => ({ url: el.src, text: el.alt || el.tagName }));
+          return { links: links.slice(0, 500), media: media.slice(0, 300) };
+        })()`,
+      }).then(([res]) => res || { links: [], media: [] });
+    }
+
+    if (message.type === 'kuytu_power_pomodoro_start') {
+      const state = KuytuPomodoro.startPomodoro(message.minutes, message.phase);
+      return browser.storage.local.set({ kuytu_pomodoro: state }).then(() => {
+        browser.alarms.create('kuytu-pomodoro', { when: state.endsAt });
+        return state;
+      });
+    }
+
+    if (message.type === 'kuytu_power_pomodoro_stop') {
+      browser.alarms.clear('kuytu-pomodoro');
+      return browser.storage.local.set({ kuytu_pomodoro: { running: false } }).then(() => ({ running: false }));
     }
 
     if (message.type === 'kuytu_power_audio_eq') {
