@@ -754,6 +754,25 @@
       });
     }
 
+    if (message.type === 'kuytu_power_wipe_site_data') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(async tab => {
+        if (!tab || !/^https?:\/\//i.test(tab.url || '')) return { ok: false, removedCookies: 0 };
+        const cookies = await browser.cookies.getAll({ url: tab.url, storeId: tab.cookieStoreId }).catch(() => []);
+        let removedCookies = 0;
+        for (const c of cookies) {
+          const proto = c.secure ? 'https://' : 'http://';
+          const domain = c.domain.startsWith('.') ? c.domain.slice(1) : c.domain;
+          await browser.cookies.remove({ url: `${proto}${domain}${c.path}`, name: c.name, storeId: c.storeId }).catch(() => {});
+          removedCookies++;
+        }
+        await browser.tabs.executeScript(tabId, {
+          code: '(() => { try { localStorage.clear(); sessionStorage.clear(); } catch {} })()',
+        }).catch(() => {});
+        return { ok: true, host: KuytuRequestMatrix.hostOf(tab.url), removedCookies };
+      });
+    }
+
     if (message.type === 'kuytu_power_storage_get') {
       const tabId = Number(message.tabId);
       return browser.tabs.get(tabId).then(async tab => {

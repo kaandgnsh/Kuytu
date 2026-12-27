@@ -996,8 +996,78 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
+  // 7) Standalone Print-Ready HTML Security Report download
+  $('btn-vuln-html').onclick = async () => {
+    if (!activeTabId) return;
+    const [report, tech, headersAdvice] = await Promise.all([
+      browser.runtime.sendMessage({ type: 'kuytu_power_vuln_get', tabId: activeTabId }),
+      browser.runtime.sendMessage({ type: 'kuytu_power_tech_detect', tabId: activeTabId }).catch(() => []),
+      browser.runtime.sendMessage({ type: 'kuytu_power_header_advisor', tabId: activeTabId }).catch(() => null),
+    ]);
+    const html = KuytuReportExport.buildHtmlSecurityReport({
+      url: activeTabUrl,
+      title: activeTabUrl,
+      report,
+      tech,
+      headersAdvice,
+    });
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kuytu-guvenlik-raporu-${Date.now()}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    say('Bağımsız HTML Güvenlik Raporu indirildi.');
+  };
+
+  // 8) Local File Hash (SHA-256 / SHA-1) & Extension Risk Inspector
+  let lastFileSha256 = '';
+  $('file-hash-in').addEventListener('change', async () => {
+    const file = $('file-hash-in').files?.[0];
+    if (!file) return;
+    $('out-file-hash').textContent = 'Hesaplanıyor…';
+    const risk = KuytuDownloadHash.assessFilenameRisk(file.name);
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const [sha256, sha1] = await Promise.all([
+      KuytuDownloadHash.hashBytes(buf, 'SHA-256'),
+      KuytuDownloadHash.hashBytes(buf, 'SHA-1'),
+    ]);
+    lastFileSha256 = sha256;
+    $('out-file-hash').textContent = `Dosya: ${file.name} (${file.size} bayt)\nRisk: ${risk.level.toUpperCase()} — ${risk.reason}\nSHA-256: ${sha256}\nSHA-1:   ${sha1}`;
+  });
+  $('btn-file-hash-copy').onclick = async () => {
+    if (!lastFileSha256) return;
+    await navigator.clipboard.writeText(lastFileSha256);
+    say('SHA-256 panoya kopyalandı.');
+  };
+
+  // 9) Offline Codec & Hash Lab (CyberChef-lite)
+  for (const btn of document.querySelectorAll('[data-codec]')) {
+    btn.onclick = async () => {
+      const inp = $('codec-in').value;
+      const op = btn.dataset.codec;
+      try {
+        let out = '';
+        if (op === 'b64e') out = KuytuCodecLab.base64Encode(inp);
+        else if (op === 'b64d') out = KuytuCodecLab.base64Decode(inp);
+        else if (op === 'urle') out = KuytuCodecLab.urlEncode(inp);
+        else if (op === 'urld') out = KuytuCodecLab.urlDecode(inp);
+        else if (op === 'hexe') out = KuytuCodecLab.hexEncode(inp);
+        else if (op === 'hexd') out = KuytuCodecLab.hexDecode(inp);
+        else if (op === 'rot13') out = KuytuCodecLab.rot13(inp);
+        else if (op === 'ts') out = KuytuCodecLab.timestampToIso(inp);
+        else if (op === 'sha256') out = await KuytuCodecLab.hashText(inp, 'SHA-256');
+        else if (op === 'sha512') out = await KuytuCodecLab.hashText(inp, 'SHA-512');
+        $('out-codec').textContent = out;
+      } catch (err) {
+        $('out-codec').textContent = `Hata: ${err.message}`;
+      }
+    };
+  }
+
   // Instant search + category tabs for all tool cards.
-  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr/i;
+  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama/i;
   const PRIVACY_RE = /matris|çerez|dlp|parmak izi|farbling|sertifika|e-posta|ağ ilişki|istek ve başlık|şifreli eşitleme/i;
   let activeCat = 'all';
   const cards = [...document.querySelectorAll('main > section.card:not([data-pinned])')];

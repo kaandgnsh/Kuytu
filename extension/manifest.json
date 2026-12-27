@@ -109,6 +109,9 @@
       "webmcp_bridge.js",
       "research_space.js",
       "e2ee_sync_pack.js",
+      "download_hash.js",
+      "report_export.js",
+      "codec_lab.js",
       "power_tools_bg.js",
       "background.js"
     ],

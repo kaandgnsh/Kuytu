@@ -42,6 +42,9 @@
   <script defer src="../webmcp_bridge.js"></script>
   <script defer src="../research_space.js"></script>
   <script defer src="../e2ee_sync_pack.js"></script>
+  <script defer src="../download_hash.js"></script>
+  <script defer src="../report_export.js"></script>
+  <script defer src="../codec_lab.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -70,6 +73,7 @@
       <div class="actions">
         <button id="btn-vuln-rescan" class="primary" type="button">Etkin sekmeyi yeniden tara</button>
         <button id="btn-vuln-copy" class="secondary" type="button">Markdown Rapor Kopyala</button>
+        <button id="btn-vuln-html" class="secondary" type="button">HTML Güvenlik Raporu indir</button>
       </div>
       <p id="vuln-summary">Taranıyor…</p>
       <p id="vuln-diff" class="muted"></p>
@@ -446,6 +450,34 @@
         <button id="btn-e2ee-import" class="secondary" type="button">Paketi çöz ve sekmeleri aç</button>
       </div>
       <pre id="out-e2ee">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Dosya Hash (SHA-256 / SHA-1) ve Uzantı Riski Denetçisi</h2>
+      <p>Dosya bu bilgisayardan dışarı çıkmaz; tarayıcı içinde SHA-256/SHA-1 hesaplanır ve çift uzantı/çalıştırılabilir riski denetlenir.</p>
+      <input id="file-hash-in" type="file">
+      <div class="actions">
+        <button id="btn-file-hash-copy" class="secondary" type="button">SHA-256 kopyala</button>
+      </div>
+      <pre id="out-file-hash">Bir dosya seç…</pre>
+    </section>
+
+    <section class="card">
+      <h2>Çevrimdışı Kodlama ve Hash Laboratuvarı (CyberChef-lite)</h2>
+      <textarea id="codec-in" rows="4" placeholder="Metin, Base64, Hex, URL veya Unix zaman damgası…"></textarea>
+      <div class="actions">
+        <button data-codec="b64e" class="secondary" type="button">Base64 Kodla</button>
+        <button data-codec="b64d" class="secondary" type="button">Base64 Çöz</button>
+        <button data-codec="urle" class="secondary" type="button">URL Kodla</button>
+        <button data-codec="urld" class="secondary" type="button">URL Çöz</button>
+        <button data-codec="hexe" class="secondary" type="button">Hex Kodla</button>
+        <button data-codec="hexd" class="secondary" type="button">Hex Çöz</button>
+        <button data-codec="rot13" class="secondary" type="button">ROT13</button>
+        <button data-codec="ts" class="secondary" type="button">Timestamp → ISO</button>
+        <button data-codec="sha256" class="primary" type="button">SHA-256</button>
+        <button data-codec="sha512" class="secondary" type="button">SHA-512</button>
+      </div>
+      <pre id="out-codec">Hazır.</pre>
     </section>
 
     <section class="card">
