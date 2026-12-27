@@ -64,6 +64,7 @@ function buildCommands(window, turkish) {
     } },
     { id: "archive-sweep", label: t("Bekleyen eski sekmeleri şimdi arşivle", "Archive stale tabs now"), keywords: "archive arsiv tab", run: () => KuytuTabArchive.sweep() },
     { id: "open-settings", label: t("Kuytu ayarları (about:kuytu)", "Kuytu settings (about:kuytu)"), shortcut: "Ctrl+,", keywords: "settings ayarlar", run: () => openAbout(window, "about:kuytu") },
+    { id: "open-apps", label: t("Kurulu site uygulamaları (gör / kaldır)", "Installed site apps (view / remove)"), keywords: "apps uygulamalar pwa kaldir remove", run: () => openAbout(window, "about:kuytu#apps") },
     { id: "open-status", label: t("Kuytu durumu (about:kuytu-durum)", "Kuytu status (about:kuytu-durum)"), keywords: "status durum", run: () => openAbout(window, "about:kuytu-durum") },
     { id: "open-memory", label: t("Okuma hafızası (about:kuytu-hafiza)", "Reading memory (about:kuytu-hafiza)"), shortcut: "Ctrl+Shift+F", keywords: "memory hafiza", run: () => openAbout(window, "about:kuytu-hafiza") },
     { id: "open-focus", label: t("Odak modu (about:kuytu-odak)", "Focus mode (about:kuytu-odak)"), keywords: "focus odak", run: () => openAbout(window, "about:kuytu-odak") },

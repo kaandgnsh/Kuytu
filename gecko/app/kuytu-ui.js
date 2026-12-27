@@ -373,6 +373,7 @@
     addSettingsItem("kuytu-site-permissions", turkish ? "Site izinleri" : "Site permissions", "permissions");
     addSettingsKey();
     addSettingsItem("kuytu-protections", turkish ? "Korumalar" : "Protections", "protections");
+    addSettingsItem("kuytu-installed-apps", turkish ? "Kurulu uygulamalar" : "Installed apps", "apps");
     addMainMenuItems();
     watchTitlePrefs();
     refreshPrismDownloads();
