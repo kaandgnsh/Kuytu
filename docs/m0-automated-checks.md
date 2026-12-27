@@ -31,7 +31,7 @@ browser, mitmproxy installation, Tor daemon, or desktop environment.
 
 ```sh
 node --test tests/*.test.js
-python -m unittest discover -s tests -p 'test_*.py' -v
+python -m pytest tests
 python -m compileall -q daemon scripts tests
 ```
 

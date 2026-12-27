@@ -9,7 +9,7 @@
 They need no Firefox build:
 
 ```bash
-python3 -m unittest discover -s tests -p 'test_*.py'
+python3 -m pytest tests
 for test in tests/*.js; do node "$test"; done
 for test in tests/*.sh; do bash "$test"; done
 shellcheck scripts/*.sh
