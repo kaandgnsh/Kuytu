@@ -12,6 +12,9 @@ let siteIcons = {};
 let artworkRequestId = 0;
 let artworkItems = [];
 let artworkIndex = -1;
+let artworkFavorites = [];
+let favoritesEnabled = true;
+let favoriteObjectUrls = [];
 let suggestionTimer = null;
 let suggestionController = null;
 let suggestionItems = [];
@@ -52,7 +55,144 @@ function clearArtwork(statusText) {
   $("artwork-next").disabled = true;
   $("artwork-credit").hidden = true;
   $("artwork-credit").removeAttribute("href");
+  updateFavoriteControls();
   if (statusText) $("artwork-status").textContent = statusText;
+}
+
+async function findCachedPicture(url) {
+  const main = await (await caches.open(PICTURE_STORE)).match(url);
+  if (main) return main;
+  return (await caches.open(FAVORITE_STORE)).match(url);
+}
+
+async function saveFavoriteBlob(url) {
+  const store = await caches.open(FAVORITE_STORE);
+  if (await store.match(url)) return;
+  const existing = await (await caches.open(PICTURE_STORE)).match(url);
+  if (existing) { await store.put(url, existing.clone()); return; }
+  const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
+  if (response.ok) await store.put(url, response);
+}
+
+async function removeFavoriteBlob(url) {
+  const store = await caches.open(FAVORITE_STORE);
+  await store.delete(url);
+}
+
+function revokeFavoriteUrls() {
+  for (const url of favoriteObjectUrls) URL.revokeObjectURL(url);
+  favoriteObjectUrls = [];
+}
+
+function updateFavoriteControls() {
+  const openButton = $("artwork-favorites-open");
+  const favButton = $("artwork-favorite");
+  if (openButton) {
+    openButton.hidden = !favoritesEnabled;
+    openButton.textContent = artworkFavorites.length ? t("Favoriler ({count})", { count: artworkFavorites.length }) : t("Favoriler");
+  }
+  if (!favButton) return;
+  favButton.hidden = !favoritesEnabled;
+  const current = artworkItems[artworkIndex];
+  const favorited = isArtworkFavorited(artworkFavorites, current);
+  favButton.disabled = !favoritesEnabled || !current;
+  favButton.setAttribute("aria-pressed", String(favorited));
+  favButton.textContent = favorited ? "★" : "☆";
+  const label = favorited ? t("Favorilerden çıkar") : t("Favorilere ekle");
+  favButton.setAttribute("aria-label", label);
+  favButton.title = label;
+}
+
+async function toggleCurrentFavorite() {
+  const current = artworkItems[artworkIndex];
+  if (!current) return;
+  const { kuytu_artwork_favorites: stored } = await browser.storage.local.get({ kuytu_artwork_favorites: [] });
+  const { favorites, added } = toggleFavoriteList(stored, current);
+  artworkFavorites = favorites;
+  await browser.storage.local.set({ kuytu_artwork_favorites: favorites });
+  if (added) void saveFavoriteBlob(current.imageUrl).catch(() => {});
+  else void removeFavoriteBlob(current.imageUrl).catch(() => {});
+  $("artwork-status").textContent = added ? t("Favorilere eklendi.") : t("Favorilerden çıkarıldı.");
+  updateFavoriteControls();
+  if (!$("favorites-panel").hidden) void renderFavoritesGallery();
+}
+
+async function renderFavoritesGallery() {
+  revokeFavoriteUrls();
+  const grid = $("favorites-grid");
+  grid.replaceChildren();
+  $("favorites-empty").hidden = artworkFavorites.length > 0;
+  if (!artworkFavorites.length) return;
+  const favStore = await caches.open(FAVORITE_STORE);
+  for (const [index, item] of artworkFavorites.entries()) {
+    const card = document.createElement("article");
+    card.className = "favorite-card";
+    const thumb = document.createElement("button");
+    thumb.type = "button";
+    thumb.className = "favorite-thumb";
+    thumb.setAttribute("aria-label", t("Göster"));
+    const img = document.createElement("img");
+    img.alt = item.title.replace(/^File:/, "");
+    const cached = await favStore.match(item.imageUrl);
+    if (cached) {
+      const objectUrl = URL.createObjectURL(await cached.blob());
+      favoriteObjectUrls.push(objectUrl);
+      img.src = objectUrl;
+    } else {
+      img.src = item.imageUrl;
+    }
+    const showItem = () => {
+      artworkItems = [...artworkFavorites];
+      $("favorites-panel").hidden = true;
+      $("artwork-favorites-open").setAttribute("aria-expanded", "false");
+      revokeFavoriteUrls();
+      void renderArtwork(index);
+    };
+    thumb.append(img);
+    thumb.addEventListener("click", showItem);
+
+    const meta = document.createElement("div");
+    meta.className = "favorite-meta";
+    const title = document.createElement("strong");
+    title.textContent = item.title.replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "");
+    title.title = title.textContent;
+    const artist = document.createElement("small");
+    artist.textContent = item.artist ? t(item.artist) : t("Sanatçı bilgisi belirtilmemiş");
+    artist.title = artist.textContent;
+    meta.append(title, artist);
+
+    const actions = document.createElement("div");
+    actions.className = "favorite-actions";
+    const showButton = document.createElement("button");
+    showButton.type = "button";
+    showButton.textContent = t("Göster");
+    showButton.addEventListener("click", showItem);
+    const openLink = document.createElement("a");
+    openLink.href = item.imageUrl;
+    openLink.target = "_blank";
+    openLink.rel = "noopener noreferrer";
+    openLink.textContent = t("Görseli aç");
+    const wikiLink = document.createElement("a");
+    wikiLink.href = item.sourceUrl;
+    wikiLink.target = "_blank";
+    wikiLink.rel = "noopener noreferrer";
+    wikiLink.textContent = t("Wiki");
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "favorite-remove";
+    removeButton.textContent = t("Kaldır");
+    removeButton.addEventListener("click", async () => {
+      const { kuytu_artwork_favorites: stored } = await browser.storage.local.get({ kuytu_artwork_favorites: [] });
+      artworkFavorites = sanitizeFavorites(stored).filter(entry => entry.imageUrl !== item.imageUrl);
+      await browser.storage.local.set({ kuytu_artwork_favorites: artworkFavorites });
+      void removeFavoriteBlob(item.imageUrl).catch(() => {});
+      updateFavoriteControls();
+      void renderFavoritesGallery();
+    });
+    actions.append(showButton, openLink, wikiLink, removeButton);
+    card.append(thumb, meta, actions);
+    grid.append(card);
+  }
 }
 
 async function renderArtwork(index) {
@@ -61,8 +201,11 @@ async function renderArtwork(index) {
   const artwork = artworkItems[artworkIndex];
   const current = () => artworkItems[artworkIndex] === artwork;
   const image = $("artwork-image");
-  if (image.dataset.picture === artwork.imageUrl && document.body.classList.contains("artwork-ready")) return;
-  const stored = await (await caches.open(PICTURE_STORE)).match(artwork.imageUrl);
+  if (image.dataset.picture === artwork.imageUrl && document.body.classList.contains("artwork-ready")) {
+    updateFavoriteControls();
+    return;
+  }
+  const stored = await findCachedPicture(artwork.imageUrl);
   const source = stored ? URL.createObjectURL(await stored.blob()) : artwork.imageUrl;
   if (!current()) return;
   document.body.classList.remove("artwork-ready");
@@ -80,6 +223,7 @@ async function renderArtwork(index) {
   $("artwork-status").textContent = t("Açık. {number} / {count} · Kaynak ve lisans bilgisi bağlantıda.", { number: artworkIndex + 1, count: artworkItems.length });
   $("artwork-prev").disabled = artworkItems.length < 2;
   $("artwork-next").disabled = artworkItems.length < 2;
+  updateFavoriteControls();
 }
 
 // The first item is the current picture; it is dropped when a new one is due.
@@ -102,9 +246,30 @@ async function loadRandomArtwork({ wait = false, again = true } = {}) {
       await browser.runtime.sendMessage("artwork-refill");
     }
     const [stored, isReady] = await Promise.all([browser.storage.local.get(ARTWORK_PREFS), readyPictures()]);
+    artworkFavorites = sanitizeFavorites(stored.kuytu_artwork_favorites);
+    favoritesEnabled = stored.kuytu_artwork_favorites_enabled !== false;
+    updateFavoriteControls();
     if (requestId !== artworkRequestId || stored.kuytu_artwork_enabled !== true) return;
     if (stored.kuytu_artwork_custom_image) {
       renderLocalArtwork(stored.kuytu_artwork_custom_image);
+      return;
+    }
+    if (stored.kuytu_artwork_category === "favorites") {
+      if (!artworkFavorites.length) {
+        artworkItems = [FIRST_ARTWORK];
+        await renderArtwork(0);
+        $("artwork-status").textContent = t("Henüz favori arka plan yok; varsayılan tablo gösteriliyor.");
+        return;
+      }
+      const refreshMs = { hourly: 3600000, daily: 86400000 }[stored.kuytu_artwork_refresh] || 0;
+      const keepCurrent = Date.now() - stored.kuytu_artwork_cache_at < refreshMs;
+      const lastIdx = artworkFavorites.findIndex(item => item.title === stored.kuytu_artwork_last_title);
+      const start = lastIdx < 0 ? 0 : (keepCurrent ? lastIdx : (lastIdx + 1) % artworkFavorites.length);
+      artworkItems = [...artworkFavorites.slice(start), ...artworkFavorites.slice(0, start)];
+      await renderArtwork(0);
+      if (!keepCurrent || lastIdx < 0) {
+        await browser.storage.local.set({ kuytu_artwork_cache_at: Date.now(), kuytu_artwork_last_title: artworkItems[0].title });
+      }
       return;
     }
     const { items, changed } = nextArtworks(stored, isReady);
@@ -168,6 +333,7 @@ function renderLocalArtwork(dataUrl) {
   document.body.classList.add("has-artwork");
   $("artwork-fullscreen").hidden = false;
   $("artwork-prev").disabled = true; $("artwork-next").disabled = true;
+  updateFavoriteControls();
   const credit = $("artwork-credit"); credit.removeAttribute("href");
   credit.textContent = t("Kişisel görsel · Orijinal dosya, kalite kaybı olmadan"); credit.title = credit.textContent; credit.hidden = false;
   $("artwork-status").textContent = t("Kişisel görsel kullanılıyor. Orijinal dosya değiştirilmeden saklanır.");
@@ -597,12 +763,31 @@ async function init() {
   $("parts").addEventListener("change", saveParts);
   $("search-position").addEventListener("change", saveParts);
   $("artwork-enabled").addEventListener("change", () => { void setArtworkEnabled($("artwork-enabled").checked); });
-  const artworkPrefs = await browser.storage.local.get({ kuytu_artwork_category: "paintings", kuytu_artwork_refresh: "tab" });
-  $("artwork-category").value = ARTWORK_CATEGORIES[artworkPrefs.kuytu_artwork_category] ? artworkPrefs.kuytu_artwork_category : "paintings";
+  const artworkPrefs = await browser.storage.local.get({
+    kuytu_artwork_category: "paintings",
+    kuytu_artwork_refresh: "tab",
+    kuytu_artwork_favorites: [],
+    kuytu_artwork_favorites_enabled: true
+  });
+  artworkFavorites = sanitizeFavorites(artworkPrefs.kuytu_artwork_favorites);
+  favoritesEnabled = artworkPrefs.kuytu_artwork_favorites_enabled !== false;
+  $("artwork-favorites-enabled").checked = favoritesEnabled;
+  updateFavoriteControls();
+  $("artwork-favorites-enabled").addEventListener("change", async () => {
+    favoritesEnabled = $("artwork-favorites-enabled").checked;
+    await browser.storage.local.set({ kuytu_artwork_favorites_enabled: favoritesEnabled });
+    if (!favoritesEnabled) {
+      $("favorites-panel").hidden = true;
+      $("artwork-favorites-open").setAttribute("aria-expanded", "false");
+      revokeFavoriteUrls();
+    }
+    updateFavoriteControls();
+  });
+  $("artwork-category").value = (artworkPrefs.kuytu_artwork_category === "favorites" || ARTWORK_CATEGORIES[artworkPrefs.kuytu_artwork_category]) ? artworkPrefs.kuytu_artwork_category : "paintings";
   $("artwork-refresh").value = ["tab", "hourly", "daily"].includes(artworkPrefs.kuytu_artwork_refresh) ? artworkPrefs.kuytu_artwork_refresh : "tab";
   $("artwork-category").addEventListener("change", async () => {
     await browser.storage.local.set({ kuytu_artwork_category: $("artwork-category").value, kuytu_artwork_cache: [], kuytu_artwork_cache_at: 0 });
-    void loadRandomArtwork({ wait: true });
+    void loadRandomArtwork({ wait: $("artwork-category").value !== "favorites" });
   });
   $("artwork-refresh").addEventListener("change", async () => {
     await browser.storage.local.set({ kuytu_artwork_refresh: $("artwork-refresh").value, kuytu_artwork_cache_at: 0 });
@@ -612,6 +797,26 @@ async function init() {
   $("artwork-reset").addEventListener("click", () => { void resetLocalArtwork(); });
   $("artwork-prev").addEventListener("click", () => { void renderArtwork(artworkIndex - 1); });
   $("artwork-next").addEventListener("click", () => { void renderArtwork(artworkIndex + 1); });
+  $("artwork-favorite").addEventListener("click", () => { void toggleCurrentFavorite(); });
+  $("artwork-favorites-open").addEventListener("click", () => {
+    const open = $("favorites-panel").hidden;
+    $("favorites-panel").hidden = !open;
+    $("artwork-favorites-open").setAttribute("aria-expanded", String(open));
+    if (open) {
+      $("editor").hidden = true;
+      $("manage").setAttribute("aria-expanded", "false");
+      void renderFavoritesGallery();
+      $("favorites-panel").scrollIntoView({ block: "start" });
+    } else {
+      revokeFavoriteUrls();
+    }
+  });
+  $("close-favorites").addEventListener("click", () => {
+    $("favorites-panel").hidden = true;
+    $("artwork-favorites-open").setAttribute("aria-expanded", "false");
+    revokeFavoriteUrls();
+    $("artwork-favorites-open").focus();
+  });
   await populateSearchEngines();
   await renderCustomSearchEngines();
   $("custom-engine-cancel").addEventListener("click", cancelEditCustomSearchEngine);
@@ -655,6 +860,9 @@ async function init() {
     $("editor").hidden = !open;
     $("manage").setAttribute("aria-expanded", String(open));
     if (open) {
+      $("favorites-panel").hidden = true;
+      $("artwork-favorites-open").setAttribute("aria-expanded", "false");
+      revokeFavoriteUrls();
       $("search-position").focus({ preventScroll: true });
       $("editor").scrollIntoView({ block: "start" });
     }
@@ -676,6 +884,13 @@ async function init() {
     $("shortcut-name").focus();
   });
   document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !$("favorites-panel").hidden) {
+      $("favorites-panel").hidden = true;
+      $("artwork-favorites-open").setAttribute("aria-expanded", "false");
+      revokeFavoriteUrls();
+      $("artwork-favorites-open").focus();
+      return;
+    }
     if (document.fullscreenElement && !$("artwork-next").disabled && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
       renderArtwork(artworkIndex + (event.key === "ArrowRight" ? 1 : -1));
       return;

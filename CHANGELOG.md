@@ -7,6 +7,8 @@
 - README in English, with the Turkish guide in `README.tr.md`; security policy and contribution guide.
 
 ### Added
+- Favorite new-tab background pictures: star any painting to keep it locally in the profile, browse saved pictures in the Favorites gallery (show as background or open in a new tab), or set the new-tab category to "Favorites only". Can be turned off in Edit or Settings > Home page without deleting saved favorites.
+- Quick dark-page toggles (global and per-site) directly in the Kuytu toolbar popup.
 - Temporary containers from the "+" button (right-click or hold) and with Alt+Shift+T, numbered so that a new tab can go into a chosen one. Their tabs show no color, name or icon; the menu of a tab hides or shows the mark of any other container. The new tab keeps the connection of the tab in front.
 - Windows 10/11 x64, experimental: build script, installer, start menu entries, local service and import from Windows browsers. Compiled on Linux and tried under Wine, not yet on a real Windows computer (`docs/WINDOWS.md`).
 - Own pages, side panels and the new tab page use Spline Sans Mono when it is installed; KaOS Sans and Inter are the next choices.

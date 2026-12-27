@@ -6,6 +6,7 @@ const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 // Originals come from "upload", resized pictures from "thumb".
 const ARTWORK_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
 const PICTURE_STORE = "kuytu-artwork";
+const FAVORITE_STORE = "kuytu-artwork-favorites";
 const ARTWORK_PREFS = {
   kuytu_artwork_enabled: true,
   kuytu_artwork_custom_image: "",
@@ -13,7 +14,9 @@ const ARTWORK_PREFS = {
   kuytu_artwork_refresh: "tab",
   kuytu_artwork_cache: [],
   kuytu_artwork_cache_at: 0,
-  kuytu_artwork_last_title: ""
+  kuytu_artwork_last_title: "",
+  kuytu_artwork_favorites: [],
+  kuytu_artwork_favorites_enabled: true
 };
 // Hand-picked Commons categories, so the picture is random but the style is not:
 // classic European and American painting, and photographs the community rated.
@@ -112,8 +115,34 @@ async function fetchFeaturedPaintings(lastTitle, category) {
 }
 
 /** Return a test that says whether the picture of a list item is on this computer. */
-async function readyPictures() {
-  const requests = await (await caches.open(PICTURE_STORE)).keys();
+async function readyPictures(storeName = PICTURE_STORE) {
+  const requests = await (await caches.open(storeName)).keys();
   const ready = new Set(requests.map(request => request.url));
   return item => ready.has(new URL(item.imageUrl).href);
+}
+
+function sanitizeFavorites(list) {
+  return (Array.isArray(list) ? list : []).filter(
+    item => item && typeof item.title === "string" && typeof item.imageUrl === "string" && typeof item.sourceUrl === "string"
+  );
+}
+
+function isArtworkFavorited(favorites, item) {
+  return Boolean(item && typeof item.imageUrl === "string") && sanitizeFavorites(favorites).some(entry => entry.imageUrl === item.imageUrl);
+}
+
+function toggleFavoriteList(favorites, item) {
+  const list = sanitizeFavorites(favorites);
+  if (!item || typeof item.imageUrl !== "string") return { favorites: list, added: false };
+  const exists = list.some(entry => entry.imageUrl === item.imageUrl);
+  if (exists) return { favorites: list.filter(entry => entry.imageUrl !== item.imageUrl), added: false };
+  const entry = {
+    title: item.title,
+    imageUrl: item.imageUrl,
+    license: item.license || "",
+    artist: item.artist || "",
+    sourceUrl: item.sourceUrl,
+    savedAt: Date.now()
+  };
+  return { favorites: [entry, ...list].slice(0, 200), added: true };
 }

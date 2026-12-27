@@ -15,6 +15,7 @@
   <img id="artwork-image" class="artwork-backdrop" alt="" aria-hidden="true" decoding="sync">
   <main class="shell">
     <header id="topbar" class="topbar">
+      <button id="artwork-favorites-open" class="quiet-button" type="button" hidden aria-expanded="false" aria-controls="favorites-panel">Favoriler</button>
       <button id="artwork-fullscreen" class="quiet-button" type="button" hidden>Tam ekran</button>
       <button id="manage" class="quiet-button" type="button" aria-expanded="false" aria-controls="editor">Düzenle</button>
     </header>
@@ -49,6 +50,18 @@
       <p id="bookmarks-empty" class="empty" hidden>Bu klasör boş. Yıldız simgesiyle eklediğin sayfalar burada görünür.</p>
     </section>
 
+    <section id="favorites-panel" class="editor favorites-panel" hidden aria-labelledby="favorites-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="favorites-title">Favori arka planlar</h2>
+          <p class="muted">Beğendiğin tablolar bu profilde saklanır; tıklayıp arka planda gösterebilir veya ayrı sekmede açabilirsin.</p>
+        </div>
+        <button id="close-favorites" class="quiet-button" type="button">Kapat</button>
+      </div>
+      <div id="favorites-grid" class="favorites-grid" aria-live="polite"></div>
+      <p id="favorites-empty" class="empty" hidden>Henüz favori arka plan yok. Alt çubuktaki yıldız düğmesiyle beğendiğin tabloları ekleyebilirsin.</p>
+    </section>
+
     <section id="editor" class="editor" hidden aria-labelledby="editor-title">
       <div class="appearance-settings">
         <h2>Yeni sekme görünümü</h2>
@@ -71,6 +84,10 @@
           <input id="artwork-enabled" type="checkbox">
           <span><strong>Her yeni sekmede Wikipedia tablosu göster</strong><small>Wikimedia Commons üzerinden yüksek çözünürlüklü, lisansı belirtilmiş farklı bir tablo getirir.</small></span>
         </label>
+        <label class="appearance-toggle" for="artwork-favorites-enabled">
+          <input id="artwork-favorites-enabled" type="checkbox">
+          <span><strong>Arka plan favorileri</strong><small>Beğendiğin tabloları kaydet ve Favoriler galerisinden tekrar aç. Kapatınca kayıtlı favoriler silinmez.</small></span>
+        </label>
         <div class="artwork-preferences">
           <label>Görsel kategorisi
             <select id="artwork-category">
@@ -78,6 +95,7 @@
               <option value="landscapes">Manzaralar</option>
               <option value="architecture">Mimari</option>
               <option value="nature">Doğa</option>
+              <option value="favorites">Yalnızca favoriler</option>
             </select>
           </label>
           <label>Görsel yenileme
@@ -134,6 +152,7 @@
         <div class="artwork-controls" aria-label="Tablo görseli kontrolleri">
           <button id="artwork-prev" type="button" disabled aria-label="Önceki tablo" title="Önceki tablo">‹</button>
           <button id="artwork-next" type="button" disabled aria-label="Sonraki tablo" title="Sonraki tablo">›</button>
+          <button id="artwork-favorite" type="button" disabled aria-label="Favorilere ekle" title="Favorilere ekle" aria-pressed="false">☆</button>
         </div>
         <a id="artwork-credit" class="artwork-credit" hidden target="_blank" rel="noopener noreferrer"></a>
       </div>

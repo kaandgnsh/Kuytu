@@ -34,9 +34,9 @@ Neyin denendiği [yol haritasında](ROADMAP.md) yazar.
 
 ## Özellikler
 
-- **Yeni sekme:** Wikimedia Commons'tan rastgele tablo, manzara, mimari veya doğa görseli, sekme açılmadan hazırlanır; tam ekran görsel; üstte, ortada, altta ya da gizli arama çubuğu; sitelerin kendi logolarıyla kısayollar; isteğe bağlı görsel yer imleri. Ayrıntı: [Yeni Sekme](NEW_TAB.md).
+- **Yeni sekme:** Wikimedia Commons'tan rastgele tablo, manzara, mimari veya doğa görseli, sekme açılmadan hazırlanır; beğendiğin tabloları yıldızla favorileme, Favoriler galerisinden tekrar gösterme veya ayrı sekmede açma, “Yalnızca favoriler” kategorisi (Düzenle veya Ayarlar > Ana ekran'dan kapatılabilir); tam ekran görsel; üstte, ortada, altta ya da gizli arama çubuğu; sitelerin kendi logolarıyla kısayollar; isteğe bağlı görsel yer imleri. Ayrıntı: [Yeni Sekme](NEW_TAB.md).
 - **Görünüm:** Vurgu rengi masaüstünden gelir; açık ve koyu tema; Türkçe ve İngilizce menüler; isteğe bağlı dikey sekmeler (ana menü); yan panel solda ya da sağda.
-- **Koyu sayfalar:** Koyu teması olmayan sayfaları, sistem teması koyuysa karartır; resimlere, videolara ve haritalara dokunmaz. Koyu teması olan site kendininkini gösterir. Site site kapatılır; Ayarlar > Görünüm'den hep açılır ya da tümden kapatılır. Sıkı kipin hazır ayarında kapalıdır, çünkü site bunu ölçebilir.
+- **Koyu sayfalar:** Koyu teması olmayan sayfaları, sistem teması koyuysa karartır; resimlere, videolara ve haritalara dokunmaz. Koyu teması olan site kendininkini gösterir. Araç çubuğundaki Kuytu düğmesinden tek tıkla hem site bazlı hem tümden kapatılır; Ayarlar > Görünüm'den hep açılır ya da tümden kapatılır. Sıkı kipin hazır ayarında kapalıdır, çünkü site bunu ölçebilir.
 - **Bu sitenin görünümü:** Sayfaya sağ tık > Kuytu > Bu sitenin görünümü; yazı tipi, yazı boyutu, kendi CSS kuralların ve 0,25-4 kat video hızı. Kuytu her siteyi ayrı hatırlar; gizli pencerede seçtiklerin diske yazılmaz.
 - **Cam üst çubuk:** Sekme ve araç çubuğunun arkasından masaüstü görünür. Sayfalar ve gizli pencereler saydam olmaz; Sıkı kipin hazır ayarında kapalıdır. Ayarlar > Görünüm'den kapatılır.
 - **Plasma:** Tek anahtarla KRunner açık sekmelerini bulur, sayfaya sağ tıklayınca KDE Connect ile eşli telefona gönderilir. Kapalı gelir; `plasma-browser-integration` paketi gerekir. Gizli, Tor ve vekil sunucu sekmeleri hiçbir şey bildirmez.

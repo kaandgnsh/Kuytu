@@ -19,6 +19,15 @@
         ]
       },
       {
+        "name": "setMode",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer" },
+          { "name": "mode", "type": "string", "enum": ["system", "always", "off"] }
+        ]
+      },
+      {
         "name": "fonts",
         "type": "function",
         "async": true,

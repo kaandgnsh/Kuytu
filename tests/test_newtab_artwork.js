@@ -75,5 +75,20 @@ missing.add(item('b').imageUrl);
   storage.kuytu_artwork_cache = [item('t', 'CC BY-SA 4.0')];
   await listener('artwork-refill');
   assert.ok(storage.kuytu_artwork_cache.some(({ title }) => title === 't'), 'photographs stay in the other categories');
+
+  // Favorites helpers and "favorites" category skipping Wikimedia refill.
+  const favItem = { title: 'File:Oaks.jpg', imageUrl: 'https://upload.wikimedia.org/oaks.jpg', license: 'Public domain', artist: 'Kuindzhi', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Oaks.jpg' };
+  const added = context.toggleFavoriteList([], favItem);
+  assert.equal(added.added, true);
+  assert.equal(added.favorites.length, 1);
+  assert.equal(context.isArtworkFavorited(added.favorites, favItem), true);
+  const removed = context.toggleFavoriteList(added.favorites, favItem);
+  assert.equal(removed.added, false);
+  assert.equal(removed.favorites.length, 0);
+  assert.equal(context.isArtworkFavorited(removed.favorites, favItem), false);
+  storage.kuytu_artwork_category = 'favorites';
+  storage.kuytu_artwork_cache = [];
+  await listener('artwork-refill');
+  assert.deepEqual(storage.kuytu_artwork_cache, [], 'favorites category does not fetch from Wikimedia');
   console.log('new tab artwork tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });

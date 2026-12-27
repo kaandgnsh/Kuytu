@@ -93,6 +93,7 @@ function bindLook() {
 // The same defaults as gecko/newtab/artwork.js and newtab.js.
 const HOME_DEFAULTS = {
   kuytu_artwork_enabled: true,
+  kuytu_artwork_favorites_enabled: true,
   kuytu_artwork_category: "paintings",
   kuytu_artwork_refresh: "tab",
   kuytu_artwork_custom_image: "",

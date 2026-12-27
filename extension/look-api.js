@@ -29,6 +29,10 @@ this.kuytuLook = class extends ExtensionAPI {
           KuytuLook.change(browserOf(tabId), values);
           return state(browserOf(tabId));
         },
+        async setMode(tabId, mode) {
+          if (["system", "always", "off"].includes(mode)) KuytuLook.mode = mode;
+          return state(browserOf(tabId));
+        },
         fonts() {
           return Cc["@mozilla.org/gfx/fontenumerator;1"].createInstance(Ci.nsIFontEnumerator).EnumerateFontsAsync(null, null);
         },

@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   let state = await browser.kuytuLook.get(tab.id);
 
-  const isDark = () => state.site.dark ?? (state.mode !== 'off' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const isDark = () => state.site.dark ?? (state.mode === 'always' || (state.mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
 
   function render() {
     const { host, site } = state;

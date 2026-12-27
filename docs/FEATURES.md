@@ -22,7 +22,9 @@ The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat
 
 ![A local model summarizes the open page](images/kuytu-yapay-zeka.png)
 
-**Pages in your look.** Pages without a dark theme turn dark when the desktop is dark; pictures, videos and maps stay as they are, and a site with its own dark theme shows that one. Switch it off for one site or as a whole; the preset of the Strict mode turns it off, because a site can measure it. Right-click a page > Kuytu > Look of this site sets the font, the text size, your own CSS rules and the video speed (0.25x to 4x), and Kuytu remembers them per site. The tab bar and the toolbar are glass and let the desktop show through; Settings > Appearance switches that off. The search box in the settings finds a setting by its Turkish or English name.
+**Pages in your look.** Pages without a dark theme turn dark when the desktop is dark; pictures, videos and maps stay as they are, and a site with its own dark theme shows that one. Switch it off for one site or as a whole directly from the Kuytu toolbar button (or Settings > Appearance); the preset of the Strict mode turns it off, because a site can measure it. Right-click a page > Kuytu > Look of this site sets the font, the text size, your own CSS rules and the video speed (0.25x to 4x), and Kuytu remembers them per site. The tab bar and the toolbar are glass and let the desktop show through; Settings > Appearance switches that off. The search box in the settings finds a setting by its Turkish or English name.
+
+**New tab favorites.** Star any new-tab background picture to keep it locally in the profile, view saved pictures in the Favorites gallery (show as background or open in a new tab), or rotate through Favorites only. Can be turned off in Edit or Settings > Home page without deleting saved favorites.
 
 ![A page without a dark theme of its own, with the look panel](images/kuytu-koyu-sayfa.png)
 

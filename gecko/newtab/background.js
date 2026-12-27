@@ -6,7 +6,7 @@ const PICTURES_AHEAD = 4;
 
 async function refillArtworks() {
   const prefs = await browser.storage.local.get(ARTWORK_PREFS);
-  if (!prefs.kuytu_artwork_enabled || prefs.kuytu_artwork_custom_image) return;
+  if (!prefs.kuytu_artwork_enabled || prefs.kuytu_artwork_custom_image || prefs.kuytu_artwork_category === "favorites") return;
   const category = prefs.kuytu_artwork_category;
   // A new tab may shorten the list during a download, so each change reads it again.
   const changeList = async change => {
