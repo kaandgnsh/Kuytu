@@ -12,6 +12,8 @@
   let highlightsOn = true;
   let wsOn = false;
   let wsHooked = false;
+  let pasteDlpOn = true;
+  let clipHistoryOn = false;
   let saveTimer = null;
 
   function loadSettings() {
@@ -27,6 +29,8 @@
       kuytu_ws_inspector_enabled: false,
       kuytu_zapper_enabled: true,
       kuytu_zapped_elements: {},
+      kuytu_paste_dlp_enabled: true,
+      kuytu_clipboard_history_enabled: false,
     }).then(cfg => {
       expanderOn = Boolean(cfg.kuytu_text_expander_enabled);
       snippets = Array.isArray(cfg.kuytu_text_snippets) ? cfg.kuytu_text_snippets : [];
@@ -37,6 +41,8 @@
       if (highlightsOn) restoreHighlights();
       wsOn = Boolean(cfg.kuytu_ws_inspector_enabled);
       if (wsOn && !wsHooked) initWsObserver();
+      pasteDlpOn = cfg.kuytu_paste_dlp_enabled !== false;
+      clipHistoryOn = Boolean(cfg.kuytu_clipboard_history_enabled);
       applyZappedCss(cfg.kuytu_zapper_enabled !== false ? cfg.kuytu_zapped_elements : {});
     }).catch(() => {});
   }
@@ -191,6 +197,31 @@
     btn.onclick = () => { box.hidden = !box.hidden; };
     document.documentElement.append(btn, box);
   }
+
+  document.addEventListener('paste', event => {
+    if (!pasteDlpOn) return;
+    const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
+    if (!text) return;
+    const patterns = [
+      ['AWS Anahtarı', /\bAKIA[0-9A-Z]{16}\b/],
+      ['GitHub Token', /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}\b/],
+      ['Özel Anahtar', /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/],
+      ['Google API Anahtarı', /\bAIza[0-9A-Za-z_-]{35}\b/],
+      ['Stripe Anahtarı', /\bsk_live_[0-9A-Za-z]{24,}\b/],
+      ['.env Gizli Değeri', /(?:^|\n)\s*[A-Z0-9_]*(?:SECRET|PASSWORD|API_KEY|PRIVATE_KEY|TOKEN)[A-Z0-9_]*\s*=\s*\S{8,}/],
+    ];
+    const hits = patterns.filter(([, re]) => re.test(text)).map(([name]) => name);
+    if (hits.length) {
+      const ok = window.confirm(`Kuytu DLP Uyarısı: Yapıştırdığın metinde hassas veri algılandı (${hits.join(', ')}). Yine de bu siteye yapıştırmak istiyor musun?`);
+      if (!ok) { event.preventDefault(); event.stopPropagation(); }
+    }
+  }, true);
+
+  document.addEventListener('copy', () => {
+    if (!clipHistoryOn) return;
+    const text = (window.getSelection ? window.getSelection().toString() : '').trim();
+    if (text) browser.runtime.sendMessage({ type: 'kuytu_clip_save', text, url: location.href }).catch(() => {});
+  }, true);
 
   loadSettings();
   browser.storage.onChanged.addListener(() => loadSettings());

@@ -52,6 +52,8 @@ async function bindSwitches() {
     kuytu_vuln_monitor_enabled: true,
     kuytu_vuln_notify_level: 'high',
     kuytu_zapper_enabled: true,
+    kuytu_paste_dlp_enabled: true,
+    kuytu_clipboard_history_enabled: false,
   };
   const cfg = await browser.storage.local.get(keys);
   const map = [
@@ -67,6 +69,8 @@ async function bindSwitches() {
     ['sw-reading', 'kuytu_reading_aid_enabled'],
     ['sw-vuln', 'kuytu_vuln_monitor_enabled'],
     ['sw-zapper', 'kuytu_zapper_enabled'],
+    ['sw-paste-dlp', 'kuytu_paste_dlp_enabled'],
+    ['sw-clip-history', 'kuytu_clipboard_history_enabled'],
   ];
   for (const [id, key] of map) {
     $(id).checked = Boolean(cfg[key]);
@@ -670,9 +674,94 @@ document.addEventListener('DOMContentLoaded', async () => {
     chains.push({ name: $('chain-name').value.trim(), steps });
     await browser.storage.local.set({ kuytu_custom_chains: chains });
     const json = JSON.stringify(chains);
+    if (browser.kuytuLook?.setPaletteChains) {
+      await browser.kuytuLook.setPaletteChains(json);
+      say('Zincir doğrudan F2 / Ctrl+K komut paletine kaydedildi.');
+    } else {
+      await navigator.clipboard.writeText(json).catch(() => {});
+      say('Zincir JSON panoya kopyalandı.');
+    }
     $('out-chain').textContent = json;
-    await navigator.clipboard.writeText(json).catch(() => {});
     $('form-chain').reset();
-    say('Zincir JSON panoya kopyalandı (about:config → kuytu.palette.chains).');
+  };
+
+  let lastIocs = null;
+  $('btn-ioc-extract').onclick = async () => {
+    if (!activeTabId) return;
+    lastIocs = await browser.runtime.sendMessage({ type: 'kuytu_power_ioc_extract', tabId: activeTabId });
+    $('out-ioc').textContent = JSON.stringify(lastIocs, null, 2);
+  };
+  $('btn-ioc-defang').onclick = async () => {
+    if (!lastIocs) return;
+    const lines = [
+      ...lastIocs.cves,
+      ...lastIocs.ipv4.map(KuytuIocExtractor.defang),
+      ...lastIocs.sha256,
+      ...lastIocs.md5,
+      ...lastIocs.urls.map(KuytuIocExtractor.defang),
+    ];
+    await navigator.clipboard.writeText(lines.join('\n'));
+    say(`${lines.length} IoC defanged biçimde panoya kopyalandı.`);
+  };
+
+  $('btn-net-graph').onclick = async () => {
+    if (!activeTabId) return;
+    const [{ pageHost, rows }, { kuytu_matrix_rules: rules }] = await Promise.all([
+      browser.runtime.sendMessage({ type: 'kuytu_power_matrix_get', tabId: activeTabId }),
+      browser.storage.local.get({ kuytu_matrix_rules: {} }),
+    ]);
+    const enriched = rows.map(r => ({ ...r, blocked: r.types.some(t => KuytuRequestMatrix.shouldBlock(rules, pageHost, r.host, t)) }));
+    const layout = KuytuNetGraph.buildGraphLayout(pageHost, enriched);
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
+    svg.style.width = '100%';
+    svg.style.maxHeight = '320px';
+    const mk = (tag, attrs, text) => {
+      const el = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      if (text) el.textContent = text;
+      return el;
+    };
+    for (const n of layout.nodes) {
+      svg.append(mk('line', { x1: layout.center.x, y1: layout.center.y, x2: n.x, y2: n.y, stroke: n.blocked ? '#ef4444' : '#64748b', 'stroke-width': 1.5, 'stroke-opacity': 0.7 }));
+      svg.append(mk('circle', { cx: n.x, cy: n.y, r: 7, fill: n.blocked ? '#ef4444' : '#38bdf8' }));
+      svg.append(mk('text', { x: n.x, y: n.y - 11, fill: 'currentColor', 'font-size': 10, 'text-anchor': 'middle' }, n.host.slice(0, 26)));
+    }
+    svg.append(mk('circle', { cx: layout.center.x, cy: layout.center.y, r: 14, fill: 'var(--accent)' }));
+    svg.append(mk('text', { x: layout.center.x, y: layout.center.y + 26, fill: 'currentColor', 'font-size': 11, 'font-weight': 'bold', 'text-anchor': 'middle' }, layout.center.host));
+    $('net-graph-box').replaceChildren(svg);
+  };
+
+  async function renderClips() {
+    const { kuytu_clipboard_history: clips } = await browser.storage.local.get({ kuytu_clipboard_history: [] });
+    const root = $('list-clips');
+    root.replaceChildren();
+    if (!clips.length) {
+      const p = document.createElement('p');
+      p.textContent = 'Pano geçmişi boş.';
+      root.append(p);
+      return;
+    }
+    for (const c of clips.slice(0, 30)) {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      const label = document.createElement('span');
+      label.textContent = c.preview;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'small';
+      btn.textContent = 'Kopyala';
+      btn.onclick = async () => { await navigator.clipboard.writeText(c.text); say('Panoya kopyalandı.'); };
+      row.append(label, ' ', btn);
+      root.append(row);
+    }
+  }
+  await renderClips();
+  $('btn-clip-refresh').onclick = renderClips;
+  $('btn-clip-clear').onclick = async () => {
+    await browser.storage.local.set({ kuytu_clipboard_history: [] });
+    await renderClips();
+    say('Pano geçmişi temizlendi.');
   };
 });

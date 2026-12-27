@@ -36,6 +36,10 @@ this.kuytuLook = class extends ExtensionAPI {
         fonts() {
           return Cc["@mozilla.org/gfx/fontenumerator;1"].createInstance(Ci.nsIFontEnumerator).EnumerateFontsAsync(null, null);
         },
+        async setPaletteChains(json) {
+          Services.prefs.setStringPref("kuytu.palette.chains", String(json || ""));
+          return true;
+        },
       },
     };
   }

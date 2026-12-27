@@ -32,6 +32,12 @@
         "type": "function",
         "async": true,
         "parameters": []
+      },
+      {
+        "name": "setPaletteChains",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "json", "type": "string" }]
       }
     ]
   }

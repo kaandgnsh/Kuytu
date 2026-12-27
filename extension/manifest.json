@@ -97,6 +97,10 @@
       "tech_detect.js",
       "addon_audit.js",
       "privacy_blur.js",
+      "paste_dlp.js",
+      "ioc_extractor.js",
+      "net_graph.js",
+      "clipboard_history.js",
       "power_tools_bg.js",
       "background.js"
     ],

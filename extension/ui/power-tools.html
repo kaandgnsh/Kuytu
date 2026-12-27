@@ -30,6 +30,10 @@
   <script defer src="../tech_detect.js"></script>
   <script defer src="../addon_audit.js"></script>
   <script defer src="../privacy_blur.js"></script>
+  <script defer src="../paste_dlp.js"></script>
+  <script defer src="../ioc_extractor.js"></script>
+  <script defer src="../net_graph.js"></script>
+  <script defer src="../clipboard_history.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -109,9 +113,39 @@
         <label><input type="checkbox" name="chain-step" value="open-focus"> Odak modu</label>
         <label><input type="checkbox" name="chain-step" value="archive-sweep"> Eski sekmeleri arşivle</label>
         <label><input type="checkbox" name="chain-step" value="open-tidy"> Sekmeleri topla</label>
-        <button class="primary" type="submit">Zincir JSON'unu üret ve kopyala</button>
+        <button class="primary" type="submit">Zinciri kaydet (F2 / Ctrl+K paletine ekle)</button>
       </form>
-      <pre id="out-chain">about:config → kuytu.palette.chains değerine yapıştırabilirsin.</pre>
+      <pre id="out-chain">Kaydedilen zincirler doğrudan F2 / Ctrl+K komut paletinde görünür.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Yapıştırma DLP / AI Sızıntı Kalkanı</h2>
+      <label class="switch"><span><b>Dış sitelere yapıştırma koruması açık</b><small>Yapıştırdığın metinde AWS/GitHub/Stripe/Google anahtarı, özel anahtar veya .env sırrı varsa göndermeden önce uyarır.</small></span><input id="sw-paste-dlp" type="checkbox"></label>
+    </section>
+
+    <section class="card">
+      <h2>IoC Çıkarıcı ve Defang / Refang</h2>
+      <div class="actions">
+        <button id="btn-ioc-extract" class="primary" type="button">Etkin sekmeden IoC çıkar</button>
+        <button id="btn-ioc-defang" class="secondary" type="button">Defanged kopyala (hxxp / [.])</button>
+      </div>
+      <pre id="out-ioc">Henüz IoC çıkarılmadı.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Canlı 3. Taraf Ağ İlişki Haritası</h2>
+      <button id="btn-net-graph" class="primary" type="button">Ağ haritasını çiz</button>
+      <div id="net-graph-box"></div>
+    </section>
+
+    <section class="card">
+      <h2>Güvenli Pano Geçmişi (Yerel)</h2>
+      <label class="switch"><span><b>Pano geçmişini kaydet</b><small>Kopyalanan metinler yalnız bu profilde saklanır; anahtar/token içerenler [HASSAS] etiketiyle maskelenir.</small></span><input id="sw-clip-history" type="checkbox"></label>
+      <div class="actions">
+        <button id="btn-clip-refresh" class="secondary" type="button">Yenile</button>
+        <button id="btn-clip-clear" class="secondary" type="button">Geçmişi sil</button>
+      </div>
+      <div id="list-clips" class="entry-list"></div>
     </section>
 
     <section class="card">

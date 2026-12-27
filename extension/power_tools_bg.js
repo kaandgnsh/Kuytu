@@ -349,6 +349,12 @@
         return browser.storage.local.set({ kuytu_zapped_elements: next });
       });
     }
+    if (message && message.type === 'kuytu_clip_save' && message.text) {
+      return browser.storage.local.get({ kuytu_clipboard_history: [] }).then(({ kuytu_clipboard_history: list }) => {
+        const next = KuytuClipboardHistory.addClip(list, { text: message.text, url: message.url || sender.tab?.url || '' });
+        return browser.storage.local.set({ kuytu_clipboard_history: next });
+      });
+    }
     return undefined;
   });
 
@@ -548,6 +554,13 @@
           return { ok: true, chars: text.length };
         })()`,
       }).then(([res]) => res || { ok: false });
+    }
+
+    if (message.type === 'kuytu_power_ioc_extract') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.executeScript(tabId, {
+        code: '(document.body && document.body.innerText || "").slice(0, 200000)',
+      }).then(([text]) => KuytuIocExtractor.extractIocs(text || ''));
     }
 
     if (message.type === 'kuytu_power_audio_eq') {
