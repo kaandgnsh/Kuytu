@@ -19,6 +19,7 @@
   <script defer src="../cert_watch.js"></script>
   <script defer src="../reading_progress.js"></script>
   <script defer src="../audio_eq.js"></script>
+  <script defer src="../dev_utils.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -113,6 +114,7 @@
         <button class="primary" type="submit">Bu pencereyi kaydet</button>
       </form>
       <div id="list-sessions" class="entry-list"></div>
+      <pre id="out-session-diff" hidden></pre>
     </section>
 
     <section class="card">
@@ -159,6 +161,32 @@
       <label>Ses düzeyi (%0–300): <strong id="eq-gain-label">100%</strong><input id="eq-gain" type="range" min="0" max="300" value="100"></label>
       <label>EQ hazır ayarı<select id="eq-preset"><option value="flat">Düz</option><option value="voice">Konuşma / Ders</option><option value="bass">Bas</option><option value="clear">Net tiz</option></select></label>
       <button id="btn-eq-apply" class="primary" type="button">Etkin sekmeye uygula</button>
+    </section>
+
+    <section class="card">
+      <h2>Sekme Otomatik Yenileme</h2>
+      <label>Yenileme aralığı<select id="autoreload-sec"><option value="0">Kapalı</option><option value="10">Her 10 saniyede</option><option value="30">Her 30 saniyede</option><option value="60">Her 1 dakikada</option><option value="300">Her 5 dakikada</option></select></label>
+      <button id="btn-autoreload" class="primary" type="button">Etkin sekmeye uygula</button>
+    </section>
+
+    <section class="card">
+      <h2>Hızlı Karalama Defteri (Markdown)</h2>
+      <textarea id="scratchpad" rows="6" placeholder="Notların otomatik olarak bu profilde saklanır…"></textarea>
+      <div class="actions">
+        <button id="btn-scratch-copy" class="secondary" type="button">Markdown kopyala</button>
+        <button id="btn-scratch-clear" class="secondary" type="button">Temizle</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>JSON Güzelleştirici ve Satır Farkı (Diff)</h2>
+      <textarea id="dev-a" rows="4" placeholder="Metin / JSON A"></textarea>
+      <textarea id="dev-b" rows="4" placeholder="Metin B (fark için)"></textarea>
+      <div class="actions">
+        <button id="btn-dev-json" class="primary" type="button">JSON A'yı biçimle</button>
+        <button id="btn-dev-diff" class="secondary" type="button">A ↔ B farkı</button>
+      </div>
+      <pre id="out-dev">Hazır.</pre>
     </section>
 
     <p id="message" class="message" role="status" aria-live="polite"></p>

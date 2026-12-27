@@ -364,6 +364,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         const urls = snap.tabs.map(t => t.url);
         if (urls.length) await browser.windows.create({ url: urls });
       };
+      const diffBtn = document.createElement('button');
+      diffBtn.type = 'button';
+      diffBtn.className = 'small';
+      diffBtn.textContent = 'Farkı gör';
+      diffBtn.onclick = async () => {
+        const curTabs = await browser.tabs.query({ currentWindow: true });
+        const d = KuytuSessions.diffSnapshots(snap.tabs, curTabs.filter(t => /^https?:\/\//i.test(t.url || '')));
+        $('out-session-diff').hidden = false;
+        $('out-session-diff').textContent = `Aynı: ${d.unchangedCount}\n+ Yeni (${d.added.length}):\n${d.added.map(t => '  + ' + t.url).join('\n')}\n- Eksik (${d.removed.length}):\n${d.removed.map(t => '  - ' + t.url).join('\n')}`;
+      };
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'small';
@@ -373,7 +383,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await browser.storage.local.set({ kuytu_session_snapshots: snaps });
         await renderSessions();
       };
-      row.append(head, ' ', open, ' ', del);
+      row.append(head, ' ', open, ' ', diffBtn, ' ', del);
       root.append(row);
     });
   }
@@ -458,5 +468,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     const bands = KuytuAudioEq.PRESETS[$('eq-preset').value] || KuytuAudioEq.PRESETS.flat;
     const res = await browser.runtime.sendMessage({ type: 'kuytu_power_audio_eq', tabId: activeTabId, gain, bands });
     say(`Ses EQ uygulandı (${res?.count || 0} medya öğesi).`);
+  };
+
+  if (activeTabId) {
+    const ar = await browser.runtime.sendMessage({ type: 'kuytu_power_autoreload_get', tabId: activeTabId }).catch(() => ({ seconds: 0 }));
+    $('autoreload-sec').value = String(ar.seconds || 0);
+  }
+  $('btn-autoreload').onclick = async () => {
+    if (!activeTabId) return;
+    const seconds = Number($('autoreload-sec').value);
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_autoreload_set', tabId: activeTabId, seconds });
+    say(res.seconds ? `Otomatik yenileme açıldı (${res.seconds} sn).` : 'Otomatik yenileme kapatıldı.');
+  };
+
+  const { kuytu_scratchpad: pad } = await browser.storage.local.get({ kuytu_scratchpad: '' });
+  $('scratchpad').value = pad || '';
+  $('scratchpad').addEventListener('input', () => {
+    void browser.storage.local.set({ kuytu_scratchpad: $('scratchpad').value });
+  });
+  $('btn-scratch-copy').onclick = async () => {
+    await navigator.clipboard.writeText($('scratchpad').value);
+    say('Karalama defteri panoya kopyalandı.');
+  };
+  $('btn-scratch-clear').onclick = async () => {
+    $('scratchpad').value = '';
+    await browser.storage.local.set({ kuytu_scratchpad: '' });
+    say('Karalama defteri temizlendi.');
+  };
+
+  $('btn-dev-json').onclick = () => {
+    try { $('out-dev').textContent = KuytuDevUtils.formatJson($('dev-a').value); }
+    catch (e) { $('out-dev').textContent = `JSON hatası: ${e.message || e}`; }
+  };
+  $('btn-dev-diff').onclick = () => {
+    $('out-dev').textContent = KuytuDevUtils.diffLines($('dev-a').value, $('dev-b').value);
   };
 });

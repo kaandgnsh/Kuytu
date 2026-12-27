@@ -32,6 +32,7 @@
   const tabHosts = new Map(); // tabId -> pageHost
   const tabMatrix = new Map(); // tabId -> Map<targetHost, Set<type>>
   const tabWsFrames = new Map(); // tabId -> Array<frame>
+  const tabReloaders = new Map(); // tabId -> { timer, seconds }
 
   async function reloadCfg() {
     cfg = await browser.storage.local.get(DEFAULTS);
@@ -43,6 +44,8 @@
     tabHosts.delete(tabId);
     tabMatrix.delete(tabId);
     tabWsFrames.delete(tabId);
+    const r = tabReloaders.get(tabId);
+    if (r) { clearInterval(r.timer); tabReloaders.delete(tabId); }
   });
 
   // Defensive TLS certificate fingerprint monitor (Gecko getSecurityInfo).
@@ -242,6 +245,27 @@
 
     if (message.type === 'kuytu_power_ws_get') {
       return Promise.resolve({ frames: tabWsFrames.get(Number(message.tabId)) || [] });
+    }
+
+    if (message.type === 'kuytu_power_autoreload_set') {
+      const tabId = Number(message.tabId);
+      const seconds = Number(message.seconds || 0);
+      const prev = tabReloaders.get(tabId);
+      if (prev) { clearInterval(prev.timer); tabReloaders.delete(tabId); }
+      if (seconds >= 5 && seconds <= 3600) {
+        const timer = setInterval(() => {
+          browser.tabs.reload(tabId).catch(() => {
+            clearInterval(timer);
+            tabReloaders.delete(tabId);
+          });
+        }, seconds * 1000);
+        tabReloaders.set(tabId, { timer, seconds });
+      }
+      return Promise.resolve({ seconds: tabReloaders.get(tabId)?.seconds || 0 });
+    }
+
+    if (message.type === 'kuytu_power_autoreload_get') {
+      return Promise.resolve({ seconds: tabReloaders.get(Number(message.tabId))?.seconds || 0 });
     }
 
     if (message.type === 'kuytu_power_audio_eq') {

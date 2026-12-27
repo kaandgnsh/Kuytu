@@ -85,6 +85,7 @@
       "cert_watch.js",
       "reading_progress.js",
       "audio_eq.js",
+      "dev_utils.js",
       "power_tools_bg.js",
       "background.js"
     ],

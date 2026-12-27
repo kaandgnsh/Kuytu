@@ -8,6 +8,7 @@ const { recordWsFrame, filterWsFrames } = require("../extension/ws_inspector.js"
 const { checkCertificate } = require("../extension/cert_watch.js");
 const { extractHeadings, updateReadingProgress } = require("../extension/reading_progress.js");
 const { clampGainPercent, normalizeBands, PRESETS } = require("../extension/audio_eq.js");
+const { formatJson, diffLines } = require("../extension/dev_utils.js");
 
 (async () => {
   // 1. Session snapshots
@@ -60,6 +61,10 @@ const { clampGainPercent, normalizeBands, PRESETS } = require("../extension/audi
   // 8. Audio EQ
   assert.equal(clampGainPercent(450), 300);
   assert.deepEqual(normalizeBands(PRESETS.voice), [-3, 1, 5, 4, -1]);
+
+  // 9. Dev utils (JSON + line diff)
+  assert.equal(formatJson('{"a":1}'), '{\n  "a": 1\n}');
+  assert.ok(diffLines('a\nb', 'a\nc').includes('- b\n+ c'));
 
   console.log("extra power tools tests passed");
 })().catch(error => { console.error(error); process.exit(1); });

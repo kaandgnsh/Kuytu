@@ -9,6 +9,9 @@
   let expanderOn = false;
   let snippets = [];
   let readingOn = false;
+  let highlightsOn = true;
+  let wsOn = false;
+  let wsHooked = false;
   let saveTimer = null;
 
   function loadSettings() {
@@ -20,13 +23,85 @@
         { trigger: ';iso', replacement: '{{iso}}' },
       ],
       kuytu_reading_aid_enabled: false,
+      kuytu_highlights_enabled: true,
+      kuytu_ws_inspector_enabled: false,
     }).then(cfg => {
       expanderOn = Boolean(cfg.kuytu_text_expander_enabled);
       snippets = Array.isArray(cfg.kuytu_text_snippets) ? cfg.kuytu_text_snippets : [];
       const nextReading = Boolean(cfg.kuytu_reading_aid_enabled);
       if (nextReading && !readingOn) initReadingAid();
       readingOn = nextReading;
+      highlightsOn = cfg.kuytu_highlights_enabled !== false;
+      if (highlightsOn) restoreHighlights();
+      wsOn = Boolean(cfg.kuytu_ws_inspector_enabled);
+      if (wsOn && !wsHooked) initWsObserver();
     }).catch(() => {});
+  }
+
+  function restoreHighlights() {
+    if (window.top !== window || !document.body) return;
+    const pageKey = location.href.split('#')[0];
+    if (!/^https?:\/\//i.test(pageKey)) return;
+    browser.storage.local.get({ kuytu_highlights: {} }).then(({ kuytu_highlights: store }) => {
+      const list = store && store[pageKey];
+      if (!Array.isArray(list) || !list.length) return;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const targets = list.map(h => h.text).filter(t => t && t.length >= 3);
+      const nodes = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.parentElement || ['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'MARK'].includes(node.parentElement.tagName)) continue;
+        nodes.push(node);
+      }
+      for (const snippet of targets.slice(0, 40)) {
+        for (const node of nodes) {
+          const idx = node.nodeValue ? node.nodeValue.indexOf(snippet) : -1;
+          if (idx < 0) continue;
+          const range = document.createRange();
+          range.setStart(node, idx);
+          range.setEnd(node, idx + snippet.length);
+          const mark = document.createElement('mark');
+          mark.className = 'kuytu-highlight';
+          mark.style.background = 'rgba(250, 204, 21, 0.35)';
+          mark.style.color = 'inherit';
+          mark.style.borderRadius = '3px';
+          try { range.surroundContents(mark); } catch { /* cross-node selection */ }
+          break;
+        }
+      }
+    }).catch(() => {});
+  }
+
+  function initWsObserver() {
+    wsHooked = true;
+    const tag = '__kuytu_ws_frame__';
+    window.addEventListener('message', event => {
+      if (event.source !== window || !event.data || event.data.type !== tag || !wsOn) return;
+      browser.runtime.sendMessage({ type: 'kuytu_ws_frame', frame: event.data.frame }).catch(() => {});
+    });
+    const script = document.createElement('script');
+    script.textContent = `(() => {
+      if (window.__kuytuWsPatched || typeof window.WebSocket !== 'function') return;
+      window.__kuytuWsPatched = true;
+      const Orig = window.WebSocket;
+      function emit(direction, url, data) {
+        try {
+          const preview = typeof data === 'string' ? data : (data && data.byteLength ? '[binary ' + data.byteLength + 'B]' : String(data));
+          window.postMessage({ type: '${tag}', frame: { direction, url, data: preview.slice(0, 500), size: preview.length, at: Date.now() } }, '*');
+        } catch {}
+      }
+      window.WebSocket = function(url, protocols) {
+        const ws = protocols !== undefined ? new Orig(url, protocols) : new Orig(url);
+        const origSend = ws.send.bind(ws);
+        ws.send = function(data) { emit('out', String(url), data); return origSend(data); };
+        ws.addEventListener('message', ev => emit('in', String(url), ev.data));
+        return ws;
+      };
+      window.WebSocket.prototype = Orig.prototype;
+      Object.assign(window.WebSocket, Orig);
+    })();`;
+    (document.documentElement || document.head || document.body)?.append(script);
+    script.remove();
   }
 
   function resolveTokens(template) {
