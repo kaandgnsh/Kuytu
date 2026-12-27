@@ -37,6 +37,7 @@
   const tabReloaders = new Map(); // tabId -> { timer, seconds }
   const tabHeaders = new Map(); // tabId -> { url, headers, security }
   const tabVulnReports = new Map(); // tabId -> report
+  const tabFpCounts = new Map(); // tabId -> { api: count }
   const lastNotifiedHost = new Map(); // host -> timestamp
 
   async function reloadCfg() {
@@ -51,6 +52,7 @@
     tabWsFrames.delete(tabId);
     tabHeaders.delete(tabId);
     tabVulnReports.delete(tabId);
+    tabFpCounts.delete(tabId);
     const r = tabReloaders.get(tabId);
     if (r) { clearInterval(r.timer); tabReloaders.delete(tabId); }
   });
@@ -355,6 +357,11 @@
         return browser.storage.local.set({ kuytu_clipboard_history: next });
       });
     }
+    if (message && message.type === 'kuytu_fp_hit' && sender.tab?.id) {
+      const id = sender.tab.id;
+      tabFpCounts.set(id, KuytuFpMonitor.recordFpHit(tabFpCounts.get(id), message.api));
+      return undefined;
+    }
     return undefined;
   });
 
@@ -561,6 +568,15 @@
       return browser.tabs.executeScript(tabId, {
         code: '(document.body && document.body.innerText || "").slice(0, 200000)',
       }).then(([text]) => KuytuIocExtractor.extractIocs(text || ''));
+    }
+
+    if (message.type === 'kuytu_power_fp_get') {
+      return Promise.resolve(KuytuFpMonitor.summarizeFp(tabFpCounts.get(Number(message.tabId))));
+    }
+
+    if (message.type === 'kuytu_power_header_advisor') {
+      const captured = tabHeaders.get(Number(message.tabId)) || { headers: [] };
+      return Promise.resolve(KuytuHeaderAdvisor.buildRemediationConfigs(captured.headers));
     }
 
     if (message.type === 'kuytu_power_audio_eq') {

@@ -34,6 +34,9 @@
   <script defer src="../ioc_extractor.js"></script>
   <script defer src="../net_graph.js"></script>
   <script defer src="../clipboard_history.js"></script>
+  <script defer src="../header_advisor.js"></script>
+  <script defer src="../bulk_urls.js"></script>
+  <script defer src="../fp_monitor.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -44,6 +47,16 @@
         <p id="target-tab">Etkin sekme hazırlanıyor…</p>
       </div>
     </header>
+
+    <section class="card" data-pinned="true">
+      <input id="tool-search" type="search" placeholder="Araç ara… (ör. açık, jwt, dlp, ioc, eq, zula, nginx, grafik)">
+      <div class="toolbar" id="tool-cats" role="tablist">
+        <button type="button" class="nav-button active" data-cat="all">Tümü</button>
+        <button type="button" class="nav-button" data-cat="cyber">Siber &amp; Güvenlik</button>
+        <button type="button" class="nav-button" data-cat="privacy">Gizlilik &amp; Ağ</button>
+        <button type="button" class="nav-button" data-cat="work">Verimlilik &amp; Okuma</button>
+      </div>
+    </section>
 
     <section class="card">
       <h2>Anlık Güvenlik ve Açık Tarayıcısı (Canlı Bildirimli)</h2>
@@ -146,6 +159,31 @@
         <button id="btn-clip-clear" class="secondary" type="button">Geçmişi sil</button>
       </div>
       <div id="list-clips" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Parmak İzi (Canvas / WebGL / Audio) Girişim Dedektörü</h2>
+      <label class="switch"><span><b>Parmak izi izleme açık</b><small>Sayfanın Canvas, WebGL veya AudioContext ile cihaz parmak izi okuma girişimlerini sayar.</small></span><input id="sw-fp" type="checkbox"></label>
+      <button id="btn-fp-refresh" class="secondary" type="button">Etkin sekme girişimlerini göster</button>
+      <pre id="out-fp">Henüz girişim kaydedilmedi.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Otomatik Güvenlik Başlığı Düzeltme Üretici (nginx / Apache)</h2>
+      <div class="actions">
+        <button id="btn-hdr-advise" class="primary" type="button">Eksik başlıklar için yapılandırma üret</button>
+        <button id="btn-hdr-copy" class="secondary" type="button">Kopyala</button>
+      </div>
+      <pre id="out-hdr">Henüz üretilmedi.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Çoklu URL Çıkarıcı ve Açıcı (Defanged Destekli)</h2>
+      <textarea id="bulk-urls-in" rows="4" placeholder="URL veya hxxps://ornek[.]com içeren herhangi bir metni yapıştır…"></textarea>
+      <div class="actions">
+        <button id="btn-bulk-open" class="primary" type="button">Tüm URL'leri yeni sekmelerde aç (en çok 30)</button>
+      </div>
+      <p id="out-bulk" class="muted"></p>
     </section>
 
     <section class="card">

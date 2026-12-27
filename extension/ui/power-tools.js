@@ -54,6 +54,7 @@ async function bindSwitches() {
     kuytu_zapper_enabled: true,
     kuytu_paste_dlp_enabled: true,
     kuytu_clipboard_history_enabled: false,
+    kuytu_fp_monitor_enabled: false,
   };
   const cfg = await browser.storage.local.get(keys);
   const map = [
@@ -71,6 +72,7 @@ async function bindSwitches() {
     ['sw-zapper', 'kuytu_zapper_enabled'],
     ['sw-paste-dlp', 'kuytu_paste_dlp_enabled'],
     ['sw-clip-history', 'kuytu_clipboard_history_enabled'],
+    ['sw-fp', 'kuytu_fp_monitor_enabled'],
   ];
   for (const [id, key] of map) {
     $(id).checked = Boolean(cfg[key]);
@@ -764,4 +766,58 @@ document.addEventListener('DOMContentLoaded', async () => {
     await renderClips();
     say('Pano geçmişi temizlendi.');
   };
+
+  $('btn-fp-refresh').onclick = async () => {
+    if (!activeTabId) return;
+    const sum = await browser.runtime.sendMessage({ type: 'kuytu_power_fp_get', tabId: activeTabId });
+    $('out-fp').textContent = sum.total
+      ? `Toplam ${sum.total} girişim:\n` + sum.entries.map(([k, n]) => `- ${k}: ${n}`).join('\n')
+      : 'Bu sekmede parmak izi girişimi kaydedilmedi (izleme açıkken sayfayı yenile).';
+  };
+
+  let lastHdrText = '';
+  $('btn-hdr-advise').onclick = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_header_advisor', tabId: activeTabId });
+    lastHdrText = `# nginx\n${res.nginx}\n\n# Apache\n${res.apache}`;
+    $('out-hdr').textContent = lastHdrText;
+  };
+  $('btn-hdr-copy').onclick = async () => {
+    if (!lastHdrText) return;
+    await navigator.clipboard.writeText(lastHdrText);
+    say('Güvenlik başlığı yapılandırması panoya kopyalandı.');
+  };
+
+  $('btn-bulk-open').onclick = async () => {
+    const urls = KuytuBulkUrls.extractBulkUrls($('bulk-urls-in').value, 30);
+    if (!urls.length) { $('out-bulk').textContent = 'Geçerli URL bulunamadı.'; return; }
+    for (const url of urls) await browser.tabs.create({ url, active: false });
+    $('out-bulk').textContent = `${urls.length} URL arka planda yeni sekmelerde açıldı.`;
+  };
+
+  // Instant search + category tabs for all tool cards.
+  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık/i;
+  const PRIVACY_RE = /matris|çerez|dlp|parmak izi|sertifika|e-posta|ağ ilişki|istek ve başlık/i;
+  let activeCat = 'all';
+  const cards = [...document.querySelectorAll('main > section.card:not([data-pinned])')];
+  for (const card of cards) {
+    const title = card.querySelector('h2')?.textContent || '';
+    card.dataset.cat = CYBER_RE.test(title) ? 'cyber' : (PRIVACY_RE.test(title) ? 'privacy' : 'work');
+  }
+  const applyFilter = () => {
+    const q = ($('tool-search').value || '').trim().toLocaleLowerCase('tr-TR');
+    for (const card of cards) {
+      const catOk = activeCat === 'all' || card.dataset.cat === activeCat;
+      const textOk = !q || card.textContent.toLocaleLowerCase('tr-TR').includes(q);
+      card.hidden = !(catOk && textOk);
+    }
+  };
+  $('tool-search').addEventListener('input', applyFilter);
+  for (const btn of document.querySelectorAll('#tool-cats button')) {
+    btn.onclick = () => {
+      activeCat = btn.dataset.cat;
+      document.querySelectorAll('#tool-cats button').forEach(b => b.classList.toggle('active', b === btn));
+      applyFilter();
+    };
+  }
 });

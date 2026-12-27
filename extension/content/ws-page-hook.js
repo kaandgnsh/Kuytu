@@ -25,4 +25,20 @@
   };
   window.WebSocket.prototype = Orig.prototype;
   Object.assign(window.WebSocket, Orig);
+
+  // Passive fingerprinting API call observer (Canvas, WebGL, Audio).
+  const fpTag = '__kuytu_fp_hit__';
+  const emitFp = api => { try { window.postMessage({ type: fpTag, api }, '*'); } catch {} };
+  if (typeof HTMLCanvasElement !== 'undefined' && HTMLCanvasElement.prototype.toDataURL) {
+    const origToDataURL = HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.toDataURL = function (...args) { emitFp('canvas.toDataURL'); return origToDataURL.apply(this, args); };
+  }
+  if (typeof WebGLRenderingContext !== 'undefined' && WebGLRenderingContext.prototype.getParameter) {
+    const origGetParam = WebGLRenderingContext.prototype.getParameter;
+    WebGLRenderingContext.prototype.getParameter = function (p) { if (p === 37445 || p === 37446) emitFp('webgl.renderer'); return origGetParam.call(this, p); };
+  }
+  if (typeof AudioBuffer !== 'undefined' && AudioBuffer.prototype.getChannelData) {
+    const origGetChan = AudioBuffer.prototype.getChannelData;
+    AudioBuffer.prototype.getChannelData = function (...args) { emitFp('audio.getChannelData'); return origGetChan.apply(this, args); };
+  }
 })();

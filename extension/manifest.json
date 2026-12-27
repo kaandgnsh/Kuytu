@@ -101,6 +101,9 @@
       "ioc_extractor.js",
       "net_graph.js",
       "clipboard_history.js",
+      "header_advisor.js",
+      "bulk_urls.js",
+      "fp_monitor.js",
       "power_tools_bg.js",
       "background.js"
     ],

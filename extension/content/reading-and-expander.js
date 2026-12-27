@@ -12,6 +12,7 @@
   let highlightsOn = true;
   let wsOn = false;
   let wsHooked = false;
+  let fpOn = false;
   let pasteDlpOn = true;
   let clipHistoryOn = false;
   let saveTimer = null;
@@ -31,6 +32,7 @@
       kuytu_zapped_elements: {},
       kuytu_paste_dlp_enabled: true,
       kuytu_clipboard_history_enabled: false,
+      kuytu_fp_monitor_enabled: false,
     }).then(cfg => {
       expanderOn = Boolean(cfg.kuytu_text_expander_enabled);
       snippets = Array.isArray(cfg.kuytu_text_snippets) ? cfg.kuytu_text_snippets : [];
@@ -40,7 +42,8 @@
       highlightsOn = cfg.kuytu_highlights_enabled !== false;
       if (highlightsOn) restoreHighlights();
       wsOn = Boolean(cfg.kuytu_ws_inspector_enabled);
-      if (wsOn && !wsHooked) initWsObserver();
+      fpOn = Boolean(cfg.kuytu_fp_monitor_enabled);
+      if ((wsOn || fpOn) && !wsHooked) initWsObserver();
       pasteDlpOn = cfg.kuytu_paste_dlp_enabled !== false;
       clipHistoryOn = Boolean(cfg.kuytu_clipboard_history_enabled);
       applyZappedCss(cfg.kuytu_zapper_enabled !== false ? cfg.kuytu_zapped_elements : {});
@@ -98,8 +101,12 @@
     wsHooked = true;
     const tag = '__kuytu_ws_frame__';
     window.addEventListener('message', event => {
-      if (event.source !== window || !event.data || event.data.type !== tag || !wsOn) return;
-      browser.runtime.sendMessage({ type: 'kuytu_ws_frame', frame: event.data.frame }).catch(() => {});
+      if (event.source !== window || !event.data) return;
+      if (event.data.type === tag && wsOn) {
+        browser.runtime.sendMessage({ type: 'kuytu_ws_frame', frame: event.data.frame }).catch(() => {});
+      } else if (event.data.type === '__kuytu_fp_hit__' && fpOn) {
+        browser.runtime.sendMessage({ type: 'kuytu_fp_hit', api: event.data.api }).catch(() => {});
+      }
     });
     const script = document.createElement('script');
     script.src = browser.runtime.getURL('content/ws-page-hook.js');
