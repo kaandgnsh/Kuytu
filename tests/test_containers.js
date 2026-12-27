@@ -46,6 +46,8 @@ assert.equal(cleanRoute(null), null);
   assert.equal(decideRoute(privatePage, { ...state, containerRoutes: { 'firefox-private': { kind: 'tor' } } }).blocked, true);
 
   const { cookieStoreId } = await containers.openDisposable('https://example.org/');
+  // Several temporary containers can be told apart in a list, and a free number is used again.
+  assert.equal(identities.at(-1).name, 'Geçici 1');
   await containers.cleanDisposable();
   assert.equal(identities.length, 2, 'an open disposable container stays');
   tabs = [];
@@ -66,6 +68,14 @@ assert.equal(cleanRoute(null), null);
   tabs = [];
   await containers.cleanDisposable();
   assert.deepEqual(Object.keys(state.containerRoutes), [work]);
+
+  const second = async () => { const { cookieStoreId: id } = await containers.openDisposable(); return identities.find((item) => item.cookieStoreId === id).name; };
+  assert.deepEqual([await second(), await second()], ['Geçici 1', 'Geçici 2']);
+  tabs = tabs.slice(1);
+  await containers.cleanDisposable();
+  assert.equal(await second(), 'Geçici 1');
+  tabs = [];
+  await containers.cleanDisposable();
 
   await containers.remove(work);
   assert.deepEqual(state.containerRoutes, {});

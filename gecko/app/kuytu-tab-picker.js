@@ -7,6 +7,7 @@
 /* The panel that lists the open tabs, to make a group or a split view of them. */
 {
   const SEARCH_FROM = 8;
+  const { nameOf } = ChromeUtils.importESModule("chrome://browser/content/kuytu-quiet.sys.mjs");
   const { canChoose, toggle } = ChromeUtils.importESModule("chrome://browser/content/kuytu-menu-layout.sys.mjs");
   const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
   const text = (tr, en) => (turkish ? tr : en);
@@ -65,7 +66,7 @@
     const details = [
       tab.pinned && text("Sabit", "Pinned"),
       tab.group && (tab.group.label.replace("\u200b", "") || text("Adsız grup", "Unnamed group")),
-      tab.userContextId && ContextualIdentityService.getUserContextLabel(tab.userContextId),
+      nameOf(tab),
       tab.hasAttribute("pending") && text("Uykuda", "Asleep"),
     ].filter(Boolean).join(" · ");
     const icon = make("img", { src: tab.getAttribute("image") || "chrome://global/skin/icons/defaultFavicon.svg", alt: "" });

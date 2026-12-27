@@ -58,7 +58,7 @@ export const LAYOUTS = {
       ["context_moveTabToSplitView", "kuytu-tabs-to-split", "kuytu-split-add", "kuytu-split-leave", "context_separateSplitView"],
       ["context_reloadTab", "context_reloadSelectedTabs", "context_playTab", "context_playSelectedTabs", "context_toggleMuteTab",
         "context_toggleMuteSelectedTabs", "context_pinTab", "context_unpinTab", "context_pinSelectedTabs", "context_unpinSelectedTabs",
-        "context_duplicateTab", "context_duplicateTabs", "kuytu-tab-read-later", "kuytu-tab-share", "context_reopenInContainer"],
+        "context_duplicateTab", "context_duplicateTabs", "kuytu-tab-read-later", "kuytu-tab-share", "context_reopenInContainer", "kuytu-tab-quiet"],
       [REST],
       [MORE],
       ["context_closeTab", "kuytu-tree-close", "context_closeTabOptions", "context_undoCloseTab"],

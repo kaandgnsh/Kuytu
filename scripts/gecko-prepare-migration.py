@@ -40,6 +40,7 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-download-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuDownloadGuard.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-workspace-guard.sys.mjs"): ROOT / "gecko" / "app" / "KuytuWorkspaceGuard.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-container-folders.sys.mjs"): ROOT / "gecko" / "app" / "KuytuContainerFolders.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-quiet.sys.mjs"): ROOT / "gecko" / "app" / "KuytuQuiet.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-container-folders.js"): ROOT / "gecko" / "app" / "kuytu-container-folders.js",
     pathlib.Path("browser/base/content/kuytu-features.sys.mjs"): ROOT / "gecko" / "app" / "KuytuFeatures.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-features.js"): ROOT / "gecko" / "app" / "kuytu-features.js",

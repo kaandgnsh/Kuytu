@@ -76,6 +76,7 @@ pref("browser.urlbar.suggest.searches", false);
 pref("privacy.spoof_english", 1);
 pref("privacy.userContext.enabled", true);
 pref("privacy.userContext.ui.enabled", true);
+pref("kuytu.containers.quietTemporary", true);
 // A permission counts only in the container where it was given. The ones from before stay for tabs
 // without a container; inside a container the site asks again.
 pref("permissions.isolateBy.userContext", true);

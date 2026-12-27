@@ -19,7 +19,8 @@ const workspaceTabs = KuytuWorkspaceTabs.create(browser, workspaceStore, workspa
 workspaceTabs.listen();
 
 let routingState = KuytuRouting.defaultRoutingState();
-const containers = KuytuContainers.create(browser, () => routingState, () => saveRoutingState());
+const containers = KuytuContainers.create(browser, () => routingState, () => saveRoutingState(),
+  async () => ((await browser.storage.local.get('kuytu_ui_lang')).kuytu_ui_lang === 'en' ? 'Temporary' : 'Geçici'));
 const connection = KuytuConnection.create({
   browser, state: () => routingState, save: () => saveRoutingState(), refreshTor: () => refreshTorHealth(true), stopTor, callDaemon,
   bridgesOn: () => features.bridges,
@@ -1192,7 +1193,9 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return users.length ? workspaceNames(users).then((names) => ({ ok: false, names })) : containers.remove(msg.cookieStoreId);
     }
     case 'kuytu_container_disposable':
-      return containers.openDisposable();
+      // Without a tab to take it from, the new container would use the plain connection.
+      return (Number.isInteger(msg.tabId) ? browser.tabs.get(msg.tabId) : Promise.resolve(sender.tab))
+        .then((tab) => routingReady.then(() => containers.openDisposable(undefined, tab)));
     case 'kuytu_set_container_route':
       return containers.setRoute(msg.cookieStoreId, msg.route).then(async (result) => {
         if (result.ok && msg.route.kind === 'tor') await refreshTorHealth(true);

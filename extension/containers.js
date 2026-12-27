@@ -27,8 +27,17 @@
     return { kind: 'proxy', proxy };
   }
 
-  /* `state` returns the live routing state and `save` stores it. */
-  function create(browser, state, save) {
+  /* "Geçici 3": the first number that no other temporary container has. kuytu-quiet.sys.mjs knows
+   * these containers by the word and the icon. */
+  function freeName(word, names) {
+    let number = 1;
+    while (names.includes(`${word} ${number}`)) number += 1;
+    return `${word} ${number}`;
+  }
+
+  /* `state` returns the live routing state and `save` stores it. `word` returns the name for a
+   * temporary container in the language of the user. */
+  function create(browser, state, save, word = async () => 'Geçici') {
     async function list() {
       const { containerRoutes = {}, disposableContainers = {} } = state();
       return (await browser.contextualIdentities.query({})).map(({ cookieStoreId, name, colorCode }) => ({
@@ -75,14 +84,15 @@
 
     /* A page opened from `sourceTab` keeps the connection of that tab. */
     async function openDisposable(url, sourceTab) {
-      const identity = await browser.contextualIdentities.create({ name: 'Geçici', color: 'toolbar', icon: 'fence' });
+      const names = (await browser.contextualIdentities.query({})).map(({ name }) => name);
+      const identity = await browser.contextualIdentities.create({ name: freeName(await word(), names), color: 'toolbar', icon: 'fence' });
       const { cookieStoreId } = identity;
       state().disposableContainers = {
         ...state().disposableContainers, [cookieStoreId]: { tor: false, createdAt: Date.now() },
       };
       if (sourceTab) state().containerRoutes = { ...state().containerRoutes, [cookieStoreId]: routeOf(sourceTab) };
       await save();
-      await browser.tabs.create({ cookieStoreId, ...(url ? { url } : {}) });
+      await browser.tabs.create({ cookieStoreId, ...(url ? { url } : {}), ...(sourceTab ? { windowId: sourceTab.windowId } : {}) });
       return { ok: true, cookieStoreId };
     }
 

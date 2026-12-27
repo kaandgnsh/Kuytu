@@ -340,12 +340,15 @@
   // Before the session comes back: a locked workspace must not appear even for a moment.
   const { KuytuWorkspaceGuard } = ChromeUtils.importESModule("chrome://browser/content/kuytu-workspace-guard.sys.mjs");
   KuytuWorkspaceGuard.attach(window);
+  const { KuytuQuiet } = ChromeUtils.importESModule("chrome://browser/content/kuytu-quiet.sys.mjs");
+  KuytuQuiet.start();
   // Before the first page loads, for a new profile.
   ChromeUtils.importESModule("chrome://browser/content/kuytu-features.sys.mjs").KuytuFeatures.start();
 
   window.addEventListener("load", () => {
     ChromeUtils.importESModule("chrome://browser/content/kuytu-look.sys.mjs").KuytuLook.watch(window);
     KuytuWorkspaceGuard.attachTabs(window);
+    KuytuQuiet.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-container-folders.sys.mjs").KuytuContainerFolders.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-cleaner.sys.mjs").KuytuCookieCleaner.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-cookie-banners.sys.mjs").KuytuCookieBanners.attach(window);

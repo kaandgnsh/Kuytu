@@ -56,6 +56,7 @@ Settings > Protections controls these features:
 - **Report card.** A mark from A to E for the open site, from what the browser already saw.
 - **File cleaner.** Location, device, author and date leave the copy of a JPEG, PNG, WebP or PDF that you give to a site. Pasted files, HEIC and signed or encrypted PDFs are not cleaned. Off in the pentest preset.
 - **KeePassXC.** Settings > Add-ons leads to the official add-on and names the missing step.
+- **Containers without a mark.** Right-click the `+` button > “New temporary container”, or press Alt+Shift+T, for a new tab in a container that is deleted with its last tab. The same menu adds tabs to the open ones (Geçici 1, Geçici 2…). These tabs show no color, name or icon. The menu of a tab hides the mark of any other container. Menus in which you choose a container still show the names. The switch is under Settings > Features.
 - **Quick look.** A link that you click with Shift opens in a frame over the page. Esc closes it, Alt+Enter keeps it as a tab without loading it again. It uses the same container and connection.
 - **Heavy tabs.** A page in the background that keeps the processor busy for a minute is named, with a button that puts it to sleep. When less than a tenth of the memory is free, the heaviest tab that was not used for ten minutes is unloaded; tabs with sound or typed text stay.
 - **Add-on update check.** An update waits when the owner of the add-on changed or when it silently asks for a powerful permission. The old version keeps running.

@@ -10,6 +10,7 @@
 {
   const ENABLED_PREF = "kuytu.menus.enabled";
   const { LAYOUTS, LINK_GROUP, MORE, plan, wordsFor } = ChromeUtils.importESModule("chrome://browser/content/kuytu-menu-layout.sys.mjs");
+  const { KuytuQuiet } = ChromeUtils.importESModule("chrome://browser/content/kuytu-quiet.sys.mjs");
   const turkish = Services.locale.appLocaleAsBCP47.startsWith("tr");
   const text = (tr, en) => (turkish ? tr : en);
   const byId = id => document.getElementById(id);
@@ -59,6 +60,7 @@
       element("menuitem", "kuytu-bar-group", GROUP, () => fromBar("group")),
       element("menuitem", "kuytu-bar-split", SPLIT, () => fromBar("split"))
     );
+    byId("context_reopenInContainer").after(element("menuitem", "kuytu-tab-quiet", "", () => KuytuQuiet.entryFor(TabContextMenu.contextTab)?.toggle()));
     // The list of all tabs is still a template here.
     const last = byId("allTabsMenu-container")?.content.getElementById("allTabsMenu-containerTabsButton");
     const button = (id, label, kind) => {
@@ -90,6 +92,10 @@
       const toSplit = byId("kuytu-tabs-to-split");
       toSplit.hidden = !canSplit() || !!contextTab.splitview || (several && !direct.hidden && !direct.disabled);
       toSplit.disabled = !enough;
+      const quiet = several ? null : KuytuQuiet.entryFor(contextTab);
+      const mark = byId("kuytu-tab-quiet");
+      mark.hidden = !quiet;
+      if (quiet) mark.setAttribute("label", quiet.label);
       // The groups of other workspaces are out of sight.
       for (const item of byId("context_moveTabToGroupPopupMenu").querySelectorAll(":scope > [tab-group-id]")) {
         const group = gBrowser.getTabGroupById(item.getAttribute("tab-group-id"));

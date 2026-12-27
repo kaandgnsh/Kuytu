@@ -299,6 +299,12 @@ export const FEATURES = [
     states: onOff("kuytu.containers.siteRules"),
   },
   {
+    id: "quiet-temporary", group: "containers", modes: inAll("on"),
+    tr: ["Geçici konteynerleri belli etme", "Geçici konteynerdeki sekme sıradan bir sekme gibi durur: renk, ad ve simge görünmez. Diğer konteynerler için sekmeye sağ tıkla. Son sekmesi kapanınca oradaki oturumların silinir."],
+    en: ["Do not mark temporary containers", "A tab in a temporary container looks like any other tab, without color, name and icon. For other containers, right-click a tab. When its last tab closes, you are signed out there."],
+    states: onOff("kuytu.containers.quietTemporary"),
+  },
+  {
     id: "container-permissions", group: "containers", modes: inAll("on"),
     tr: ["Site izinlerini konteynere göre ayır", "Kamera ya da konum izni yalnızca verdiğin konteynerde geçerlidir; site ötekinde yeniden sorar."],
     en: ["Separate site permissions per container", "A permission for the camera or the location counts only in the container where you gave it."],
