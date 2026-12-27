@@ -33,6 +33,10 @@
     kuytu_webmcp_enabled: true,
     kuytu_research_space_enabled: true,
     kuytu_e2ee_sync_enabled: true,
+    kuytu_api_mapper_enabled: true,
+    kuytu_download_shield_enabled: true,
+    kuytu_site_css_enabled: true,
+    kuytu_vision_ocr_enabled: true,
   };
 
   let cfg = { ...DEFAULTS };
@@ -43,6 +47,7 @@
   const tabHeaders = new Map(); // tabId -> { url, headers, security }
   const tabVulnReports = new Map(); // tabId -> report
   const tabFpCounts = new Map(); // tabId -> { api: count }
+  const tabApiEndpoints = new Map(); // tabId -> Map<key, entry>
   const lastNotifiedHost = new Map(); // host -> timestamp
 
   async function reloadCfg() {
@@ -58,6 +63,7 @@
     tabHeaders.delete(tabId);
     tabVulnReports.delete(tabId);
     tabFpCounts.delete(tabId);
+    tabApiEndpoints.delete(tabId);
     const r = tabReloaders.get(tabId);
     if (r) { clearInterval(r.timer); tabReloaders.delete(tabId); }
   });
@@ -253,6 +259,46 @@
     } catch {
       return { suspicious: false };
     }
+  }
+
+  // Passive API & GraphQL endpoint mapper (XHR/Fetch).
+  browser.webRequest.onCompleted.addListener(
+    details => {
+      if (!cfg.kuytu_api_mapper_enabled || details.tabId < 0) return;
+      if (details.type !== 'xmlhttprequest') return;
+      tabApiEndpoints.set(
+        details.tabId,
+        KuytuApiMapper.recordApiCall(tabApiEndpoints.get(details.tabId), {
+          method: details.method,
+          url: details.url,
+          statusCode: details.statusCode,
+        })
+      );
+    },
+    { urls: ['<all_urls>'], types: ['xmlhttprequest'] }
+  );
+
+  // Live Download Shield: double-extension & executable risk alert + local log.
+  if (browser.downloads && browser.downloads.onCreated) {
+    browser.downloads.onCreated.addListener(async item => {
+      if (cfg.kuytu_download_shield_enabled === false || !item) return;
+      const risk = KuytuDownloadHash.assessFilenameRisk(item.filename || item.url || '');
+      const { kuytu_download_log: cur } = await browser.storage.local.get({ kuytu_download_log: [] });
+      const next = KuytuDownloadShield.appendDownloadLog(cur, {
+        filename: item.filename || item.url,
+        url: item.url,
+        level: risk.level,
+        reason: risk.reason,
+      });
+      await browser.storage.local.set({ kuytu_download_log: next });
+      if (KuytuDownloadShield.shouldNotifyDownload(risk)) {
+        browser.notifications.create({
+          type: 'basic',
+          title: `Kuytu İndirme Kalkanı (${risk.level.toUpperCase()})`,
+          message: `${(item.filename || '').split(/[\\/]/).pop() || 'Dosya'}: ${risk.reason}`,
+        }).catch(() => {});
+      }
+    });
   }
 
   // Live request rules (redirects) + 3rd-party request matrix observer/blocker.
@@ -752,6 +798,73 @@
         }
         return { sources };
       });
+    }
+
+    if (message.type === 'kuytu_power_api_map_get') {
+      const tabId = Number(message.tabId);
+      const entries = [...(tabApiEndpoints.get(tabId)?.values() || [])];
+      return Promise.resolve({ entries, markdown: KuytuApiMapper.toMarkdownInventory(entries) });
+    }
+
+    if (message.type === 'kuytu_power_sri_audit') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(async tab => {
+        const [resources] = await browser.tabs.executeScript(tabId, {
+          code: `(() => [
+            ...[...document.querySelectorAll('script[src]')].map(s => ({ tag: 'script', url: s.src, integrity: s.integrity || '' })),
+            ...[...document.querySelectorAll('link[rel~="stylesheet"][href]')].map(l => ({ tag: 'link', url: l.href, integrity: l.integrity || '' })),
+          ])()`,
+        });
+        return KuytuSriAudit.auditSubresources(tab.url, resources || []);
+      });
+    }
+
+    if (message.type === 'kuytu_power_domain_intel') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(async tab => {
+        const host = KuytuRequestMatrix.hostOf(tab.url);
+        const domain = KuytuDomainIntel.baseDomain(host);
+        if (!domain || !domain.includes('.')) return { error: 'Geçerli genel alan adı bulunamadı.' };
+        const doh = async (name, type) => {
+          try {
+            const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`, {
+              headers: { Accept: 'application/dns-json' },
+            });
+            const j = await r.json();
+            return (j.Answer || []).map(a => String(a.data || ''));
+          } catch { return []; }
+        };
+        const [rdapRaw, txtRecords, dmarcRecords, caaRecords, mxRecords] = await Promise.all([
+          fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`).then(r => (r.ok ? r.json() : null)).catch(() => null),
+          doh(domain, 'TXT'),
+          doh(`_dmarc.${domain}`, 'TXT'),
+          doh(domain, 'CAA'),
+          doh(domain, 'MX'),
+        ]);
+        return {
+          domain,
+          rdap: rdapRaw ? KuytuDomainIntel.parseRdapSummary(rdapRaw) : null,
+          email: KuytuDomainIntel.evaluateEmailDns({ txtRecords, dmarcRecords, caaRecords, mxRecords }),
+        };
+      });
+    }
+
+    if (message.type === 'kuytu_power_pin_container') {
+      const host = KuytuSiteRules.cleanHost(message.url || '');
+      const storeId = String(message.cookieStoreId || '');
+      if (!host || !storeId) return Promise.resolve({ ok: false });
+      return browser.storage.local.get({ kuytu_site_rules_v1: {} }).then(async ({ kuytu_site_rules_v1: rules }) => {
+        const next = { ...(rules || {}), [host]: storeId };
+        await browser.storage.local.set({ kuytu_site_rules_v1: next });
+        return { ok: true, host };
+      });
+    }
+
+    if (message.type === 'kuytu_power_capture_tab_png') {
+      const windowId = Number(message.windowId);
+      return browser.tabs.captureVisibleTab(Number.isFinite(windowId) ? windowId : undefined, { format: 'png' })
+        .then(dataUrl => ({ ok: true, dataUrl }))
+        .catch(err => ({ ok: false, error: err.message }));
     }
 
     if (message.type === 'kuytu_power_wipe_site_data') {

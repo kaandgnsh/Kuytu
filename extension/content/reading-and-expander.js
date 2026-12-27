@@ -35,6 +35,8 @@
       kuytu_clipboard_history_enabled: false,
       kuytu_fp_monitor_enabled: false,
       kuytu_farbling_enabled: false,
+      kuytu_site_css_enabled: true,
+      kuytu_site_css_store: {},
     }).then(cfg => {
       expanderOn = Boolean(cfg.kuytu_text_expander_enabled);
       snippets = Array.isArray(cfg.kuytu_text_snippets) ? cfg.kuytu_text_snippets : [];
@@ -60,7 +62,21 @@
       pasteDlpOn = cfg.kuytu_paste_dlp_enabled !== false;
       clipHistoryOn = Boolean(cfg.kuytu_clipboard_history_enabled);
       applyZappedCss(cfg.kuytu_zapper_enabled !== false ? cfg.kuytu_zapped_elements : {});
+      applySiteCss(cfg.kuytu_site_css_enabled !== false ? cfg.kuytu_site_css_store : {});
     }).catch(() => {});
+  }
+
+  function applySiteCss(store) {
+    const host = location.hostname.toLowerCase().replace(/^www\./, '');
+    const css = store && typeof store[host] === 'string' ? store[host].trim() : '';
+    let style = document.getElementById('kuytu-site-css');
+    if (!css) { if (style) style.remove(); return; }
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'kuytu-site-css';
+      (document.head || document.documentElement).append(style);
+    }
+    style.textContent = css;
   }
 
   function applyZappedCss(store) {

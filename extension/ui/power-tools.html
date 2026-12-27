@@ -45,6 +45,13 @@
   <script defer src="../download_hash.js"></script>
   <script defer src="../report_export.js"></script>
   <script defer src="../codec_lab.js"></script>
+  <script defer src="../domain_intel.js"></script>
+  <script defer src="../api_mapper.js"></script>
+  <script defer src="../sri_audit.js"></script>
+  <script defer src="../download_shield.js"></script>
+  <script defer src="../vision_ocr.js"></script>
+  <script defer src="../site_css.js"></script>
+  <script defer src="../tab_memory.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -478,6 +485,76 @@
         <button data-codec="sha512" class="secondary" type="button">SHA-512</button>
       </div>
       <pre id="out-codec">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Alan Adı ve E-posta Güvenlik Denetçisi (RDAP + DoH)</h2>
+      <p>Aktif sitenin alan yaşını (yeni açılmış oltalama alanı uyarısı) ve SPF / DMARC / CAA / MX kayıtlarını pasif denetler.</p>
+      <div class="actions">
+        <button id="btn-domain-intel" class="primary" type="button">Alan adını denetle</button>
+      </div>
+      <pre id="out-domain-intel">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Pasif API ve GraphQL Endpoint Haritacısı</h2>
+      <label class="switch"><span><b>API haritalama açık</b><small>Gezilen sayfanın XHR/Fetch isteklerini pasif toplayıp uç nokta envanteri çıkarır.</small></span><input id="sw-api-map" type="checkbox"></label>
+      <div class="actions">
+        <button id="btn-api-map-refresh" class="primary" type="button">Uç noktaları yenile</button>
+        <button id="btn-api-map-copy" class="secondary" type="button">Markdown envanter kopyala</button>
+      </div>
+      <pre id="out-api-map">Henüz XHR/Fetch isteği yakalanmadı.</pre>
+    </section>
+
+    <section class="card">
+      <h2>CDN ve Tedarik Zinciri (SRI) Denetçisi</h2>
+      <p>Harici script ve stil dosyalarında eksik Subresource Integrity (SRI), HTTP kaynaklar ve riskli CDN alan adlarını denetler.</p>
+      <div class="actions">
+        <button id="btn-sri-audit" class="primary" type="button">3. taraf kaynakları denetle</button>
+      </div>
+      <pre id="out-sri-audit">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Canlı İndirme Kalkanı Günlüğü</h2>
+      <label class="switch"><span><b>Canlı indirme kalkanı açık</b><small>Yeni indirmelerde çift uzantı (.pdf.exe) ve çalıştırılabilir risk uyarısı verir, yerel kayıt tutar.</small></span><input id="sw-dl-shield" type="checkbox"></label>
+      <div class="actions">
+        <button id="btn-dl-log-refresh" class="secondary" type="button">Günlüğü yenile</button>
+        <button id="btn-dl-log-clear" class="secondary" type="button">Temizle</button>
+      </div>
+      <pre id="out-dl-log">Kayıt yok.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Görselden Metin Çıkarma (100% Yerel GPU Vision OCR)</h2>
+      <label class="switch"><span><b>Yerel Vision OCR açık</b><small>Seçili görseli veya ekran görüntüsünü yerel Ollama GPU vision modeline gönderip metin çıkarır.</small></span><input id="sw-vision-ocr" type="checkbox"></label>
+      <label>Yerel Ollama Vision modeli<input id="ocr-model" type="text" placeholder="ör. llama3.2-vision, llava, qwen2.5vl"></label>
+      <input id="ocr-file" type="file" accept="image/*">
+      <div class="actions">
+        <button id="btn-ocr-file" class="primary" type="button">Seçili görselden OCR</button>
+        <button id="btn-ocr-copy" class="secondary" type="button">Metni kopyala</button>
+      </div>
+      <pre id="out-ocr">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Site Başına Özel CSS Yaması (Mini Stylus)</h2>
+      <label class="switch"><span><b>Özel site CSS açık</b><small>Aktif siteye kalıcı CSS düzeltmesi uygular.</small></span><input id="sw-site-css" type="checkbox"></label>
+      <textarea id="site-css-text" rows="5" placeholder="/* Örnek: .banner { display: none !important; } */"></textarea>
+      <div class="actions">
+        <button id="btn-site-css-save" class="primary" type="button">Bu siteye kaydet</button>
+        <button id="btn-site-css-clear" class="secondary" type="button">Bu sitenin CSS'ini sil</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Canlı Sekme Bellek ve Temizlik Panosu</h2>
+      <div class="actions">
+        <button id="btn-tabmem-refresh" class="secondary" type="button">Sekme dağılımını yenile</button>
+        <button id="btn-tabmem-discard" class="primary" type="button">Arka plan sekmelerini uyut</button>
+        <button id="btn-tabmem-dedup" class="secondary" type="button">Çift sekmeleri kapat</button>
+      </div>
+      <pre id="out-tabmem">Yükleniyor…</pre>
     </section>
 
     <section class="card">

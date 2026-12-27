@@ -60,6 +60,10 @@ async function bindSwitches() {
     kuytu_webmcp_enabled: true,
     kuytu_research_space_enabled: true,
     kuytu_e2ee_sync_enabled: true,
+    kuytu_api_mapper_enabled: true,
+    kuytu_download_shield_enabled: true,
+    kuytu_site_css_enabled: true,
+    kuytu_vision_ocr_enabled: true,
   };
   const cfg = await browser.storage.local.get(keys);
   const map = [
@@ -83,6 +87,10 @@ async function bindSwitches() {
     ['sw-webmcp', 'kuytu_webmcp_enabled'],
     ['sw-research', 'kuytu_research_space_enabled'],
     ['sw-e2ee', 'kuytu_e2ee_sync_enabled'],
+    ['sw-api-map', 'kuytu_api_mapper_enabled'],
+    ['sw-dl-shield', 'kuytu_download_shield_enabled'],
+    ['sw-site-css', 'kuytu_site_css_enabled'],
+    ['sw-vision-ocr', 'kuytu_vision_ocr_enabled'],
   ];
   for (const [id, key] of map) {
     $(id).checked = Boolean(cfg[key]);
@@ -1066,8 +1074,150 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
   }
 
+  // 10) Domain & Email Security Intel (RDAP + DoH)
+  $('btn-domain-intel').onclick = async () => {
+    if (!activeTabId) return;
+    $('out-domain-intel').textContent = 'RDAP ve DoH kayıtları sorgulanıyor…';
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_domain_intel', tabId: activeTabId });
+    if (res.error) { $('out-domain-intel').textContent = res.error; return; }
+    const rdapLine = res.rdap
+      ? `Kayıt: ${res.rdap.registeredAt || '—'} · Yaş: ${res.rdap.ageDays ?? '?'} gün${res.rdap.newlyRegistered ? ' ⚠️ YENİ ALAN ADI (<30 GÜN)' : ''}`
+      : 'RDAP bilgisi alınamadı.';
+    const emailLines = [
+      `SPF: ${res.email.spf || 'YOK'}`,
+      `DMARC (${res.email.dmarcPolicy}): ${res.email.dmarc || 'YOK'}`,
+      `CAA kayıt sayısı: ${res.email.caaCount} · MX kayıt sayısı: ${res.email.mxCount}`,
+      ...(res.email.findings || []).map(f => `[${f.severity.toUpperCase()}] ${f.text}`),
+    ];
+    $('out-domain-intel').textContent = `Alan adı: ${res.domain}\n${rdapLine}\n\n${emailLines.join('\n')}`;
+  };
+
+  // 11) Passive API & GraphQL Mapper
+  let lastApiMd = '';
+  const refreshApiMap = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_api_map_get', tabId: activeTabId });
+    lastApiMd = res.markdown || '';
+    $('out-api-map').textContent = lastApiMd;
+  };
+  $('btn-api-map-refresh').onclick = refreshApiMap;
+  $('btn-api-map-copy').onclick = async () => {
+    if (!lastApiMd) await refreshApiMap();
+    if (!lastApiMd) return;
+    await navigator.clipboard.writeText(lastApiMd);
+    say('API envanteri Markdown olarak panoya kopyalandı.');
+  };
+
+  // 12) SRI & CDN Supply-Chain Audit
+  $('btn-sri-audit').onclick = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_sri_audit', tabId: activeTabId });
+    const lines = [
+      `Harici kaynak: ${res.externalCount} · SRI korumalı: ${res.sriProtectedCount} · Bulgu: ${res.findings.length}`,
+      ...res.findings.map(f => `[${f.severity.toUpperCase()}] <${f.tag}> ${f.url}\n  → ${f.reason}`),
+    ];
+    $('out-sri-audit').textContent = lines.join('\n');
+  };
+
+  // 13) Live Download Shield log
+  const renderDlLog = async () => {
+    const { kuytu_download_log: list } = await browser.storage.local.get({ kuytu_download_log: [] });
+    $('out-dl-log').textContent = list.length
+      ? list.slice(0, 25).map(e => `[${e.level.toUpperCase()}] ${e.filename} — ${e.reason}`).join('\n')
+      : 'Henüz indirme kaydı yok.';
+  };
+  await renderDlLog();
+  $('btn-dl-log-refresh').onclick = renderDlLog;
+  $('btn-dl-log-clear').onclick = async () => {
+    await browser.storage.local.set({ kuytu_download_log: [] });
+    await renderDlLog();
+    say('İndirme günlüğü temizlendi.');
+  };
+
+  // 14) Local GPU Vision OCR (Ollama)
+  let lastOcrText = '';
+  $('btn-ocr-file').onclick = async () => {
+    const file = $('ocr-file').files?.[0];
+    const model = $('ocr-model').value.trim();
+    if (!file || !model) { $('out-ocr').textContent = 'Görsel ve yerel Ollama Vision modeli adı gir.'; return; }
+    $('out-ocr').textContent = 'Yerel GPU vision modeline gönderiliyor…';
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject(fr.error);
+      fr.readAsDataURL(file);
+    });
+    try {
+      const resp = await fetch('http://127.0.0.1:11434/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(KuytuVisionOcr.buildOcrPayload({ model, base64Image: dataUrl })),
+      });
+      const json = await resp.json();
+      lastOcrText = json.response || '(Metin bulunamadı)';
+      $('out-ocr').textContent = lastOcrText;
+    } catch (err) {
+      $('out-ocr').textContent = `Ollama hatası: ${err.message}`;
+    }
+  };
+  $('btn-ocr-copy').onclick = async () => {
+    if (!lastOcrText) return;
+    await navigator.clipboard.writeText(lastOcrText);
+    say('OCR metni panoya kopyalandı.');
+  };
+
+  // 15) Per-Site Custom CSS (Mini Stylus)
+  if (activeTabUrl) {
+    const { kuytu_site_css_store: store } = await browser.storage.local.get({ kuytu_site_css_store: {} });
+    $('site-css-text').value = KuytuSiteCss.cssForHost(store, activeTabUrl);
+  }
+  $('btn-site-css-save').onclick = async () => {
+    if (!activeTabUrl) return;
+    const { kuytu_site_css_store: store } = await browser.storage.local.get({ kuytu_site_css_store: {} });
+    const next = KuytuSiteCss.setSiteCss(store, activeTabUrl, $('site-css-text').value);
+    await browser.storage.local.set({ kuytu_site_css_store: next });
+    say('Site özel CSS kaydedildi (sayfayı yenilemeden veya yenileyerek etkinleşir).');
+  };
+  $('btn-site-css-clear').onclick = async () => {
+    if (!activeTabUrl) return;
+    const { kuytu_site_css_store: store } = await browser.storage.local.get({ kuytu_site_css_store: {} });
+    const next = KuytuSiteCss.setSiteCss(store, activeTabUrl, '');
+    await browser.storage.local.set({ kuytu_site_css_store: next });
+    $('site-css-text').value = '';
+    say('Site özel CSS silindi.');
+  };
+
+  // 16) Live Tab Memory & Cleanup Board
+  const renderTabMem = async () => {
+    const tabs = await browser.tabs.query({ currentWindow: true });
+    const groups = KuytuTabMemory.groupTabsByHost(tabs);
+    const dups = KuytuTabMemory.findDuplicateTabIds(tabs);
+    const disc = KuytuTabMemory.selectDiscardableTabIds(tabs);
+    $('out-tabmem').textContent = [
+      `Toplam sekme: ${tabs.length} · Uyutulabilir: ${disc.length} · Çift sekme: ${dups.length}`,
+      '',
+      ...groups.slice(0, 15).map(g => `- ${g.host}: ${g.total} sekme (${g.discarded} uyuyor)`),
+    ].join('\n');
+  };
+  await renderTabMem();
+  $('btn-tabmem-refresh').onclick = renderTabMem;
+  $('btn-tabmem-discard').onclick = async () => {
+    const tabs = await browser.tabs.query({ currentWindow: true });
+    const ids = KuytuTabMemory.selectDiscardableTabIds(tabs);
+    if (ids.length) await browser.tabs.discard(ids).catch(() => {});
+    await renderTabMem();
+    say(`${ids.length} arka plan sekmesi uyutuldu.`);
+  };
+  $('btn-tabmem-dedup').onclick = async () => {
+    const tabs = await browser.tabs.query({ currentWindow: true });
+    const ids = KuytuTabMemory.findDuplicateTabIds(tabs);
+    if (ids.length) await browser.tabs.remove(ids);
+    await renderTabMem();
+    say(`${ids.length} çift sekme kapatıldı.`);
+  };
+
   // Instant search + category tabs for all tool cards.
-  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama/i;
+  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama|alan adı|api|graphql|sri|cdn|indirme kalkanı/i;
   const PRIVACY_RE = /matris|çerez|dlp|parmak izi|farbling|sertifika|e-posta|ağ ilişki|istek ve başlık|şifreli eşitleme/i;
   let activeCat = 'all';
   const cards = [...document.querySelectorAll('main > section.card:not([data-pinned])')];
