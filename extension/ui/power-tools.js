@@ -1215,6 +1215,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     await renderTabMem();
     say(`${ids.length} çift sekme kapatıldı.`);
   };
+  $('btn-tabmem-group').onclick = async () => {
+    if (typeof browser.tabs.group !== 'function') { say('Sekme gruplama bu sürümde desteklenmiyor.', true); return; }
+    const tabs = await browser.tabs.query({ currentWindow: true });
+    const byHost = new Map();
+    for (const t of tabs) {
+      if (t.pinned || !/^https?:\/\//i.test(t.url || '')) continue;
+      const h = KuytuRequestMatrix.hostOf(t.url);
+      if (!h) continue;
+      (byHost.get(h) || byHost.set(h, []).get(h)).push(t.id);
+    }
+    let grouped = 0;
+    for (const [host, ids] of byHost.entries()) {
+      if (ids.length < 2) continue;
+      const gid = await browser.tabs.group({ tabIds: ids }).catch(() => null);
+      if (gid != null && browser.tabGroups?.update) {
+        await browser.tabGroups.update(gid, { title: host.slice(0, 22) }).catch(() => {});
+      }
+      grouped++;
+    }
+    say(grouped ? `${grouped} alan adı sekmeleri gruplandı.` : 'Gruplanacak 2+ sekmeli alan adı bulunamadı.');
+  };
 
   // 17) Unified Full Cyber Audit (orchestrates all Kuytu passive security engines in parallel)
   let lastFullAudit = null;
@@ -1267,9 +1288,49 @@ document.addEventListener('DOMContentLoaded', async () => {
     say('Tam Siber Denetim JSON panoya kopyalandı.');
   };
 
+  // 18) Automatic Strict CSP Policy Builder
+  let lastCspText = '';
+  $('btn-csp-build').onclick = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_csp_draft', tabId: activeTabId });
+    lastCspText = `# Header\n${res.header}\n\n# nginx\n${res.nginx}\n\n# Apache\n${res.apache}`;
+    $('out-csp').textContent = lastCspText;
+  };
+  $('btn-csp-copy').onclick = async () => {
+    if (!lastCspText) return;
+    await navigator.clipboard.writeText(lastCspText);
+    say('CSP taslağı panoya kopyalandı.');
+  };
+
+  // 19) security.txt (RFC 9116) & robots.txt Auditor
+  $('btn-wellknown').onclick = async () => {
+    if (!activeTabId) return;
+    $('out-wellknown').textContent = 'Kontrol ediliyor…';
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_wellknown_audit', tabId: activeTabId });
+    if (res.error) { $('out-wellknown').textContent = res.error; return; }
+    const s = res.securityTxt;
+    const r = res.robotsTxt;
+    const lines = [
+      `Hedef: ${res.origin}`,
+      `security.txt: ${s.present ? (s.issues.length ? `VAR (uyarı: ${s.issues.join(' | ')})` : 'VAR ve RFC 9116 uyumlu') : 'YOK'}`,
+      `robots.txt: ${r.present ? `VAR (${r.disallowCount} Disallow kuralı, ${r.sitemaps.length} Sitemap)` : 'YOK'}`,
+      ...(r.sensitivePaths?.length ? ['', 'robots.txt içinde dikkat çeken hassas yollar:', ...r.sensitivePaths.map(p => `- ${p}`)] : []),
+    ];
+    $('out-wellknown').textContent = lines.join('\n');
+  };
+
+  // 20) Third-Party Tracker Classification & Privacy Score
+  $('btn-tracker-score').onclick = async () => {
+    if (!activeTabId) return;
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_tracker_score', tabId: activeTabId });
+    const cats = Object.entries(res.byCategory || {}).map(([k, v]) => `- ${k}: ${v}`).join('\n') || '3. taraf istek yok';
+    const top = (res.items || []).slice(0, 20).map(i => `- ${i.host} [${i.category}]`).join('\n');
+    $('out-tracker-score').textContent = `Gizlilik Notu: ${res.grade} (${res.score}/100) · Toplam 3. taraf: ${res.total}\n\nKategoriler:\n${cats}${top ? `\n\nAlan adları:\n${top}` : ''}`;
+  };
+
   // Instant search + category tabs for all tool cards.
-  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama|alan adı|api|graphql|sri|cdn|indirme kalkanı|siber denetim/i;
-  const PRIVACY_RE = /matris|çerez|dlp|parmak izi|farbling|sertifika|e-posta|ağ ilişki|istek ve başlık|şifreli eşitleme/i;
+  const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama|alan adı|api|graphql|sri|cdn|indirme kalkanı|siber denetim|csp|security\.txt/i;
+  const PRIVACY_RE = /matris|çerez|dlp|parmak izi|farbling|sertifika|e-posta|ağ ilişki|istek ve başlık|şifreli eşitleme|izleyici ve gizlilik/i;
   let activeCat = 'all';
   const cards = [...document.querySelectorAll('main > section.card:not([data-pinned])')];
   for (const card of cards) {

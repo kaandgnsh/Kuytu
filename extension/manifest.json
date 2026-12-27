@@ -120,6 +120,9 @@
       "site_css.js",
       "tab_memory.js",
       "cyber_audit.js",
+      "csp_builder.js",
+      "wellknown_audit.js",
+      "tracker_score.js",
       "power_tools_bg.js",
       "background.js"
     ],

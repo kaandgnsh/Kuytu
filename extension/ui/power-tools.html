@@ -53,6 +53,9 @@
   <script defer src="../site_css.js"></script>
   <script defer src="../tab_memory.js"></script>
   <script defer src="../cyber_audit.js"></script>
+  <script defer src="../csp_builder.js"></script>
+  <script defer src="../wellknown_audit.js"></script>
+  <script defer src="../tracker_score.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings">
@@ -563,10 +566,39 @@
       <h2>Canlı Sekme Bellek ve Temizlik Panosu</h2>
       <div class="actions">
         <button id="btn-tabmem-refresh" class="secondary" type="button">Sekme dağılımını yenile</button>
+        <button id="btn-tabmem-group" class="secondary" type="button">Alan adına göre grupla</button>
         <button id="btn-tabmem-discard" class="primary" type="button">Arka plan sekmelerini uyut</button>
         <button id="btn-tabmem-dedup" class="secondary" type="button">Çift sekmeleri kapat</button>
       </div>
       <pre id="out-tabmem">Yükleniyor…</pre>
+    </section>
+
+    <section class="card">
+      <h2>Otomatik Sıkı CSP Politikası Üretici</h2>
+      <p>Aktif sayfanın gerçekten yüklediği kaynaklardan nginx ve Apache için sıkı bir Content-Security-Policy taslağı oluşturur.</p>
+      <div class="actions">
+        <button id="btn-csp-build" class="primary" type="button">Sıkı CSP taslağı üret</button>
+        <button id="btn-csp-copy" class="secondary" type="button">Kopyala</button>
+      </div>
+      <pre id="out-csp">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>security.txt (RFC 9116) ve robots.txt Denetçisi</h2>
+      <p>Sitenin güvenlik iletişim kaydını (süre/alan uyumu) ve robots.txt içinde açığa çıkan hassas yolları denetler.</p>
+      <div class="actions">
+        <button id="btn-wellknown" class="primary" type="button">security.txt &amp; robots.txt denetle</button>
+      </div>
+      <pre id="out-wellknown">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Üçüncü Taraf İzleyici ve Gizlilik Puan Kartı (A–F)</h2>
+      <p>Aktif sekmede gözlenen 3. taraf alan adlarını (oturum kaydedici, reklam, analitik, sosyal, CDN) sınıflandırır ve gizlilik notu verir.</p>
+      <div class="actions">
+        <button id="btn-tracker-score" class="primary" type="button">Gizlilik puanını hesapla</button>
+      </div>
+      <pre id="out-tracker-score">Hazır.</pre>
     </section>
 
     <section class="card">

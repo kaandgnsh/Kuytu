@@ -800,6 +800,54 @@
       });
     }
 
+    if (message.type === 'kuytu_power_csp_draft') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(async tab => {
+        const [res] = await browser.tabs.executeScript(tabId, {
+          code: `(() => ({
+            scripts: [...document.querySelectorAll('script[src]')].map(e => e.src),
+            styles: [...document.querySelectorAll('link[rel~="stylesheet"][href]')].map(e => e.href),
+            images: [...document.querySelectorAll('img[src]')].map(e => e.src),
+            frames: [...document.querySelectorAll('iframe[src]')].map(e => e.src),
+          }))()`,
+        });
+        const connect = [...(tabApiEndpoints.get(tabId)?.values() || [])].map(e => e.origin);
+        return KuytuCspBuilder.buildStrictCsp({ pageUrl: tab.url, ...(res || {}), connect });
+      });
+    }
+
+    if (message.type === 'kuytu_power_wellknown_audit') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(async tab => {
+        let origin = '';
+        try { origin = new URL(tab.url).origin; } catch { return { error: 'Geçersiz URL.' }; }
+        const fetchText = async path => {
+          try {
+            const r = await fetch(`${origin}${path}`, { credentials: 'omit' });
+            if (!r.ok) return '';
+            const ct = String(r.headers.get('content-type') || '');
+            if (ct.includes('text/html')) return '';
+            return (await r.text()).slice(0, 60000);
+          } catch { return ''; }
+        };
+        const [secTxt, robTxt] = await Promise.all([
+          fetchText('/.well-known/security.txt'),
+          fetchText('/robots.txt'),
+        ]);
+        return {
+          origin,
+          securityTxt: KuytuWellKnownAudit.parseSecurityTxt(secTxt),
+          robotsTxt: KuytuWellKnownAudit.parseRobotsTxt(robTxt),
+        };
+      });
+    }
+
+    if (message.type === 'kuytu_power_tracker_score') {
+      const tabId = Number(message.tabId);
+      const hosts = [...(tabMatrix.get(tabId)?.keys() || [])];
+      return Promise.resolve(KuytuTrackerScore.scoreThirdPartyHosts(hosts));
+    }
+
     if (message.type === 'kuytu_power_api_map_get') {
       const tabId = Number(message.tabId);
       const entries = [...(tabApiEndpoints.get(tabId)?.values() || [])];
