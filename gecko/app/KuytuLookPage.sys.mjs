@@ -484,7 +484,10 @@ function follow(window) {
       }
       const votes = page === null ? samples : [page, page, ...samples];
       if (votes.length) return votes.filter((value) => value < 0.45).length > votes.length / 2;
-      // Without a background the color of the text tells what the page expects behind it.
+      // Without a background the color of the text tells what the page expects behind it,
+      // but only when the page itself actually opted into a dark color-scheme.
+      const pageScheme = window.getComputedStyle(document.documentElement).colorScheme || "";
+      if (!/\bdark\b/i.test(pageScheme)) return false;
       const text = parse(window.getComputedStyle(document.body).color);
       return Boolean(text) && lightness(text) > 0.65;
     } finally {
@@ -668,6 +671,7 @@ function follow(window) {
     if (!running) return;
     schedule();
     window.setTimeout(() => running && decide(), 300);
+    window.setTimeout(() => { if (running && ownTheme) decide(); }, 1500);
   });
   // A late style sheet or picture.
   document.addEventListener("load", ({ target }) => {
