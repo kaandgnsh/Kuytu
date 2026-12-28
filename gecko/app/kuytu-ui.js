@@ -244,10 +244,23 @@
     item.id = "kuytu-edit-tab-group";
     item.setAttribute("label", turkish ? "Grubun adını ve rengini değiştir…" : "Change the name and color of the group…");
     item.addEventListener("command", () => editor.openEditModal(TabContextMenu.contextTab.group));
-    document.getElementById("context_ungroupTab").before(item);
+    const sleepGroup = document.createXULElement("menuitem");
+    sleepGroup.id = "kuytu-sleep-tab-group";
+    sleepGroup.setAttribute("label", turkish ? "Gruptaki sekmeleri uyut" : "Sleep tabs in group");
+    sleepGroup.addEventListener("command", () => {
+      const group = TabContextMenu.contextTab?.group;
+      if (!group) return;
+      const targets = group.tabs.filter(t => !t.closing && !t.selected && !t.pinned && !t.soundPlaying && !t.hasAttribute("pending"));
+      if (targets.length) gBrowser.explicitUnloadTabs(targets);
+    });
+    document.getElementById("context_ungroupTab").before(item, sleepGroup);
     const menu = document.getElementById("tabContextMenu");
     menu.addEventListener("popupshowing", event => {
-      if (event.target === menu) item.hidden = !TabContextMenu.contextTab.group;
+      if (event.target === menu) {
+        const grp = TabContextMenu.contextTab.group;
+        item.hidden = !grp;
+        sleepGroup.hidden = !grp;
+      }
     });
 
     // A color picked with the mouse took the focus, and the name typed after it was lost.

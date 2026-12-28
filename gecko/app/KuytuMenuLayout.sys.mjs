@@ -54,7 +54,7 @@ export const LAYOUTS = {
     first: [
       ["context_openANewTab"],
       ["context_moveTabToNewGroup", "context_moveSplitViewToNewGroup", "context_moveTabToGroup", "kuytu-tabs-to-group", "kuytu-edit-tab-group",
-        "context_ungroupTab", "context_ungroupSplitView"],
+        "kuytu-sleep-tab-group", "context_ungroupTab", "context_ungroupSplitView"],
       ["context_moveTabToSplitView", "kuytu-tabs-to-split", "kuytu-split-add", "kuytu-split-leave", "context_separateSplitView"],
       ["context_reloadTab", "context_reloadSelectedTabs", "context_playTab", "context_playSelectedTabs", "context_toggleMuteTab",
         "context_toggleMuteSelectedTabs", "context_pinTab", "context_unpinTab", "context_pinSelectedTabs", "context_unpinSelectedTabs",

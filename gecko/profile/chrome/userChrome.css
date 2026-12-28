@@ -274,3 +274,7 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
 :root[data-kuytu-dim-sleeping] .tabbrowser-tab[pending="true"]:not([selected]):hover .tab-label {
   opacity: 0.88 !important;
 }
+:root[data-kuytu-dim-sleeping] tab-group:has(.tabbrowser-tab[pending="true"]):not(:has(.tabbrowser-tab:not([pending="true"]))) .tab-group-label {
+  opacity: 0.62 !important;
+  font-style: italic !important;
+}
