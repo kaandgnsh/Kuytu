@@ -12,6 +12,7 @@ ChromeUtils.defineESModuleGetters(this, {
   KuytuLockdown: "chrome://browser/content/kuytu-lockdown.sys.mjs",
   KuytuThemeStudio: "chrome://browser/content/kuytu-theme-studio.sys.mjs",
   KuytuWebPanels: "chrome://browser/content/kuytu-web-panels.sys.mjs",
+  KuytuAppUpdate: "chrome://browser/content/kuytu-app-update.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
 });
 
@@ -65,6 +66,9 @@ this.kuytuLook = class extends ExtensionAPI {
         async openWebPanel(url) {
           const win = BrowserWindowTracker.getTopWindow();
           return win ? KuytuWebPanels.open(win, url) : false;
+        },
+        async checkAppUpdate() {
+          return KuytuAppUpdate.check({ force: true, notify: true });
         },
       },
     };

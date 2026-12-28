@@ -61,6 +61,29 @@ function buildCommands(window, turkish) {
     } },
     { id: "compact-toggle", label: t("Otomatik gizlenen çubuk (Compact Mode) aç/kapa", "Toggle auto-hiding bars (Compact Mode)"), shortcut: "Ctrl+Alt+C", keywords: "compact zen bar gizle", run: () => KuytuCompact.toggle() },
     { id: "lockdown-toggle", label: t("Motor içi Lockdown modu (JIT/WASM/WebGL kilit) aç/kapa", "Toggle Engine Lockdown mode (disable JIT/WASM/WebGL)"), keywords: "lockdown jit wasm webgl guvenlik security", run: () => KuytuLockdown.toggle() },
+    { id: "duplicate-tab", label: t("Etkin sekmeyi çoğalt", "Duplicate current tab"), keywords: "duplicate cogalt tab sekme", run: () => window.duplicateTabIn(window.gBrowser.selectedTab, "tab") },
+    { id: "pin-toggle-tab", label: t("Etkin sekmeyi sabitle / kaldır", "Pin / unpin current tab"), keywords: "pin sabitle tab sekme", run: () => {
+      const tab = window.gBrowser.selectedTab;
+      if (tab.pinned) window.gBrowser.unpinTab(tab);
+      else window.gBrowser.pinTab(tab);
+    } },
+    { id: "mute-all-tabs", label: t("Ses çalan tüm sekmeleri sustur", "Mute all audible tabs"), keywords: "mute sustur ses audio", run: () => {
+      for (const tab of window.gBrowser.tabs) if (tab.soundPlaying && !tab.muted) tab.toggleMuteAudio();
+    } },
+    { id: "paste-clean-go", label: t("Panodaki URL'yi temizleyip yeni sekmede aç", "Open cleaned clipboard URL in new tab"), keywords: "paste yapistir clean url git", run: () => {
+      const cb = Services.clipboard;
+      const trans = Cc["@mozilla.org/widget/transferable;1"].createInstance(Ci.nsITransferable);
+      trans.init(null);
+      trans.addDataFlavor("text/plain");
+      cb.getData(trans, cb.kGlobalClipboard);
+      const str = {};
+      try { trans.getTransferData("text/plain", str); } catch { return; }
+      const raw = str.value?.QueryInterface?.(Ci.nsISupportsString)?.data?.trim() || "";
+      if (/^https?:\/\//i.test(raw)) {
+        window.openTrustedLinkIn(KuytuUrlCleaner.cleanUrl(raw), "tab");
+      }
+    } },
+    { id: "reopen-closed-tab", label: t("Son kapatılan sekmeyi geri aç", "Reopen last closed tab"), shortcut: "Ctrl+Shift+T", keywords: "undo reopen kapali sekme", run: () => window.undoCloseTab() },
     { id: "break-mode-toggle", label: t("Mola modu (Break Mode — sesi sustur ve ekranı gizle)", "Break Mode (mute media and veil window)"), shortcut: "Ctrl+Shift+B", keywords: "break mola gizle hide pause", run: () => KuytuBreakMode.toggle(window) },
     { id: "copy-markdown-link", label: t("Sayfayı Markdown [Başlık](URL) olarak kopyala", "Copy page as Markdown [Title](URL)"), shortcut: "Ctrl+Alt+Shift+C", keywords: "markdown copy link kopyala", run: () => {
       const b = window.gBrowser.selectedBrowser;
@@ -102,6 +125,18 @@ function buildCommands(window, turkish) {
       run: () => {
         for (const stepId of chain.steps) byId.get(stepId)?.run();
       },
+    });
+  }
+
+  for (const tab of window.gBrowser?.tabs || []) {
+    const uri = tab.linkedBrowser?.currentURI?.spec || "";
+    if (!uri || uri === "about:blank") continue;
+    const prefix = tab.soundPlaying ? "🔊 " : (tab.pinned ? "📌 " : "");
+    base.push({
+      id: `switch-tab-${tab.linkedPanel || uri}`,
+      label: `${t("Sekmeye geç", "Switch to tab")}: ${prefix}${tab.label || uri}`,
+      keywords: `tab sekme switch ${uri}`,
+      run: () => { window.gBrowser.selectedTab = tab; },
     });
   }
 

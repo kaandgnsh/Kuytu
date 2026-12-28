@@ -1642,6 +1642,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     applyLang();
     await browser.storage.local.set({ kuytu_ui_lang: uiLang });
   };
+  $('pt-check-update').onclick = async () => {
+    if (!browser.kuytuLook?.checkAppUpdate) { say('Güncelleme API yalnızca Kuytu derlemesinde etkin.'); return; }
+    say('GitHub sürümleri denetleniyor…');
+    try {
+      const info = await browser.kuytuLook.checkAppUpdate();
+      if (info.newer) say(`Yeni Kuytu sürümü var: v${info.latest} (sende v${info.installed}).`);
+      else say(`Kuytu güncel (v${info.installed}).`);
+    } catch (err) {
+      say(`Güncelleme denetlenemedi: ${err.message}`, true);
+    }
+  };
 
   // Instant search + category tabs + favorite pin button for all tool cards.
   const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama|alan adı|api|graphql|sri|cdn|indirme kalkanı|siber denetim|csp|security\.txt|tls sertifika zinciri|gizli form/i;

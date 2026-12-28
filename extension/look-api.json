@@ -80,6 +80,12 @@
         "type": "function",
         "async": true,
         "parameters": [{ "name": "url", "type": "string" }]
+      },
+      {
+        "name": "checkAppUpdate",
+        "type": "function",
+        "async": true,
+        "parameters": []
       }
     ]
   }
