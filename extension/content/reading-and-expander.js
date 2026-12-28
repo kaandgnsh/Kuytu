@@ -16,6 +16,7 @@
   let farblingOn = false;
   let pasteDlpOn = true;
   let clipHistoryOn = false;
+  let selBubbleOn = true;
   let saveTimer = null;
 
   function loadSettings() {
@@ -37,6 +38,7 @@
       kuytu_farbling_enabled: false,
       kuytu_site_css_enabled: true,
       kuytu_site_css_store: {},
+      kuytu_selection_bubble_enabled: true,
     }).then(cfg => {
       expanderOn = Boolean(cfg.kuytu_text_expander_enabled);
       snippets = Array.isArray(cfg.kuytu_text_snippets) ? cfg.kuytu_text_snippets : [];
@@ -63,8 +65,55 @@
       clipHistoryOn = Boolean(cfg.kuytu_clipboard_history_enabled);
       applyZappedCss(cfg.kuytu_zapper_enabled !== false ? cfg.kuytu_zapped_elements : {});
       applySiteCss(cfg.kuytu_site_css_enabled !== false ? cfg.kuytu_site_css_store : {});
+      selBubbleOn = cfg.kuytu_selection_bubble_enabled !== false;
     }).catch(() => {});
   }
+
+  // Smart Selection Mini Bubble (Copy / Highlight / Search without right-click).
+  function removeSelectionBubble() {
+    document.getElementById('kuytu-sel-bubble')?.remove();
+  }
+  document.addEventListener('mouseup', () => {
+    if (!selBubbleOn || window.top !== window) return;
+    setTimeout(() => {
+      const sel = window.getSelection();
+      const text = sel ? sel.toString().trim() : '';
+      if (text.length < 3 || text.length > 800 || !sel.rangeCount) {
+        removeSelectionBubble();
+        return;
+      }
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      const rect = sel.getRangeAt(0).getBoundingClientRect();
+      if (!rect || (!rect.width && !rect.height)) return;
+      removeSelectionBubble();
+      const bar = document.createElement('div');
+      bar.id = 'kuytu-sel-bubble';
+      bar.style.cssText = `position:fixed;left:${Math.max(8, Math.min(window.innerWidth - 230, rect.left))}px;top:${Math.max(8, rect.top - 38)}px;z-index:2147483646;display:flex;gap:4px;padding:4px 6px;border-radius:10px;background:rgba(22,22,25,0.92);color:#f5f5f6;border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(12px);font:600 12px/1.2 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,0.4)`;
+      const mkBtn = (label, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.style.cssText = 'border:0;background:transparent;color:inherit;padding:4px 7px;border-radius:6px;cursor:pointer;font:inherit';
+        b.onmouseenter = () => { b.style.background = 'rgba(255,255,255,0.14)'; };
+        b.onmouseleave = () => { b.style.background = 'transparent'; };
+        b.onmousedown = ev => { ev.preventDefault(); fn(); removeSelectionBubble(); };
+        return b;
+      };
+      bar.append(
+        mkBtn('Kopyala', () => { navigator.clipboard?.writeText(text).catch(() => {}); }),
+        mkBtn('Vurgula', () => { browser.runtime.sendMessage({ type: 'kuytu_bubble_highlight', text }).catch(() => {}); }),
+        mkBtn('Ara', () => { window.open(`https://duckduckgo.com/?q=${encodeURIComponent(text)}`, '_blank', 'noopener'); })
+      );
+      document.body?.append(bar);
+    }, 30);
+  });
+  document.addEventListener('mousedown', e => {
+    if (!e.target?.closest?.('#kuytu-sel-bubble')) removeSelectionBubble();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') removeSelectionBubble();
+  });
 
   function applySiteCss(store) {
     const host = location.hostname.toLowerCase().replace(/^www\./, '');

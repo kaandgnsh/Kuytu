@@ -485,6 +485,24 @@ export const FEATURES = [
     en: ["Kuytu update notifications", "Checks GitHub twice a day without cookies and shows a notification bar when a new Kuytu release is published."],
     states: onOff("kuytu.updateCheck.enabled"),
   },
+  {
+    id: "break-mode", group: "tabs", modes: inAll("on"),
+    tr: ["Mola modu (Break Mode)", "Ctrl+Shift+B ile sekmeleri silmeden tüm sesi susturur ve ekranı sakin bir perdeyle gizler."],
+    en: ["Break mode", "Press Ctrl+Shift+B to mute audio and veil the screen without closing tabs or clearing data."],
+    states: onOff("kuytu.breakMode.enabled"),
+  },
+  {
+    id: "web-panels", group: "tabs", modes: inAll("on"),
+    tr: ["Yan sabit web panelleri", "Seçtiğin web uygulamalarını ana sekmenden ayrılmadan sağ yan çekmecede tek tıkla açar."],
+    en: ["Pinned side web panels", "Opens pinned web apps in a right-hand drawer without leaving the current tab."],
+    states: onOff("kuytu.webPanels.enabled"),
+  },
+  {
+    id: "smart-copy", group: "tabs", modes: inAll("on"),
+    tr: ["Tek kısayolla akıllı link kopyalama", "Ctrl+Shift+C temiz URL'yi, Ctrl+Alt+Shift+C ise [Başlık](URL) Markdown bağlantısını kopyalar."],
+    en: ["Smart link copy shortcut", "Press Ctrl+Shift+C to copy the cleaned URL, or Ctrl+Alt+Shift+C for a Markdown [Title](URL) link."],
+    states: onOff("kuytu.smartCopy.enabled"),
+  },
 
   {
     id: "security-panel", group: "tools", modes: inAll("on"),

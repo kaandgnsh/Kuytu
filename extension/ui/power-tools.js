@@ -66,6 +66,11 @@ async function bindSwitches() {
     kuytu_vision_ocr_enabled: true,
     kuytu_lan_guard_enabled: true,
     kuytu_lan_guard_block: false,
+    kuytu_auto_pip_enabled: false,
+    kuytu_selection_bubble_enabled: true,
+    kuytu_air_traffic_enabled: true,
+    kuytu_download_shelf_enabled: true,
+    kuytu_live_folders_enabled: true,
   };
   const cfg = await browser.storage.local.get(keys);
   const map = [
@@ -95,6 +100,11 @@ async function bindSwitches() {
     ['sw-vision-ocr', 'kuytu_vision_ocr_enabled'],
     ['sw-lan-guard', 'kuytu_lan_guard_enabled'],
     ['sw-lan-block', 'kuytu_lan_guard_block'],
+    ['sw-auto-pip', 'kuytu_auto_pip_enabled'],
+    ['sw-sel-bubble', 'kuytu_selection_bubble_enabled'],
+    ['sw-air-traffic', 'kuytu_air_traffic_enabled'],
+    ['sw-dl-shelf', 'kuytu_download_shelf_enabled'],
+    ['sw-live-folders', 'kuytu_live_folders_enabled'],
   ];
   for (const [id, key] of map) {
     $(id).checked = Boolean(cfg[key]);
@@ -1432,6 +1442,178 @@ document.addEventListener('DOMContentLoaded', async () => {
     await navigator.clipboard.writeText(lastTranslation);
     say('Çeviri panoya kopyalandı.');
   };
+
+  // 28) Pinned Side Web Panels
+  const renderWebPanels = async () => {
+    const root = $('list-web-panels');
+    root.replaceChildren();
+    if (!browser.kuytuLook?.getWebPanels) {
+      const p = document.createElement('p');
+      p.textContent = 'Yan web panelleri yalnızca Kuytu Gecko derlemesinde etkin.';
+      root.append(p);
+      return;
+    }
+    const list = await browser.kuytuLook.getWebPanels();
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const row = document.createElement('div');
+      row.className = 'entry';
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'small primary';
+      openBtn.textContent = `Aç: ${item.name}`;
+      openBtn.onclick = () => browser.kuytuLook.openWebPanel(item.url);
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'small secondary';
+      delBtn.textContent = 'Sil';
+      delBtn.onclick = async () => {
+        const next = list.filter((_, idx) => idx !== i);
+        await browser.kuytuLook.saveWebPanels(next);
+        await renderWebPanels();
+      };
+      row.append(openBtn, ' ', delBtn);
+      root.append(row);
+    }
+  };
+  await renderWebPanels();
+  $('btn-wp-add').onclick = async () => {
+    if (!browser.kuytuLook?.getWebPanels) return;
+    const url = $('wp-url').value.trim();
+    const name = $('wp-name').value.trim() || url;
+    if (!/^https?:\/\//i.test(url)) { say('Geçerli https:// URL gir.', true); return; }
+    const cur = await browser.kuytuLook.getWebPanels();
+    cur.push({ name, url });
+    await browser.kuytuLook.saveWebPanels(cur);
+    $('wp-name').value = '';
+    $('wp-url').value = '';
+    await renderWebPanels();
+    say('Yan web paneli eklendi.');
+  };
+  $('btn-wp-open-cur').onclick = () => {
+    if (browser.kuytuLook?.openWebPanel && /^https?:\/\//i.test(activeTabUrl || '')) {
+      browser.kuytuLook.openWebPanel(activeTabUrl);
+    }
+  };
+
+  // 29) Air Traffic Control + Per-Workspace Accent
+  const renderAirTraffic = async () => {
+    const { kuytu_air_traffic_rules: rules, kuytu_workspace_themes: themes } = await browser.storage.local.get({
+      kuytu_air_traffic_rules: [],
+      kuytu_workspace_themes: {},
+    });
+    const lines = [
+      ...(rules.length ? rules.map(r => `- ${r.pattern} → ${r.workspaceId}`) : ['Yönlendirme kuralı yok.']),
+      ...Object.entries(themes || {}).map(([ws, col]) => `[Tema] ${ws}: ${col}`),
+    ];
+    $('out-air-traffic').textContent = lines.join('\n');
+  };
+  await renderAirTraffic();
+  $('btn-at-add').onclick = async () => {
+    const pattern = $('at-pattern').value.trim();
+    const workspaceId = $('at-ws').value.trim();
+    if (!pattern || !workspaceId) return;
+    const { kuytu_air_traffic_rules: rules } = await browser.storage.local.get({ kuytu_air_traffic_rules: [] });
+    rules.push({ pattern, workspaceId });
+    await browser.storage.local.set({ kuytu_air_traffic_rules: rules });
+    $('at-pattern').value = '';
+    await renderAirTraffic();
+    say('Çalışma alanı yönlendirme kuralı eklendi.');
+  };
+  $('btn-ws-accent').onclick = async () => {
+    const ws = $('at-ws').value.trim() || 'Genel';
+    const hex = KuytuWorkspaceThemes.sanitizeColor($('ws-accent').value);
+    const { kuytu_workspace_themes: cur } = await browser.storage.local.get({ kuytu_workspace_themes: {} });
+    const next = KuytuWorkspaceThemes.setWorkspaceAccent(cur, ws, hex);
+    await browser.storage.local.set({ kuytu_workspace_themes: next });
+    if (browser.kuytuLook?.setThemeStudio) {
+      await browser.kuytuLook.setThemeStudio({ accentOverride: hex });
+    }
+    await renderAirTraffic();
+    say('Çalışma alanı vurgu rengi uygulandı.');
+  };
+
+  // 30) Smart Download Shelf
+  const renderDlShelf = async () => {
+    const root = $('list-dl-shelf');
+    root.replaceChildren();
+    const { items } = await browser.runtime.sendMessage({ type: 'kuytu_power_downloads_recent' });
+    if (!items?.length) {
+      const p = document.createElement('p');
+      p.textContent = 'Son indirme yok.';
+      root.append(p);
+      return;
+    }
+    for (const d of items.slice(0, 10)) {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      const title = document.createElement('span');
+      title.textContent = `${d.filename} (${Math.round((d.bytes || 0) / 1024)} KB) · Öneri: ${d.suggested}`;
+      const showBtn = document.createElement('button');
+      showBtn.type = 'button';
+      showBtn.className = 'small secondary';
+      showBtn.textContent = 'Klasörde göster';
+      showBtn.onclick = () => browser.runtime.sendMessage({ type: 'kuytu_power_download_show', id: d.id });
+      row.append(title, ' ', showBtn);
+      root.append(row);
+    }
+  };
+  await renderDlShelf();
+  $('btn-dl-shelf-refresh').onclick = renderDlShelf;
+
+  // 31) Live Folders (RSS / GitHub Atom)
+  $('btn-lf-fetch').onclick = async () => {
+    const url = $('lf-url').value.trim();
+    if (!url) return;
+    $('out-live-folders').textContent = 'Akış çekiliyor…';
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_live_feed_fetch', url });
+    if (res.error) { $('out-live-folders').textContent = `Hata: ${res.error}`; return; }
+    $('out-live-folders').textContent = res.items.length
+      ? res.items.map((it, i) => `${i + 1}. ${it.title}\n   ${it.url}`).join('\n')
+      : 'Akışta öğe bulunamadı.';
+  };
+
+  // 32) Keyboard Shortcut Studio & Collision Detector
+  const renderShortcuts = async () => {
+    const root = $('list-shortcuts');
+    root.replaceChildren();
+    if (!browser.commands?.getAll) {
+      $('out-sc-conflicts').textContent = 'Kısayol API kullanılamıyor.';
+      return;
+    }
+    const cmds = await browser.commands.getAll();
+    const conflicts = KuytuShortcutStudio.findShortcutConflicts(cmds);
+    $('out-sc-conflicts').textContent = conflicts.length
+      ? `⚠️ Çakışmalar:\n${conflicts.map(c => `- ${c.shortcut}: ${c.commands.join(', ')}`).join('\n')}`
+      : `✓ ${cmds.length} kısayol tarandı, çakışma yok.`;
+    for (const c of cmds) {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      const label = document.createElement('span');
+      label.textContent = `${c.description || c.name}: `;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = c.shortcut || '';
+      inp.placeholder = 'Alt+Shift+K';
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'small secondary';
+      saveBtn.textContent = 'Kaydet';
+      saveBtn.onclick = async () => {
+        try {
+          await browser.commands.update({ name: c.name, shortcut: inp.value.trim() });
+          say('Kısayol güncellendi.');
+          await renderShortcuts();
+        } catch (err) {
+          say(`Geçersiz kısayol: ${err.message}`, true);
+        }
+      };
+      row.append(label, inp, saveBtn);
+      root.append(row);
+    }
+  };
+  await renderShortcuts();
+  $('btn-sc-refresh').onclick = renderShortcuts;
 
   // 27) EN/TR Language Toggle + Per-Card Favorites Pinning + Instant Search + Category Tabs
   const { kuytu_ui_lang: savedLang, kuytu_pinned_tools: savedPins } = await browser.storage.local.get({

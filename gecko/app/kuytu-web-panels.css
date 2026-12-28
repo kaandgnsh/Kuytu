@@ -1,0 +1,42 @@
+/* Kuytu Pinned Side Web Panel drawer */
+#kuytu-web-panel-drawer {
+  position: fixed;
+  top: 44px;
+  right: 0;
+  bottom: 0;
+  width: min(420px, 92vw);
+  z-index: 99990;
+  display: flex;
+  flex-direction: column;
+  background: Canvas;
+  color: CanvasText;
+  border-left: 1px solid color-mix(in oklab, CanvasText 18%, transparent);
+  box-shadow: -8px 0 32px rgb(0 0 0 / 35%);
+}
+.kuytu-wp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid color-mix(in oklab, CanvasText 14%, transparent);
+  font: 12px/1.3 "Spline Sans Mono", system-ui, sans-serif;
+}
+#kuytu-wp-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kuytu-wp-bar button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+#kuytu-wp-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}

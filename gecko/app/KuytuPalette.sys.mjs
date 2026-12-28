@@ -47,6 +47,8 @@ function buildCommands(window, turkish) {
   const { KuytuTabArchive } = ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-archive.sys.mjs");
   const { KuytuLockdown } = ChromeUtils.importESModule("chrome://browser/content/kuytu-lockdown.sys.mjs");
   const { KuytuAppUpdate } = ChromeUtils.importESModule("chrome://browser/content/kuytu-app-update.sys.mjs");
+  const { KuytuBreakMode } = ChromeUtils.importESModule("chrome://browser/content/kuytu-break-mode.sys.mjs");
+  const { KuytuWebPanels } = ChromeUtils.importESModule("chrome://browser/content/kuytu-web-panels.sys.mjs");
 
   const base = [
     { id: "new-tab", label: t("Yeni sekme aç", "Open new tab"), shortcut: "Ctrl+T", keywords: "tab sekme", run: () => window.BrowserCommands.openTab() },
@@ -59,6 +61,14 @@ function buildCommands(window, turkish) {
     } },
     { id: "compact-toggle", label: t("Otomatik gizlenen çubuk (Compact Mode) aç/kapa", "Toggle auto-hiding bars (Compact Mode)"), shortcut: "Ctrl+Alt+C", keywords: "compact zen bar gizle", run: () => KuytuCompact.toggle() },
     { id: "lockdown-toggle", label: t("Motor içi Lockdown modu (JIT/WASM/WebGL kilit) aç/kapa", "Toggle Engine Lockdown mode (disable JIT/WASM/WebGL)"), keywords: "lockdown jit wasm webgl guvenlik security", run: () => KuytuLockdown.toggle() },
+    { id: "break-mode-toggle", label: t("Mola modu (Break Mode — sesi sustur ve ekranı gizle)", "Break Mode (mute media and veil window)"), shortcut: "Ctrl+Shift+B", keywords: "break mola gizle hide pause", run: () => KuytuBreakMode.toggle(window) },
+    { id: "copy-markdown-link", label: t("Sayfayı Markdown [Başlık](URL) olarak kopyala", "Copy page as Markdown [Title](URL)"), shortcut: "Ctrl+Alt+Shift+C", keywords: "markdown copy link kopyala", run: () => {
+      const b = window.gBrowser.selectedBrowser;
+      const clean = KuytuUrlCleaner.cleanUrl(b?.currentURI?.spec || "");
+      const md = `[${(b?.contentTitle || clean).replace(/[\[\]]/g, "")}](${clean})`;
+      Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(md);
+    } },
+    { id: "web-panel-close", label: t("Yan web panelini kapat", "Close side web panel"), keywords: "web panel sidebar kapat close", run: () => KuytuWebPanels.close(window) },
     { id: "check-app-update", label: t("Kuytu güncellemesini şimdi denetle", "Check for Kuytu updates now"), keywords: "update guncelleme surum release", run: () => { void KuytuAppUpdate.check({ force: true, notify: true }).catch(() => {}); } },
     { id: "vertical-tabs", label: t("Dikey sekmeleri aç/kapa", "Toggle vertical tabs"), keywords: "vertical dikey sidebar", run: () => Services.prefs.setBoolPref("sidebar.verticalTabs", !Services.prefs.getBoolPref("sidebar.verticalTabs", false)) },
     { id: "clean-copy-url", label: t("Temiz URL'yi kopyala (izleme parametreleri olmadan)", "Copy clean URL (without tracking params)"), keywords: "url copy clean temizle", run: () => {
@@ -92,6 +102,15 @@ function buildCommands(window, turkish) {
       run: () => {
         for (const stepId of chain.steps) byId.get(stepId)?.run();
       },
+    });
+  }
+
+  for (const panel of KuytuWebPanels.list()) {
+    base.push({
+      id: `webpanel-${panel.url}`,
+      label: `${t("Yan panelde aç", "Open in side panel")}: ${panel.name}`,
+      keywords: `webpanel yan panel ${panel.url}`,
+      run: () => KuytuWebPanels.open(window, panel.url),
     });
   }
 

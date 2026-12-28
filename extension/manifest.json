@@ -129,6 +129,11 @@
       "perf_audit.js",
       "singlefile.js",
       "local_translate.js",
+      "air_traffic.js",
+      "download_shelf.js",
+      "live_folders.js",
+      "shortcut_studio.js",
+      "workspace_themes.js",
       "power_tools_bg.js",
       "background.js"
     ],

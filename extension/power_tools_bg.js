@@ -39,6 +39,14 @@
     kuytu_vision_ocr_enabled: true,
     kuytu_lan_guard_enabled: true,
     kuytu_lan_guard_block: false,
+    kuytu_auto_pip_enabled: false,
+    kuytu_selection_bubble_enabled: true,
+    kuytu_air_traffic_enabled: true,
+    kuytu_air_traffic_rules: [],
+    kuytu_download_shelf_enabled: true,
+    kuytu_live_folders_enabled: true,
+    kuytu_live_feeds: [],
+    kuytu_workspace_themes: {},
   };
 
   let cfg = { ...DEFAULTS };
@@ -282,6 +290,27 @@
     { urls: ['<all_urls>'], types: ['xmlhttprequest'] }
   );
 
+  // Auto-PiP: when leaving a tab with an actively playing video, open a compact floating mini window.
+  let lastActiveTabId = null;
+  let lastAutoPipUrl = '';
+  browser.tabs.onActivated.addListener(async activeInfo => {
+    const prevId = lastActiveTabId;
+    lastActiveTabId = activeInfo.tabId;
+    if (!cfg.kuytu_auto_pip_enabled || !prevId || prevId === activeInfo.tabId) return;
+    try {
+      const prevTab = await browser.tabs.get(prevId);
+      if (!prevTab || !/^https?:\/\//i.test(prevTab.url || '') || prevTab.url === lastAutoPipUrl) return;
+      const [playing] = await browser.tabs.executeScript(prevId, {
+        code: '(() => [...document.querySelectorAll("video")].some(v => !v.paused && !v.ended && v.readyState >= 2))()',
+      });
+      if (playing) {
+        lastAutoPipUrl = prevTab.url;
+        await browser.windows.create({ url: prevTab.url, type: 'popup', width: 480, height: 270 });
+        setTimeout(() => { lastAutoPipUrl = ''; }, 15000);
+      }
+    } catch { /* ignore unscriptable tabs */ }
+  });
+
   // Live Download Shield: double-extension & executable risk alert + local log.
   if (browser.downloads && browser.downloads.onCreated) {
     browser.downloads.onCreated.addListener(async item => {
@@ -472,6 +501,12 @@
       const id = sender.tab.id;
       tabFpCounts.set(id, KuytuFpMonitor.recordFpHit(tabFpCounts.get(id), message.api));
       return undefined;
+    }
+    if (message && message.type === 'kuytu_bubble_highlight' && sender.tab?.url && message.text) {
+      return browser.storage.local.get({ kuytu_highlights: {} }).then(({ kuytu_highlights: cur }) => {
+        const next = KuytuHighlighter.addHighlight(cur, { url: sender.tab.url, title: sender.tab.title || sender.tab.url, text: message.text });
+        return browser.storage.local.set({ kuytu_highlights: next });
+      });
     }
     return undefined;
   });
@@ -814,6 +849,34 @@
         }
         return { sources };
       });
+    }
+
+    if (message.type === 'kuytu_power_live_feed_fetch') {
+      const url = String(message.url || '').trim();
+      if (!/^https?:\/\//i.test(url)) return Promise.resolve({ items: [], error: 'Geçersiz akış adresi.' });
+      return fetch(url, { credentials: 'omit' })
+        .then(r => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
+        .then(xml => ({ items: KuytuLiveFolders.parseFeedItems(xml, 15) }))
+        .catch(err => ({ items: [], error: err.message }));
+    }
+
+    if (message.type === 'kuytu_power_downloads_recent') {
+      if (!browser.downloads?.search) return Promise.resolve({ items: [] });
+      return browser.downloads.search({ limit: 15, orderBy: ['-startTime'] }).then(list => ({
+        items: (list || []).map(d => ({
+          id: d.id,
+          filename: (d.filename || d.url || '').split(/[\\/]/).pop(),
+          fullPath: d.filename || '',
+          state: d.state,
+          bytes: d.fileSize || d.totalBytes || 0,
+          suggested: KuytuDownloadShelf.suggestSmartFilename({ originalName: d.filename || d.url, pageTitle: d.referrer || '' }),
+        })),
+      })).catch(() => ({ items: [] }));
+    }
+
+    if (message.type === 'kuytu_power_download_show') {
+      if (browser.downloads?.show) browser.downloads.show(Number(message.id)).catch(() => {});
+      return Promise.resolve({ ok: true });
     }
 
     if (message.type === 'kuytu_power_singlefile_capture') {

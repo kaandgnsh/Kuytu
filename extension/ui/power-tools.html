@@ -62,6 +62,11 @@
   <script defer src="../perf_audit.js"></script>
   <script defer src="../singlefile.js"></script>
   <script defer src="../local_translate.js"></script>
+  <script defer src="../air_traffic.js"></script>
+  <script defer src="../download_shelf.js"></script>
+  <script defer src="../live_folders.js"></script>
+  <script defer src="../shortcut_studio.js"></script>
+  <script defer src="../workspace_themes.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
 <body class="settings power-tools">
@@ -666,6 +671,65 @@
         <button id="btn-tr-copy" class="secondary" type="button">Çeviriyi kopyala</button>
       </div>
       <pre id="out-tr">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Yan Sabit Web Panelleri (Vivaldi / Opera Tarzı)</h2>
+      <p>Sık kullandığın web uygulamalarını sağ yan çekmecede tek tıkla aç (F2 / Ctrl+K komut paletinde de listelenir).</p>
+      <label>Panel adı<input id="wp-name" type="text" placeholder="WhatsApp / DevDocs / KCC"></label>
+      <label>URL<input id="wp-url" type="text" placeholder="https://devdocs.io/"></label>
+      <div class="actions">
+        <button id="btn-wp-add" class="primary" type="button">Panel ekle</button>
+        <button id="btn-wp-open-cur" class="secondary" type="button">Aktif sayfayı yan panelde aç</button>
+      </div>
+      <div id="list-web-panels" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Otomatik Video PiP ve Metin Seçimi Mini Balonu</h2>
+      <label class="switch"><span><b>Otomatik Video PiP</b><small>Video oynayan sekmeden çıkınca otomatik küçük yüzen pencereye geçirir.</small></span><input id="sw-auto-pip" type="checkbox"></label>
+      <label class="switch"><span><b>Metin seçimi akıllı mini balon</b><small>Metin seçince fare yanında Kopyala / Vurgula / Ara balonu gösterir.</small></span><input id="sw-sel-bubble" type="checkbox"></label>
+    </section>
+
+    <section class="card">
+      <h2>Çalışma Alanı Yönlendirme (Air Traffic) ve Alan Rengi</h2>
+      <label class="switch"><span><b>URL → Çalışma alanı yönlendirme açık</b><small>Belirli URL kalıplarını otomatik seçili çalışma alanına eşler.</small></span><input id="sw-air-traffic" type="checkbox"></label>
+      <label>URL kalıbı<input id="at-pattern" type="text" placeholder="github.com/* veya *.local"></label>
+      <label>Çalışma alanı adı / kimliği<input id="at-ws" type="text" placeholder="Geliştirme"></label>
+      <label>Alan özel vurgu rengi (#rrggbb)<input id="ws-accent" type="text" placeholder="#38bdf8"></label>
+      <div class="actions">
+        <button id="btn-at-add" class="primary" type="button">Kural ekle</button>
+        <button id="btn-ws-accent" class="secondary" type="button">Vurgu rengini uygula</button>
+      </div>
+      <pre id="out-air-traffic">Kural yok.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Akıllı İndirme Rafı ve Anlamlı Adlandırma</h2>
+      <label class="switch"><span><b>Akıllı indirme rafı açık</b><small>Son indirilen dosyaları listeler, tek tıkla klasöründe gösterir ve anlamlı ad önerir.</small></span><input id="sw-dl-shelf" type="checkbox"></label>
+      <div class="actions">
+        <button id="btn-dl-shelf-refresh" class="secondary" type="button">Rafı yenile</button>
+      </div>
+      <div id="list-dl-shelf" class="entry-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Canlı Klasörler (RSS / GitHub Akışları)</h2>
+      <label class="switch"><span><b>Canlı klasörler açık</b><small>RSS/Atom veya GitHub Releases akışlarını canlı liste olarak çeker.</small></span><input id="sw-live-folders" type="checkbox"></label>
+      <label>Akış URL'si<input id="lf-url" type="text" placeholder="https://github.com/kaandgnsh/Kuytu/releases.atom"></label>
+      <div class="actions">
+        <button id="btn-lf-fetch" class="primary" type="button">Akışı çek ve kaydet</button>
+      </div>
+      <pre id="out-live-folders">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Klavye Kısayolu Özelleştirme ve Çakışma Denetçisi</h2>
+      <div class="actions">
+        <button id="btn-sc-refresh" class="secondary" type="button">Kısayolları tara</button>
+      </div>
+      <div id="list-shortcuts" class="entry-list"></div>
+      <pre id="out-sc-conflicts">Çakışma yok.</pre>
     </section>
 
     <section class="card">

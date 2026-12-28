@@ -62,6 +62,24 @@
         "type": "function",
         "async": true,
         "parameters": [{ "name": "config", "type": "object", "additionalProperties": { "type": "any" } }]
+      },
+      {
+        "name": "getWebPanels",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "saveWebPanels",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "panels", "type": "array", "items": { "type": "object", "additionalProperties": { "type": "any" } } }]
+      },
+      {
+        "name": "openWebPanel",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "url", "type": "string" }]
       }
     ]
   }

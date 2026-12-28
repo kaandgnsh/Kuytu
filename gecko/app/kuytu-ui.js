@@ -365,6 +365,22 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-lockdown.sys.mjs").KuytuLockdown.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-app-update.sys.mjs").KuytuAppUpdate.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-theme-studio.sys.mjs").KuytuThemeStudio.attach(window);
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-break-mode.sys.mjs").KuytuBreakMode.attach(window);
+    window.addEventListener("keydown", event => {
+      if (!Services.prefs.getBoolPref("kuytu.smartCopy.enabled", true)) return;
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "c") {
+        const sel = window.getSelection?.()?.toString?.() || "";
+        if (sel) return;
+        const b = gBrowser.selectedBrowser;
+        const spec = b?.currentURI?.spec || "";
+        if (!/^https?:\/\//i.test(spec)) return;
+        event.preventDefault();
+        const { KuytuUrlCleaner } = ChromeUtils.importESModule("chrome://browser/content/kuytu-url-cleaner.sys.mjs");
+        const clean = KuytuUrlCleaner.cleanUrl(spec);
+        const text = event.altKey ? `[${(b.contentTitle || clean).replace(/[\[\]]/g, "")}](${clean})` : clean;
+        Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
+      }
+    }, true);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-tidy.sys.mjs");
     applyDefaultLayout();
     addPrivateWindowKey();
