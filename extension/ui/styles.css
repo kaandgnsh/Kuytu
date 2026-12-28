@@ -230,11 +230,31 @@ input[type="time"]{padding:6px 8px;color:var(--text);background:var(--bg);border
 
 /* Kuytu Power Tools responsive 2-column grid + sticky filter bar + favorite pin button */
 body.power-tools main.workspace {
-  max-width: 1320px;
+  max-width: 1240px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
   gap: 14px;
   align-items: start;
+}
+body.power-tools .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body.power-tools .actions button {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+#pin-container-row {
+  align-items: center;
+}
+#pin-container-row select {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#pin-container-row button {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 body.power-tools main.workspace > header,
 body.power-tools main.workspace > section[data-pinned="true"],
