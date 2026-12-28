@@ -467,16 +467,22 @@ function follow(window) {
         return color && color[3] > 0.5 ? lightness(color) : null;
       };
       const page = background(document.body) ?? background(document.documentElement);
-      const votes = page === null ? [] : [page, page];
+      const samples = [];
       for (const [x, y] of [[0.5, 0.1], [0.15, 0.5], [0.5, 0.5], [0.85, 0.5], [0.5, 0.9]]) {
         for (const element of document.elementsFromPoint(window.innerWidth * x, window.innerHeight * y)) {
           if (/^(img|video|canvas|iframe|picture|svg|object|embed)$/i.test(element.localName)) break;
           const value = background(element);
           if (value === null) continue;
-          votes.push(value);
+          samples.push(value);
           break;
         }
       }
+      // If visible content sections are mostly light (e.g. a light landing page over a dark body), darken it.
+      if (samples.length) {
+        const darkSamples = samples.filter((value) => value < 0.45).length;
+        if (darkSamples <= samples.length / 2) return false;
+      }
+      const votes = page === null ? samples : [page, page, ...samples];
       if (votes.length) return votes.filter((value) => value < 0.45).length > votes.length / 2;
       // Without a background the color of the text tells what the page expects behind it.
       const text = parse(window.getComputedStyle(document.body).color);
@@ -496,7 +502,8 @@ function follow(window) {
   function decide() {
     if (!document.body || !isShown()) return;
     decided = true;
-    const own = isDarkPage();
+    // Explicit per-site dark=true always darkens, even if the page declares a partial dark body/hero.
+    const own = settings.site.dark === true ? false : isDarkPage();
     if (own === ownTheme) return;
     ownTheme = own;
     if (own) stopRoots();

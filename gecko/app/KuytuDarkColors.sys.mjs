@@ -66,9 +66,19 @@ export function create({ parse, variables = new Set(), accent = null }) {
   const tint = strength > 0.02 ? [accentA * 0.012 / strength, accentB * 0.012 / strength] : [0, 0];
 
   function isColor(part) {
-    const name = part.match(/^([\w-]+)\(/)?.[1];
-    if (!name) return AS_IS.test(part) ? /text$|color$|canvas|button|field|^transparent$/i.test(part) : Boolean(parse(part));
-    return name === "var" ? variables.has(part.match(/--[^\s,)]+/)?.[0]) : COLOR_FUNCTION.test(name);
+    const trimmed = String(part || "").trim();
+    const name = trimmed.match(/^([\w-]+)\(/)?.[1];
+    if (!name) return AS_IS.test(trimmed) ? /text$|color$|canvas|button|field|^transparent$/i.test(trimmed) : Boolean(parse(trimmed));
+    if (name === "var") {
+      const varName = trimmed.match(/--[^\s,)]+/)?.[0];
+      if (variables.has(varName)) return true;
+      const comma = trimmed.indexOf(",");
+      if (comma > 0 && trimmed.endsWith(")")) {
+        return isColor(trimmed.slice(comma + 1, -1).trim());
+      }
+      return false;
+    }
+    return COLOR_FUNCTION.test(name);
   }
 
   function shade(kind, color) {

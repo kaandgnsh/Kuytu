@@ -85,5 +85,11 @@ const [red, green] = parse(tinted.shade('back', '#ffffff'));
 assert.ok(red > green && red - green < 16);
 assert.equal(tinted.shade('text', '#333333'), dark.shade('text', '#333333'));
 
+// Nested Material 3 var(--undef, var(--paper, #ffffff)) fallbacks are recognized as colors.
+assert.equal(dark.isColor('var(--gm3-undef, var(--paper, #ffffff))'), true);
+assert.equal(dark.isColor('var(--gm3-undef, #ffffff)'), true);
+assert.equal(dark.isColor('var(--gm3-undef, 16px)'), false);
+assert.match(dark.shorthand('background', 'var(--gm3-undef, var(--paper, #ffffff))').join(), /^background-color:oklab\(/);
+
 console.log('dark colors: ok');
 })().catch((error) => { console.error(error); process.exit(1); });
