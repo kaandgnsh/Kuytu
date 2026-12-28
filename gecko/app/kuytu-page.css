@@ -9,7 +9,7 @@ body.page { display: block; max-width: 728px; margin-inline: auto; }
 .page header h1 { flex: 1; margin: 0; }
 .page header + p { margin-top: 8px; }
 .page :is(input[type="password"], input[type="text"], input[type="datetime-local"]) {
-  width: 240px; min-height: 32px; padding: 4px 10px; border: 1px solid var(--control); border-radius: 8px;
+  width: min(240px, 100%); min-height: 32px; padding: 4px 10px; border: 1px solid var(--control); border-radius: 8px;
   background: var(--bg); color: var(--text); font: inherit;
 }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -39,3 +39,9 @@ details a:hover { color: var(--text); }
 #watches a { color: inherit; }
 
 #groups section + section, #groups + .actions { margin-top: 12px; }
+
+@media (width < 580px) {
+  .page header { flex-wrap: wrap; gap: 8px; }
+  .row > .actions { max-width: 100%; width: 100%; justify-content: flex-start; }
+  .state { width: auto; min-width: 96px; }
+}

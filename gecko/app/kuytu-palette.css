@@ -73,9 +73,20 @@
 }
 
 .kuytu-palette-item kbd {
+  flex: none;
   padding: 2px 6px;
   border-radius: 5px;
   background: color-mix(in oklab, CanvasText 10%, transparent);
   font-size: 11px;
   opacity: 0.85;
+}
+.kuytu-palette-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-height: 540px) {
+  #kuytu-palette-backdrop { padding-top: 16px; }
+  .kuytu-palette-list { max-height: 70vh; }
 }

@@ -244,3 +244,11 @@ tab-group[collapsed]:not([hasactivetab]) .tab-group-label-hover-highlight[kuytu-
     .tabbrowser-tab[selected] .tab-background { outline: none !important; box-shadow: 0 1px 4px rgb(0 0 0 / 14%) !important; }
   }
 }
+
+/* Responsive chrome adjustments when the Kuytu window is tiled or resized narrow */
+@media (max-width: 720px) {
+  #TabsToolbar #alltabs-button { margin-inline-start: 8px !important; }
+  #TabsToolbar .private-browsing-indicator-with-label { padding-inline: 6px !important; margin-inline: 3px !important; }
+  #urlbar-container { min-width: 120px !important; }
+  #nav-bar { padding-inline: 2px !important; }
+}

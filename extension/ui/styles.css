@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;padding:14px;background:var(--bg);color:var(--text);font-size:13px}
-.workspace{min-width:280px;max-width:900px;margin-inline:auto}
+.workspace{min-width:0;width:100%;max-width:900px;margin-inline:auto}
 .brand{font-size:20px;font-weight:800;letter-spacing:0}
 small{display:block;color:var(--muted);line-height:1.45}
 .connection{font-size:12px;color:var(--danger)}
@@ -84,11 +84,11 @@ button.site-row:hover{background:var(--surface-2)}
 .traffic-filter{margin:0 0 8px}
 
 /* Shared popup and settings layout */
-.popup{width:370px}
+.popup{width:min(370px,100vw)}
 .settings{min-height:100vh}
 .settings main{max-width:760px;margin:16px auto}
 .settings .card>button{margin-top:8px}
-.card{padding:14px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.card{min-width:0;padding:14px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow-wrap:anywhere}
 .card h1,.card h2{margin:0 0 12px}
 .card p{font-size:12px}
 label{display:block;margin:10px 0 7px;color:var(--text)}
@@ -230,11 +230,19 @@ input[type="time"]{padding:6px 8px;color:var(--text);background:var(--bg);border
 
 /* Kuytu Power Tools responsive 2-column grid + sticky filter bar + favorite pin button */
 body.power-tools main.workspace {
-  max-width: 1240px;
+  max-width: 1280px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 14px;
   align-items: start;
+}
+body.power-tools #tool-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body.power-tools #tool-cats button {
+  flex: 1 1 110px;
 }
 body.power-tools .actions {
   display: flex;
@@ -244,6 +252,12 @@ body.power-tools .actions {
 body.power-tools .actions button {
   flex: 0 1 auto;
   white-space: nowrap;
+}
+@media (max-width: 560px) {
+  body { padding: 10px; }
+  .actions, .proxy-fields, .proxy-fields .login, .connect-actions, .segmented { grid-template-columns: 1fr; }
+  body.power-tools .actions button { white-space: normal; text-align: center; flex: 1 1 100%; }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
 }
 #pin-container-row {
   align-items: center;
