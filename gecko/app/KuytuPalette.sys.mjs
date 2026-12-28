@@ -70,6 +70,10 @@ function buildCommands(window, turkish) {
     { id: "mute-all-tabs", label: t("Ses çalan tüm sekmeleri sustur", "Mute all audible tabs"), keywords: "mute sustur ses audio", run: () => {
       for (const tab of window.gBrowser.tabs) if (tab.soundPlaying && !tab.muted) tab.toggleMuteAudio();
     } },
+    { id: "sleep-other-tabs", label: t("Diğer arka plan sekmelerini uyut", "Sleep other background tabs"), keywords: "sleep uyut unload ram", run: () => {
+      const others = [...window.gBrowser.tabs].filter(tab => !tab.selected && !tab.pinned && !tab.soundPlaying && !tab.hasAttribute("pending"));
+      if (others.length) window.gBrowser.explicitUnloadTabs(others);
+    } },
     { id: "paste-clean-go", label: t("Panodaki URL'yi temizleyip yeni sekmede aç", "Open cleaned clipboard URL in new tab"), keywords: "paste yapistir clean url git", run: () => {
       const cb = Services.clipboard;
       const trans = Cc["@mozilla.org/widget/transferable;1"].createInstance(Ci.nsITransferable);

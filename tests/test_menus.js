@@ -39,10 +39,10 @@ const ids = (groups) => groups.map((group) => group.map((entry) => entry.id || e
   }
 
   // An entry that this click does not need moves to "More".
-  const tabNodes = ['context_moveTabToSplitView', 'context_closeTab', 'context_unloadTab', MORE].map((id) => node(id));
+  const tabNodes = ['context_moveTabToSplitView', 'context_closeTab', 'context_unloadTab', 'context_selectAllTabs', MORE].map((id) => node(id));
   const demoted = plan(tabNodes, LAYOUTS.tabContextMenu, ['context_moveTabToSplitView']);
-  assert.deepEqual(ids(demoted.first), [[MORE], ['context_closeTab']]);
-  assert.deepEqual(ids(demoted.more), [['context_moveTabToSplitView'], ['context_unloadTab']]);
+  assert.deepEqual(ids(demoted.first), [['context_unloadTab'], [MORE], ['context_closeTab']]);
+  assert.deepEqual(ids(demoted.more), [['context_moveTabToSplitView'], ['context_selectAllTabs']]);
 
   // Words: an access key that is part of the label, in both languages.
   for (const id of WORD_IDS) {

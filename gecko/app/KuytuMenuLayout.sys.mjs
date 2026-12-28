@@ -58,7 +58,7 @@ export const LAYOUTS = {
       ["context_moveTabToSplitView", "kuytu-tabs-to-split", "kuytu-split-add", "kuytu-split-leave", "context_separateSplitView"],
       ["context_reloadTab", "context_reloadSelectedTabs", "context_playTab", "context_playSelectedTabs", "context_toggleMuteTab",
         "context_toggleMuteSelectedTabs", "context_pinTab", "context_unpinTab", "context_pinSelectedTabs", "context_unpinSelectedTabs",
-        "context_duplicateTab", "context_duplicateTabs", "kuytu-tab-read-later", "kuytu-tab-share", "context_reopenInContainer", "kuytu-tab-quiet"],
+        "context_unloadTab", "context_duplicateTab", "context_duplicateTabs", "kuytu-tab-read-later", "kuytu-tab-share", "context_reopenInContainer", "kuytu-tab-quiet"],
       [REST],
       [MORE],
       ["context_closeTab", "kuytu-tree-close", "context_closeTabOptions", "context_undoCloseTab"],
@@ -67,7 +67,7 @@ export const LAYOUTS = {
     more: [
       ["context_reverseSplitView"],
       ["context_bookmarkTab", "context_bookmarkSelectedTabs", "context_addNote", "context_editNote", "context_askChat"],
-      ["context_unloadTab", "context_moveTabOptions", "context_selectAllTabs", "context_closeDuplicateTabs"],
+      ["context_moveTabOptions", "context_selectAllTabs", "context_closeDuplicateTabs"],
     ],
     gone: ["context_sendTabToDevice", "context_shareSelectedTabs", "share-tab-url-item"],
   },
@@ -239,6 +239,7 @@ const WORDS = {
   "tab-context-reopen-closed-tabs": ["Kapatılan sekmeyi geri a&ç", "Reopen closed &tab", "Kapatılan sekmeleri geri a&ç", "Reopen closed &tabs"],
 
   "tab-context-add-note": ["&Not ekle", "&Add note"],
+  "tab-context-unload-n-tabs": ["Sekmeyi &uyut", "&Sleep tab", "{n} sekmeyi &uyut", "&Sleep {n} tabs"],
 
   "toolbar-context-menu-new-tab": ["&Yeni sekme", "&New tab"],
   "toolbar-context-menu-view-customize-toolbar-2": ["Araç çubuğunu &düzenle…", "&Customize the toolbar…"],
