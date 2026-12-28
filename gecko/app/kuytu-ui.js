@@ -363,6 +363,7 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-compact.sys.mjs").KuytuCompact.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-palette.sys.mjs").KuytuPalette.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-lockdown.sys.mjs").KuytuLockdown.start();
+    ChromeUtils.importESModule("chrome://browser/content/kuytu-app-update.sys.mjs").KuytuAppUpdate.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-theme-studio.sys.mjs").KuytuThemeStudio.attach(window);
     ChromeUtils.importESModule("chrome://browser/content/kuytu-tidy.sys.mjs");
     applyDefaultLayout();

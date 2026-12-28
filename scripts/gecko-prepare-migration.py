@@ -123,6 +123,7 @@ SOURCE_MODULES = {
     pathlib.Path("browser/base/content/kuytu-backup.sys.mjs"): ROOT / "gecko" / "app" / "KuytuBackup.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-leak-test.sys.mjs"): ROOT / "gecko" / "app" / "KuytuLeakTest.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-upstream.sys.mjs"): ROOT / "gecko" / "app" / "KuytuUpstream.sys.mjs",
+    pathlib.Path("browser/base/content/kuytu-app-update.sys.mjs"): ROOT / "gecko" / "app" / "KuytuAppUpdate.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-keys.sys.mjs"): ROOT / "gecko" / "app" / "KuytuKeys.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-keys-child.sys.mjs"): ROOT / "gecko" / "app" / "KuytuKeysChild.sys.mjs",
     pathlib.Path("browser/base/content/kuytu-site-search.sys.mjs"): ROOT / "gecko" / "app" / "KuytuSiteSearch.sys.mjs",

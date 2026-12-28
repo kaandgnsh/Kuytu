@@ -479,6 +479,12 @@ export const FEATURES = [
     en: ["Visual mod and theme studio", "Applies tab shape, corner radius and toolbar density live without editing userChrome.css."],
     states: onOff("kuytu.themeStudio.enabled"),
   },
+  {
+    id: "app-update-check", group: "sites", modes: inAll("on"),
+    tr: ["Kuytu güncelleme bildirimi", "Yeni bir Kuytu sürümü yayınlandığında GitHub üzerinden günde iki kez sessizce denetleyip üst çubukta bildirir."],
+    en: ["Kuytu update notifications", "Checks GitHub twice a day without cookies and shows a notification bar when a new Kuytu release is published."],
+    states: onOff("kuytu.updateCheck.enabled"),
+  },
 
   {
     id: "security-panel", group: "tools", modes: inAll("on"),

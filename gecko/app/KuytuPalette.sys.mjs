@@ -46,6 +46,7 @@ function buildCommands(window, turkish) {
   const { KuytuUrlCleaner } = ChromeUtils.importESModule("chrome://browser/content/kuytu-url-cleaner.sys.mjs");
   const { KuytuTabArchive } = ChromeUtils.importESModule("chrome://browser/content/kuytu-tab-archive.sys.mjs");
   const { KuytuLockdown } = ChromeUtils.importESModule("chrome://browser/content/kuytu-lockdown.sys.mjs");
+  const { KuytuAppUpdate } = ChromeUtils.importESModule("chrome://browser/content/kuytu-app-update.sys.mjs");
 
   const base = [
     { id: "new-tab", label: t("Yeni sekme aç", "Open new tab"), shortcut: "Ctrl+T", keywords: "tab sekme", run: () => window.BrowserCommands.openTab() },
@@ -58,6 +59,7 @@ function buildCommands(window, turkish) {
     } },
     { id: "compact-toggle", label: t("Otomatik gizlenen çubuk (Compact Mode) aç/kapa", "Toggle auto-hiding bars (Compact Mode)"), shortcut: "Ctrl+Alt+C", keywords: "compact zen bar gizle", run: () => KuytuCompact.toggle() },
     { id: "lockdown-toggle", label: t("Motor içi Lockdown modu (JIT/WASM/WebGL kilit) aç/kapa", "Toggle Engine Lockdown mode (disable JIT/WASM/WebGL)"), keywords: "lockdown jit wasm webgl guvenlik security", run: () => KuytuLockdown.toggle() },
+    { id: "check-app-update", label: t("Kuytu güncellemesini şimdi denetle", "Check for Kuytu updates now"), keywords: "update guncelleme surum release", run: () => { void KuytuAppUpdate.check({ force: true, notify: true }).catch(() => {}); } },
     { id: "vertical-tabs", label: t("Dikey sekmeleri aç/kapa", "Toggle vertical tabs"), keywords: "vertical dikey sidebar", run: () => Services.prefs.setBoolPref("sidebar.verticalTabs", !Services.prefs.getBoolPref("sidebar.verticalTabs", false)) },
     { id: "clean-copy-url", label: t("Temiz URL'yi kopyala (izleme parametreleri olmadan)", "Copy clean URL (without tracking params)"), keywords: "url copy clean temizle", run: () => {
       const spec = window.gBrowser.selectedBrowser?.currentURI?.spec || "";
