@@ -365,6 +365,12 @@
     ChromeUtils.importESModule("chrome://browser/content/kuytu-lockdown.sys.mjs").KuytuLockdown.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-app-update.sys.mjs").KuytuAppUpdate.start();
     ChromeUtils.importESModule("chrome://browser/content/kuytu-theme-studio.sys.mjs").KuytuThemeStudio.attach(window);
+    const syncDimSleeping = () => {
+      document.documentElement.toggleAttribute("data-kuytu-dim-sleeping", Services.prefs.getBoolPref("kuytu.tabs.dimSleeping", true));
+    };
+    syncDimSleeping();
+    Services.prefs.addObserver("kuytu.tabs.dimSleeping", syncDimSleeping);
+    window.addEventListener("unload", () => Services.prefs.removeObserver("kuytu.tabs.dimSleeping", syncDimSleeping), { once: true });
     ChromeUtils.importESModule("chrome://browser/content/kuytu-break-mode.sys.mjs").KuytuBreakMode.attach(window);
     window.addEventListener("keydown", event => {
       if (!Services.prefs.getBoolPref("kuytu.smartCopy.enabled", true)) return;

@@ -430,6 +430,12 @@ export const FEATURES = [
     states: onOff("kuytu.tabs.warnHeavy"),
   },
   {
+    id: "dim-sleeping-tabs", group: "tabs", modes: inAll("on"),
+    tr: ["Uyuyan sekmeleri görsel olarak belirt", "Uyuyan (RAM'den boşaltılmış) sekmelerin simgesini bulanıklaştırıp soluklaştırır, başlığını eğik gösterir."],
+    en: ["Dim and blur sleeping tabs", "Blurs and dims the icon of unloaded sleeping tabs and italicizes their title so you can spot them at a glance."],
+    states: onOff("kuytu.tabs.dimSleeping"),
+  },
+  {
     id: "tab-notes", group: "tabs", modes: inAll("on"),
     tr: ["Sekme notları", "Sekmeye sağ tıklayıp sayfasına not eklersin. Notlar bu profilde kalır."],
     en: ["Tab notes", "Right-click a tab to add a note to its page. Notes stay in this profile."],
