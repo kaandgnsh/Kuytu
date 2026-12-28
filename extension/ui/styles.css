@@ -84,7 +84,7 @@ button.site-row:hover{background:var(--surface-2)}
 .traffic-filter{margin:0 0 8px}
 
 /* Shared popup and settings layout */
-.popup{width:min(370px,100vw)}
+.popup{width:370px;min-width:340px}
 .settings{min-height:100vh}
 .settings main{max-width:760px;margin:16px auto}
 .settings .card>button{margin-top:8px}
