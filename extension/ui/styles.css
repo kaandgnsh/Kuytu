@@ -227,3 +227,29 @@ input[type="time"]{padding:6px 8px;color:var(--text);background:var(--bg);border
 .room-route{margin:8px 0;padding:0;border:0}.room-route label{display:flex;align-items:flex-start;gap:8px;padding:6px 0}.room-route small{display:block;color:var(--muted)}
 .room-link{margin:4px 0;overflow-wrap:anywhere}#room-lines p{margin:4px 0;overflow-wrap:anywhere}#room-lines .room-sign{color:var(--text)}#room-lines .room-sign::before{content:"– "}
 #room-picture{display:block;width:100%;margin:10px 0;border:1px solid var(--border);border-radius:8px}#room-picture[hidden]{display:none}
+
+/* Kuytu Power Tools responsive 2-column grid + sticky filter bar + favorite pin button */
+body.power-tools main.workspace {
+  max-width: 1320px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+body.power-tools main.workspace > header,
+body.power-tools main.workspace > section[data-pinned="true"],
+body.power-tools main.workspace > p.message {
+  grid-column: 1 / -1;
+}
+body.power-tools section[data-pinned="true"] {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  backdrop-filter: blur(12px);
+}
+body.power-tools .card-pin-btn {
+  float: right;
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 6px;
+}

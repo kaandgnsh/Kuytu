@@ -127,6 +127,8 @@
       "dom_intel.js",
       "lan_guard.js",
       "perf_audit.js",
+      "singlefile.js",
+      "local_translate.js",
       "power_tools_bg.js",
       "background.js"
     ],

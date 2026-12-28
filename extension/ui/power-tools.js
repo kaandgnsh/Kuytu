@@ -1385,19 +1385,119 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('out-perf-audit').textContent = lines.join('\n');
   };
 
-  // Instant search + category tabs for all tool cards.
+  // 25) SingleFile Offline Page Archiver
+  $('btn-singlefile').onclick = async () => {
+    if (!activeTabId) return;
+    $('out-singlefile').textContent = 'Sayfa ve stiller tek dosyada paketleniyor…';
+    const res = await browser.runtime.sendMessage({ type: 'kuytu_power_singlefile_capture', tabId: activeTabId });
+    const blob = new Blob([res.html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kuytu-arsiv-${Date.now()}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    $('out-singlefile').textContent = `İndirildi: ${res.title || res.url}\nBoyut: ${Math.round(res.html.length / 1024)} KB\nSHA-256: ${res.sha256}`;
+    say('Tek dosya çevrimdışı arşiv indirildi.');
+  };
+
+  // 26) 100% Local GPU Page & Selection Translator (Ollama)
+  let lastTranslation = '';
+  $('btn-tr-grab').onclick = async () => {
+    if (!activeTabId) return;
+    const { text } = await browser.runtime.sendMessage({ type: 'kuytu_power_get_selection_or_text', tabId: activeTabId });
+    $('tr-input').value = text || '';
+  };
+  $('btn-tr-run').onclick = async () => {
+    const model = $('research-model').value;
+    const text = $('tr-input').value.trim();
+    if (!model) { $('out-tr').textContent = 'Önce Ollama GPU servisini başlat (Araştırma Alanı model listesi boş).'; return; }
+    if (!text) { $('out-tr').textContent = 'Çevrilecek metin boş.'; return; }
+    $('out-tr').textContent = `Yerel GPU (${model}) ile çevriliyor…`;
+    try {
+      const resp = await fetch('http://127.0.0.1:11434/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(KuytuLocalTranslate.buildTranslatePayload({ model, text, targetLang: $('tr-lang').value })),
+      });
+      const json = await resp.json();
+      lastTranslation = json.response || '(Boş yanıt)';
+      $('out-tr').textContent = lastTranslation;
+    } catch (err) {
+      $('out-tr').textContent = `Ollama hatası: ${err.message}`;
+    }
+  };
+  $('btn-tr-copy').onclick = async () => {
+    if (!lastTranslation) return;
+    await navigator.clipboard.writeText(lastTranslation);
+    say('Çeviri panoya kopyalandı.');
+  };
+
+  // 27) EN/TR Language Toggle + Per-Card Favorites Pinning + Instant Search + Category Tabs
+  const { kuytu_ui_lang: savedLang, kuytu_pinned_tools: savedPins } = await browser.storage.local.get({
+    kuytu_ui_lang: 'tr',
+    kuytu_pinned_tools: [],
+  });
+  let uiLang = savedLang === 'en' ? 'en' : 'tr';
+  const pinnedSet = new Set(Array.isArray(savedPins) ? savedPins : []);
+  const applyLang = () => {
+    document.documentElement.lang = uiLang;
+    $('pt-lang').textContent = uiLang === 'tr' ? 'EN' : 'TR';
+    $('pt-title').textContent = uiLang === 'tr' ? 'Kuytu Gelişmiş Araçlar' : 'Kuytu Power Tools';
+    $('tool-search').placeholder = uiLang === 'tr'
+      ? 'Araç ara… (ör. açık, jwt, dlp, ioc, eq, zula, nginx, grafik, çeviri, arşiv)'
+      : 'Search tools… (e.g. vuln, jwt, dlp, ioc, eq, stash, nginx, graph, translate)';
+    const catLabels = uiLang === 'tr'
+      ? { all: 'Tümü', fav: '★ Favoriler', cyber: 'Siber & Güvenlik', privacy: 'Gizlilik & Ağ', work: 'Verimlilik & Okuma' }
+      : { all: 'All', fav: '★ Favorites', cyber: 'Cyber & Security', privacy: 'Privacy & Network', work: 'Productivity & Reading' };
+    for (const b of document.querySelectorAll('#tool-cats button')) {
+      if (catLabels[b.dataset.cat]) b.textContent = catLabels[b.dataset.cat];
+    }
+  };
+  applyLang();
+  $('pt-lang').onclick = async () => {
+    uiLang = uiLang === 'tr' ? 'en' : 'tr';
+    applyLang();
+    await browser.storage.local.set({ kuytu_ui_lang: uiLang });
+  };
+
+  // Instant search + category tabs + favorite pin button for all tool cards.
   const CYBER_RE = /açık|sır|jwt|ioc|osint|teknoloji|eklenti|websocket|başlık düzeltme|bulanık|lockdown|aitm|edr|hash|kodlama|alan adı|api|graphql|sri|cdn|indirme kalkanı|siber denetim|csp|security\.txt|tls sertifika zinciri|gizli form/i;
   const PRIVACY_RE = /matris|çerez|dlp|parmak izi|farbling|sertifika|e-posta|ağ ilişki|istek ve başlık|şifreli eşitleme|izleyici ve gizlilik|lan \/ localhost/i;
   let activeCat = 'all';
   const cards = [...document.querySelectorAll('main > section.card:not([data-pinned])')];
   for (const card of cards) {
-    const title = card.querySelector('h2')?.textContent || '';
+    const h2 = card.querySelector('h2');
+    const title = h2?.textContent || '';
     card.dataset.cat = CYBER_RE.test(title) ? 'cyber' : (PRIVACY_RE.test(title) ? 'privacy' : 'work');
+    if (h2) {
+      const pinBtn = document.createElement('button');
+      pinBtn.type = 'button';
+      pinBtn.className = 'small secondary card-pin-btn';
+      const paintPin = () => {
+        const pinned = pinnedSet.has(title);
+        pinBtn.textContent = pinned ? '★' : '☆';
+        pinBtn.title = pinned ? 'Favorilerden çıkar' : 'Favorilere sabitle';
+        card.style.order = pinned ? '-1' : '0';
+      };
+      paintPin();
+      pinBtn.onclick = async () => {
+        if (pinnedSet.has(title)) pinnedSet.delete(title);
+        else pinnedSet.add(title);
+        paintPin();
+        await browser.storage.local.set({ kuytu_pinned_tools: [...pinnedSet] });
+        applyFilter();
+      };
+      h2.prepend(pinBtn);
+    }
   }
   const applyFilter = () => {
     const q = ($('tool-search').value || '').trim().toLocaleLowerCase('tr-TR');
     for (const card of cards) {
-      const catOk = activeCat === 'all' || card.dataset.cat === activeCat;
+      const title = card.querySelector('h2')?.textContent?.replace(/^[★☆]\s*/, '') || '';
+      const catOk = activeCat === 'all'
+        || (activeCat === 'fav' && pinnedSet.has(title))
+        || card.dataset.cat === activeCat;
       const textOk = !q || card.textContent.toLocaleLowerCase('tr-TR').includes(q);
       card.hidden = !(catOk && textOk);
     }

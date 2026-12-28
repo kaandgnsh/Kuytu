@@ -816,6 +816,38 @@
       });
     }
 
+    if (message.type === 'kuytu_power_singlefile_capture') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.get(tabId).then(async tab => {
+        const [snap] = await browser.tabs.executeScript(tabId, {
+          code: `(() => {
+            let css = '';
+            for (const sheet of document.styleSheets) {
+              try {
+                for (const rule of sheet.cssRules || []) css += rule.cssText + '\\n';
+              } catch { /* cross-origin sheet */ }
+              if (css.length > 300000) break;
+            }
+            return {
+              title: document.title || '',
+              bodyHtml: (document.body ? document.body.innerHTML : '').slice(0, 600000),
+              inlineCss: css.slice(0, 300000),
+            };
+          })()`,
+        });
+        const html = KuytuSingleFile.buildSingleFileHtml({ url: tab.url, ...(snap || {}) });
+        const sha256 = await sha256Hex(html);
+        return { url: tab.url, title: snap?.title || tab.title, html, sha256 };
+      });
+    }
+
+    if (message.type === 'kuytu_power_get_selection_or_text') {
+      const tabId = Number(message.tabId);
+      return browser.tabs.executeScript(tabId, {
+        code: '(() => { const s = String(window.getSelection ? window.getSelection() : "").trim(); return s || (document.body?.innerText || "").slice(0, 4500); })()',
+      }).then(([text]) => ({ text: text || '' }));
+    }
+
     if (message.type === 'kuytu_power_tls_inspect') {
       const tabId = Number(message.tabId);
       const chain = tabHeaders.get(tabId)?.tlsChain || null;

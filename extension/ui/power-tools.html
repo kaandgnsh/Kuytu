@@ -60,21 +60,25 @@
   <script defer src="../dom_intel.js"></script>
   <script defer src="../lan_guard.js"></script>
   <script defer src="../perf_audit.js"></script>
+  <script defer src="../singlefile.js"></script>
+  <script defer src="../local_translate.js"></script>
   <script defer src="power-tools.js"></script>
 </head>
-<body class="settings">
+<body class="settings power-tools">
   <main class="workspace">
     <header class="section-head">
       <div>
-        <h1>Kuytu Gelişmiş Araçlar</h1>
+        <h1 id="pt-title">Kuytu Gelişmiş Araçlar</h1>
         <p id="target-tab">Etkin sekme hazırlanıyor…</p>
       </div>
+      <button id="pt-lang" class="small secondary" type="button">EN</button>
     </header>
 
     <section class="card" data-pinned="true">
-      <input id="tool-search" type="search" placeholder="Araç ara… (ör. açık, jwt, dlp, ioc, eq, zula, nginx, grafik)">
+      <input id="tool-search" type="search" placeholder="Araç ara… (ör. açık, jwt, dlp, ioc, eq, zula, nginx, grafik, çeviri, arşiv)">
       <div class="toolbar" id="tool-cats" role="tablist">
         <button type="button" class="nav-button active" data-cat="all">Tümü</button>
+        <button type="button" class="nav-button" data-cat="fav">★ Favoriler</button>
         <button type="button" class="nav-button" data-cat="cyber">Siber &amp; Güvenlik</button>
         <button type="button" class="nav-button" data-cat="privacy">Gizlilik &amp; Ağ</button>
         <button type="button" class="nav-button" data-cat="work">Verimlilik &amp; Okuma</button>
@@ -641,6 +645,27 @@
         <button id="btn-perf-audit" class="primary" type="button">Performans profilini çıkar</button>
       </div>
       <pre id="out-perf-audit">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Tek Dosya Çevrimdışı Sayfa Kaydedici (SingleFile)</h2>
+      <p>Aktif sayfayı tüm satır içi CSS stilleriyle tek bağımsız, betiksiz HTML dosyası olarak indirir ve kanıt için SHA-256 özetini gösterir.</p>
+      <div class="actions">
+        <button id="btn-singlefile" class="primary" type="button">Tek HTML olarak kaydet</button>
+      </div>
+      <pre id="out-singlefile">Hazır.</pre>
+    </section>
+
+    <section class="card">
+      <h2>100% Yerel GPU Sayfa ve Seçim Çevirici (Ollama)</h2>
+      <label>Hedef dil<select id="tr-lang"><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option></select></label>
+      <textarea id="tr-input" rows="4" placeholder="Metin yapıştır veya aşağıdan aktif sekmenin seçili metnini çek…"></textarea>
+      <div class="actions">
+        <button id="btn-tr-grab" class="secondary" type="button">Sekmeden metin al</button>
+        <button id="btn-tr-run" class="primary" type="button">Yerel GPU ile çevir</button>
+        <button id="btn-tr-copy" class="secondary" type="button">Çeviriyi kopyala</button>
+      </div>
+      <pre id="out-tr">Hazır.</pre>
     </section>
 
     <section class="card">
