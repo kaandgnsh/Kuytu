@@ -262,10 +262,44 @@ async function syncScopeToDaemon() {
   return response.data || {};
 }
 
+let aiBridgeSettings = Object.assign({}, typeof KuytuAiBridge !== 'undefined' ? KuytuAiBridge.DEFAULT_SETTINGS : { enabled: true, mode: 'full', protectSensitive: true });
+
+async function loadAiBridgeSettings() {
+  if (typeof KuytuAiBridge === 'undefined') return aiBridgeSettings;
+  try {
+    const stored = await browser.storage.local.get(KuytuAiBridge.STORAGE_KEY);
+    aiBridgeSettings = KuytuAiBridge.normalizeSettings(stored[KuytuAiBridge.STORAGE_KEY]);
+  } catch (_e) {
+    aiBridgeSettings = KuytuAiBridge.normalizeSettings(null);
+  }
+  return aiBridgeSettings;
+}
+
+async function syncAiBridgeToDaemon() {
+  if (aiBridgeSettings.enabled) {
+    return callDaemon('ai_bridge_start', { settings: aiBridgeSettings });
+  }
+  return callDaemon('ai_bridge_stop', {});
+}
+
+function handleDaemonAiPush(msg) {
+  if (typeof KuytuAiBridge === 'undefined') return;
+  const reqId = msg.req_id;
+  Promise.resolve()
+    .then(() => KuytuAiBridge.handleAiRequest(msg, { browser, webMcp: KuytuWebMcp, settings: aiBridgeSettings }))
+    .catch((err) => ({ ok: false, error: String(err && err.message ? err.message : err) }))
+    .then((payload) => callDaemon('ai_response', { req_id: reqId, payload }))
+    .catch(() => {});
+}
+
 function ensureNativePort() {
   if (nativePort) return nativePort;
   nativePort = browser.runtime.connectNative(NATIVE_HOST_NAME);
   nativePort.onMessage.addListener((msg) => {
+    if (msg && msg.push === 'ai_request') {
+      handleDaemonAiPush(msg);
+      return;
+    }
     const id = msg && msg.id;
     if (id !== undefined && pendingNative.has(id)) {
       const { resolve } = pendingNative.get(id);
@@ -1267,6 +1301,26 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         return reply;
       });
     }
+    case 'kuytu_ai_settings_get':
+      return loadAiBridgeSettings().then((settings) => ({ ok: true, settings }));
+    case 'kuytu_ai_settings_set':
+      return Promise.resolve().then(async () => {
+        const next = typeof KuytuAiBridge !== 'undefined'
+          ? KuytuAiBridge.normalizeSettings(msg.settings)
+          : aiBridgeSettings;
+        aiBridgeSettings = next;
+        if (typeof KuytuAiBridge !== 'undefined') {
+          await browser.storage.local.set({ [KuytuAiBridge.STORAGE_KEY]: next });
+        }
+        let bridge = null;
+        try {
+          const reply = await syncAiBridgeToDaemon();
+          bridge = reply && reply.data ? reply.data : null;
+        } catch (_e) {
+          bridge = null;
+        }
+        return { ok: true, settings: next, bridge };
+      });
     default:
       return undefined;
   }
@@ -1294,6 +1348,10 @@ routingReady.then(async () => {
   try {
     const res = await callDaemon('ping', {});
     runtimeStats.nativePingOk = Boolean(res && res.ok);
+    await loadAiBridgeSettings();
+    if (runtimeStats.nativePingOk && aiBridgeSettings.enabled) {
+      await syncAiBridgeToDaemon().catch(() => {});
+    }
     if (routingState.mode === 'pentest') {
       // Another profile can have opened a job in the meantime.
       const job = await callDaemon('job_match', {});

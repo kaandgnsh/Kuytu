@@ -51,7 +51,7 @@ cp -a "$runtime" "$stage/$bundle/runtime"
 mkdir "$stage/$bundle/security"
 for file in "$repo_root"/daemon/*.py "$repo_root"/daemon/*.json; do
   case "${file##*/}" in
-    kuytu_daemon.py|tor_bridges.py|org.kuytu.daemon.json) ;;
+    kuytu_daemon.py|ai_bridge.py|tor_bridges.py|org.kuytu.daemon.json) ;;
     *) install -m 644 "$file" "$stage/$bundle/security/"; rm -f -- "$stage/$bundle/runtime/daemon/${file##*/}" ;;
   esac
 done

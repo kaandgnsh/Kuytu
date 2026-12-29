@@ -39,7 +39,18 @@ const TXT = {
     installCa:'CA’yı bu profile yükle',
     caDone:'CA yüklendi • SHA-256: {fingerprint}',
     caFailed:'CA yüklenemedi: {error}',
-    practiceAdded:'{target} listeye yazıldı. Kaydetmen yeterli.'
+    practiceAdded:'{target} listeye yazıldı. Kaydetmen yeterli.',
+    aiTitle:'AI Köprüsü',
+    aiHelp:'Yerel yapay zekâ ajanları (kuytu ai / MCP) açık Kuytu oturumuna yerel soket üzerinden bağlanır; ayrı tarayıcı veya WebDriver açılmaz.',
+    aiEnabled:'AI köprüsünü etkinleştir',
+    aiEnabledHelp:'Yalnızca bu kullanıcıya açık (0600) yerel soket başlatır.',
+    aiMode:'Etkileşim modu',
+    aiModeFull:'Tam etkileşim • oku, indir, tıkla, yaz',
+    aiModeReadonly:'Salt okunur • yalnızca oku ve indir',
+    aiProtect:'Hassas siteleri koru',
+    aiProtectHelp:'Bankalar, e-Devlet ve şifre yöneticileri AI erişimine kapalı kalır.',
+    saveAi:'AI ayarlarını kaydet',
+    aiSaved:'AI köprüsü ayarları kaydedildi.'
   },
   en: {
     energyTitle:'Automatic Energy Saver',
@@ -79,7 +90,18 @@ const TXT = {
     installCa:'Install CA into this profile',
     caDone:'CA installed • SHA-256: {fingerprint}',
     caFailed:'Could not install CA: {error}',
-    practiceAdded:'{target} was added to the list. Save it and you are done.'
+    practiceAdded:'{target} was added to the list. Save it and you are done.',
+    aiTitle:'AI Bridge',
+    aiHelp:'Local AI agents (kuytu ai / MCP) connect to your open Kuytu session over a user-only socket without launching a second browser or WebDriver.',
+    aiEnabled:'Enable AI bridge',
+    aiEnabledHelp:'Listens on a local Unix socket (mode 0600) for your account only.',
+    aiMode:'Interaction mode',
+    aiModeFull:'Full interaction • read, download, click, type',
+    aiModeReadonly:'Read-only • read and download only',
+    aiProtect:'Protect sensitive sites',
+    aiProtectHelp:'Blocks AI access to banks, e-Devlet and password managers.',
+    saveAi:'Save AI settings',
+    aiSaved:'AI bridge settings saved.'
   }
 };
 
@@ -140,6 +162,14 @@ async function loadPowerSettings() {
   renderEnergyStatus(energy.active, energy.lastStatus);
 }
 
+async function loadAiSettings() {
+  const res = await send({ type: 'kuytu_ai_settings_get' });
+  const s = (res && res.settings) || {};
+  $('ai-enabled').checked = s.enabled !== false;
+  $('ai-mode').value = s.mode === 'readonly' ? 'readonly' : 'full';
+  $('ai-protect').checked = s.protectSensitive !== false;
+}
+
 async function loadScope() {
   const result = await send({ type: 'kuytu_get_state' });
   const state = result.state || {};
@@ -186,6 +216,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadScope();
     addPracticeTarget();
     await loadPowerSettings();
+    await loadAiSettings();
     // The sections above grew after the browser had scrolled to the address.
     if (location.hash === '#pentest-settings') $('pentest-settings').scrollIntoView();
   } catch (error) {
@@ -245,6 +276,28 @@ document.addEventListener('DOMContentLoaded', async () => {
       $('energy-settings-status').classList.add('error');
     } finally {
       $('save-energy').disabled = false;
+    }
+  });
+
+  $('save-ai').addEventListener('click', async () => {
+    $('save-ai').disabled = true;
+    try {
+      const result = await send({
+        type: 'kuytu_ai_settings_set',
+        settings: {
+          enabled: $('ai-enabled').checked,
+          mode: $('ai-mode').value,
+          protectSensitive: $('ai-protect').checked
+        }
+      });
+      if (!result || result.ok !== true) throw new Error(result && result.error || t('daemonFailed'));
+      $('ai-settings-status').textContent = t('aiSaved');
+      $('ai-settings-status').classList.remove('error');
+    } catch (error) {
+      $('ai-settings-status').textContent = t('failed', { e: error.message || error });
+      $('ai-settings-status').classList.add('error');
+    } finally {
+      $('save-ai').disabled = false;
     }
   });
 

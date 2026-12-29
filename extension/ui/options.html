@@ -18,6 +18,25 @@
 <p id="energy-settings-status" class="status" role="status" aria-live="polite"></p>
 <button id="save-energy" class="primary" type="button" data-i18n="saveEnergy">Güç ayarlarını kaydet</button>
 </section>
+<section class="card">
+<h2 data-i18n="aiTitle">AI Köprüsü</h2>
+<p data-i18n="aiHelp">Yerel yapay zekâ ajanları (kuytu ai / MCP) açık Kuytu oturumuna yerel soket üzerinden bağlanır; ayrı tarayıcı veya WebDriver açılmaz.</p>
+<label class="switch">
+  <span><b data-i18n="aiEnabled">AI köprüsünü etkinleştir</b><small data-i18n="aiEnabledHelp">Yalnızca bu kullanıcıya açık (0600) yerel soket başlatır.</small></span>
+  <input id="ai-enabled" type="checkbox">
+</label>
+<label class="field-label" for="ai-mode" data-i18n="aiMode">Etkileşim modu</label>
+<select id="ai-mode">
+  <option value="full" data-i18n="aiModeFull">Tam etkileşim • oku, indir, tıkla, yaz</option>
+  <option value="readonly" data-i18n="aiModeReadonly">Salt okunur • yalnızca oku ve indir</option>
+</select>
+<label class="switch">
+  <span><b data-i18n="aiProtect">Hassas siteleri koru</b><small data-i18n="aiProtectHelp">Bankalar, e-Devlet ve şifre yöneticileri AI erişimine kapalı kalır.</small></span>
+  <input id="ai-protect" type="checkbox">
+</label>
+<p id="ai-settings-status" class="status" role="status" aria-live="polite"></p>
+<button id="save-ai" class="primary" type="button" data-i18n="saveAi">AI ayarlarını kaydet</button>
+</section>
 <details id="pentest-settings" class="pentest-settings"><summary data-i18n="pentestGroup">Pentest ayarları</summary>
 <section class="card"><h2 data-i18n="title">Pentest kapsam koruması</h2><p data-i18n="desc">Pentest modunda yalnızca izin listesinde bulunan hedeflere istek gönderilir. Engelleme listesi her zaman önceliklidir.</p>
 <label class="switch"><span><b data-i18n="enable">Kapsam denetimini etkinleştir</b><small data-i18n="hint">Liste boşsa hiçbir hedef izinli sayılmaz.</small></span><input id="enabled" type="checkbox"></label>

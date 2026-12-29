@@ -107,6 +107,7 @@
       "farbling.js",
       "aitm_guard.js",
       "webmcp_bridge.js",
+      "ai_bridge.js",
       "research_space.js",
       "e2ee_sync_pack.js",
       "download_hash.js",

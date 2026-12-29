@@ -48,6 +48,7 @@ DAEMON_DIR = pathlib.Path(__file__).resolve().parent
 if str(DAEMON_DIR) not in sys.path:
     sys.path.insert(0, str(DAEMON_DIR))
 
+import ai_bridge  # noqa: E402
 import tor_bridges  # noqa: E402
 
 IS_WINDOWS = os.name == "nt"
@@ -63,7 +64,10 @@ if SECURITY_TOOLS:
     from scope import host_in_scope  # noqa: E402
 
 # What the browser itself needs; every other command belongs to the security tools.
-BASE_COMMANDS = {"ping", "power_status", "tor_status", "tor_start", "tor_stop", "tor_bridges_check", "connection_probe"}
+BASE_COMMANDS = {
+    "ping", "power_status", "tor_status", "tor_start", "tor_stop", "tor_bridges_check", "connection_probe",
+    "ai_bridge_start", "ai_bridge_stop", "ai_bridge_status", "ai_response",
+}
 # These need Docker's Unix socket, a Linux package manager, bubblewrap or process groups.
 WINDOWS_UNSUPPORTED_COMMANDS = frozenset({
     "scan_start", "tool_start", "tool_open", "tools_inventory",
@@ -357,6 +361,9 @@ def read_native_message(stream=None) -> dict[str, Any] | None:
     return obj
 
 
+_NATIVE_WRITE_LOCK = threading.Lock()
+
+
 def write_native_message(obj: dict[str, Any], stream=None) -> None:
     """Write one 4-byte little-endian length-prefixed JSON message to stdout."""
     s = stream if stream is not None else sys.stdout.buffer
@@ -370,9 +377,10 @@ def write_native_message(obj: dict[str, Any], stream=None) -> None:
             "truncated": True,
         }
         encoded = json.dumps(fallback, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    s.write(struct.pack("<I", len(encoded)))
-    s.write(encoded)
-    s.flush()
+    with _NATIVE_WRITE_LOCK:
+        s.write(struct.pack("<I", len(encoded)))
+        s.write(encoded)
+        s.flush()
 
 
 def tcp_probe(host: str, port: int, timeout: float = 0.4) -> bool:
@@ -587,6 +595,10 @@ class KuytuDaemon:
         self.tool_checks: dict[str, dict[str, Any]] = {}
         self.lab_pulls: dict[str, subprocess.Popen[bytes]] = {}
         self.lab_started: set[str] = set()
+        self.ai_bridge = ai_bridge.AIBridgeServer(
+            write_native_message,
+            socket_path=ai_bridge.default_socket_path(ai_bridge.default_profile_dir()),
+        )
         if SECURITY_TOOLS:
             self._init_db()
         atexit.register(self.shutdown)
@@ -624,6 +636,10 @@ class KuytuDaemon:
     def shutdown(self) -> None:
         """Stop everything. The browser kills this process a few seconds after it has closed."""
         self.closing.set()
+        try:
+            self.ai_bridge.stop()
+        except Exception:
+            pass
         with self.jobs_lock:
             jobs = [job for job in self.scan_procs.values() if job.get("status") in {"queued", "running"}]
             alive = [job["proc"] for job in jobs if job.get("proc") and job["proc"].poll() is None]
@@ -3048,6 +3064,8 @@ class KuytuDaemon:
                 data = self.lab_network_remove()
             elif cmd == "tools_inventory":
                 data = self.tools_inventory()
+            elif cmd in ai_bridge.COMMANDS:
+                data = ai_bridge.COMMANDS[cmd](self, params)
             elif cmd in job_api.COMMANDS:
                 data = job_api.COMMANDS[cmd](self, params)
             elif cmd in link_room.COMMANDS:

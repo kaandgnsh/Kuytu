@@ -248,6 +248,22 @@ Besides the pages that you open:
 
 Off until you turn them on: update check of Kuytu, weekly leaked password check, memory, sync, the link to KRunner and the phone. The site check of Google Safe Browsing is off, because it needs a key; uBlock Origin gets a phishing list instead. Search suggestions are off. The default search engine is Google; DuckDuckGo, Brave Search and Startpage are included.
 
+## Built-in AI Bridge (`kuytu ai`)
+
+Kuytu ships with a lightweight AI bridge (~20 KB, no second browser binary or extra Gecko process) that connects local AI agents to your real Kuytu session over a user-only Unix socket (`~/.config/kuytu/ai-bridge.sock`, mode `0600`):
+
+- **Zero extra RAM when open:** Requests run through Kuytu's built-in extension and Native Messaging daemon inside your active session (real logins, cookies, and tabs; no WebDriver, Marionette, or CDP flags).
+- **Lightweight fallback when closed:** Read-only commands (`read`, `links`, `download`) fall back to a small Python HTTP client (~15 MB transient) that reads your Kuytu profile cookies read-only.
+- **Safety toggles in Settings:** Enable/disable the bridge, switch between **Full interaction** and **Read-only**, and keep **Protect sensitive sites** (banks, e-Devlet, password managers) on by default. Password fields are never read or filled, and CAPTCHA / anti-bot gates are reported rather than bypassed.
+
+```bash
+kuytu ai status                                # live socket or lightweight fallback
+kuytu ai tabs                                  # list open tabs (sensitive tabs redacted)
+kuytu ai read https://example.com              # read sanitized page text using your session
+kuytu ai download https://example.com/file.pdf # download using Kuytu session cookies
+kuytu ai mcp                                   # stdio MCP server for Claude, Codex, agy, KCode, Hermes
+```
+
 ## Update and remove
 
 Packages: download the new file from the [release page](https://github.com/kaandgnsh/Kuytu/releases) and install it over the old one. The archive for one user updates itself: `kuytu --update` checks the signature first. How to remove each kind is written under [Install](#install); profiles always stay.

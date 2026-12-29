@@ -57,6 +57,7 @@ install -m 644 "$repo_root/gecko/UPSTREAM.lock" "$runtime/gecko/UPSTREAM.lock"
 install -m 644 "$repo_root/gecko/VERSION" "$runtime/gecko/VERSION"
 install -D -m 644 "$repo_root/gecko/update/allowed_signers" "$runtime/gecko/update/allowed_signers"
 install -m 644 "$repo_root/scripts/kuytu_update.py" "$runtime/scripts/kuytu_update.py"
+install -m 755 "$repo_root/scripts/kuytu_ai.py" "$runtime/scripts/kuytu_ai.py"
 install -m 755 "$repo_root/scripts/check-upstream.py" "$runtime/scripts/check-upstream.py"
 install -m 644 "$repo_root/scripts/kuytu_profile_move.py" "$runtime/scripts/kuytu_profile_move.py"
 install -m 644 "$repo_root/gecko/distribution/policies.json" "$runtime/gecko/distribution/"
@@ -85,7 +86,7 @@ done
 mkdir -p "$runtime/daemon"
 for file in "$repo_root"/daemon/*.py "$repo_root"/daemon/*.json "$repo_root/scripts/render_native_host.py"; do
   case "${file##*/}" in
-    kuytu_daemon.py|tor_bridges.py|org.kuytu.daemon.json|render_native_host.py) ;;
+    kuytu_daemon.py|ai_bridge.py|tor_bridges.py|org.kuytu.daemon.json|render_native_host.py) ;;
     *) if [[ "$security" != 1 ]]; then rm -f -- "$runtime/daemon/${file##*/}"; continue; fi ;;
   esac
   install -m 644 "$file" "$runtime/daemon/"

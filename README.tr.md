@@ -248,6 +248,22 @@ Açtığın sayfalar dışında:
 
 Sen açana kadar kapalı olanlar: Kuytu'nun güncelleme denetimi, haftalık sızan parola denetimi, hafıza, eşitleme, KRunner ve telefon bağlantısı. Google Safe Browsing denetimi anahtar istediği için kapalıdır; yerine uBlock Origin'e oltalama listesi eklenir. Arama önerileri kapalıdır. Varsayılan arama motoru Google'dır; DuckDuckGo, Brave Search ve Startpage de gelir.
 
+## Yerleşik AI Köprüsü (`kuytu ai`)
+
+Kuytu, yerel yapay zekâ ajanlarını gerçek Kuytu oturumuna yalnızca kullanıcının erişebildiği bir Unix soketi (`~/.config/kuytu/ai-bridge.sock`, izin `0600`) üzerinden bağlayan hafif bir AI köprüsüyle (~20 KB; ayrı tarayıcı ikilisi veya ikinci Gecko süreci yok) birlikte gelir:
+
+- **Açıkken sıfır ek RAM:** İstekler Kuytu'nun yerleşik eklentisi ve Native Messaging hizmeti üzerinden mevcut oturumunda çalışır (gerçek girişler, çerezler ve sekmeler; WebDriver, Marionette veya CDP izi yok).
+- **Kapalıyken hafif yedek:** Salt okunur komutlar (`read`/`oku`, `links`/`baglantilar`, `download`/`indir`), Kuytu profil çerezlerini salt-okunur okuyan küçük bir Python HTTP istemcisine (~15 MB geçici) düşer.
+- **Ayarlarda güvenlik anahtarları:** Köprüyü açıp kapatabilir, **Tam etkileşim** / **Salt okunur** arasında geçebilir ve **Hassas siteleri koru** (bankalar, e-Devlet, şifre yöneticileri) anahtarını yönetebilirsin. Parola alanları okunmaz/doldurulmaz; CAPTCHA veya anti-bot doğrulaması çıkarsa atlanmaz, kullanıcıya bildirilir.
+
+```bash
+kuytu ai status                                # canlı soket mi yoksa hafif yedek mi
+kuytu ai tabs                                  # açık sekmeler (hassas sekmeler gizlenir)
+kuytu ai read https://example.com              # mevcut oturumla sayfa metnini oku
+kuytu ai download https://example.com/file.pdf # Kuytu oturum çerezleriyle dosya indir
+kuytu ai mcp                                   # Claude, Codex, agy, KCode, Hermes için stdio MCP sunucusu
+```
+
 ## Güncelleme ve kaldırma
 
 Paketler: yeni dosyayı [sürüm sayfasından](https://github.com/kaandgnsh/Kuytu/releases) indir ve eskisinin üstüne kur. Tek kullanıcılık arşiv kendini günceller: `kuytu --update` önce imzayı denetler. Her türün nasıl kaldırılacağı [Kurulum](#kurulum) bölümünde yazar; profiller her zaman kalır.

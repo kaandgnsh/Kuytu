@@ -54,14 +54,14 @@ assert isinstance(proxy_addon.SCHEMA_SQL, str)
     def test_daemon_works_without_the_security_tools(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = pathlib.Path(temp_dir)
-            for name in ("kuytu_daemon.py", "tor_bridges.py"):
+            for name in ("kuytu_daemon.py", "tor_bridges.py", "ai_bridge.py"):
                 (root / name).write_bytes((DAEMON_DIR / name).read_bytes())
             script = r'''
 import pathlib, sys
 sys.path.insert(0, sys.argv[1])
 import kuytu_daemon
 daemon = kuytu_daemon.KuytuDaemon(pathlib.Path(sys.argv[1], "state"), pathlib.Path(sys.argv[1], "data"))
-for command in ("ping", "power_status", "tor_status", "tor_stop"):
+for command in ("ping", "power_status", "tor_status", "tor_stop", "ai_bridge_status"):
     assert daemon.handle({"id": 1, "cmd": command})["ok"], command
 assert daemon.handle({"id": 1, "cmd": "connection_probe", "params": {"host": "127.0.0.1", "port": 1}})["ok"]
 for command in ("scan_start", "proxy_status", "job_home", "room_open", "packages_home", "status"):

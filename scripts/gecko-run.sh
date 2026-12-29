@@ -33,6 +33,8 @@ Usage: kuytu [--mode normal|strict|pentest] [--private] [--new-window | --privat
                   Update now, or change how updates work
   is [durum | ekle FILE ... | klasor]
                   Client job: show it, add result files, print its folder (needs the security tools)
+  ai [status | tabs | read | links | tree | click | type | download | mcp]
+                  Local AI bridge (reuses live Kuytu session; lightweight cookie fallback when closed)
 EOF
 }
 
@@ -41,6 +43,10 @@ if [[ "${1:-}" == --update ]]; then
   shift
   [[ -f "$updater" ]] || { echo 'This Kuytu is not a user install; update it the way it was installed.' >&2; exit 1; }
   exec python3 "$updater" "$@"
+fi
+if [[ "${1:-}" == ai ]]; then
+  shift
+  exec python3 "$repo_root/scripts/kuytu_ai.py" "$@"
 fi
 if [[ "${1:-}" == is ]]; then
   shift
