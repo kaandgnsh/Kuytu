@@ -8,7 +8,7 @@
   background: rgb(14 14 16 / 92%);
   backdrop-filter: blur(28px);
   color: #f5f5f6;
-  font: 14px/1.5 "Spline Sans Mono", "KaOS Sans", system-ui, sans-serif;
+  font: 14px/1.5 "KaOS Sans", system-ui, sans-serif;
   cursor: pointer;
 }
 .kuytu-break-card {

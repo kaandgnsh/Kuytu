@@ -28,7 +28,7 @@
     button = document.createElement('button');
     button.type = 'button';
     button.style.cssText = 'all:initial;box-sizing:border-box;padding:6px 12px;border:1px solid rgb(255 255 255/.25);'
-      + 'border-radius:8px;background:rgb(22 22 23/.85);color:#f5f5f6;font:600 13px/1.4 "Spline Sans Mono","KaOS Sans","Inter Variable",Inter,system-ui,sans-serif;cursor:pointer';
+      + 'border-radius:8px;background:rgb(22 22 23/.85);color:#f5f5f6;font:600 13px/1.4 "KaOS Sans","Inter Variable",Inter,system-ui,sans-serif;cursor:pointer';
     button.addEventListener('click', (event) => {
       // Only a real click may start a download; the page cannot script one.
       if (!event.isTrusted || !current) return;

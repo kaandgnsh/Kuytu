@@ -21,7 +21,7 @@
   border-radius: 14px;
   background: color-mix(in oklab, Canvas 92%, transparent);
   color: CanvasText;
-  font: 13px/1.4 "Spline Sans Mono", "KaOS Sans", system-ui, sans-serif;
+  font: 13px/1.4 "KaOS Sans", system-ui, sans-serif;
   box-shadow: 0 18px 48px rgb(0 0 0 / 35%);
 }
 

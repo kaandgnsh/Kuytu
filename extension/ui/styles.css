@@ -5,7 +5,7 @@
 --accent:AccentColor;--accent-fg:contrast-color(AccentColor);--accent-hover:color-mix(in oklab,AccentColor 88%,CanvasText);
 --accent-soft:color-mix(in oklab,AccentColor 22%,var(--surface));--accent-text:color-mix(in oklab,AccentColor 55%,CanvasText);
 --danger:light-dark(#b3261e,#ff9a92);--danger-soft:light-dark(#f9dedc,#4d2a28);--warn:light-dark(#8a5a00,#c79a4b);--warn-soft:light-dark(#fbe8c8,#46371f)}
-:root{font-family:"Spline Sans Mono","KaOS Sans","Inter Variable",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-synthesis:none}
+:root{font-family:"KaOS Sans","Inter Variable",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-synthesis:none}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;padding:14px;background:var(--bg);color:var(--text);font-size:13px}
