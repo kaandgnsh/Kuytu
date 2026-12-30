@@ -20,6 +20,15 @@ STAGES = [
     (r"PASS: Browser executable|Install verification passed", 100, "Kurulum doğrulaması başarıyla geçti."),
 ]
 
+# The scripts end with these lines; wait a moment, because a build may be followed by an install.
+FINAL_LINE = re.compile(r"^(Build completed|Install verification passed)")
+SETTLE_SECONDS = 10
+
+
+def is_finished(text: str, idle_seconds: float) -> bool:
+    lines = text.rstrip().splitlines()
+    return bool(lines and FINAL_LINE.match(lines[-1].strip()) and idle_seconds >= SETTLE_SECONDS)
+
 
 def parse_progress(text: str) -> tuple[int, str, str]:
     """Return (percent, stage_description, status: running|done|error)."""
@@ -62,15 +71,20 @@ def main() -> int:
     frame = 0
     try:
         sys.stdout.write("\033[?25l")
+        content, seen = "", None
+        pct, stage, status = parse_progress(content)
         while True:
-            content = ""
-            if os.path.exists(log_path):
-                try:
+            try:
+                info = os.stat(log_path)
+                if seen != (info.st_mtime_ns, info.st_size):
                     with open(log_path, "r", encoding="utf-8", errors="replace") as f:
                         content = f.read()
-                except OSError:
-                    pass
-            pct, stage, status = parse_progress(content)
+                    seen = (info.st_mtime_ns, info.st_size)
+                    pct, stage, status = parse_progress(content)
+                if status == "running" and is_finished(content, time.time() - info.st_mtime):
+                    pct, stage, status = 100, "İşlem başarıyla tamamlandı.", "done"
+            except OSError:
+                pass
             elapsed = int(time.monotonic() - start)
             mins, secs = divmod(elapsed, 60)
             spin = "✓" if status == "done" else ("✗" if status == "error" else SPINNER[frame % len(SPINNER)])

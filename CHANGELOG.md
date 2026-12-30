@@ -7,6 +7,7 @@
 - README in English, with the Turkish guide in `README.tr.md`; security policy and contribution guide.
 
 ### Fixed
+- The build progress window stayed at 98% and kept using the CPU after a build had ended. It now closes by itself and reads the log only when it changes.
 - Tabs and groups were lost when the last normal window closed while a site app stayed open and the browser then crashed or was stopped. They are now kept on disk (`gecko/patches/session-web-apps.patch`), and so is the list of closed windows when an app starts first.
 
 ### Added
