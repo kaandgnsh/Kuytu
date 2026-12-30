@@ -36,9 +36,9 @@ This document records every Linux-only part of Kuytu, how it is handled on Windo
 
 ## Engine patches (`gecko/patches/`)
 
-All 12 patches were reviewed for Windows compilation:
+All 13 patches were reviewed for Windows compilation:
 
-- **JS-only (cross-platform):** `ai-panel.patch`, `newtab-preload.patch`, `prism-downloads.patch`, `proxy-fail-closed.patch`, `proxy-worker-site.patch`, `split-view-four-panes.patch`.
+- **JS-only (cross-platform):** `ai-panel.patch`, `newtab-preload.patch`, `prism-downloads.patch`, `proxy-fail-closed.patch`, `proxy-worker-site.patch`, `session-web-apps.patch`, `split-view-four-panes.patch`.
 - **Cross-platform C++ (XPCOM/Gecko APIs only):** `clipboard-write-check.patch` (`widget/nsBaseClipboard.cpp`), `proxy-container-identity.patch` (`netwerk/protocol/http/nsHttpChannelAuthProvider.cpp`), `tab-sound.patch` (`docshell/base/*`, `dom/audiochannel/*`, `dom/base/*`, `dom/media/*`), `webrtc-proxied-frames.patch` (`dom/media/webrtc/jsapi/PeerConnectionImpl.cpp`).
 - **Linux-only (harmless on Windows):** `glass-background-blur.patch` (touches only `widget/gtk/*`, not built when `MOZ_WIDGET_TOOLKIT=windows`) and `process-name.patch` (touches `ipc/glue/ProcessUtils_linux.cpp` and wraps the `nsAppRunner.cpp` call in `#ifdef XP_LINUX`; `mozilla/ipc/ProcessUtils.h` is exported on all platforms in `ipc/glue/moz.build`).
 

@@ -6,6 +6,9 @@
 - The security tools are an optional part of the installation: `--with-security` and `--without-security`, and the package `kuytu-security` for Arch and Debian. A new installation comes without them; an existing one keeps them.
 - README in English, with the Turkish guide in `README.tr.md`; security policy and contribution guide.
 
+### Fixed
+- Tabs and groups were lost when the last normal window closed while a site app stayed open and the browser then crashed or was stopped. They are now kept on disk (`gecko/patches/session-web-apps.patch`), and so is the list of closed windows when an app starts first.
+
 ### Added
 - Top-Browser Wishlist Pack (10 features, all toggleable): Pinned Side Web Panels (`KuytuWebPanels.sys.mjs`, Vivaldi/Opera style right-hand drawer + Command Palette integration), Break Mode (`KuytuBreakMode.sys.mjs`, `Ctrl+Shift+B` mute & dark-glass veil without losing tabs), Smart Link Copy (`Ctrl+Shift+C` clean URL, `Ctrl+Alt+Shift+C` Markdown `[Title](URL)`), Auto-PiP on tab switch away from playing video, Smart Text Selection Mini Bubble (`Kopyala · Vurgula · Ara`), Air Traffic Control URL→Workspace routing (`air_traffic.js`), Per-Workspace Accent Color (`workspace_themes.js`), Smart Download Shelf with meaningful filename suggester (`download_shelf.js`), Live Folders RSS/Atom/GitHub feed reader (`live_folders.js`), and Keyboard Shortcut Studio with collision detection (`shortcut_studio.js`).
 - Built-in cross-platform Kuytu Release Update Notifier (`KuytuAppUpdate.sys.mjs`): works on any device (Linux/Windows/macOS), checks GitHub Releases twice daily without cookies, shows a native top notification bar with "Download / Release notes" and "Skip this version", includes a Settings > Features on/off switch (`app-update-check`) and a Command Palette manual check action.

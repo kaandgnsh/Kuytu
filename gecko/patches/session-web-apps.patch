@@ -1,0 +1,29 @@
+diff --git a/browser/components/sessionstore/SessionSaver.sys.mjs b/browser/components/sessionstore/SessionSaver.sys.mjs
+index 9141793550f7..be84a76f6333 100644
+--- a/browser/components/sessionstore/SessionSaver.sys.mjs
++++ b/browser/components/sessionstore/SessionSaver.sys.mjs
+@@ -268,8 +268,23 @@ var SessionSaverInternal = {
+     // Make sure that we keep the previous session if we started with a single
+     // private window and no non-private windows have been opened, yet.
+     if (state.deferredInitialState) {
+-      state.windows = state.deferredInitialState.windows || [];
++      state.windows = (state.deferredInitialState.windows || []).slice();
++      // The closed windows of that session are not loaded yet either.
++      state._closedWindows = state._closedWindows.concat(
++        state.deferredInitialState._closedWindows || []
++      );
+       delete state.deferredInitialState;
++    } else if (
++      lazy.SessionStore.shouldRestoreLastSession &&
++      state.lastSessionState &&
++      state.windows.every(win => win.isPopup)
++    ) {
++      // Only web apps are left. The tabs of the last regular window wait in
++      // memory for the next one, and a crash would lose them.
++      state.windows = state.lastSessionState.windows.slice();
++      state._closedWindows = (
++        state.lastSessionState._closedWindows || []
++      ).slice();
+     }
+ 
+     if (AppConstants.platform != "macosx") {

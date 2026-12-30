@@ -73,6 +73,7 @@ Eklenti ve betikle yapılamayan değişiklikler `gecko/patches/` altındadır. `
 - `proxy-container-identity.patch`: konteyner adını yalnızca bu bilgisayardaki vekile iletir.
 - `proxy-fail-closed.patch`: yolu belirlenemeyen isteği doğrudan göndermek yerine durdurur.
 - `proxy-worker-site.patch`: sekmesi olmayan isteklerin (sayfanın arka plan betiği, eklentinin içerik betiği) hangi site için çıktığını söyler; Tor'lu sekmenin istekleri böyle tanınır.
+- `session-web-apps.patch`: normal pencere kapanıp yalnızca site uygulamaları açık kaldığında o pencerenin sekmelerini diskte de tutar; bir çökme onları silemez.
 - `split-view-four-panes.patch`: ayrık görünümü iki yerine en çok dört sekmeye çıkarır.
 - `webrtc-proxied-frames.patch`: Tor veya vekil kullanan sayfanın boş çerçeve üzerinden gerçek adresi öğrenmesini engeller.
 
