@@ -45,10 +45,14 @@ const TXT = {
     aiEnabled:'AI köprüsünü etkinleştir',
     aiEnabledHelp:'Yalnızca bu kullanıcıya açık (0600) yerel soket başlatır.',
     aiMode:'Etkileşim modu',
-    aiModeFull:'Tam etkileşim • oku, indir, tıkla, yaz',
+    aiModeFull:'Tam etkileşim • oku, gör, tıkla, yaz, indir',
     aiModeReadonly:'Salt okunur • yalnızca oku ve indir',
     aiProtect:'Hassas siteleri koru',
     aiProtectHelp:'Bankalar, e-Devlet ve şifre yöneticileri AI erişimine kapalı kalır.',
+    aiPictures:'Ekran görüntüsü alabilsin',
+    aiPicturesHelp:'Yapay zekâ yalnız istediği sekmenin görünen kısmını görür. Dolu kart alanı olan sayfada almaz.',
+    aiPointer:'Nereye tıkladığını göster',
+    aiPointerHelp:'Tıkladığı ve yazdığı yerde kısa süre bir imleç görünür.',
     saveAi:'AI ayarlarını kaydet',
     aiSaved:'AI köprüsü ayarları kaydedildi.'
   },
@@ -96,10 +100,14 @@ const TXT = {
     aiEnabled:'Enable AI bridge',
     aiEnabledHelp:'Listens on a local Unix socket (mode 0600) for your account only.',
     aiMode:'Interaction mode',
-    aiModeFull:'Full interaction • read, download, click, type',
+    aiModeFull:'Full interaction • read, see, click, type, download',
     aiModeReadonly:'Read-only • read and download only',
     aiProtect:'Protect sensitive sites',
     aiProtectHelp:'Blocks AI access to banks, e-Devlet and password managers.',
+    aiPictures:'Allow screenshots',
+    aiPicturesHelp:'The AI sees only the visible part of the tab that it asks for, and none with a filled card field.',
+    aiPointer:'Show where it clicks',
+    aiPointerHelp:'A pointer appears for a moment where it clicks and types.',
     saveAi:'Save AI settings',
     aiSaved:'AI bridge settings saved.'
   }
@@ -168,6 +176,8 @@ async function loadAiSettings() {
   $('ai-enabled').checked = s.enabled !== false;
   $('ai-mode').value = s.mode === 'readonly' ? 'readonly' : 'full';
   $('ai-protect').checked = s.protectSensitive !== false;
+  $('ai-pictures').checked = s.screenshots !== false;
+  $('ai-pointer').checked = s.showPointer !== false;
 }
 
 async function loadScope() {
@@ -287,7 +297,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         settings: {
           enabled: $('ai-enabled').checked,
           mode: $('ai-mode').value,
-          protectSensitive: $('ai-protect').checked
+          protectSensitive: $('ai-protect').checked,
+          screenshots: $('ai-pictures').checked,
+          showPointer: $('ai-pointer').checked
         }
       });
       if (!result || result.ok !== true) throw new Error(result && result.error || t('daemonFailed'));

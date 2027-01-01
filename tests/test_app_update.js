@@ -40,4 +40,36 @@ const same = parseReleasePayload({ tag_name: 'v0.9.0', html_url: 'https://evil.e
 assert.equal(same.newer, false);
 assert.equal(same.url, 'https://github.com/kaandgnsh/Kuytu/releases/latest');
 
-console.log('app update tests passed');
+// A build that waits: the bar shows once, and its first button asks for a new start.
+(async () => {
+  const files = new Set();
+  const bars = [], prefs = {}, timers = [];
+  let quits = 0;
+  const box = { PRIORITY_INFO_HIGH: 5, appendNotification: async (id, { label }, buttons) => { bars.push({ id, label, buttons }); } };
+  const world = {
+    console,
+    BrowserWindowTracker: { getTopWindow: () => ({ gNotificationBox: box }) },
+    setInterval() {}, setTimeout: (run) => timers.push(run),
+    PathUtils: { parent: () => '/k', join: (...parts) => parts.join('/') },
+    IOUtils: { exists: async (file) => files.has(file), writeUTF8: async (file) => { files.add(file); }, remove: async (file) => { files.delete(file); } },
+    Ci: { nsIAppStartup: { eAttemptQuit: 2 } },
+    Services: {
+      locale: { appLocaleAsBCP47: 'tr' }, dirsvc: { get: () => ({ path: '/k/app' }) },
+      prefs: { setBoolPref: (name, value) => { prefs[name] = value; }, clearUserPref: (name) => { delete prefs[name]; } },
+      startup: { quit: () => { quits++; } },
+    },
+  };
+  vm.runInNewContext(`${src}\nglobalThis.__update = KuytuAppUpdate;`, world);
+  const update = world.__update;
+  assert.equal(await update.offerRestart(), false);
+  files.add('/k/.install-waiting');
+  assert.deepEqual([await update.offerRestart(), await update.offerRestart(), bars.length], [true, false, 1]);
+  assert.equal(bars[0].buttons.map(({ label }) => label).join(), 'Yenile,Devam et');
+  bars[0].buttons[0].callback();
+  await new Promise(setImmediate);
+  assert.deepEqual([quits, files.has('/k/.install-reopen'), prefs['browser.sessionstore.resume_session_once']], [1, true, true]);
+  timers[0]();
+  await new Promise(setImmediate);
+  assert.equal(files.has('/k/.install-reopen'), false);
+  console.log('app update tests passed');
+})().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -50,7 +50,7 @@ Her özelliğin **Ayarlar > Özellikler** içinde kendi anahtarı vardır. Resim
 | **Gizlilik** | Telemetri, deney ve çökme bildirimi yok. İzleyiciler engellenir, çerez pencereleri reddedilir ya da gizlenir, üçüncü taraf çerezleri siteye göre ayrılır, istersen site kapanınca çerezleri silinir. Taklit site adlarında ve sayfanın panoya koyduğu zararlı komutlarda uyarır. |
 | **Bağlantı** | Her konteyner, sekme ya da gizli pencere doğrudan, kendi vekil sunucundan veya Tor'dan (Snowflake ve obfs4 köprüleri dahil) çıkabilir. Vekil sunucu düşerse sayfa açılmaz; doğrudan bağlantıya geçilmez. |
 | **Düzen** | Parolalanabilen çalışma alanları, sekme grupları, ağaç sekmeler, yan yana dört sekmeye kadar, kendi penceresinde açılan site uygulamaları, tek kullanımlık konteynerler, eski sekmelerin kaydı. |
-| **Yapay zekâ, senin koşullarınla** | Claude, ChatGPT, Gemini ve diğerleri ya da kendi bilgisayarındaki model (Ollama, LM Studio, llama.cpp) için yan panel. İstersen şifreli bir hafıza okuduğun sayfaları bulur. |
+| **Yapay zekâ, senin koşullarınla** | Claude, ChatGPT, Gemini ve diğerleri ya da kendi bilgisayarındaki model (Ollama, LM Studio, llama.cpp) için yan panel. "Bu sayfayı göster" açık sayfayı sohbete yazar, sen gönderirsin. İstersen şifreli bir hafıza okuduğun sayfaları bulur. |
 | **Verilerin** | Tek dosyada şifreli yedek, hesap olmadan kendi klasörünle eşitleme, Firefox, Brave, Chrome ve diğer Chromium tarayıcılarından aktarma. |
 | **Rahatlık** | Koyu sayfalar, siteye özel yazı tipi ve video hızı, sekmeye özel ses ve ses çıkışı, odak modu, sayfa izleme, sonra oku, RSS akışları, [Prism](docs/PRISM_INTEGRATION.md) indirmeleri için panel. |
 | **Siber güvenlik** *(isteğe bağlı)* | İzinli testler için panel: sayfa denetimi, çözücü, trafik yakalama, tarama, bulgular ve müşteri raporu. [Sen istemeden kurulmaz.](#isteğe-bağlı-güvenlik-araçları) |
@@ -253,16 +253,23 @@ Sen açana kadar kapalı olanlar: Kuytu'nun güncelleme denetimi, haftalık sız
 Kuytu, yerel yapay zekâ ajanlarını gerçek Kuytu oturumuna yalnızca kullanıcının erişebildiği bir Unix soketi (`~/.config/kuytu/ai-bridge.sock`, izin `0600`) üzerinden bağlayan hafif bir AI köprüsüyle (~20 KB; ayrı tarayıcı ikilisi veya ikinci Gecko süreci yok) birlikte gelir:
 
 - **Açıkken sıfır ek RAM:** İstekler Kuytu'nun yerleşik eklentisi ve Native Messaging hizmeti üzerinden mevcut oturumunda çalışır (gerçek girişler, çerezler ve sekmeler; WebDriver, Marionette veya CDP izi yok).
+- **Yalnız metin değil, sayfanın tamamı:** `tree`/`agac` tıklanabilen ve doldurulabilen her şeye numara verir; `click`/`tikla`, `type`/`yaz`, `key`/`tus`, `scroll`/`kaydir`, `wait`/`bekle` ve `navigate`/`git` bu numarayla, görünen yazıyla ya da ekran görüntüsündeki (`screenshot`/`goruntu`) bir noktayla çalışır. Yapay zekânın nereye tıkladığını bir imleç gösterir.
 - **Kapalıyken hafif yedek:** Salt okunur komutlar (`read`/`oku`, `links`/`baglantilar`, `download`/`indir`), Kuytu profil çerezlerini salt-okunur okuyan küçük bir Python HTTP istemcisine (~15 MB geçici) düşer.
-- **Ayarlarda güvenlik anahtarları:** Köprüyü açıp kapatabilir, **Tam etkileşim** / **Salt okunur** arasında geçebilir ve **Hassas siteleri koru** (bankalar, e-Devlet, şifre yöneticileri) anahtarını yönetebilirsin. Parola alanları okunmaz/doldurulmaz; CAPTCHA veya anti-bot doğrulaması çıkarsa atlanmaz, kullanıcıya bildirilir.
+- **Ayarlarda güvenlik anahtarları:** Köprüyü açıp kapatabilir, **Tam etkileşim** / **Salt okunur** arasında geçebilir ve **Hassas siteleri koru** (bankalar, e-Devlet, şifre yöneticileri) anahtarını yönetebilirsin. Ekran görüntüsünün ve imlecin de anahtarı var. Parola, kart numarası, kod ve dosya seçimi sana kalır; CAPTCHA veya anti-bot doğrulaması çıkarsa atlanmaz, kullanıcıya bildirilir.
 
 ```bash
 kuytu ai status                                # canlı soket mi yoksa hafif yedek mi
 kuytu ai tabs                                  # açık sekmeler (hassas sekmeler gizlenir)
 kuytu ai read https://example.com              # mevcut oturumla sayfa metnini oku
 kuytu ai download https://example.com/file.pdf # Kuytu oturum çerezleriyle dosya indir
-kuytu ai mcp                                   # Claude, Codex, agy, KCode, Hermes için stdio MCP sunucusu
+kuytu ai agac --tab 4 --query gönder           # sekmedeki öğeler, numaralarıyla
+kuytu ai tikla --tab 4 --ref 12                # birine tıkla (ya da --text, ya da --x ve --y)
+kuytu ai yaz --tab 4 --field Ara --text kuytu --enter
+kuytu ai goruntu sayfa.jpg --tab 4             # görünen kısmın görüntüsü
+kuytu ai mcp                                   # Claude, Codex, agy, KCode için stdio MCP sunucusu
 ```
+
+Bir ajanı bağla: `agy mcp add kuytu kuytu ai mcp`, `claude mcp add -s user kuytu -- kuytu ai mcp`, `codex mcp add kuytu -- kuytu ai mcp`.
 
 ## Güncelleme ve kaldırma
 

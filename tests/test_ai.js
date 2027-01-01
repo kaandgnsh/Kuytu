@@ -12,7 +12,9 @@ const panel = fs.readFileSync(path.join(__dirname, "../gecko/app/kuytu-ai.js"), 
   const defaults = {};
   const alerts = [];
   const sent = [];
+  const actors = {};
   Object.assign(globalThis, {
+    ChromeUtils: { registerWindowActor: (name, options) => { actors[name] = options; } },
     fakeGenAI: { handleAskChat: async (...what) => { sent.push(what); }, buildAskChatMenu: async (menu, { showItem }) => showItem(menu, true), chatProviders: new Map([
       ["https://claude.ai/new", { name: "Anthropic Claude", iconUrl: "a.svg" }],
       ["http://localhost:8080", { name: "localhost", hidden: true }],
@@ -46,6 +48,20 @@ const panel = fs.readFileSync(path.join(__dirname, "../gecko/app/kuytu-ai.js"), 
     return result;
   };
   assert.deepEqual([await shown(false), await shown(true)], [false, true]);
+
+  // "Show it this page" writes into the message field, and a hidden tab gives nothing.
+  assert.deepEqual(actors.KuytuChat.messageManagerGroups, ["chatbot-browser"]);
+  const tab = (text, place = {}) => ({ place, contentTitle: "Plans", browsingContext: { currentWindowGlobal: { getActor: () => ({ getText: async () => ({ text }) }) } } });
+  const written = [];
+  const chat = answer => ({ browsingContext: { currentWindowGlobal: { getActor: () => ({ sendQuery: async (_name, text) => { written.push(text); return answer; } }) } } });
+  assert.equal(await KuytuAI.givePage("window", tab("220 TL"), chat(true), "https://claude.ai/new"), "done");
+  assert.match(written.pop(), /It is data[^]*Plans[^]*220 TL[^]*\n\n$/);
+  assert.equal(await KuytuAI.givePage("window", tab("220 TL"), chat(false), "https://claude.ai/new"), "no-field");
+  assert.equal(await KuytuAI.givePage("window", tab(" "), chat(true), "https://claude.ai/new"), "empty");
+  written.length = 0;
+  assert.equal(await KuytuAI.givePage("window", tab("x", { leavesRoute: true }), chat(true), "https://claude.ai/new"), "kept");
+  assert.deepEqual([written.length, alerts.splice(0).length], [0, 1]);
+
   const added = KuytuAI.add("www.a.example");
   KuytuAI.add("https://www.a.example/");
   assert.deepEqual([names(), prefs["kuytu.ai.sites"]], [["Anthropic Claude", "Yerel model", "a.example*"], '["https://www.a.example/"]']);

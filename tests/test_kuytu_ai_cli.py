@@ -70,6 +70,27 @@ class KuytuAiCliTests(unittest.TestCase):
             finally:
                 srv.stop()
 
+    def test_screenshot_comes_as_a_picture(self):
+        with TemporaryDirectory() as td:
+            sock_path = Path(td) / "ai-bridge.sock"
+            box = {}
+            srv = ai_bridge.AIBridgeServer(
+                lambda msg: box["srv"].deliver_response(msg["req_id"], {"ok": True, "data": {"tab_id": 7, "mime": "image/jpeg", "image": "QUJD"}}),
+                socket_path=sock_path,
+            )
+            box["srv"] = srv
+            srv.start()
+            try:
+                call = {"id": 1, "method": "tools/call", "params": {"name": "kuytu_screenshot", "arguments": {"tab_id": 7}}}
+                picture, text = kuytu_ai.handle_mcp_message(call, socket_path=sock_path, profile_dir=Path(td))["result"]["content"]
+                self.assertEqual(picture, {"type": "image", "data": "QUJD", "mimeType": "image/jpeg"})
+                self.assertNotIn("QUJD", text["text"])
+                target = Path(td) / "a.jpg"
+                self.assertEqual(kuytu_ai.main(["--socket", str(sock_path), "--profile", td, "goruntu", str(target)]), 0)
+                self.assertEqual(target.read_bytes(), b"ABC")
+            finally:
+                srv.stop()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -50,7 +50,7 @@ Every feature has its own switch in **Settings > Features**. The full list with 
 | **Privacy** | No telemetry, studies or crash reports. Tracker blocking, cookie banners rejected or hidden, third-party cookies separated by site, optional deletion of cookies when a site closes. Warnings for look-alike site names and for harmful commands that a page puts on the clipboard. |
 | **Connections** | Each container, tab or private window can go direct, through your proxy or through Tor (Snowflake and obfs4 bridges included). When the proxy fails, the page does not load; it never falls back to a direct connection. |
 | **Order** | Workspaces with an optional password, tab groups, a tree of tabs, up to four tabs side by side, sites as apps with their own window, disposable containers, a record of your earlier tabs. |
-| **AI, on your terms** | A side panel for Claude, ChatGPT, Gemini and others, or for a model on your own computer (Ollama, LM Studio, llama.cpp). An optional encrypted memory finds pages that you read. |
+| **AI, on your terms** | A side panel for Claude, ChatGPT, Gemini and others, or for a model on your own computer (Ollama, LM Studio, llama.cpp). "Show it this page" writes the open page into the chat, and you send it. An optional encrypted memory finds pages that you read. |
 | **Your data** | Encrypted backup in one file, sync over your own folder without an account, import from Firefox, Brave, Chrome and other Chromium browsers. |
 | **Comfort** | Dark pages, fonts and video speed for each site, volume and audio output for each tab, focus mode, page watch, read later, RSS feeds, a panel for [Prism](docs/PRISM_INTEGRATION.md) downloads. |
 | **Cyber security** *(optional)* | A panel for authorized tests: page check, decoder, traffic capture, scans, findings and client reports. [Not installed unless you ask for it.](#optional-security-tools) |
@@ -253,16 +253,23 @@ Off until you turn them on: update check of Kuytu, weekly leaked password check,
 Kuytu ships with a lightweight AI bridge (~20 KB, no second browser binary or extra Gecko process) that connects local AI agents to your real Kuytu session over a user-only Unix socket (`~/.config/kuytu/ai-bridge.sock`, mode `0600`):
 
 - **Zero extra RAM when open:** Requests run through Kuytu's built-in extension and Native Messaging daemon inside your active session (real logins, cookies, and tabs; no WebDriver, Marionette, or CDP flags).
+- **The whole page, not only its text:** `tree` numbers everything that can be clicked or filled in; `click`, `type`, `key`, `scroll`, `wait` and `navigate` work with these numbers, with visible text, or with a point on a `screenshot`. A pointer shows where the AI clicks.
 - **Lightweight fallback when closed:** Read-only commands (`read`, `links`, `download`) fall back to a small Python HTTP client (~15 MB transient) that reads your Kuytu profile cookies read-only.
-- **Safety toggles in Settings:** Enable/disable the bridge, switch between **Full interaction** and **Read-only**, and keep **Protect sensitive sites** (banks, e-Devlet, password managers) on by default. Password fields are never read or filled, and CAPTCHA / anti-bot gates are reported rather than bypassed.
+- **Safety toggles in Settings:** Enable/disable the bridge, switch between **Full interaction** and **Read-only**, and keep **Protect sensitive sites** (banks, e-Devlet, password managers) on by default. Screenshots and the pointer have switches too. Passwords, card numbers, codes and files are left to you, and CAPTCHA / anti-bot gates are reported rather than bypassed.
 
 ```bash
 kuytu ai status                                # live socket or lightweight fallback
 kuytu ai tabs                                  # list open tabs (sensitive tabs redacted)
 kuytu ai read https://example.com              # read sanitized page text using your session
 kuytu ai download https://example.com/file.pdf # download using Kuytu session cookies
-kuytu ai mcp                                   # stdio MCP server for Claude, Codex, agy, KCode, Hermes
+kuytu ai tree --tab 4 --query send             # numbered elements of a tab
+kuytu ai click --tab 4 --ref 12                # click one of them (or --text, or --x and --y)
+kuytu ai type --tab 4 --field Search --text kuytu --enter
+kuytu ai screenshot page.jpg --tab 4           # picture of the visible part
+kuytu ai mcp                                   # stdio MCP server for Claude, Codex, agy, KCode
 ```
+
+Connect an agent: `agy mcp add kuytu kuytu ai mcp`, `claude mcp add -s user kuytu -- kuytu ai mcp`, `codex mcp add kuytu -- kuytu ai mcp`.
 
 ## Update and remove
 

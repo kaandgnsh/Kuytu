@@ -356,6 +356,12 @@ export const FEATURES = [
     en: ["Ask the AI about selected text", "Appears when you select text and in the page menu. The text goes to the service that you chose in the panel, and only when you click."],
     states: onOff("browser.ml.chat.shortcuts", "browser.ml.chat.menu"),
   },
+  {
+    id: "give-page", group: "reading", modes: inAll("on"),
+    tr: ["Sayfayı yapay zekâya göster", "Paneldeki \"Bu sayfayı göster\" düğmesi sayfanın metnini sohbetin mesaj alanına yazar. Sen göndermeden hiçbir şey gitmez."],
+    en: ["Show the AI a page", "\"Show it this page\" in the panel writes the text of the page into the message field of the chat. Nothing goes out before you send it."],
+    states: onOff("kuytu.ai.givePage"),
+  },
 
   {
     id: "restore-session", group: "tabs", modes: inAll("on"),

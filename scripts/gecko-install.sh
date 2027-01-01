@@ -42,6 +42,21 @@ fi
   exit 1
 }
 dist_bin="$(dirname "$binary")"
+
+# The launcher holds this lock while Kuytu is open. Replaced files would break its open windows, so
+# wait; the browser shows a bar with "Yenile" meanwhile (KuytuAppUpdate.sys.mjs).
+mkdir -p "$data_home/kuytu"
+waiting="$data_home/kuytu/.install-waiting"
+reopen="$data_home/kuytu/.install-reopen"
+rm -f -- "$reopen"
+exec 8>>"$data_home/kuytu/.lock"
+if ! flock -xn 8; then
+  echo 'Kuytu açık. Kapanınca kurulacak.'
+  : > "$waiting"
+  trap 'rm -f -- "$waiting"' EXIT
+  flock -x 8
+  rm -f -- "$waiting"
+fi
 applications="$data_home/applications"
 icons="$data_home/icons/hicolor/scalable/apps"
 
@@ -147,4 +162,8 @@ else
   printf 'Güvenlik araçları kurulmadı. Eklemek için: bash scripts/gecko-install.sh --with-security\n'
 fi
 printf 'Komut: %s/kuytu\n' "$bin_dir"
+if [[ -e "$reopen" ]]; then
+  rm -f -- "$reopen"
+  (exec 8>&-; setsid "$bin_dir/kuytu" >/dev/null 2>&1 &)
+fi
 printf 'Profiller: %s/kuytu/profiles/\n' "${XDG_CONFIG_HOME:-${HOME}/.config}"

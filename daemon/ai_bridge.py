@@ -384,13 +384,15 @@ class AIBridgeServer:
             "enabled": True,
             "mode": "full",
             "protectSensitive": True,
+            "screenshots": True,
+            "showPointer": True,
         }
 
     def update_settings(self, settings: dict[str, Any] | None) -> None:
         if not isinstance(settings, dict):
             return
         with self._lock:
-            for k in ("enabled", "mode", "protectSensitive"):
+            for k in ("enabled", "mode", "protectSensitive", "screenshots", "showPointer"):
                 if k in settings:
                     self._settings[k] = settings[k]
 

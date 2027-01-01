@@ -82,4 +82,7 @@ textarea { width: 100%; padding: 8px 12px; background-color: var(--surface); res
 textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
 
 footer { padding: 8px 12px; border-top: 1px solid var(--border); }
-footer button { width: 100%; }
+footer { display: flex; flex-wrap: wrap; gap: 8px; }
+footer button { flex: 1 1 140px; }
+footer p { flex-basis: 100%; margin: 0; }
+footer p:empty { display: none; }

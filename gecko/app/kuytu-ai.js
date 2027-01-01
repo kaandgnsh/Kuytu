@@ -81,6 +81,8 @@ function show(url) {
   byId("start").hidden = !!url;
   byId("local").hidden = url !== KuytuAI.LOCAL;
   byId("reload").disabled = !url;
+  byId("give-page").hidden = !isWeb || !Services.prefs.getBoolPref("kuytu.ai.givePage", true);
+  byId("give-status").textContent = "";
   if (url === KuytuAI.LOCAL) openLocal();
   if (!url) showList();
   showTabs();
@@ -395,8 +397,24 @@ Object.defineProperties(window, {
   },
 });
 
-const canSummarize = () => { byId("summarize").disabled = !GenAI.getPageUrl(browserWindow.gBrowser.selectedBrowser); };
+const canSummarize = () => { byId("give-page").disabled = byId("summarize").disabled = !GenAI.getPageUrl(browserWindow.gBrowser.selectedBrowser); };
 const pageListener = { onLocationChange: progress => { if (progress.isTopLevel) canSummarize(); } };
+byId("give-page").addEventListener("click", async () => {
+  const chat = browsers.get(current);
+  const status = byId("give-status");
+  status.textContent = "";
+  byId("give-page").disabled = true;
+  const result = await KuytuAI.givePage(browserWindow, browserWindow.gBrowser.selectedBrowser, chat, current).catch(error => {
+    console.error("Kuytu: the page did not reach the chat.", error);
+    return "no-field";
+  });
+  canSummarize();
+  if (result === "done") chat.focus();
+  status.textContent = {
+    empty: text("Bu sayfada okunacak metin yok.", "This page has no text to read."),
+    "no-field": text("Mesaj alanı bulunamadı. Önce oturum aç ya da bir sohbet aç.", "No message field found. Sign in or open a chat first."),
+  }[result] ?? "";
+});
 byId("summarize").addEventListener("click", () => GenAI.summarizeCurrentPage(browserWindow, "footer"));
 
 // A <browser> takes no address before the panel itself has loaded.

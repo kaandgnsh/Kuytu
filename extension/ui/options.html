@@ -27,12 +27,20 @@
 </label>
 <label class="field-label" for="ai-mode" data-i18n="aiMode">Etkileşim modu</label>
 <select id="ai-mode">
-  <option value="full" data-i18n="aiModeFull">Tam etkileşim • oku, indir, tıkla, yaz</option>
+  <option value="full" data-i18n="aiModeFull">Tam etkileşim • oku, gör, tıkla, yaz, indir</option>
   <option value="readonly" data-i18n="aiModeReadonly">Salt okunur • yalnızca oku ve indir</option>
 </select>
 <label class="switch">
   <span><b data-i18n="aiProtect">Hassas siteleri koru</b><small data-i18n="aiProtectHelp">Bankalar, e-Devlet ve şifre yöneticileri AI erişimine kapalı kalır.</small></span>
   <input id="ai-protect" type="checkbox">
+</label>
+<label class="switch">
+  <span><b data-i18n="aiPictures">Ekran görüntüsü alabilsin</b><small data-i18n="aiPicturesHelp">Yapay zekâ yalnız istediği sekmenin görünen kısmını görür. Dolu kart alanı olan sayfada almaz.</small></span>
+  <input id="ai-pictures" type="checkbox">
+</label>
+<label class="switch">
+  <span><b data-i18n="aiPointer">Nereye tıkladığını göster</b><small data-i18n="aiPointerHelp">Tıkladığı ve yazdığı yerde kısa süre bir imleç görünür.</small></span>
+  <input id="ai-pointer" type="checkbox">
 </label>
 <p id="ai-settings-status" class="status" role="status" aria-live="polite"></p>
 <button id="save-ai" class="primary" type="button" data-i18n="saveAi">AI ayarlarını kaydet</button>

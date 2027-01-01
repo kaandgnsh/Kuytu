@@ -34,6 +34,25 @@ export class KuytuFieldsChild extends JSWindowActorChild {
 
 const FEED_TYPE = /^application\/(?:rss|atom|rdf)\+xml\b/i;
 
+/** Writes the page of the user into the message field of a chat in the AI panel. */
+export class KuytuChatChild extends JSWindowActorChild {
+  receiveMessage({ data }) {
+    const { document } = this;
+    const room = field => {
+      const { width, height } = field.getBoundingClientRect();
+      return !field.disabled && !field.readOnly && field.checkVisibility({ visibilityProperty: true }) ? width * height : 0;
+    };
+    const field = [...document.querySelectorAll("textarea, [contenteditable='true'], [contenteditable='plaintext-only']")]
+      .map(node => ({ node, size: room(node) })).filter(({ size }) => size).sort((a, b) => b.size - a.size)[0]?.node;
+    if (!field) return false;
+    field.focus();
+    if (field.localName === "textarea") field.setSelectionRange(0, 0);
+    else document.defaultView.getSelection().collapse(field, 0);
+    // The editor of the site sees this like a paste, and the user can undo it.
+    return document.execCommand("insertText", false, data);
+  }
+}
+
 export class KuytuPageChild extends JSWindowActorChild {
   handleEvent({ target, type, persisted }) {
     // A page that comes back from the cache of the tab sends no DOMContentLoaded.

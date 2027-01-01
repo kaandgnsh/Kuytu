@@ -18,6 +18,8 @@ const PROGRAMS = { "http://127.0.0.1:11434": "Ollama", "http://127.0.0.1:1234": 
 // The oldest messages do not fit into the memory of a small model.
 const MAX_HISTORY = 24000;
 const MAX_PAGE = 9000;
+// A service on the internet reads more.
+const MAX_GIVEN = 24000;
 
 /** Turn what the user typed into the address of a service. Throws when it is none. */
 export function siteAddress(typed) {
@@ -99,6 +101,16 @@ function followMenuSwitch() {
   };
 }
 
+/** Whether a tab hides behind another connection, so that a service must get nothing from it. */
+async function keepsBack(window, browser, service, turkish) {
+  if (!(await placeOf(browser)).leavesRoute) return false;
+  const { name } = GenAI.chatProviders.get(service) ?? { name: service };
+  Services.prompt.alert(window, turkish ? "Gönderilmedi" : "Not sent", turkish
+    ? `Bu sekme Tor, vekil sunucu ya da başka bir bağlantı kullanıyor. ${name} metni olağan bağlantıyla alırdı ve sekmeyi sana bağlayabilirdi. Yerel modeli seçersen metin bu bilgisayarda kalır.`
+    : `This tab uses Tor, a proxy or another connection. ${name} would get the text over the normal connection and could link the tab to you. With the local model the text stays on this computer.`);
+  return true;
+}
+
 /** Take the prompts of the menus: the local model gets the text itself, and a service on the
  *  internet gets nothing from a tab that hides behind another connection. */
 function guardPrompts(turkish) {
@@ -117,13 +129,7 @@ function guardPrompts(turkish) {
       await SidebarController.browser.contentWindow.askLocal(prompt, context, browser);
       return;
     }
-    if ((await placeOf(browser)).leavesRoute) {
-      const { name } = GenAI.chatProviders.get(service()) ?? { name: service() };
-      Services.prompt.alert(context.window, turkish ? "Gönderilmedi" : "Not sent", turkish
-        ? `Bu sekme Tor, vekil sunucu ya da başka bir bağlantı kullanıyor. ${name} metni olağan bağlantıyla alırdı ve sekmeyi sana bağlayabilirdi. Yerel modeli seçersen metin bu bilgisayarda kalır.`
-        : `This tab uses Tor, a proxy or another connection. ${name} would get the text over the normal connection and could link the tab to you. With the local model the text stays on this computer.`);
-      return;
-    }
+    if (await keepsBack(context.window, browser, service(), turkish)) return;
     await handleAskChat.call(this, prompt, context);
   };
 }
@@ -148,6 +154,10 @@ export const KuytuAI = {
     addTranslation(turkish);
     guardPrompts(turkish);
     followMenuSwitch();
+    ChromeUtils.registerWindowActor("KuytuChat", {
+      child: { esModuleURI: "chrome://browser/content/kuytu-page-child.sys.mjs" },
+      messageManagerGroups: ["chatbot-browser"],
+    });
   },
 
   /** All services in the order of the panel: [address, { name, iconUrl, own }]. */
@@ -236,12 +246,22 @@ export const KuytuAI = {
     }
   },
 
+  /** Write the text of an open page into the message field of a service. The user adds the
+   *  question and sends it. Returns "done", "kept", "empty" or "no-field". */
+  async givePage(window, browser, chat, service) {
+    if (await keepsBack(window, browser, service, Services.locale.appLocaleAsBCP47.startsWith("tr"))) return "kept";
+    const page = await this.readPage(browser, MAX_GIVEN);
+    if (!page) return "empty";
+    const actor = chat.browsingContext.currentWindowGlobal?.getActor("KuytuChat");
+    return (await actor?.sendQuery("Insert", `${asData(page)}\n\n`)) ? "done" : "no-field";
+  },
+
   /** Return the title and the text of an open page, or null when it has none. */
-  async readPage(browser) {
+  async readPage(browser, limit = MAX_PAGE) {
     try {
       const actor = browser.browsingContext.currentWindowGlobal.getActor("PageExtractor");
-      const { text } = await actor.getText({ sufficientLength: MAX_PAGE }) ?? {};
-      return text?.trim() ? { title: browser.contentTitle, text: text.slice(0, MAX_PAGE) } : null;
+      const { text } = await actor.getText({ sufficientLength: limit }) ?? {};
+      return text?.trim() ? { title: browser.contentTitle, text: text.slice(0, limit) } : null;
     } catch (error) {
       console.error("Kuytu: the page has no readable text.", error);
       return null;

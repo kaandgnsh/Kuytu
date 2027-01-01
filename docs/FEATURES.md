@@ -18,7 +18,7 @@ Kuytu ships workspaces, per-container proxy or Tor routes, disposable containers
 
 ![Share a link as a QR code with the copyable address below it](images/kuytu-qr-paylas.png)
 
-The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat and any service you add by address open and signed in at the same time. A model on this computer (Ollama, LM Studio, llama.cpp) chats in the same panel and can read the open page; the models of all these programs are in one list; nothing leaves the computer. The side bar can be on the left or on the right.
+The **AI panel** in the side bar keeps Claude, ChatGPT, Copilot, Gemini, Le Chat and any service you add by address open and signed in at the same time. A model on this computer (Ollama, LM Studio, llama.cpp) chats in the same panel and can read the open page; the models of all these programs are in one list; nothing leaves the computer. For the other services, **Show it this page** writes the text of the open page into the message field of the chat; you add the question and send it. It does not work from tabs that hide behind Tor or a proxy. The side bar can be on the left or on the right.
 
 ![A local model summarizes the open page](images/kuytu-yapay-zeka.png)
 

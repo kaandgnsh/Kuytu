@@ -103,3 +103,53 @@ test('password fields refuse type action', async () => {
   assert.equal(res.ok, false);
   assert.match(res.error, /password/i);
 });
+
+test('click answers with the element and where the tab is', async () => {
+  const calls = [];
+  const browser = makeBrowserMock();
+  browser.tabs.executeScript = async (_id, { file, code }) => {
+    calls.push(file || code);
+    return file ? [undefined] : [{ found: true, ref: 3, tag: 'button', text: 'Send' }];
+  };
+  const res = await aiBridge.handleAiRequest(
+    { action: 'click', params: { tab_id: 1, ref: 3 } },
+    { browser, webMcp, settings: aiBridge.DEFAULT_SETTINGS }
+  );
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.data.element, { ref: 3, tag: 'button', text: 'Send' });
+  assert.equal(res.data.url, 'https://lms.example.edu/course/1');
+  assert.equal(calls[0], '/ai_page.js');
+  assert.match(calls[1], /^kuytuAiPage\.click\(\.\.\.\[\{"ref":3\}/);
+});
+
+test('a link to a protected site in a new tab is not opened', async () => {
+  let opened = false;
+  const browser = makeBrowserMock();
+  browser.tabs.executeScript = async () => [{ found: true, ref: 1, tag: 'a', text: 'x', new_tab: 'https://www.turkiye.gov.tr/' }];
+  browser.tabs.create = async () => { opened = true; };
+  const res = await aiBridge.handleAiRequest(
+    { action: 'click', params: { tab_id: 1, ref: 1 } },
+    { browser, webMcp, settings: aiBridge.DEFAULT_SETTINGS }
+  );
+  assert.equal(res.ok, false);
+  assert.equal(opened, false);
+});
+
+test('readonly mode and the switch for pictures hold', async () => {
+  const ask = (action, params, settings) => aiBridge.handleAiRequest({ action, params }, { browser: makeBrowserMock(), webMcp, settings });
+  for (const action of ['key', 'navigate', 'activate', 'type']) {
+    assert.match((await ask(action, { tab_id: 1 }, { mode: 'readonly' })).error, /readonly/i, action);
+  }
+  assert.match((await ask('screenshot', { tab_id: 1 }, { screenshots: false })).error, /switched off/i);
+  assert.match((await ask('screenshot', { tab_id: 2 }, {})).error, /sensitive/i);
+});
+
+test('the page part knows the same secret fields as the engine part', async () => {
+  const { isSecret } = require('../extension/ai_page.js');
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../gecko/app/KuytuPageChild.sys.mjs'), 'utf8');
+  const part = source.slice(source.indexOf('const SECRET_KINDS'), source.indexOf('function* fieldsOf'));
+  const { isSecretField } = await import('data:text/javascript,' + encodeURIComponent(part));
+  for (const field of [{ type: 'password' }, { autocomplete: 'cc-number' }, { name: 'kart_no' }, { id: 'cvv' }, { autocomplete: 'one-time-code' }, { name: 'card-title' }, { name: 'email' }, {}]) {
+    assert.equal(isSecret(field), isSecretField(field), JSON.stringify(field));
+  }
+});

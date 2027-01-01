@@ -15,6 +15,9 @@ const DISMISSED_PREF = "kuytu.updateCheck.dismissed";
 const CURRENT_VERSION_PREF = "kuytu.version";
 const DEFAULT_VERSION = "0.9.0";
 const CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
+// scripts/gecko-install.sh writes the first file while it waits for Kuytu to close, and opens Kuytu again when it finds the second.
+const WAITING_FILE = ".install-waiting";
+const REOPEN_FILE = ".install-reopen";
 
 export function normalizeVersion(raw) {
   const m = String(raw || "").trim().match(/(\d+)\.(\d+)(?:\.(\d+))?/);
@@ -119,9 +122,40 @@ export const KuytuAppUpdate = {
     return true;
   },
 
+  /** Offer to start again when a new build waits. "Devam et" leaves it until Kuytu closes. */
+  async offerRestart() {
+    if (this.restartOffered) return false;
+    const root = PathUtils.parent(Services.dirsvc.get("GreD", Ci.nsIFile).path);
+    if (!(await IOUtils.exists(PathUtils.join(root, WAITING_FILE)))) return false;
+    const box = BrowserWindowTracker.getTopWindow()?.gNotificationBox;
+    if (!box) return false;
+    this.restartOffered = true;
+    await box.appendNotification("kuytu-restart", {
+      label: turkish() ? "Kuytu yenilendi. Yeniden açılınca sekmelerin aynı yerde olur." : "Kuytu has been renewed. Your tabs come back at the same place.",
+      priority: box.PRIORITY_INFO_HIGH,
+    }, [
+      { label: turkish() ? "Yenile" : "Restart", primary: true, callback: () => { this.restart(PathUtils.join(root, REOPEN_FILE)).catch(console.error); return false; } },
+      { label: turkish() ? "Devam et" : "Go on", callback: () => false },
+    ]);
+    return true;
+  },
+
+  async restart(reopen) {
+    await IOUtils.writeUTF8(reopen, "");
+    Services.prefs.setBoolPref("browser.sessionstore.resume_session_once", true);
+    Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+    // A page may have asked the user to stay. Then a later exit is an ordinary one.
+    setTimeout(() => {
+      Services.prefs.clearUserPref("browser.sessionstore.resume_session_once");
+      IOUtils.remove(reopen, { ignoreAbsent: true }).catch(console.error);
+      this.restartOffered = false;
+    }, 60 * 1000);
+  },
+
   start() {
     if (started) return;
     started = true;
+    setInterval(() => void this.offerRestart().catch(console.error), 60 * 1000);
     const run = () => void this.check({ force: false, notify: true }).catch(() => {});
     setTimeout(run, 45 * 1000);
     setInterval(run, CHECK_INTERVAL_MS);

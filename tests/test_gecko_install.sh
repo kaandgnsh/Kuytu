@@ -56,7 +56,7 @@ PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" 
 install_again() { PATH="$shim:$PATH" HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" KUYTU_TEST_EXPECTED_SHA="$tmp/expected" bash "$repo_root/scripts/gecko-install.sh" "$source" "$@" >/dev/null; }
 verify() { HOME="$home" XDG_DATA_HOME="$data" XDG_CONFIG_HOME="$config" bash "$repo_root/scripts/gecko-verify-install.sh" >/dev/null; }
 tools="$data/kuytu/runtime/daemon"
-without=$'kuytu_daemon.py\norg.kuytu.daemon.json\nrender_native_host.py\ntor_bridges.py'
+without=$'ai_bridge.py\nkuytu_daemon.py\norg.kuytu.daemon.json\nrender_native_host.py\ntor_bridges.py'
 tool_files() { find "$tools" -type f -printf "%f\n" | LC_ALL=C sort; }
 [[ "$(tool_files)" == "$without" ]]
 [[ "$(grep -ci pentest "$data/applications/kuytu.desktop")" == 0 ]]
@@ -67,6 +67,15 @@ grep -q -- --with-security "$tmp/refused"
 install_again --with-security && verify
 [[ -f "$tools/tool_jobs.py" && -f "$tools/finding_texts.json" ]] && grep -q 'mode pentest' "$data/applications/kuytu.desktop"
 install_again && [[ -f "$tools/tool_jobs.py" ]]
+# While Kuytu is open, the installer waits; "Yenile" in the browser opens it again afterwards.
+( flock -s 9; sleep 4; touch "$data/kuytu/.install-reopen" ) 9>>"$data/kuytu/.lock" &
+sleep 1
+before="$(stat -c %Y "$data/kuytu/app/.kuytu-upstream-commit")"
+install_again >"$tmp/waited" 2>&1 & waiter=$!
+sleep 1.5
+[[ -e "$data/kuytu/.install-waiting" && "$(stat -c %Y "$data/kuytu/app/.kuytu-upstream-commit")" == "$before" ]]
+wait "$waiter"
+[[ ! -e "$data/kuytu/.install-waiting" && ! -e "$data/kuytu/.install-reopen" ]]
 install_again --without-security && verify && [[ "$(tool_files)" == "$without" ]]
 install_again --with-security
 grep -qF "python3 \"$data/kuytu/runtime/scripts/check-upstream.py\" --daily" "$config/systemd/user/kuytu-upstream.service"
