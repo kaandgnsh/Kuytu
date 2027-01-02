@@ -153,3 +153,16 @@ test('the page part knows the same secret fields as the engine part', async () =
     assert.equal(isSecret(field), isSecretField(field), JSON.stringify(field));
   }
 });
+
+test('a page that did not load is not called a protected site, and stays unread', async () => {
+  let read = false;
+  const browser = makeBrowserMock();
+  browser.tabs.get = async (id) => ({ id, windowId: 1, url: 'about:blank', title: '' });
+  browser.tabs.executeScript = async () => { read = true; };
+  const res = await aiBridge.handleAiRequest(
+    { action: 'tree', params: { tab_id: 5 } },
+    { browser, webMcp, settings: aiBridge.DEFAULT_SETTINGS }
+  );
+  assert.deepEqual(res, { ok: false, error: 'The page did not load.' });
+  assert.equal(read, false);
+});

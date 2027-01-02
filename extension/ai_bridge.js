@@ -116,6 +116,8 @@
       tab = active && active[0] ? active[0] : null;
     }
     if (!tab) return { ok: false, error: 'No target tab found.' };
+    // Such a tab stays closed to the AI too, but a server that is down is no protected site.
+    if (/^about:(?:blank|neterror|certerror)/i.test(tab.url || '')) return { ok: false, error: 'The page did not load.' };
     if (isSensitive(tab, settings, webMcp)) {
       return { ok: false, error: 'Blocked by sensitive site protection.' };
     }

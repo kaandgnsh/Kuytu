@@ -207,7 +207,7 @@
     const at = Number.isFinite(target.x) && Number.isFinite(target.y) ? { x: target.x, y: target.y } : null;
     if (!at) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
     const { x, y } = await point(el, show, at);
-    const done = outline(el);
+    const done = { ...outline(el), at: { x: Math.round(x), y: Math.round(y) } }; // KCode draws the pointer there
     // The engine blocks a new tab that no real hand asked for, so the bridge opens it.
     const newTab = (event) => {
       const link = event.composedPath().find((node) => node.localName === 'a' && node.href);
@@ -260,7 +260,7 @@
     if (protect && /^(?:input|textarea)$/.test(el.localName) && isSecret(el)) return { secret: true };
     if (el.disabled || el.readOnly) return { error: 'The field cannot be edited.' };
     el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-    await point(el, show);
+    const at = await point(el, show);
     el.focus({ preventScroll: true });
     if (el.localName === 'select') {
       const wrong = selectIn(el, value);
@@ -285,7 +285,7 @@
     } else {
       return { error: 'This is no text field.' };
     }
-    const done = outline(el);
+    const done = { ...outline(el), at: { x: Math.round(at.x), y: Math.round(at.y) } };
     if (enter) press(el, 'Enter');
     return { found: true, ...done, value: clean(el.value ?? el.textContent, 120) };
   }

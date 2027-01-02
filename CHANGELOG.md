@@ -7,11 +7,12 @@
 - README in English, with the Turkish guide in `README.tr.md`; security policy and contribution guide.
 
 ### Fixed
+- AI bridge: a page that did not load was reported as a protected site. The answer now says that it did not load.
 - The build progress window stayed at 98% and kept using the CPU after a build had ended. It now closes by itself and reads the log only when it changes.
 - Tabs and groups were lost when the last normal window closed while a site app stayed open and the browser then crashed or was stopped. They are now kept on disk (`gecko/patches/session-web-apps.patch`), and so is the list of closed windows when an app starts first.
 
 ### Added
-- AI bridge: numbered elements, click by number, text or point, typing into any kind of field, keys, scrolling, waiting, navigation and screenshots, with a pointer that shows where the AI clicks. Switches for screenshots and the pointer.
+- AI bridge: numbered elements, click by number, text or point, typing into any kind of field, keys, scrolling, waiting, navigation and screenshots, with a pointer that shows where the AI clicks. The answer names the point that was clicked, so that another program can show it. Switches for screenshots and the pointer.
 - AI panel: "Show it this page" writes the text of the open page into the chat of the service. Switch: Settings > Features > Show the AI a page.
 - A new build waits until Kuytu closes instead of replacing files in use. A bar offers "Restart" and "Go on"; the tabs come back.
 - Top-Browser Wishlist Pack (10 features, all toggleable): Pinned Side Web Panels (`KuytuWebPanels.sys.mjs`, Vivaldi/Opera style right-hand drawer + Command Palette integration), Break Mode (`KuytuBreakMode.sys.mjs`, `Ctrl+Shift+B` mute & dark-glass veil without losing tabs), Smart Link Copy (`Ctrl+Shift+C` clean URL, `Ctrl+Alt+Shift+C` Markdown `[Title](URL)`), Auto-PiP on tab switch away from playing video, Smart Text Selection Mini Bubble (`Kopyala · Vurgula · Ara`), Air Traffic Control URL→Workspace routing (`air_traffic.js`), Per-Workspace Accent Color (`workspace_themes.js`), Smart Download Shelf with meaningful filename suggester (`download_shelf.js`), Live Folders RSS/Atom/GitHub feed reader (`live_folders.js`), and Keyboard Shortcut Studio with collision detection (`shortcut_studio.js`).
